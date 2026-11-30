@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.core
+import qs.services.config
 
 // mao-shell entry point.
 //
@@ -14,6 +15,9 @@ ShellRoot {
     // the shell directory (for example "modules/bar/Bar.qml"). Empty until the
     // first module exists; later this list comes from the config service.
     readonly property var modules: []
+
+    // Referencing the service here creates it before any module is loaded.
+    readonly property string configStatus: ConfigService.status
 
     LoggingCategory {
         id: log
@@ -32,5 +36,8 @@ ShellRoot {
         }
     }
 
-    Component.onCompleted: console.info(log, `started, ${root.modules.length} module(s) configured`)
+    Component.onCompleted: {
+        console.debug(log, `config service ${root.configStatus}`);
+        console.info(log, `started, ${root.modules.length} module(s) configured`);
+    }
 }

@@ -12,6 +12,8 @@ Runs the static checks for mao-shell:
   - QML and JavaScript: Qt 6 qmllint, warnings are failures.
   - Shell scripts: bash -n and ShellCheck.
   - Unit tests: tests/**/tst_*.qml with Qt 6 qmltestrunner, offscreen.
+  - Integration tests: tests/integration/*.sh, headless runs of the shell with
+    temporary XDG directories.
 
 Options:
   --runtime [SECONDS]  Also run the isolated runtime check (scripts/run-nested.sh
@@ -100,11 +102,14 @@ build_qs_imports() {
         module="qs.${rel//\//.}"
         mkdir -p "$out/qs/$rel"
         printf 'module %s\n' "$module" >"$out/qs/$rel/qmldir"
+        for file in "$dir"/*.js; do
+            [[ -e "$file" ]] && ln -s "$file" "$out/qs/$rel/$(basename "$file")"
+        done
         for file in "$dir"/*.qml; do
             [[ -e "$file" ]] || continue
+            ln -s "$file" "$out/qs/$rel/$(basename "$file")"
             base="$(basename "$file" .qml)"
             [[ "$base" =~ ^[A-Z] ]] || continue
-            ln -s "$file" "$out/qs/$rel/$base.qml"
             if grep -q '^pragma Singleton' "$file"; then
                 printf 'singleton %s 1.0 %s.qml\n' "$base" "$base" >>"$out/qs/$rel/qmldir"
             else
@@ -129,8 +134,21 @@ else
         trap 'rm -rf "$import_dir"' EXIT
         build_qs_imports "$import_dir"
     fi
+    # Files in importable directories are linted through the generated tree, so
+    # qmllint sees the qmldir (and its singleton declarations) for their own
+    # directory. Messages for them show the generated path, which mirrors the
+    # repository layout under qs/.
+    lint_files=()
+    for file in "${qml_files[@]}" "${js_files[@]}"; do
+        rel="${file#"$repo_root"/}"
+        if [[ -n "$import_dir" && -e "$import_dir/qs/$rel" ]]; then
+            lint_files+=("$import_dir/qs/$rel")
+        else
+            lint_files+=("$file")
+        fi
+    done
     run_check "qmllint (${#qml_files[@]} QML, ${#js_files[@]} JS)" \
-        "$qmllint" --max-warnings 0 -I "${import_dir:-<generated qs import dir>}" "${qml_files[@]}" "${js_files[@]}"
+        "$qmllint" --max-warnings 0 -I "${import_dir:-<generated qs import dir>}" "${lint_files[@]}"
 fi
 
 # --- Shell scripts -----------------------------------------------------------------
@@ -161,6 +179,21 @@ elif [[ ! -x "$qmltestrunner" ]]; then
     report_missing "unit tests" "$qmltestrunner" "provided by qt6-declarative"
 else
     run_check "unit tests (${#test_files[@]} files, offscreen)" run_unit_tests
+fi
+
+# --- Integration tests -----------------------------------------------------------------
+# Headless (offscreen) runs of the real shell with temporary XDG directories.
+# They never open windows or touch the user's configuration.
+
+mapfile -d '' integration_tests < <(find "$repo_root/tests/integration" -type f -name '*.sh' -print0 2>/dev/null | sort -z)
+if [[ ${#integration_tests[@]} -eq 0 ]]; then
+    printf 'SKIP integration tests: none found\n'
+elif ! command -v qs >/dev/null 2>&1; then
+    report_missing "integration tests" "qs" "package quickshell"
+else
+    for test_script in "${integration_tests[@]}"; do
+        run_check "integration ${test_script#"$repo_root"/}" bash "$test_script"
+    done
 fi
 
 # --- Runtime -------------------------------------------------------------------------

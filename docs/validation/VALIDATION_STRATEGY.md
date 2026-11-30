@@ -6,7 +6,7 @@ How to check mao-shell during development. Only describes checks that exist and 
 
 | Command | What it checks | Touches the desktop? |
 |---|---|---|
-| `scripts/check.sh` | Static checks: Qt 6 `qmllint` over every `.qml` and `.js` file (warnings fail), `bash -n` and ShellCheck over every `.sh` file. Unit tests: `tests/**/tst_*.qml` with `qmltestrunner`, offscreen. | No |
+| `scripts/check.sh` | Static checks: Qt 6 `qmllint` over every `.qml` and `.js` file (warnings fail), `bash -n` and ShellCheck over every `.sh` file. Unit tests: `tests/**/tst_*.qml` with `qmltestrunner`, offscreen. Integration tests: `tests/integration/*.sh`, headless. | No |
 | `scripts/check.sh --runtime [SECONDS]` | Static checks plus the runtime check below. Default 10 s. | Opens a nested Hyprland window for a few seconds |
 | `scripts/run-nested.sh --check SECONDS` | Runtime check only. It starts a nested Hyprland, runs the shell on it in development mode, and waits. It fails on any `WARN`/`ERROR` line in the Quickshell log, except the known noise in §6, including a module that failed to load. It then stops both processes and checks that Quickshell exits cleanly. | Same |
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
@@ -28,6 +28,12 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 - **Layout:** tests mirror the code they cover: `tests/services/config/tst_configLogic.qml` tests `services/config/configLogic.js`. Import the code by relative path, for example `import "../../../services/config/configLogic.js" as Logic`. `tests/tst_harness.qml` checks the runner itself.
 - **Adding a test:** create `tst_<name>.qml` with a `TestCase` whose functions start with `test_`, then run `scripts/check.sh`. To run only the tests: `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests`.
 - Tests must not read or write the user's files. Logic receives data as arguments; file access stays in the QML service.
+
+### Integration tests
+
+- `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with a temporary `XDG_CONFIG_HOME`. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
+- `check.sh` runs every script there. Each prints `ok`/`FAIL` lines, exits non-zero on any failure, and keeps its temporary directory (with the Quickshell log) for inspection when it fails.
+- Use them for Quickshell-dependent service behaviour that unit tests cannot load.
 
 ## 4. Runtime isolation
 

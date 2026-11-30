@@ -95,7 +95,7 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | IN PROGRESS | 25% (2 of 8 tasks) |
+| P1 | Core Architecture | IN PROGRESS | 38% (3 of 8 tasks) |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 and P1-002 completed).
+**Phase status:** IN PROGRESS (P1-001 to P1-003 completed).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -456,7 +456,7 @@ Define how `shell.qml` starts services and modules, isolates module failures, di
 
 ## P1-003 — Configuration Service
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002
 
@@ -466,20 +466,47 @@ Implement `services/config/` as the single owner of persistent configuration (`D
 
 **Acceptance criteria:**
 
-- [ ] Defaults live in `config/defaults.json` in the repository. User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json`, outside the code directory (the location is recorded in `DESIGN_PATTERNS.md` §5).
-- [ ] Merged values are exposed to modules as read-only properties, and changes are made through the service API only.
-- [ ] The configuration carries a version number, and a migration hook exists even if it has no migrations yet.
-- [ ] Invalid JSON or invalid values are rejected per key, fall back to defaults, are logged, and never crash the shell.
-- [ ] Writes are debounced and avoid unnecessary disk writes. The file is never left half-written.
-- [ ] External edits to the user file are picked up at runtime.
-- [ ] Missing user file: the shell starts with defaults and does not create files until a setting changes.
+- [x] Defaults live in `config/defaults.json` in the repository. User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json`, outside the code directory (the location is recorded in `DESIGN_PATTERNS.md` §5).
+- [x] Merged values are exposed to modules as read-only properties, and changes are made through the service API only.
+- [x] The configuration carries a version number, and a migration hook exists even if it has no migrations yet.
+- [x] Invalid JSON or invalid values are rejected per key, fall back to defaults, are logged, and never crash the shell.
+- [x] Writes are debounced and avoid unnecessary disk writes. The file is never left half-written.
+- [x] External edits to the user file are picked up at runtime.
+- [x] Missing user file: the shell starts with defaults and does not create files until a setting changes.
 
 **Validation:**
 
 - Unit tests for merging, validation, fallback and migration.
 - Runtime check with a missing, a valid and a corrupt user file, using a temporary `XDG_CONFIG_HOME` so the real one is not touched.
 
-**Evidence:** —
+**Evidence:** Configuration service validation on 2026-11-30 (Quickshell 0.3.2).
+
+- **Files:**
+  - `services/config/ConfigService.qml`: a singleton with `FileView` for the defaults and the user file, a debounce `Timer` and an `IpcHandler` with target `config`.
+  - `services/config/configLogic.js`: pure logic.
+  - `config/defaults.json`: version 1, with `accessibility.reducedMotion` and `accessibility.highContrast` (`COMPONENT_SPECS.md` §34.8). These are the settings Phase 1 consumes.
+- **Unit tests:** `tests/services/config/tst_configLogic.qml`, with 20 tests covering parse, merge (per-key type fallback, unknown keys, no shared references), migrate (no-op, missing version, steps, missing step, newer version), getPath/setPath (rejections, input not mutated) and serialize. All pass.
+- **Integration test:** `tests/integration/config-service.sh`, with 28 checks, all passing. It runs the shell headless with a temporary `XDG_CONFIG_HOME`, driven over IPC:
+  - **Missing user file:** status `ready` with defaults and no file created.
+  - **Writes:**
+    - A valid `set` writes only the override and `version`.
+    - Unknown settings, wrong types and groups are rejected.
+    - Three quick `set` calls produce exactly one write, and the last value wins.
+  - **External edits:**
+    - Picked up, and a removed override returns to its default.
+    - Unknown keys do not degrade the status and are kept on write.
+  - **Invalid user files:**
+    - A wrong type gives `degraded`, falls back for that key only and keeps the valid sibling.
+    - A corrupt file gives `degraded`, the defaults are used, `set` is refused and the file is left byte-for-byte unchanged.
+    - Version 99 gives `degraded` and `set` is refused; version 0 gives `no migration from version 0`.
+  - **Recovery:** deleting the file returns the status to `ready`.
+- `scripts/check.sh` now also runs `tests/integration/*.sh`: 7 passed, 0 failed. `run-nested.sh --check 5`: PASS, with `mao.services.config: ready (user config: missing)`.
+- The user's real `~/.config/mao-shell/` was checked before and after every run and does not exist.
+- **Findings and fixes:**
+  - `FileView` cannot watch a file whose parent directory does not exist. After the service's first write creates the directory, the watch is re-armed (`watchChanges` toggled in `onSaved`). Without this, external edits were not detected; the integration test caught it.
+  - qmllint reported `ConfigService not declared as singleton in qmldir`, because it reads the qmldir of the linted file's own directory. `check.sh` now lints files in importable directories through the generated `qs/` tree.
+- **Not verified:** the backup written before a migrated file is saved, because no migration exists yet. The logic is unit-tested; the file path runs the first time a migration is added.
+- **Limitation:** a `config.json` created by hand in a `~/.config/mao-shell/` that did not exist at startup is not noticed until the next reload (`DESIGN_PATTERNS.md` §5).
 
 ## P1-004 — Theme Service and Semantic Tokens
 

@@ -212,6 +212,30 @@ The configuration service manages:
 
 Configuration changes should propagate to affected modules without requiring a full shell restart whenever possible.
 
+### Implementation (`services/config/`)
+
+- **Files:**
+  - `config/defaults.json` in the repository holds every setting with its default value. It doubles as the schema.
+  - User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json` (default `~/.config/mao-shell/config.json`), outside the code directory. The file holds only the settings the user changed, plus `version`.
+- **API:**
+  - `ConfigService` (`import qs.services.config`) exposes `values` (merged, read-only), `get(path)`, `set(path, value)`, `status` and `errorString`.
+  - Paths are dotted (`accessibility.reducedMotion`). `set()` returns `""` or the reason for rejecting the change.
+  - Only settings defined in the defaults can be set, with the same type as the default. Groups cannot be set as a whole.
+- **Validation:**
+  - Per key, by type against the defaults. A value with the wrong type falls back to the default and the service becomes `degraded`, while valid sibling keys are kept.
+  - Unknown keys are ignored but kept in the file.
+- **Unreadable files:** if the user file is corrupt, from a newer version, or has no migration path, the service uses the defaults, reports `degraded`, and refuses `set()`, so that file is never overwritten.
+- **Writes:**
+  - Debounced (300 ms) and atomic.
+  - The file and its directory are created only when a setting is first changed.
+  - External edits to the file are picked up at runtime.
+- **Versions and migrations:**
+  - `currentVersion` in the service must match `version` in the defaults.
+  - Migrations map version `n` to `n+1` (`ConfigService.migrations`).
+  - A migrated file is first backed up as `config.json.v<old>.bak`, then rewritten on the next save.
+- **IPC:** `qs ipc call config get|set|status` (`set <path> <json value>`), for scripts and diagnostics.
+- **Limitation:** if `~/.config/mao-shell/` does not exist when the shell starts, a `config.json` created there by hand is not noticed until the next reload. Files written by the service, and edits to an existing file, are picked up.
+
 ---
 
 ## 6. Wallust Color Integration

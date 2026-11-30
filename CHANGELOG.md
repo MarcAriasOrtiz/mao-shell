@@ -4,6 +4,11 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Configuration service (`services/config/`):
+  - Defaults in `config/defaults.json`; user overrides in `~/.config/mao-shell/config.json`, written only when a setting changes.
+  - Validated per key. Corrupt or newer files are never overwritten.
+  - Debounced atomic writes, live reload of external edits, versioning with a migration hook, and IPC access (`qs ipc call config ...`).
+- Headless integration tests (`tests/integration/`) run by `scripts/check.sh`.
 - Shell bootstrap: feature modules load through `core/ModuleLoader.qml`. A broken module is logged and isolated instead of stopping the shell, and module root files hot-reload. Logging uses Qt categories (`mao.*`), with debug output in development runs.
 - Unit tests: `tests/` with Qt 6 `qmltestrunner`, run by `scripts/check.sh`.
 - Milestone: Phase 0 (Project Foundation) completed. The entry point loads, validation is repeatable, and the structure and conventions are documented.
