@@ -95,7 +95,7 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | IN PROGRESS | 13% (1 of 8 tasks) |
+| P1 | Core Architecture | IN PROGRESS | 25% (2 of 8 tasks) |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 completed).
+**Phase status:** IN PROGRESS (P1-001 and P1-002 completed).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -415,7 +415,7 @@ Add a unit-test runner for QML and JavaScript logic so that services (configurat
 
 ## P1-002 — Application Bootstrap, Lifecycle and Logging
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-001
 
@@ -425,18 +425,34 @@ Define how `shell.qml` starts services and modules, isolates module failures, di
 
 **Acceptance criteria:**
 
-- [ ] `shell.qml` starts services first and loads modules through a loader, so a module that fails to load does not stop the shell (AGENTS §14).
-- [ ] Development mode is detected without changing production configuration, for example through an environment variable set by `run-nested.sh`. Development mode gives verbose logs; production mode keeps them restrained (AGENTS §16).
-- [ ] The logging convention is documented in `DESIGN_PATTERNS.md`: categories per service or module, levels, and what never goes into logs.
-- [ ] The service conventions are documented in `DESIGN_PATTERNS.md` §7: singleton pattern, `ready`/`available`/`error` status properties, and initialization order.
-- [ ] Hot reload (`Reloadable`) keeps working after the change.
+- [x] `shell.qml` starts services first and loads modules through a loader, so a module that fails to load does not stop the shell (AGENTS §14).
+- [x] Development mode is distinguished without changing production configuration. Development mode gives verbose logs; production mode keeps them restrained (AGENTS §16). *Scope note:* development mode is the `run-nested.sh` launch with `--log-rules "mao.*.debug=true"`. No in-shell mode flag was added, because nothing needs one yet (`DESIGN_PATTERNS.md` §21.6).
+- [x] The logging convention is documented in `DESIGN_PATTERNS.md`: categories per service or module, levels, and what never goes into logs.
+- [x] The service conventions are documented in `DESIGN_PATTERNS.md` §7: singleton pattern, status properties, and initialization order.
+- [x] Hot reload keeps working after the change.
 
 **Validation:**
 
 - `check.sh --runtime` passes.
 - A deliberately broken test module is reported in the log while the shell keeps running.
 
-**Evidence:** —
+**Evidence:** Bootstrap validation on 2026-11-30 (Quickshell 0.3.2, Hyprland 0.57.2).
+
+- Added `core/ModuleLoader.qml`, the new `core/` infrastructure directory (`DESIGN_PATTERNS.md` §20). `shell.qml` loads modules from a `{ name, path }` list through `Instantiator` and `ModuleLoader` and logs under `mao.shell`.
+- `scripts/check.sh --runtime 6`: 6 passed, 0 failed.
+- Isolation (scratch copy with a working and a broken module):
+  - The broken module was logged as `WARN mao.core.modules: module "broken" failed: ...Broken.qml:2:8: Cannot assign to non-existent property "nonexistent"`.
+  - The working module still logged `active`, and Quickshell still reported `Configuration Loaded`.
+  - `run-nested.sh --check` now fails on any unexpected `WARN`/`ERROR` line, so the check failed (exit 1) as intended.
+- Development mode: with `--log-rules "mao.*.debug=true"` the `DEBUG mao.core.modules: loading module ...` lines appear. Without it only `info` and above appear.
+- Hot reload:
+  - Quickshell does not watch files loaded with `Qt.createComponent`. Editing a module file alone did not reload, with or without a literal `Qt.resolvedUrl`.
+  - `ModuleLoader` now watches the module root file with `FileView` (`watchChanges: Quickshell.watchFiles`) and calls `Quickshell.reload(false)`.
+  - Verified: an edit from `good v1` to `good v2` logged `module "good" changed, reloading`, `Reloading configuration...`, `Configuration Loaded`, then `good v2`.
+- Findings recorded:
+  - `qmllint` cannot resolve `import qs.*`, so `check.sh` generates the qmldir layout that Quickshell's tooling VFS uses.
+  - Directories with hyphens cannot be imported as `qs.*`. Modules are loaded by path, so `modules/control-center/` remains valid; services, components and core never use hyphens (`DESIGN_PATTERNS.md` §21.2).
+- Limitation: inside a module, only the root file is watched for hot reload.
 
 ## P1-003 — Configuration Service
 

@@ -171,8 +171,9 @@ log "nested Hyprland pid $hypr_pid on $nested_socket"
 # --- Start Quickshell on the nested socket ------------------------------------
 
 log "starting quickshell from $repo_root"
+# Development mode: debug output for every mao-shell log category (mao.*).
 env WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" \
-    qs -n --no-color --log-times -p "$repo_root" >"$qs_log" 2>&1 &
+    qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root" >"$qs_log" 2>&1 &
 qs_pid=$!
 
 loaded=0
@@ -204,10 +205,13 @@ sleep "$check_seconds"
 kill -0 "$qs_pid" 2>/dev/null || fail "quickshell exited during the ${check_seconds}s check (see $qs_log)"
 kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check (see $hypr_log)"
 
-# QML errors and warnings reference the source file (file:// or qrc:/ URLs).
-if grep -E "ERROR|file://|qrc:/" "$qs_log" >/dev/null; then
-    grep -E "ERROR|file://|qrc:/" "$qs_log" >&2
-    fail "quickshell log contains errors or QML warnings (see $qs_log)"
+# Any warning or error fails the check, except known noise that does not come
+# from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
+known_noise='WARN qt\.qpa\.services: Failed to register with host portal'
+problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
+if [[ -n "$problems" ]]; then
+    printf '%s\n' "$problems" >&2
+    fail "quickshell log contains warnings or errors (see $qs_log)"
 fi
 
 qs kill --pid "$qs_pid" >/dev/null 2>&1 || fail "qs kill --pid $qs_pid failed"

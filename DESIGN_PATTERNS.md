@@ -156,6 +156,7 @@ The project follows a clear separation between presentation, business logic, sys
 
 | Layer | Responsibility | Location |
 |---|---|---|
+| Shell infrastructure | Module loading and failure isolation | `core/` |
 | UI presentation | QML views, layouts, animations | `modules/`, `components/` |
 | Feature logic | Feature-specific state and rules | `modules/` |
 | Shared services | Reusable application and system state | `services/` |
@@ -283,6 +284,24 @@ services/
 Do not create duplicate background processes or daemons when the operating system already provides the required functionality.
 
 Prefer existing system services, D-Bus interfaces, and Quickshell capabilities.
+
+### Service implementation convention
+
+- A service is a Quickshell singleton: `pragma Singleton`, root type `Singleton`, file `services/<area>/<Name>Service.qml`. It is imported as `import qs.services.<area>`.
+- Every service exposes read-only status properties:
+  - `status`: one of `"initializing"`, `"ready"`, `"unavailable"` (an optional dependency is missing), `"degraded"` (working with reduced data) or `"failed"`.
+  - `errorString`: empty unless the status is `"failed"` or `"degraded"`.
+- Optional integrations also expose `available` (bool).
+- Logic that needs unit tests lives in a `.js` file next to the service (§21.2).
+- **Initialization order:** singletons are created on first use. A service that depends on another references it directly, so the dependency is created first. Services never depend on modules, and modules never assume a service is `"ready"`; they react to `status`.
+- **Lifecycle:** a service owns its timers, processes and file watchers and stops them on destruction. Asynchronous results are checked against the current state before they are applied.
+
+### Module loading
+
+- `shell.qml` loads each feature module through `core/ModuleLoader.qml`, which compiles the module file at runtime. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+- A module's root object is non-visual (`Scope`). Its surfaces are windows created inside it.
+- The module list is in `shell.qml` (`{ name, path }`, with the path relative to the shell directory) until the config service can provide it.
+- **Hot reload:** Quickshell only watches files it reaches through imports. `ModuleLoader` therefore watches the module's root file with a `FileView` and calls `Quickshell.reload(false)` when it changes, following `Quickshell.watchFiles`. Other files inside a module are not watched. After editing them, save the module's root file or `shell.qml` to reload.
 
 ---
 
@@ -608,6 +627,7 @@ This section is the single source of truth for the repository layout. `AGENTS.md
 ```text
 mao-shell/
 ├── shell.qml
+├── core/
 ├── modules/
 │   ├── bar/
 │   ├── launcher/
@@ -686,6 +706,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
+- `core/` holds shell infrastructure only: module loading and failure isolation (`ModuleLoader.qml`). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - The settings interface belongs to `modules/settings/`.
@@ -721,6 +742,8 @@ These conventions apply to all code and documentation.
 
 - Import order: Quickshell modules first, then Qt modules, then project imports.
 - A module imports services and components only through their public interfaces (§3). It never imports another module's internal files.
+- Project directories are imported with Quickshell's `qs` scheme, for example `import qs.services.config` or `import qs.core`. A directory can only be imported this way when every path segment is a valid QML identifier, so `core/`, `services/*` and `components/*` never contain hyphens.
+- Feature modules are loaded by file URL through `core/ModuleLoader.qml`, never imported, so module directories may use kebab-case (`modules/control-center/`). Files inside a module refer to each other by relative path.
 - Injected dependencies are declared with `required property`, for example `required property var theme`.
 - Presentation stays in QML. Pure logic (no QML objects) goes to `.js` files, marked with `.pragma library` when it is stateless.
 - Logic that needs unit tests (validation, merging, mapping) lives in a `.js` file next to its service, for example `services/config/configLogic.js`. It takes data as arguments and does no I/O. The QML service wires it to Quickshell. Unit tests cannot load Quickshell types, so this split is what makes services testable (`docs/validation/VALIDATION_STRATEGY.md` §3).
@@ -758,6 +781,18 @@ These conventions apply to all code and documentation.
 - Scripts: `bash -n` and ShellCheck.
 - Runtime: `scripts/run-nested.sh`, a nested Hyprland isolated from the user's session.
 - Procedures, logs and limitations: `docs/validation/VALIDATION_STRATEGY.md`.
+
+### 21.6 Logging
+
+- Use Qt logging only: one `LoggingCategory` per service, module or core file, used with `console.debug/info/warn/error(category, ...)`. No custom logging framework.
+- Category names follow the layer, for example `mao.shell`, `mao.core.modules`, `mao.services.config`, `mao.modules.bar`. Every category sets `defaultLogLevel: LoggingCategory.Info`.
+- Levels:
+  - `debug`: internal detail for development.
+  - `info`: lifecycle events (a service is ready, a module is active), logged once and not on every update.
+  - `warn`: a recoverable failure or degraded state.
+  - `error`: a failure that disables a feature.
+- **Development mode** is how `scripts/run-nested.sh` launches the shell: `--log-rules "mao.*.debug=true"` turns on debug output for every mao-shell category. **Production mode** is the default: `info` and above. There is no in-shell mode switch until a feature needs one.
+- Never log credentials, tokens, clipboard contents, notification bodies or other personal data. Do not log inside frequently evaluated bindings.
 
 ---
 

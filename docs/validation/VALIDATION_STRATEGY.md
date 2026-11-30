@@ -8,7 +8,7 @@ How to check mao-shell during development. Only describes checks that exist and 
 |---|---|---|
 | `scripts/check.sh` | Static checks: Qt 6 `qmllint` over every `.qml` and `.js` file (warnings fail), `bash -n` and ShellCheck over every `.sh` file. Unit tests: `tests/**/tst_*.qml` with `qmltestrunner`, offscreen. | No |
 | `scripts/check.sh --runtime [SECONDS]` | Static checks plus the runtime check below. Default 10 s. | Opens a nested Hyprland window for a few seconds |
-| `scripts/run-nested.sh --check SECONDS` | Runtime check only: starts a nested Hyprland, runs the shell on it, waits, fails on QML errors or warnings in the log, stops both processes and checks that Quickshell exits cleanly. | Same |
+| `scripts/run-nested.sh --check SECONDS` | Runtime check only. It starts a nested Hyprland, runs the shell on it in development mode, and waits. It fails on any `WARN`/`ERROR` line in the Quickshell log, except the known noise in §6, including a module that failed to load. It then stops both processes and checks that Quickshell exits cleanly. | Same |
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
 
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
@@ -16,6 +16,7 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 ## 2. Tools
 
 - **qmllint:** use `/usr/lib/qt6/bin/qmllint` (Qt 6.12). `/usr/bin/qmllint` belongs to `qt5-declarative` and cannot read Quickshell's Qt 6 type information. Override with `QMLLINT=/path`.
+  - qmllint cannot resolve Quickshell's `import qs.<dir>` by itself. `check.sh` generates the same layout as Quickshell's tooling VFS in a temporary directory: a `qs/<dir>/qmldir` file for each importable directory, `singleton` for files with `pragma Singleton`, and symlinks to the sources. It passes that directory with `-I` and removes it afterwards.
 - **ShellCheck** and `bash -n` for scripts (`DESIGN_PATTERNS.md` §21.3).
 - **jq**, used by `run-nested.sh` to read `hyprctl instances -j`.
 - No packages are installed by these scripts. A missing tool is reported as a failure.
@@ -35,7 +36,7 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 1. Writes a minimal Hyprland Lua config to a new `$XDG_RUNTIME_DIR/mao-shell-dev.XXXXXX/` directory and validates it with `Hyprland --verify-config`.
 2. Starts `Hyprland -c <config>` as a window in the current session. It gets its own Wayland socket (for example `wayland-2`) and instance signature.
 3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`.
-4. Starts `qs -n -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance.
+4. Starts `qs -n --log-rules "mao.*.debug=true" -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance. The log rule is development mode (`DESIGN_PATTERNS.md` §21.6).
 5. Only stops the PIDs it started.
 
 The user's Hyprland, its configuration and any running shell are not touched.
@@ -45,7 +46,9 @@ The user's Hyprland, its configuration and any running shell are not touched.
 - `run-nested.sh` writes `hyprland.log` and `quickshell.log` to its directory under `$XDG_RUNTIME_DIR`. A successful `--check` removes them unless `--keep-logs` is passed; failures and interactive runs keep them and print the path.
 - Quickshell also keeps its own log per instance, under `$XDG_RUNTIME_DIR/quickshell/by-id/<id>/log.qslog`. Read it with `qs log --pid <pid>` or `qs log -i <id>`, and follow it live with `-f`.
 - More detail: `qs -v` (INFO) or `qs -vv` (DEBUG), and `--log-rules` with `QT_LOGGING_RULES` syntax.
-- A QML load error appears as `ERROR: Failed to load configuration`, followed by `caused by @<file>[line:col]: <message>`.
+- A QML load error in `shell.qml` or anything it imports appears as `ERROR: Failed to load configuration`, followed by `caused by @<file>[line:col]: <message>`, and the shell does not start.
+- A feature module that fails appears as `WARN mao.core.modules: module "<name>" failed: <file>:<line>:<col>: <message>`, and the rest of the shell keeps running.
+- Hot reload: editing `shell.qml`, anything it imports, or a module's root file triggers `INFO: Reloading configuration...` followed by `Configuration Loaded`. A module root file change is logged first as `module "<name>" changed, reloading`. Other files inside a module are not watched (`DESIGN_PATTERNS.md` §7, Module loading).
 - Logs live in `$XDG_RUNTIME_DIR` (tmpfs, cleared at logout) and are never committed. Evidence that must be kept goes to `~/.local/share/mao-shell/evidence/` (`DESIGN_PATTERNS.md` §20).
 
 ## 6. Known log noise

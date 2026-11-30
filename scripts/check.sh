@@ -85,6 +85,37 @@ mapfile -d '' qml_files < <(find_files '*.qml')
 mapfile -d '' js_files < <(find_files '*.js')
 mapfile -d '' sh_files < <(find_files '*.sh')
 
+# Quickshell resolves `import qs.<dir>` from the shell directory at runtime.
+# qmllint does not, so build the same layout Quickshell's tooling VFS uses: a
+# `qs/<dir>/qmldir` per importable directory, with symlinks to the QML files.
+# Only directories whose path segments are valid QML identifiers are importable
+# (no hyphens); see DESIGN_PATTERNS.md §21.2.
+build_qs_imports() {
+    local out="$1" dir rel module file base
+    mkdir -p "$out/qs"
+    printf 'module qs\n' >"$out/qs/qmldir"
+    while IFS= read -r -d '' dir; do
+        rel="${dir#"$repo_root"/}"
+        [[ "$rel" =~ ^[a-z][A-Za-z0-9_]*(/[a-z][A-Za-z0-9_]*)*$ ]] || continue
+        module="qs.${rel//\//.}"
+        mkdir -p "$out/qs/$rel"
+        printf 'module %s\n' "$module" >"$out/qs/$rel/qmldir"
+        for file in "$dir"/*.qml; do
+            [[ -e "$file" ]] || continue
+            base="$(basename "$file" .qml)"
+            [[ "$base" =~ ^[A-Z] ]] || continue
+            ln -s "$file" "$out/qs/$rel/$base.qml"
+            if grep -q '^pragma Singleton' "$file"; then
+                printf 'singleton %s 1.0 %s.qml\n' "$base" "$base" >>"$out/qs/$rel/qmldir"
+            else
+                printf '%s 1.0 %s.qml\n' "$base" "$base" >>"$out/qs/$rel/qmldir"
+            fi
+        done
+    done < <(find "$repo_root" \( -path "$repo_root/.git" -o -path "$repo_root/tests" -o -path "$repo_root/ai_docs" \
+        -o -path "$repo_root/docs" -o -path "$repo_root/scripts" -o -path "$repo_root/.claude" \) -prune \
+        -o -mindepth 1 -type d -print0)
+}
+
 # --- QML and JavaScript ---------------------------------------------------------
 
 if [[ ! -x "$qmllint" ]]; then
@@ -92,8 +123,14 @@ if [[ ! -x "$qmllint" ]]; then
 elif [[ ${#qml_files[@]} -eq 0 && ${#js_files[@]} -eq 0 ]]; then
     printf 'SKIP qmllint: no QML or JavaScript files\n'
 else
+    import_dir=""
+    if [[ $dry_run -eq 0 ]]; then
+        import_dir="$(mktemp -d "${TMPDIR:-/tmp}/mao-shell-lint.XXXXXX")"
+        trap 'rm -rf "$import_dir"' EXIT
+        build_qs_imports "$import_dir"
+    fi
     run_check "qmllint (${#qml_files[@]} QML, ${#js_files[@]} JS)" \
-        "$qmllint" --max-warnings 0 "${qml_files[@]}" "${js_files[@]}"
+        "$qmllint" --max-warnings 0 -I "${import_dir:-<generated qs import dir>}" "${qml_files[@]}" "${js_files[@]}"
 fi
 
 # --- Shell scripts -----------------------------------------------------------------
