@@ -94,7 +94,7 @@ The following table provides a high-level overview of project progression.
 
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
-| P0 | Project Foundation | IN PROGRESS | 86% (6 of 7 tasks) |
+| P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | NOT PLANNED | — |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
@@ -113,7 +113,7 @@ A phase must not be treated as complete until its milestone requirements in `ROA
 
 **Objective:** Establish a reproducible, organized and validated foundation for mao-shell development.
 
-**Phase status:** IN PROGRESS (P0-001 to P0-006 completed)
+**Phase status:** COMPLETED (2026-11-30). Next: plan Phase 1 in detail before implementation (§8).
 
 ## P0-001 — Inspect the Development Environment
 
@@ -319,7 +319,7 @@ Prepare the repository for controlled development and version tracking.
 
 ## P0-007 — Phase 0 Review and Completion
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P0-001, P0-002, P0-003, P0-004, P0-005, P0-006
 
@@ -329,13 +329,13 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Acceptance criteria:**
 
-- [ ] All required Phase 0 tasks are completed.
-- [ ] The minimal Quickshell application launches successfully.
-- [ ] Development and validation procedures are documented.
-- [ ] Repository structure is consistent with project architecture.
-- [ ] No unresolved critical blockers remain.
-- [ ] Relevant documentation has been updated.
-- [ ] Phase completion is recorded.
+- [x] All required Phase 0 tasks are completed.
+- [x] The minimal Quickshell application launches successfully.
+- [x] Development and validation procedures are documented.
+- [x] Repository structure is consistent with project architecture.
+- [x] No unresolved critical blockers remain.
+- [x] Relevant documentation has been updated.
+- [x] Phase completion is recorded.
 
 **Validation:**
 
@@ -344,7 +344,24 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 - Review all Phase 0 evidence.
 - Confirm that Phase 1 prerequisites are satisfied.
 
-**Evidence:** Phase 0 completion report.
+**Evidence:** Phase 0 completion report (2026-11-30).
+
+- Tasks: P0-001 to P0-006 are `COMPLETED`, each with recorded evidence.
+- Clean validation run: the working tree was clean before the run. `scripts/check.sh --runtime 10` gave 5 passed, 0 failed (qmllint, `bash -n` ×2, ShellCheck, runtime). In the runtime check `shell.qml` loaded in a nested Hyprland, ran 10 s without QML errors and stopped cleanly.
+- Procedures: development conventions are in `DESIGN_PATTERNS.md` §21; validation, logs and limitations are in `docs/validation/VALIDATION_STRATEGY.md`.
+- Structure: the repository tree (`find`, excluding `.git`) matches `DESIGN_PATTERNS.md` §20. Only directories with content exist; the others remain reserved.
+- ROADMAP Phase 0 completion criteria:
+  - Structure established and documented (§20).
+  - Entry point loads (runtime check).
+  - Environment verified (P0-001, rechecked 2026-11-30).
+  - Basic validation available (P0-005).
+  - No modifications to the user's desktop configuration.
+- Blockers: none critical. Open items carried forward, none of which blocks Phase 1:
+  - The shared session D-Bus in dev runs. It must be solved before the notification server or tray (Phase 3).
+  - `checkupdates` is missing (Phase 3).
+  - Stopping dunst requires authorization (Phase 3).
+  - The pending decisions in `COMPONENT_SPECS.md` §37.
+- Phase 1 prerequisites: there is a loading entry point, repeatable validation, a defined structure for `services/theme/` and `services/config/`, and Wallust 3.5.2 is installed. Its output format is inspected when Phase 1 is planned.
 
 ---
 

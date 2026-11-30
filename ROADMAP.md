@@ -56,6 +56,8 @@ A phase must not be considered complete merely because its planned code has been
 
 ### Phase 0 — Project Foundation
 
+**Status:** COMPLETED (2026-11-30). Evidence in `TASKS.md` P0-007.
+
 **Objective:** Establish a reproducible and well-organized development environment and repository foundation.
 
 Scope:
