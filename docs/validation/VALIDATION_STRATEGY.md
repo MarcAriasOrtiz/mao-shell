@@ -34,6 +34,7 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 - `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with a temporary `XDG_CONFIG_HOME`. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
 - `check.sh` runs every script there. Each prints `ok`/`FAIL` lines, exits non-zero on any failure, and keeps its temporary directory (with the Quickshell log) for inspection when it fails.
 - Use them for Quickshell-dependent service behaviour that unit tests cannot load.
+- Shared helpers are in `tests/integration/lib/common.sh`: `start_shell`, `ipc`, `expect`, `check`, `wait_for`, `section` and `finish`. A new test sets `TEST_NAME`, sources the file, calls `start_shell`, and ends with `finish`. Only scripts directly in `tests/integration/` are run as tests.
 
 ## 4. Runtime isolation
 

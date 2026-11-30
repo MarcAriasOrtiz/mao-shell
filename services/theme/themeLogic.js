@@ -1,0 +1,246 @@
+.pragma library
+
+// Pure theme logic for ThemeService: colour maths, the fallback palette, the
+// mapping from a raw Wallust-shaped palette to semantic colour roles, and the
+// non-colour design tokens. No I/O.
+//
+// A raw palette has Wallust's shape: { background, foreground, color0..color15 }
+// with "#RRGGBB" strings. The same mapping is used for the fallback palette and
+// for Wallust output, so every colour the UI sees comes from a raw palette.
+
+// --- Fallback palette ------------------------------------------------------------
+//
+// Used when no Wallust palette is available. This is the only place in the
+// project where literal colours are allowed (COMPONENT_SPECS.md §8.2). It is a
+// dark palette with the same structure as Wallust's dark16 scheme: color0-7
+// base colours, color8-15 their brighter variants.
+const FALLBACK_PALETTE = {
+    background: "#16161C",
+    foreground: "#E6E1DC",
+    color0: "#16161C",
+    color1: "#7A3E48",
+    color2: "#4E6B57",
+    color3: "#8A6A3E",
+    color4: "#4F5F86",
+    color5: "#6E5283",
+    color6: "#4A7378",
+    color7: "#C9C3BC",
+    color8: "#6C6A72",
+    color9: "#C2616F",
+    color10: "#79A587",
+    color11: "#D3A55F",
+    color12: "#7F93C7",
+    color13: "#A587C2",
+    color14: "#72AAB0",
+    color15: "#E6E1DC"
+};
+
+const PALETTE_KEYS = ["background", "foreground"].concat(Array.from({ length: 16 }, (_, i) => `color${i}`));
+
+// Semantic colour roles every theme must provide (DESIGN_PATTERNS.md §1).
+const COLOR_ROLES = ["surface", "surfaceElevated", "surfaceHovered", "primary", "secondary", "accent", "text", "textMuted", "textDisabled", "border", "borderFocused", "success", "warning", "error", "info", "overlay", "scrim"];
+
+// --- Colour maths ----------------------------------------------------------------
+
+function parseHex(hex) {
+    const m = /^#([0-9a-fA-F]{6})$/.exec(hex);
+    if (m === null)
+        return null;
+    const n = parseInt(m[1], 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function toHex(rgb) {
+    const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    return `#${c(rgb.r)}${c(rgb.g)}${c(rgb.b)}`.toUpperCase();
+}
+
+// Linear blend: t = 0 gives a, t = 1 gives b.
+function mix(a, b, t) {
+    const x = parseHex(a), y = parseHex(b);
+    return toHex({ r: x.r + (y.r - x.r) * t, g: x.g + (y.g - x.g) * t, b: x.b + (y.b - x.b) * t });
+}
+
+// "#RRGGBB" plus alpha (0-1) as "#AARRGGBB", the form QML colour strings accept.
+function withAlpha(hex, alpha) {
+    const a = Math.max(0, Math.min(255, Math.round(alpha * 255))).toString(16).padStart(2, "0");
+    return `#${a.toUpperCase()}${hex.slice(1)}`;
+}
+
+// WCAG relative luminance and contrast ratio.
+function luminance(hex) {
+    const { r, g, b } = parseHex(hex);
+    const lin = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(a, b) {
+    const la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+// Hue in degrees [0, 360) and HSL saturation [0, 1].
+function hueSat(hex) {
+    const { r, g, b } = parseHex(hex);
+    const R = r / 255, G = g / 255, B = b / 255;
+    const max = Math.max(R, G, B), min = Math.min(R, G, B), d = max - min;
+    const l = (max + min) / 2;
+    if (d === 0)
+        return { hue: 0, sat: 0 };
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    let hue;
+    if (max === R)
+        hue = ((G - B) / d) % 6;
+    else if (max === G)
+        hue = (B - R) / d + 2;
+    else
+        hue = (R - G) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+    return { hue: hue, sat: sat };
+}
+
+// Moves colour towards target in small steps until it reaches minRatio
+// contrast against background (or reaches target).
+function ensureContrast(colour, background, target, minRatio) {
+    let out = colour;
+    for (let t = 0.1; contrast(out, background) < minRatio && t <= 1.0001; t += 0.1)
+        out = mix(colour, target, t);
+    return out;
+}
+
+// --- Palette validation and mapping ------------------------------------------------
+
+// Checks a raw palette. Returns { ok, palette, error } with keys normalised to
+// upper-case "#RRGGBB".
+function validatePalette(raw) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw))
+        return { ok: false, palette: null, error: "palette must be an object" };
+    const out = {};
+    for (const key of PALETTE_KEYS) {
+        if (typeof raw[key] !== "string" || parseHex(raw[key]) === null)
+            return { ok: false, palette: null, error: `palette.${key} must be a "#RRGGBB" colour` };
+        out[key] = raw[key].toUpperCase();
+    }
+    return { ok: true, palette: out, error: "" };
+}
+
+// The hue colours of a dark16 palette: base 1-6 and bright 9-14.
+function hueColours(p) {
+    return [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14].map(i => p[`color${i}`]);
+}
+
+// Palette colour whose hue is closest to targetHue, preferring saturated ones.
+function closestHue(p, targetHue) {
+    let best = null, bestScore = Infinity;
+    for (const c of hueColours(p)) {
+        const { hue, sat } = hueSat(c);
+        const dist = Math.min(Math.abs(hue - targetHue), 360 - Math.abs(hue - targetHue));
+        const score = dist / 180 + (1 - sat) * 0.5;
+        if (score < bestScore) {
+            bestScore = score;
+            best = c;
+        }
+    }
+    return best;
+}
+
+function mostSaturated(colours) {
+    return colours.reduce((a, b) => hueSat(b).sat > hueSat(a).sat ? b : a);
+}
+
+// Minimum contrast ratios against the surface (WCAG 2.1: 4.5 for body text,
+// 3 for large text and non-text indicators).
+const MIN_TEXT_CONTRAST = 4.5;
+const MIN_INDICATOR_CONTRAST = 3.0;
+
+// Maps a validated raw palette to the semantic colour roles.
+// options.highContrast removes muting and translucency from text and borders.
+function mapPalette(p, options) {
+    const highContrast = !!(options && options.highContrast);
+    const bg = p.background, fg = p.foreground;
+    const surface = bg;
+    const indicator = c => ensureContrast(c, surface, fg, MIN_INDICATOR_CONTRAST);
+
+    const accent = indicator(mostSaturated([9, 10, 11, 12, 13, 14].map(i => p[`color${i}`])));
+    const text = ensureContrast(fg, surface, fg, MIN_TEXT_CONTRAST);
+
+    return {
+        surface: surface,
+        surfaceElevated: mix(bg, fg, highContrast ? 0.04 : 0.07),
+        surfaceHovered: mix(bg, fg, highContrast ? 0.18 : 0.12),
+        primary: indicator(p.color12),
+        secondary: indicator(p.color10),
+        accent: accent,
+        text: text,
+        textMuted: highContrast ? text : ensureContrast(mix(fg, bg, 0.3), surface, fg, MIN_TEXT_CONTRAST),
+        textDisabled: highContrast ? mix(fg, bg, 0.3) : mix(fg, bg, 0.55),
+        border: highContrast ? text : mix(bg, fg, 0.18),
+        borderFocused: accent,
+        success: indicator(closestHue(p, 130)),
+        warning: indicator(closestHue(p, 40)),
+        error: indicator(closestHue(p, 355)),
+        info: indicator(closestHue(p, 210)),
+        overlay: withAlpha(bg, 0.6),
+        scrim: withAlpha(bg, 0.85)
+    };
+}
+
+// --- Non-colour tokens -----------------------------------------------------------
+//
+// Initial values; refined during visual design (ROADMAP Phase 5).
+
+const BASE_TOKENS = {
+    spacingSm: 4,
+    spacing: 8,
+    spacingMd: 12,
+    spacingLg: 16,
+    spacingXl: 24,
+
+    radiusSm: 6,
+    radius: 10,
+    radiusLg: 16,
+    radiusPill: 9999,
+
+    font: "sans-serif",
+    fontMono: "monospace",
+    textSizeSm: 11,
+    textSize: 13,
+    textSizeLg: 16,
+    textSizeXl: 20,
+
+    durationFast: 120,
+    durationNormal: 220,
+    durationSlow: 400,
+
+    surfaceOpacity: 0.88,
+    overlayOpacity: 0.6,
+    disabledOpacity: 0.4,
+    blurEnabled: true
+};
+
+// Builds every token from a raw palette and the accessibility options
+// { reducedMotion, highContrast }. An invalid palette falls back to
+// FALLBACK_PALETTE. Returns { tokens, colors, paletteError }.
+function buildTokens(rawPalette, options) {
+    const opts = options || {};
+    const checked = validatePalette(rawPalette);
+    const palette = checked.ok ? checked.palette : validatePalette(FALLBACK_PALETTE).palette;
+    const colors = mapPalette(palette, opts);
+
+    const tokens = Object.assign({}, BASE_TOKENS);
+    if (opts.reducedMotion) {
+        tokens.durationFast = 0;
+        tokens.durationNormal = 0;
+        tokens.durationSlow = 0;
+    }
+    tokens.duration = tokens.durationNormal;
+    if (opts.highContrast) {
+        tokens.surfaceOpacity = 1.0;
+        tokens.overlayOpacity = 0.85;
+        tokens.blurEnabled = false;
+    }
+    return { tokens: tokens, colors: colors, paletteError: checked.ok ? "" : checked.error };
+}

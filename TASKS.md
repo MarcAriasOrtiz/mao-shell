@@ -95,7 +95,7 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | IN PROGRESS | 38% (3 of 8 tasks) |
+| P1 | Core Architecture | IN PROGRESS | 50% (4 of 8 tasks) |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 to P1-003 completed).
+**Phase status:** IN PROGRESS (P1-001 to P1-004 completed).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -510,7 +510,7 @@ Implement `services/config/` as the single owner of persistent configuration (`D
 
 ## P1-004 — Theme Service and Semantic Tokens
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002
 
@@ -520,17 +520,37 @@ Implement `services/theme/` with the semantic tokens of `DESIGN_PATTERNS.md` §1
 
 **Acceptance criteria:**
 
-- [ ] Every token group from `DESIGN_PATTERNS.md` §1 is exposed: colours, spacing, shape, typography, animation, opacity.
-- [ ] The fallback palette is documented and is the only literal colour source (`COMPONENT_SPECS.md` §8.2).
-- [ ] Reduced-motion and high-contrast inputs can override tokens. The accessibility settings themselves are read from the config service once P1-003 is done.
-- [ ] Token changes propagate to consumers without a restart.
+- [x] Every token group from `DESIGN_PATTERNS.md` §1 is exposed: colours, spacing, shape, typography, animation, opacity.
+- [x] The fallback palette is documented and is the only literal colour source (`COMPONENT_SPECS.md` §8.2).
+- [x] Reduced-motion and high-contrast inputs can override tokens. The accessibility settings themselves are read from the config service once P1-003 is done.
+- [x] Token changes propagate to consumers without a restart.
 
 **Validation:**
 
 - Unit tests for token completeness and overrides.
 - `qmllint` clean.
 
-**Evidence:** —
+**Evidence:** Theme service validation on 2026-11-30.
+
+- **Files:**
+  - `services/theme/ThemeService.qml`: a singleton exposing all tokens as typed read-only properties, plus `IpcHandler` target `theme`.
+  - `services/theme/themeLogic.js`: colour maths, `FALLBACK_PALETTE`, the palette mapping and the non-colour tokens.
+  - The mapping rules are documented in `DESIGN_PATTERNS.md` §1, Implementation.
+- **Unit tests:** `tests/services/theme/tst_themeLogic.qml`, 17 tests, all passing:
+  - Colour maths: hex, mix, alpha, WCAG contrast, hue.
+  - Palette validation and normalisation.
+  - Every colour role and every non-colour token is present.
+  - Contrast on the fallback palette and on a real Wallust `dark16` palette from this system, with and without high contrast: text and muted text at least 4.5:1, every indicator at least 3:1.
+  - Status colours land near their target hues on the fallback palette.
+  - Overrides: reduced motion sets durations to 0, and high contrast changes muted text, borders, opacity and blur. An invalid palette falls back, and the shared base tokens are not mutated.
+- **Integration test:** `tests/integration/theme-service.sh`, 19 checks, all passing, headless.
+  - Startup with the fallback palette: `ready (palette: fallback)`, surface `#16161c`.
+  - `config set accessibility.reducedMotion true` sets the theme durations to 0 at runtime, and `false` restores 220.
+  - `highContrast true` makes muted text equal to text, surface opacity 1 and blur off; `false` restores the original muted colour.
+  - An external edit of the config file propagates to the tokens.
+- `qmllint` is clean. `scripts/check.sh --runtime 5`: 11 passed, 0 failed. The user's `~/.config/mao-shell/` still does not exist.
+- The integration-test helpers were moved to `tests/integration/lib/common.sh`, and `config-service.sh` now uses them.
+- **Not covered:** a visual check of the colours. There is no visible surface until P1-006. The non-colour values are initial values for Phase 5.
 
 ## P1-005 — Wallust Palette Integration
 

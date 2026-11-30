@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Shared helpers for tests/integration/*.sh. Source it; do not run it.
+#
+# Provides a headless shell instance (QT_QPA_PLATFORM=offscreen, no Wayland or
+# Hyprland connection) with a temporary XDG_CONFIG_HOME, plus assertion helpers.
+# The caller sets TEST_NAME before sourcing.
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/mao-shell-test-${TEST_NAME:-integration}.XXXXXX")"
+# Used by the tests that source this file.
+# shellcheck disable=SC2034
+cfg="$tmp/mao-shell/config.json"
+log="$tmp/quickshell.log"
+qs_pid=""
+failures=0
+
+cleanup() {
+    if [[ -n "$qs_pid" ]] && kill -0 "$qs_pid" 2>/dev/null; then
+        qs kill --pid "$qs_pid" >/dev/null 2>&1 || kill -TERM "$qs_pid" 2>/dev/null || true
+        wait "$qs_pid" 2>/dev/null || true
+    fi
+    if [[ $failures -eq 0 ]]; then rm -rf "$tmp"; else echo "kept for inspection: $tmp" >&2; fi
+}
+trap cleanup EXIT
+
+# Starts the shell from the repository with debug logging for mao.* categories.
+start_shell() {
+    env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+        XDG_CONFIG_HOME="$tmp" QT_QPA_PLATFORM=offscreen \
+        qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &
+    qs_pid=$!
+}
+
+pass() { printf '  ok   %s\n' "$1"; }
+fail() { printf '  FAIL %s\n' "$1" >&2; failures=$((failures + 1)); }
+section() { printf '%s: %s\n' "${TEST_NAME:-test}" "$1"; }
+
+# ipc TARGET FUNCTION [ARGS...]
+ipc() { qs ipc --pid "$qs_pid" call "$@"; }
+
+# expect NAME ACTUAL EXPECTED
+expect() {
+    if [[ "$2" == "$3" ]]; then pass "$1"; else fail "$1: expected '$3', got '$2'"; fi
+}
+
+# check NAME COMMAND... : pass when COMMAND succeeds.
+check() {
+    local name="$1"; shift
+    if "$@" >/dev/null 2>&1; then pass "$name"; else fail "$name"; fi
+}
+
+# wait_for NAME COMMAND... : retry for up to 5 s until COMMAND succeeds.
+wait_for() {
+    local name="$1"; shift
+    for _ in $(seq 1 50); do
+        if "$@" >/dev/null 2>&1; then pass "$name"; return 0; fi
+        sleep 0.1
+    done
+    fail "$name (timed out)"
+}
+
+# finish: fails on errors in the Quickshell log, prints the summary and exits.
+finish() {
+    if grep -E ' (ERROR|CRIT|FATAL)( |:)' "$log" >&2; then fail "errors in quickshell log"; fi
+    if [[ $failures -gt 0 ]]; then
+        echo "${TEST_NAME:-test}: $failures failure(s); log: $log" >&2
+        exit 1
+    fi
+    echo "${TEST_NAME:-test}: all checks passed"
+}

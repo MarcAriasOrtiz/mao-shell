@@ -185,7 +185,7 @@ fi
 # Headless (offscreen) runs of the real shell with temporary XDG directories.
 # They never open windows or touch the user's configuration.
 
-mapfile -d '' integration_tests < <(find "$repo_root/tests/integration" -type f -name '*.sh' -print0 2>/dev/null | sort -z)
+mapfile -d '' integration_tests < <(find "$repo_root/tests/integration" -maxdepth 1 -type f -name '*.sh' -print0 2>/dev/null | sort -z)
 if [[ ${#integration_tests[@]} -eq 0 ]]; then
     printf 'SKIP integration tests: none found\n'
 elif ! command -v qs >/dev/null 2>&1; then

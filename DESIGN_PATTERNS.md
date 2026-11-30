@@ -76,6 +76,24 @@ Small local layout values are acceptable when they are genuinely component-speci
 
 If a visual value becomes shared or repeated, promote it to the theme system.
 
+### Implementation (`services/theme/`)
+
+- **Access:** `ThemeService` (`import qs.services.theme`) exposes every token above as a read-only property, for example `ThemeService.surface`, `ThemeService.spacingMd` or `ThemeService.durationNormal`. `easing` is `Easing.OutCubic`, and the overlay and scrim colours are `overlay` and `scrim`. Components bind to these properties and never copy their values.
+- **Palette source:**
+  - Colours are always computed from a raw palette with Wallust's shape (`background`, `foreground`, `color0`–`color15`).
+  - The fallback palette is `FALLBACK_PALETTE` in `services/theme/themeLogic.js`, the only place literal colours exist. Wallust output replaces it in P1-005.
+  - `paletteSource` says which palette is in use.
+- **Mapping:**
+  - `surface` is `background`; elevated, hovered and border colours are blends of `background` and `foreground`.
+  - `primary` is `color12` and `secondary` is `color10`. `accent` is the most saturated of `color9`–`color14`.
+  - `success`, `warning`, `error` and `info` are the palette colours closest to green (130°), amber (40°), red (355°) and blue (210°).
+- **Contrast** is guaranteed against `surface`: text and muted text reach 4.5:1, and indicator colours reach 3:1. A colour that falls short is blended towards `foreground` until it reaches the threshold.
+- **Accessibility** (from `ConfigService`, applied live):
+  - `accessibility.reducedMotion` sets every duration to 0.
+  - `accessibility.highContrast` makes muted text and borders equal to `text`, sets surfaces opaque and disables blur.
+- **Values:** the non-colour values are initial values, refined in Phase 5.
+- **IPC:** `qs ipc call theme get <token>|status`.
+
 ---
 
 ## 2. Reusable QML Component Library

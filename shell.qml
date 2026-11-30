@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.core
 import qs.services.config
+import qs.services.theme
 
 // mao-shell entry point.
 //
@@ -16,8 +17,9 @@ ShellRoot {
     // first module exists; later this list comes from the config service.
     readonly property var modules: []
 
-    // Referencing the service here creates it before any module is loaded.
+    // Referencing the services here creates them before any module is loaded.
     readonly property string configStatus: ConfigService.status
+    readonly property string themeStatus: ThemeService.status
 
     LoggingCategory {
         id: log
@@ -37,7 +39,7 @@ ShellRoot {
     }
 
     Component.onCompleted: {
-        console.debug(log, `config service ${root.configStatus}`);
+        console.debug(log, `config service ${root.configStatus}, theme service ${root.themeStatus}`);
         console.info(log, `started, ${root.modules.length} module(s) configured`);
     }
 }
