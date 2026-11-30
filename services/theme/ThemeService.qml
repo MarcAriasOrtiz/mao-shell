@@ -8,41 +8,47 @@ import "themeLogic.js" as Logic
 
 // Single source of visual design tokens (DESIGN_PATTERNS.md §1).
 //
-// Colours come from a raw palette mapped to semantic roles. Until the Wallust
-// integration exists, the raw palette is the documented fallback palette.
+// Colours come from a raw palette mapped to semantic roles. The raw palette is
+// the JSON that Wallust writes through the mao-shell template
+// ($XDG_CACHE_HOME/mao-shell/wallust.json); when it is missing or invalid, the
+// documented fallback palette is used. Palette changes are animated.
 // Accessibility settings (reduced motion, high contrast) are read from
 // ConfigService and applied to the tokens immediately.
 Singleton {
     id: root
 
-    // "fallback" until a Wallust palette is in use.
-    readonly property string paletteSource: "fallback"
+    // "wallust" when the Wallust palette is in use, otherwise "fallback".
+    readonly property string paletteSource: d.paletteSource
 
-    // "ready" or "degraded" (palette invalid, fallback in use).
-    readonly property string status: d.built.paletteError === "" ? "ready" : "degraded"
-    readonly property string errorString: d.built.paletteError
+    // File written by the mao-shell Wallust template.
+    readonly property string palettePath: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mao-shell/wallust.json`
+
+    // "ready", or "degraded" when the Wallust file exists but is invalid (the
+    // fallback palette is then in use). A missing file is not an error.
+    readonly property string status: d.paletteError === "" ? "ready" : "degraded"
+    readonly property string errorString: d.paletteError
 
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
     readonly property bool highContrast: ConfigService.values.accessibility?.highContrast ?? false
 
     // --- Colours ---------------------------------------------------------------
-    readonly property color surface: d.built.colors.surface
-    readonly property color surfaceElevated: d.built.colors.surfaceElevated
-    readonly property color surfaceHovered: d.built.colors.surfaceHovered
-    readonly property color primary: d.built.colors.primary
-    readonly property color secondary: d.built.colors.secondary
-    readonly property color accent: d.built.colors.accent
-    readonly property color text: d.built.colors.text
-    readonly property color textMuted: d.built.colors.textMuted
-    readonly property color textDisabled: d.built.colors.textDisabled
-    readonly property color border: d.built.colors.border
-    readonly property color borderFocused: d.built.colors.borderFocused
-    readonly property color success: d.built.colors.success
-    readonly property color warning: d.built.colors.warning
-    readonly property color error: d.built.colors.error
-    readonly property color info: d.built.colors.info
-    readonly property color overlay: d.built.colors.overlay
-    readonly property color scrim: d.built.colors.scrim
+    readonly property color surface: d.shown.surface
+    readonly property color surfaceElevated: d.shown.surfaceElevated
+    readonly property color surfaceHovered: d.shown.surfaceHovered
+    readonly property color primary: d.shown.primary
+    readonly property color secondary: d.shown.secondary
+    readonly property color accent: d.shown.accent
+    readonly property color text: d.shown.text
+    readonly property color textMuted: d.shown.textMuted
+    readonly property color textDisabled: d.shown.textDisabled
+    readonly property color border: d.shown.border
+    readonly property color borderFocused: d.shown.borderFocused
+    readonly property color success: d.shown.success
+    readonly property color warning: d.shown.warning
+    readonly property color error: d.shown.error
+    readonly property color info: d.shown.info
+    readonly property color overlay: d.shown.overlay
+    readonly property color scrim: d.shown.scrim
 
     // --- Spacing ----------------------------------------------------------------
     readonly property int spacingSm: d.built.tokens.spacingSm
@@ -83,13 +89,91 @@ Singleton {
         id: d
 
         property var rawPalette: Logic.FALLBACK_PALETTE
+        property string paletteSource: "fallback"
+        property string paletteError: ""
 
         readonly property var built: Logic.buildTokens(d.rawPalette, {
             reducedMotion: root.reducedMotion,
             highContrast: root.highContrast
         })
 
-        onBuiltChanged: console.debug(log, `tokens rebuilt (palette: ${root.paletteSource}, reducedMotion: ${root.reducedMotion}, highContrast: ${root.highContrast})`)
+        // Colour transition: shown = blend(from, built.colors, progress).
+        property var from: null
+        property real progress: 1
+        readonly property var shown: Logic.blendColors(d.from, d.built.colors, d.progress)
+
+        onBuiltChanged: {
+            console.debug(log, `tokens rebuilt (palette: ${d.paletteSource}, reducedMotion: ${root.reducedMotion}, highContrast: ${root.highContrast})`);
+            // Start the transition from what is on screen now.
+            d.from = d.shown;
+            transition.restart();
+        }
+
+        function usePalette(palette, source) {
+            if (source !== d.paletteSource)
+                console.info(log, `palette source: ${source}`);
+            d.paletteSource = source;
+            d.rawPalette = palette;
+        }
+
+        function loadPalette(text) {
+            const r = Logic.parsePaletteText(text);
+            if (!r.ok) {
+                d.paletteError = `Wallust palette ${root.palettePath}: ${r.error}`;
+                console.warn(log, `${d.paletteError}; using fallback palette`);
+                d.usePalette(Logic.FALLBACK_PALETTE, "fallback");
+                return;
+            }
+            d.paletteError = "";
+            d.usePalette(r.palette, "wallust");
+        }
+    }
+
+    NumberAnimation {
+        id: transition
+
+        target: d
+        property: "progress"
+        from: 0
+        to: 1
+        duration: root.durationSlow
+        easing.type: root.easing
+    }
+
+    FileView {
+        id: paletteFile
+
+        path: root.palettePath
+        watchChanges: true
+        printErrors: false
+        onLoaded: d.loadPalette(text())
+        onFileChanged: reload()
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound) {
+                d.paletteError = "";
+                console.info(log, `no Wallust palette at ${root.palettePath}; using fallback palette`);
+            } else {
+                d.paletteError = `Wallust palette ${root.palettePath}: ${FileViewError.toString(err)}`;
+                console.warn(log, `${d.paletteError}; using fallback palette`);
+            }
+            d.usePalette(Logic.FALLBACK_PALETTE, "fallback");
+        }
+    }
+
+    // A file can only be watched while its directory exists. Wallust creates
+    // the directory on its first run, so create it now (it lives in the user's
+    // cache directory) and re-arm the watch afterwards.
+    Process {
+        id: ensureDir
+
+        command: ["mkdir", "-p", root.palettePath.substring(0, root.palettePath.lastIndexOf("/"))]
+        onExited: (code, _status) => {
+            if (code !== 0)
+                console.warn(log, `could not create palette directory (exit ${code}); palette changes need a reload`);
+            paletteFile.watchChanges = false;
+            paletteFile.watchChanges = true;
+            paletteFile.reload();
+        }
     }
 
     LoggingCategory {
@@ -98,14 +182,15 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
-    Component.onCompleted: console.info(log, `ready (palette: ${root.paletteSource})`)
+    Component.onCompleted: ensureDir.running = true
 
     // Command-line access for diagnostics and tests:
     //   qs ipc call theme get accent
     IpcHandler {
         target: "theme"
 
-        // Value of one token, as a string ("" if the token does not exist).
+        // Value of one token as currently shown, as a string ("" if the token
+        // does not exist). Colours may be mid-transition; see targetColor().
         function get(name: string): string {
             if (!Object.prototype.hasOwnProperty.call(d.built.colors, name) && !Object.prototype.hasOwnProperty.call(d.built.tokens, name))
                 return "";
@@ -115,6 +200,11 @@ Singleton {
 
         function status(): string {
             return `${root.status} (palette: ${root.paletteSource})`;
+        }
+
+        // Target colour of a role, ignoring any running transition.
+        function targetColor(name: string): string {
+            return d.built.colors[name] ?? "";
         }
     }
 }

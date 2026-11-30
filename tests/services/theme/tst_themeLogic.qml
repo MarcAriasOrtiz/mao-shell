@@ -14,6 +14,15 @@ TestCase {
             color12: "#9D87BA", color13: "#B4ACB5", color14: "#D3C9CB", color15: "#E0DCDD"
         })
 
+    // The palette this system's Wallust produced on 2026-11-30.
+    readonly property var currentSystem: ({
+            background: "#202121", foreground: "#E9E3D9",
+            color0: "#464747", color1: "#4C473F", color2: "#524A44", color3: "#88475A",
+            color4: "#7A6F5F", color5: "#627D6B", color6: "#90836F", color7: "#D7CEC1",
+            color8: "#979087", color9: "#665F54", color10: "#6D635B", color11: "#B55F78",
+            color12: "#A2947E", color13: "#82A78F", color14: "#C1AF93", color15: "#D7CEC1"
+        })
+
     readonly property var tokenNames: ["spacing", "spacingSm", "spacingMd", "spacingLg", "spacingXl", "radius", "radiusSm", "radiusLg", "radiusPill", "font", "fontMono", "textSize", "textSizeSm", "textSizeLg", "textSizeXl", "duration", "durationFast", "durationNormal", "durationSlow", "surfaceOpacity", "overlayOpacity", "disabledOpacity", "blurEnabled"]
 
     // --- colour maths ----------------------------------------------------------
@@ -46,6 +55,31 @@ TestCase {
         compare(Logic.hueSat("#808080").sat, 0);
     }
 
+    function test_mixAlpha() {
+        compare(Logic.mixAlpha("#000000", "#FFFFFF", 0.5), "#808080");
+        compare(Logic.mixAlpha("#00000000", "#FF000000", 0.5), "#80000000");
+        compare(Logic.mixAlpha("#000000", "#00000000", 1), "#00000000");
+    }
+
+    function test_blendColors() {
+        const to = { a: "#FFFFFF", b: "#80000000" };
+        compare(Logic.blendColors(null, to, 0), to, "no previous colours: jump to target");
+        compare(Logic.blendColors({ a: "#000000", b: "#00000000" }, to, 1), to);
+        compare(Logic.blendColors({ a: "#000000" }, to, 0.5).a, "#808080");
+    }
+
+    // --- palette file ------------------------------------------------------------
+
+    function test_parsePaletteText() {
+        const text = JSON.stringify(Object.assign({ source: "wallust" }, currentSystem));
+        const r = Logic.parsePaletteText(text);
+        verify(r.ok);
+        compare(r.palette.background, "#202121");
+        verify(!Logic.parsePaletteText("{ nope").ok);
+        verify(Logic.parsePaletteText("{ nope").error.startsWith("invalid JSON"));
+        verify(!Logic.parsePaletteText('{"background": "#000000"}').ok);
+    }
+
     // --- palette validation ----------------------------------------------------
 
     function test_fallbackPaletteIsValid() {
@@ -70,7 +104,7 @@ TestCase {
     // --- token completeness ----------------------------------------------------
 
     function test_everyColourRolePresentAndValid() {
-        for (const palette of [Logic.FALLBACK_PALETTE, wallustSample]) {
+        for (const palette of [Logic.FALLBACK_PALETTE, wallustSample, currentSystem]) {
             const r = Logic.buildTokens(palette, {});
             for (const role of Logic.COLOR_ROLES) {
                 verify(typeof r.colors[role] === "string", `missing colour role ${role}`);
@@ -89,7 +123,7 @@ TestCase {
     // --- contrast across palettes ------------------------------------------------
 
     function test_textContrast() {
-        for (const palette of [Logic.FALLBACK_PALETTE, wallustSample]) {
+        for (const palette of [Logic.FALLBACK_PALETTE, wallustSample, currentSystem]) {
             for (const hc of [false, true]) {
                 const c = Logic.buildTokens(palette, { highContrast: hc }).colors;
                 verify(Logic.contrast(c.text, c.surface) >= 4.5, `text contrast ${hc}`);
@@ -99,7 +133,7 @@ TestCase {
     }
 
     function test_indicatorContrast() {
-        for (const palette of [Logic.FALLBACK_PALETTE, wallustSample]) {
+        for (const palette of [Logic.FALLBACK_PALETTE, wallustSample, currentSystem]) {
             const c = Logic.buildTokens(palette, {}).colors;
             for (const role of ["primary", "secondary", "accent", "success", "warning", "error", "info"])
                 verify(Logic.contrast(c[role], c.surface) >= 3.0, `${role} contrast ${Logic.contrast(c[role], c.surface)}`);

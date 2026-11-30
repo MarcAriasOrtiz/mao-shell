@@ -61,6 +61,25 @@ function mix(a, b, t) {
     return toHex({ r: x.r + (y.r - x.r) * t, g: x.g + (y.g - x.g) * t, b: x.b + (y.b - x.b) * t });
 }
 
+// Like mix(), but also accepts "#AARRGGBB" and blends the alpha channel. The
+// result keeps the 8-digit form when either input has one.
+function mixAlpha(a, b, t) {
+    const split = hex => hex.length === 9 ? { alpha: parseInt(hex.slice(1, 3), 16) / 255, rgb: `#${hex.slice(3)}` } : { alpha: 1, rgb: hex };
+    const x = split(a), y = split(b);
+    const rgb = mix(x.rgb, y.rgb, t);
+    if (a.length !== 9 && b.length !== 9)
+        return rgb;
+    return withAlpha(rgb, x.alpha + (y.alpha - x.alpha) * t);
+}
+
+// Blends two colour-role objects (used for palette transitions).
+function blendColors(from, to, t) {
+    const out = {};
+    for (const role of Object.keys(to))
+        out[role] = from && from[role] !== undefined ? mixAlpha(from[role], to[role], t) : to[role];
+    return out;
+}
+
 // "#RRGGBB" plus alpha (0-1) as "#AARRGGBB", the form QML colour strings accept.
 function withAlpha(hex, alpha) {
     const a = Math.max(0, Math.min(255, Math.round(alpha * 255))).toString(16).padStart(2, "0");
@@ -125,6 +144,18 @@ function validatePalette(raw) {
         out[key] = raw[key].toUpperCase();
     }
     return { ok: true, palette: out, error: "" };
+}
+
+// Parses the text of the palette file written by the mao-shell Wallust
+// template. Returns { ok, palette, error }.
+function parsePaletteText(text) {
+    let raw;
+    try {
+        raw = JSON.parse(text);
+    } catch (e) {
+        return { ok: false, palette: null, error: `invalid JSON: ${e.message}` };
+    }
+    return validatePalette(raw);
 }
 
 // The hue colours of a dark16 palette: base 1-6 and bright 9-14.

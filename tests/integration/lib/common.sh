@@ -2,7 +2,8 @@
 # Shared helpers for tests/integration/*.sh. Source it; do not run it.
 #
 # Provides a headless shell instance (QT_QPA_PLATFORM=offscreen, no Wayland or
-# Hyprland connection) with a temporary XDG_CONFIG_HOME, plus assertion helpers.
+# Hyprland connection) with temporary XDG_CONFIG_HOME and XDG_CACHE_HOME,
+# plus assertion helpers.
 # The caller sets TEST_NAME before sourcing.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -10,9 +11,16 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/mao-shell-test-${TEST_NAME:-integration}.XXXXX
 # Used by the tests that source this file.
 # shellcheck disable=SC2034
 cfg="$tmp/mao-shell/config.json"
+# shellcheck disable=SC2034
+palette="$tmp/cache/mao-shell/wallust.json"
 log="$tmp/quickshell.log"
 qs_pid=""
 failures=0
+
+# The user's own mao-shell directories must not appear because of a test.
+user_dirs=("${XDG_CONFIG_HOME:-$HOME/.config}/mao-shell" "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell")
+user_dirs_before=""
+for dir in "${user_dirs[@]}"; do [[ -e "$dir" ]] && user_dirs_before+="$dir "; done
 
 cleanup() {
     if [[ -n "$qs_pid" ]] && kill -0 "$qs_pid" 2>/dev/null; then
@@ -26,7 +34,7 @@ trap cleanup EXIT
 # Starts the shell from the repository with debug logging for mao.* categories.
 start_shell() {
     env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
-        XDG_CONFIG_HOME="$tmp" QT_QPA_PLATFORM=offscreen \
+        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen \
         qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &
     qs_pid=$!
 }
@@ -59,9 +67,13 @@ wait_for() {
     fail "$name (timed out)"
 }
 
-# finish: fails on errors in the Quickshell log, prints the summary and exits.
+# finish: fails on errors in the Quickshell log or if the user's mao-shell
+# directories were created, prints the summary and exits.
 finish() {
     if grep -E ' (ERROR|CRIT|FATAL)( |:)' "$log" >&2; then fail "errors in quickshell log"; fi
+    local after=""
+    for dir in "${user_dirs[@]}"; do [[ -e "$dir" ]] && after+="$dir "; done
+    expect "user directories untouched" "$after" "$user_dirs_before"
     if [[ $failures -gt 0 ]]; then
         echo "${TEST_NAME:-test}: $failures failure(s); log: $log" >&2
         exit 1

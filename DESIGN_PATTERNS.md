@@ -81,8 +81,15 @@ If a visual value becomes shared or repeated, promote it to the theme system.
 - **Access:** `ThemeService` (`import qs.services.theme`) exposes every token above as a read-only property, for example `ThemeService.surface`, `ThemeService.spacingMd` or `ThemeService.durationNormal`. `easing` is `Easing.OutCubic`, and the overlay and scrim colours are `overlay` and `scrim`. Components bind to these properties and never copy their values.
 - **Palette source:**
   - Colours are always computed from a raw palette with Wallust's shape (`background`, `foreground`, `color0`–`color15`).
-  - The fallback palette is `FALLBACK_PALETTE` in `services/theme/themeLogic.js`, the only place literal colours exist. Wallust output replaces it in P1-005.
-  - `paletteSource` says which palette is in use.
+  - The Wallust palette is read from `$XDG_CACHE_HOME/mao-shell/wallust.json`, the file Wallust writes through the mao-shell template (§6). It is watched, so a new wallpaper palette applies live.
+  - If the file is missing, the fallback palette is used and the status stays `ready`. If it is invalid, the fallback palette is used and the status is `degraded`.
+  - The fallback palette is `FALLBACK_PALETTE` in `services/theme/themeLogic.js`, the only place literal colours exist.
+  - `paletteSource` (`"wallust"` or `"fallback"`) says which palette is in use.
+  - The service creates the `$XDG_CACHE_HOME/mao-shell/` directory at startup (`mkdir -p`), because a file can only be watched while its directory exists.
+- **Transitions:**
+  - Every colour change, including a new palette or an accessibility toggle, blends from the colours on screen to the new ones over `durationSlow` with `easing`.
+  - With reduced motion the duration is 0 and the change is immediate.
+  - `qs ipc call theme targetColor <role>` returns the final colour, ignoring a running transition.
 - **Mapping:**
   - `surface` is `background`; elevated, hovered and border colours are blends of `background` and `foreground`.
   - `primary` is `color12` and `secondary` is `color10`. `accent` is the most saturated of `color9`–`color14`.
@@ -279,6 +286,9 @@ The theme service must:
 - Never assume Wallust's output paths or format without inspecting the installed environment.
 - Do not overwrite Wallust configuration or templates. The only exception is the single mao-shell JSON template entry described in AGENTS §7, added with a backup and authorization.
 - The palette source is that mao-shell JSON template. Wallust's internal cache (`~/.cache/wallust/`) and other applications' generated templates are not read.
+- **Template:**
+  - The source is `config/wallust/mao-shell.json` in the repository. It is installed as `mao-shell.json` in Wallust's templates directory.
+  - Its target is `~/.cache/mao-shell/wallust.json`: a JSON object with `background`, `foreground` and `color0`–`color15` as `"#RRGGBB"`, plus `"source": "wallust"`.
 - Do not duplicate Wallust's palette-generation functionality.
 - Do not make individual modules read Wallust files directly.
 - Keep the theme service responsible for all palette interpretation.
@@ -755,6 +765,7 @@ mao-shell/
 - Wallpaper images are user data. They are not stored in the repository; the wallpaper module scans the user's configured directory.
 - `translations/` holds JSON translation files loaded through the configuration service (`COMPONENT_SPECS.md` §34.9).
 - `assets/sounds/` is reserved. Its format is pending (`COMPONENT_SPECS.md` §31.1).
+- `config/wallust/` holds the mao-shell Wallust template source (§6). It is installed into the user's Wallust templates directory, never read by the shell directly.
 - `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41). It is created with the first tagged version.
 - `opencode.json` is the OpenCode entry point. Like `CLAUDE.md`, it only points to the project documents.
 - Validation documents belong in `docs/validation/`. Large evidence artifacts (screenshots, benchmarks, raw logs) are stored outside the repository in `~/.local/share/mao-shell/evidence/` and are never committed.

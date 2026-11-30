@@ -31,7 +31,7 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 
 ### Integration tests
 
-- `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with a temporary `XDG_CONFIG_HOME`. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
+- `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with temporary `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`. Every test also fails if the user's own `~/.config/mao-shell` or `~/.cache/mao-shell` appears during the run. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
 - `check.sh` runs every script there. Each prints `ok`/`FAIL` lines, exits non-zero on any failure, and keeps its temporary directory (with the Quickshell log) for inspection when it fails.
 - Use them for Quickshell-dependent service behaviour that unit tests cannot load.
 - Shared helpers are in `tests/integration/lib/common.sh`: `start_shell`, `ipc`, `expect`, `check`, `wait_for`, `section` and `finish`. A new test sets `TEST_NAME`, sources the file, calls `start_shell`, and ends with `finish`. Only scripts directly in `tests/integration/` are run as tests.
@@ -72,3 +72,4 @@ These lines appear in a correct run and are not failures:
 - The runtime check does not inspect visual output and uses a single nested monitor. Visual and multi-monitor checks are manual for now.
 - Unit tests cannot load Quickshell types; Quickshell-dependent behaviour is only covered by the runtime check.
 - The runtime check needs a running Wayland session, so it cannot run headless or in CI.
+- `run-nested.sh` runs the shell with the user's real XDG directories, so the development shell shows the real Wallust palette. As a side effect, the theme service creates the empty directory `~/.cache/mao-shell/` (P1-005).

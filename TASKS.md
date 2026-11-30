@@ -554,7 +554,7 @@ Implement `services/theme/` with the semantic tokens of `DESIGN_PATTERNS.md` §1
 
 ## P1-005 — Wallust Palette Integration
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P1-003, P1-004
 
@@ -576,7 +576,21 @@ Feed the theme service from Wallust through a mao-shell JSON template, and map t
 - Unit tests for mapping, invalid input and contrast.
 - Run `wallust run <wallpaper> -s` while the shell is running in `run-nested.sh`, with the user's agreement because it changes the real palette, and verify that the colours update.
 
-**Evidence:** —
+**Evidence (partial, 2026-11-30):**
+
+- The template `config/wallust/mao-shell.json` was rendered with Wallust 3.5.2 using a temporary `--config-dir`, on the current wallpaper. Output: valid JSON with the current palette (`background` `#202121`).
+- `md5sum` confirmed that `~/arch-dotfiles/wallust/wallust.toml` and the generated Hyprland colours were unchanged.
+- `ThemeService` reads `$XDG_CACHE_HOME/mao-shell/wallust.json`, watches it, falls back on a missing or invalid file, and animates colour changes. The palette directory is created at startup so the watch works before Wallust's first run.
+- Unit tests: 20 in `tst_themeLogic.qml` (48 in total, all passing), now including alpha blending, transition blending, palette-file parsing, and contrast on this system's current palette.
+- Integration test `theme-service.sh` adds:
+  - **Wallust palette:** a palette written there gives `ready (palette: wallust)` and the surface reaches the palette background. A changed palette is picked up. Invalid or incomplete files give `degraded` with the fallback. A removed file returns to the fallback.
+  - **Transitions:** intermediate colours are seen during a palette change, and none appear with reduced motion.
+  - **Isolation:** the user's mao-shell directories were not created. Stable over 3 consecutive runs.
+- Fixed during the task: the integration tests used the real `XDG_CACHE_HOME`, and one run created an empty `~/.cache/mao-shell/`. It was removed (it was empty), the tests now use a temporary cache, and every test now fails if a user mao-shell directory appears.
+- **Pending:**
+  - The authorized change to `wallust.toml` and the template file.
+  - The live check with a real `wallust run`.
+  - The contrast review against the live palette.
 
 ## P1-006 — Core UI Primitives
 
