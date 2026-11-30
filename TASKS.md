@@ -94,7 +94,7 @@ The following table provides a high-level overview of project progression.
 
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
-| P0 | Project Foundation | IN PROGRESS | 71% (5 of 7 tasks) |
+| P0 | Project Foundation | IN PROGRESS | 86% (6 of 7 tasks) |
 | P1 | Core Architecture | NOT PLANNED | — |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
@@ -113,7 +113,7 @@ A phase must not be treated as complete until its milestone requirements in `ROA
 
 **Objective:** Establish a reproducible, organized and validated foundation for mao-shell development.
 
-**Phase status:** IN PROGRESS (P0-001 to P0-005 completed)
+**Phase status:** IN PROGRESS (P0-001 to P0-006 completed)
 
 ## P0-001 — Inspect the Development Environment
 
@@ -285,7 +285,7 @@ Identify and establish the initial validation commands and procedures for the pr
 
 ## P0-006 — Establish Repository Hygiene
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P0-002
 
@@ -295,11 +295,11 @@ Prepare the repository for controlled development and version tracking.
 
 **Acceptance criteria:**
 
-- [ ] `.gitignore` covers appropriate temporary and generated files.
-- [ ] Project documentation is included in version control.
-- [ ] No secrets, credentials or personal data are committed.
-- [ ] Repository changes are reviewable.
-- [ ] The working tree is checked before and after significant changes.
+- [x] `.gitignore` covers appropriate temporary and generated files.
+- [x] Project documentation is included in version control.
+- [x] No secrets, credentials or personal data are committed.
+- [x] Repository changes are reviewable.
+- [x] The working tree is checked before and after significant changes.
 
 **Validation:**
 
@@ -307,7 +307,15 @@ Prepare the repository for controlled development and version tracking.
 - Review ignore rules.
 - Check for accidentally included sensitive data.
 
-**Evidence:** Repository hygiene review.
+**Evidence:** Repository hygiene review (2026-11-30).
+
+- Tracked files (`git ls-files`): the root documents, `LICENSE`, `.gitignore`, `opencode.json`, `CLAUDE.md`, `shell.qml`, `ai_docs/skills/` (4 skills), the `.claude/skills` symlink, `scripts/` (2 scripts, executable) and `docs/validation/VALIDATION_STRATEGY.md`. Every project document is tracked. There are no untracked files. The only ignored file is `.claude/settings.local.json`.
+- Ignore rules checked with `git check-ignore -v`: editor temporaries, `*.log`, validation evidence images and logs, `.opencode/node_modules/`, `.qmlls.ini` and Claude Code local files. `CLAUDE.local.md` was added. Runtime logs are written to `$XDG_RUNTIME_DIR`, outside the repository.
+- Secrets scan over the full history (`git log -p --all`) for API keys, tokens, passwords, private keys and cloud key prefixes: no matches apart from documentation text (design tokens and security rules). Personal data: commits carry the author's Git identity, and `opencode.json` contains the local username in two deny-rule paths (`/home/mao/...`). Both are accepted; neither is a credential.
+- Reviewability: 13 commits, each one logical change with an `Add:`/`Fix:`/`Feat:` prefix (AGENTS §19). No commit carries AI attribution trailers.
+- Working tree: `git status` is checked before each change and before each commit (AGENTS §26).
+
+**Notes:** `master` is 3 commits ahead of `origin/master`. Pushing requires explicit authorization (AGENTS §26).
 
 ## P0-007 — Phase 0 Review and Completion
 

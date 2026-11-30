@@ -16,8 +16,9 @@ docs/validation/**/*.csv
 # OpenCode local dependencies
 .opencode/node_modules/
 
-# Claude Code local settings
+# Claude Code local settings and personal notes
 .claude/settings.local.json
+CLAUDE.local.md
 
 # QML tooling caches
 .qmlls.ini
