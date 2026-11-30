@@ -738,8 +738,12 @@ These conventions apply to all code and documentation.
 - Each commit is one logical change. Documentation and code for the same task may share a commit.
 - Commit only when the user has authorized commits for the task (AGENTS §26).
 - Never commit validation evidence, logs, screenshots or local configuration. `.gitignore` covers these.
-- Release tags use `vMAJOR.MINOR.PATCH`, following SemVer (`COMPONENT_SPECS.md` §41).
-- `master` is the integration branch. A branching strategy is defined when there is more than one contributor.
+- Branches:
+  - `main` holds releases only. Every commit on `main` is a released version.
+  - `develop` is the integration branch, and all day-to-day work is committed there.
+  - A release merges `develop` into `main` and tags the merge commit.
+  - Feature branches are optional and branch from `develop`.
+- Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.1.0`, following SemVer (`COMPONENT_SPECS.md` §41). A release is made only when the user decides the state is worth releasing.
 
 ### 21.5 Validation tooling
 

@@ -2581,7 +2581,7 @@ Advanced functionality should be added progressively without compromising the sh
 | Screenshot tool | flameshot (§24.1). |
 | Clipboard manager | cliphist, installed, with `wl-clipboard` (installed, TASKS P0-001) (§26.2). |
 | Versioning | SemVer (`MAJOR.MINOR.PATCH`). Development versions are `0.x.y`. `1.0.0` is the first stable release after Phase 6. The version lives in a single `VERSION` file (§35.8). |
-| Version source | The GitHub repository `git@github.com:MarcAriasOrtiz/mao-shell.git`, using release tags. The 24-hour check reads the latest tag (§35.8). |
+| Version source | The GitHub repository `git@github.com:MarcAriasOrtiz/mao-shell.git`, using release tags `vX.Y.Z` on `main`. The 24-hour check reads the latest tag (§35.8). Development happens on `develop` (DESIGN_PATTERNS §21.4). |
 | AUR helper and updates | yay. The check runs without root; applying updates requires root and is started by the user in a terminal (§17). |
 | Update check interval | Every 24 hours for mao-shell versions (§35.8). OS checks remain every 3 hours (§17.4). |
 | Weather geolocation | Automatic IP geolocation enabled by default, and the user can disable it (§16.4). |
