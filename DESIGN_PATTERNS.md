@@ -723,6 +723,7 @@ These conventions apply to all code and documentation.
 - A module imports services and components only through their public interfaces (§3). It never imports another module's internal files.
 - Injected dependencies are declared with `required property`, for example `required property var theme`.
 - Presentation stays in QML. Pure logic (no QML objects) goes to `.js` files, marked with `.pragma library` when it is stateless.
+- Logic that needs unit tests (validation, merging, mapping) lives in a `.js` file next to its service, for example `services/config/configLogic.js`. It takes data as arguments and does no I/O. The QML service wires it to Quickshell. Unit tests cannot load Quickshell types, so this split is what makes services testable (`docs/validation/VALIDATION_STRATEGY.md` §3).
 - Avoid global mutable state in JavaScript (AGENTS §6).
 - Comments explain non-obvious decisions only (AGENTS, code comments rule).
 

@@ -11,6 +11,7 @@ Usage: scripts/check.sh [options]
 Runs the static checks for mao-shell:
   - QML and JavaScript: Qt 6 qmllint, warnings are failures.
   - Shell scripts: bash -n and ShellCheck.
+  - Unit tests: tests/**/tst_*.qml with Qt 6 qmltestrunner, offscreen.
 
 Options:
   --runtime [SECONDS]  Also run the isolated runtime check (scripts/run-nested.sh
@@ -21,6 +22,7 @@ Options:
 Environment:
   QMLLINT              Path to the Qt 6 qmllint (default /usr/lib/qt6/bin/qmllint).
                        /usr/bin/qmllint is the Qt 5 tool and is not used.
+  QMLTESTRUNNER        Path to qmltestrunner (default /usr/lib/qt6/bin/qmltestrunner).
 
 Exit status: 0 when every check passes, 1 when any check fails, 2 on usage errors.
 EOF
@@ -47,6 +49,7 @@ done
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 qmllint="${QMLLINT:-/usr/lib/qt6/bin/qmllint}"
+qmltestrunner="${QMLTESTRUNNER:-/usr/lib/qt6/bin/qmltestrunner}"
 failures=0
 passes=0
 
@@ -106,6 +109,21 @@ else
     else
         report_missing "shellcheck" "shellcheck" "package shellcheck"
     fi
+fi
+
+# --- Unit tests ----------------------------------------------------------------------
+
+run_unit_tests() {
+    QT_QPA_PLATFORM=offscreen "$qmltestrunner" -silent -input "$repo_root/tests"
+}
+
+mapfile -d '' test_files < <(find "$repo_root/tests" -type f -name 'tst_*.qml' -print0 2>/dev/null | sort -z)
+if [[ ${#test_files[@]} -eq 0 ]]; then
+    printf 'SKIP unit tests: no tests/**/tst_*.qml files\n'
+elif [[ ! -x "$qmltestrunner" ]]; then
+    report_missing "unit tests" "$qmltestrunner" "provided by qt6-declarative"
+else
+    run_check "unit tests (${#test_files[@]} files, offscreen)" run_unit_tests
 fi
 
 # --- Runtime -------------------------------------------------------------------------

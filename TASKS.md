@@ -95,7 +95,7 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | PLANNED | 0% (0 of 8 tasks) |
+| P1 | Core Architecture | IN PROGRESS | 13% (1 of 8 tasks) |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** PLANNED (2026-11-30). No task started.
+**Phase status:** IN PROGRESS (P1-001 completed).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -386,7 +386,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 ## P1-001 — Test Infrastructure for Services and Logic
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P0-005
 
@@ -396,17 +396,22 @@ Add a unit-test runner for QML and JavaScript logic so that services (configurat
 
 **Acceptance criteria:**
 
-- [ ] `tests/` holds QtTest test files, run with Qt 6 `qmltestrunner`.
-- [ ] `scripts/check.sh` runs the tests and reports PASS/FAIL like the other checks.
-- [ ] A failing test makes `check.sh` exit non-zero.
-- [ ] Tests run offscreen and do not open windows or touch the user's session.
-- [ ] `docs/validation/VALIDATION_STRATEGY.md` documents how to add and run tests.
+- [x] `tests/` holds QtTest test files, run with Qt 6 `qmltestrunner`.
+- [x] `scripts/check.sh` runs the tests and reports PASS/FAIL like the other checks.
+- [x] A failing test makes `check.sh` exit non-zero.
+- [x] Tests run offscreen and do not open windows or touch the user's session.
+- [x] `docs/validation/VALIDATION_STRATEGY.md` documents how to add and run tests.
 
 **Validation:**
 
 - Run a passing test and a deliberately failing test; check the exit status.
 
-**Evidence:** —
+**Evidence:** Test infrastructure run on 2026-11-30 (Qt 6.12.0, QtTest 6.12.0).
+
+- `scripts/check.sh` now runs `QT_QPA_PLATFORM=offscreen qmltestrunner -silent -input tests/`. On the repository: 5 passed, 0 failed. The unit-test step ran `tests/tst_harness.qml`, with 4 test functions passing including `initTestCase` and `cleanupTestCase`. One of them asserts that the platform is `offscreen`.
+- Negative test on a scratch copy outside the repository: a `compare(1, 2)` test was reported as `FAIL!`, the unit-test check failed, and `check.sh` exited 1.
+- Probe: `qmltestrunner` finds `tst_*.qml` recursively, exits 1 on any failure, and can import project `.js` files by relative path. It cannot import `Quickshell` (`plugin "quickshell-coreplugin" not found`).
+- Consequence recorded in `DESIGN_PATTERNS.md` §21.2 and `VALIDATION_STRATEGY.md` §3: logic under test goes in `.js` files next to its service, and Quickshell-dependent behaviour is covered by the runtime check.
 
 ## P1-002 — Application Bootstrap, Lifecycle and Logging
 
