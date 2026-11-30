@@ -117,6 +117,7 @@ Completion criteria:
 Scope:
 
 - Main panel and bar infrastructure.
+- Widget framework: widgets assignable to any bar, ordering and persistence (`COMPONENT_SPECS.md` §6.1–6.2).
 - Reusable popup and overlay systems.
 - Surface positioning and sizing.
 - Monitor-specific surface management.
@@ -150,7 +151,8 @@ Scope:
 - Media controls through MPRIS.
 - Network management integration.
 - Bluetooth integration.
-- Notification integration.
+- Notification server (replacing dunst, with authorization).
+- System update checks for official repositories and AUR (`COMPONENT_SPECS.md` §17).
 - Hardware discovery and hotplug handling.
 - Capability detection and fallback mechanisms.
 
@@ -181,6 +183,7 @@ Scope:
 - Media and audio controls.
 - Network and Bluetooth controls.
 - User-facing shell configuration.
+- Desktop Edit Mode and layout profiles (`COMPONENT_SPECS.md` §6.3–6.4).
 - Integration of the previously implemented system services.
 
 Expected outcome:
@@ -203,6 +206,8 @@ Scope:
 
 - Minimal, Glass, Balanced and Compact visual profiles.
 - Custom profile support.
+- Custom saved palettes (`COMPONENT_SPECS.md` §8.3).
+- Per-application window effects through Hyprland rules (`COMPONENT_SPECS.md` §8.5).
 - Typography and spacing refinement.
 - Surface materials, transparency and blur.
 - Consistent component styling.
@@ -265,7 +270,7 @@ Scope:
 - User-local installation workflow.
 - Installation prerequisites and capability detection.
 - Backup and rollback mechanisms.
-- Update and upgrade workflow.
+- Update and upgrade workflow, including the 24-hour mao-shell version check (`COMPONENT_SPECS.md` §35.8).
 - Configuration preservation.
 - Installation diagnostics.
 - Uninstallation workflow.

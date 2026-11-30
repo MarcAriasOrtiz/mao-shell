@@ -669,6 +669,8 @@ mao-shell/
 │   └── skills -> ../ai_docs/skills
 ├── README.md
 ├── LICENSE
+├── VERSION
+├── opencode.json
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── ROADMAP.md
@@ -686,7 +688,10 @@ mao-shell/
 - Hardware metrics and sensors belong to `services/system/`.
 - The settings interface belongs to `modules/settings/`.
 - Wallpaper images are user data. They are not stored in the repository; the wallpaper module scans the user's configured directory.
-- `translations/` and `assets/sounds/` are reserved. Their formats are pending (`COMPONENT_SPECS.md` §34.9 and §31.1).
+- `translations/` holds JSON translation files loaded through the configuration service (`COMPONENT_SPECS.md` §34.9).
+- `assets/sounds/` is reserved. Its format is pending (`COMPONENT_SPECS.md` §31.1).
+- `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41). It is created with the first tagged version.
+- `opencode.json` is the OpenCode entry point. Like `CLAUDE.md`, it only points to the project documents.
 - Validation documents belong in `docs/validation/`. Large evidence artifacts (screenshots, benchmarks, raw logs) are stored outside the repository in `~/.local/share/mao-shell/evidence/` and are never committed.
 - Changes to this structure must be made in this section first. Other documents follow it.
 
