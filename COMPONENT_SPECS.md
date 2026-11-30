@@ -2575,6 +2575,7 @@ Advanced functionality should be added progressively without compromising the sh
 | Topic | Decision |
 |---|---|
 | Wallust trigger | The existing wallpaper-change script runs Wallust at the same moment the wallpaper changes (§8.2). |
+| Wallust palette source | A mao-shell JSON template: one entry added to `wallust.toml` with a backup and authorization. It is the only change allowed to Wallust's configuration (AGENTS §7, TASKS P1-005). |
 | Colour appearance | Dark only, derived from Wallust and the wallpaper. No light mode is required (DESIGN_PATTERNS §1). |
 | Notification daemon | mao-shell replaces dunst, using Quickshell's `NotificationServer`. Stopping dunst requires authorization when it happens (§22.1). |
 | Screenshot tool | flameshot (§24.1). |

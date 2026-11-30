@@ -234,7 +234,8 @@ The theme service must:
 ### Rules
 
 - Never assume Wallust's output paths or format without inspecting the installed environment.
-- Do not overwrite Wallust configuration or templates.
+- Do not overwrite Wallust configuration or templates. The only exception is the single mao-shell JSON template entry described in AGENTS §7, added with a backup and authorization.
+- The palette source is that mao-shell JSON template. Wallust's internal cache (`~/.cache/wallust/`) and other applications' generated templates are not read.
 - Do not duplicate Wallust's palette-generation functionality.
 - Do not make individual modules read Wallust files directly.
 - Keep the theme service responsible for all palette interpretation.

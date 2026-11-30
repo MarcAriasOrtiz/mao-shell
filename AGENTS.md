@@ -335,6 +335,8 @@ The theme service must:
 
 Never replace Wallust or modify its configuration and templates.
 
+Single authorized exception (user decision, 2026-11-30): one `[templates]` entry for mao-shell may be added to `~/.config/wallust/wallust.toml`, together with its own template file, so that Wallust writes a JSON palette for mao-shell. The exact change is shown first and the file is backed up before it is applied. Existing entries and templates are never changed.
+
 ### Visual identity
 
 mao-shell should have a distinctive, expressive, and recognizable visual identity.
