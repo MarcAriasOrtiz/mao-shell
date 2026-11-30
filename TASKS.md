@@ -94,7 +94,7 @@ The following table provides a high-level overview of project progression.
 
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
-| P0 | Project Foundation | IN PROGRESS | 57% (4 of 7 tasks) |
+| P0 | Project Foundation | IN PROGRESS | 71% (5 of 7 tasks) |
 | P1 | Core Architecture | NOT PLANNED | — |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
@@ -113,7 +113,7 @@ A phase must not be treated as complete until its milestone requirements in `ROA
 
 **Objective:** Establish a reproducible, organized and validated foundation for mao-shell development.
 
-**Phase status:** IN PROGRESS (P0-001 to P0-004 completed)
+**Phase status:** IN PROGRESS (P0-001 to P0-005 completed)
 
 ## P0-001 — Inspect the Development Environment
 
@@ -250,7 +250,7 @@ Establish practical development conventions for source files, naming, imports, c
 
 ## P0-005 — Establish Basic Validation Tooling
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P0-001, P0-002
 
@@ -260,11 +260,11 @@ Identify and establish the initial validation commands and procedures for the pr
 
 **Acceptance criteria:**
 
-- [ ] Available QML validation options are identified.
-- [ ] Basic syntax and runtime checks are documented.
-- [ ] Application launch validation is repeatable.
-- [ ] Logging and diagnostic procedures are documented.
-- [ ] Validation commands do not require unnecessary system modifications.
+- [x] Available QML validation options are identified.
+- [x] Basic syntax and runtime checks are documented.
+- [x] Application launch validation is repeatable.
+- [x] Logging and diagnostic procedures are documented.
+- [x] Validation commands do not require unnecessary system modifications.
 
 **Validation:**
 
@@ -272,9 +272,16 @@ Identify and establish the initial validation commands and procedures for the pr
 - Verify that errors can be identified and reported.
 - Document limitations of the available tooling.
 
-**Evidence:** Initial validation procedure.
+**Evidence:** Validation tooling run on 2026-11-30 (Hyprland 0.57.2, Quickshell 0.3.2, Qt 6.12.0). Procedure: `docs/validation/VALIDATION_STRATEGY.md`.
 
-**Notes:** The nested-Hyprland configuration used in P0-003 lived in `/tmp/opencode/mao-dev/` and no longer exists. This task recreates it inside the repository so the runtime check can be repeated, and reruns it.
+- Added `scripts/check.sh` (static checks; `--runtime` adds the runtime check) and `scripts/run-nested.sh` (isolated nested Hyprland). Both support `--dry-run`, and both dry runs printed their plan without starting anything.
+- QML validation: `/usr/bin/qmllint` is the Qt 5 tool (`qt5-declarative`); the Qt 6 tool is `/usr/lib/qt6/bin/qmllint` 6.12.0. Warnings exit 0 by default, so `--max-warnings 0` is used.
+- `scripts/check.sh --runtime 8` on the repository: 5 passed, 0 failed (qmllint, `bash -n` ×2, ShellCheck, runtime). The runtime check started a nested Hyprland on `wayland-2`, Quickshell logged `Configuration Loaded`, ran 8 s with no QML errors, stopped through `qs kill --pid` (`Exiting due to IPC request.`), and the nested Hyprland stopped on SIGTERM. No log directory was left behind.
+- Errors are detected (negative test on a scratch copy outside the repository): a `ShellRoot { foo: 1 }` file failed qmllint (`missing-property`) and the runtime check (`ERROR: Failed to load configuration ... Cannot assign to non-existent property "foo"`). A script with a syntax error failed `bash -n` and ShellCheck. Exit status was 1 in both cases, and no process was left running.
+- The user's session was not touched: the outer Hyprland (PID 963, `HDMI-A-1`) kept running throughout. No packages were installed and no configuration was changed.
+- Limitations recorded in `VALIDATION_STRATEGY.md` §6: shared session D-Bus, no visual or multi-monitor check, no JavaScript test runner, needs a Wayland session.
+
+**Notes:** This replaces the P0-003 procedure, whose config lived in `/tmp/opencode/mao-dev/` and was lost. P0-003's `qmllint` result came from the Qt 5 tool; `shell.qml` now also passes the Qt 6 `qmllint`.
 
 ## P0-006 — Establish Repository Hygiene
 

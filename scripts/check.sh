@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Project validation for mao-shell. Read-only: it never modifies the repository,
+# the system or the user's desktop.
+
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: scripts/check.sh [options]
+
+Runs the static checks for mao-shell:
+  - QML and JavaScript: Qt 6 qmllint, warnings are failures.
+  - Shell scripts: bash -n and ShellCheck.
+
+Options:
+  --runtime [SECONDS]  Also run the isolated runtime check (scripts/run-nested.sh
+                       --check SECONDS, default 10). Opens a nested Hyprland window.
+  --dry-run            Print the checks without running them.
+  -h, --help           Show this help.
+
+Environment:
+  QMLLINT              Path to the Qt 6 qmllint (default /usr/lib/qt6/bin/qmllint).
+                       /usr/bin/qmllint is the Qt 5 tool and is not used.
+
+Exit status: 0 when every check passes, 1 when any check fails, 2 on usage errors.
+EOF
+}
+
+runtime_seconds=""
+dry_run=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --runtime)
+            if [[ $# -ge 2 && "$2" =~ ^[0-9]+$ ]]; then
+                runtime_seconds="$2"; shift 2
+            else
+                runtime_seconds=10; shift
+            fi
+            [[ "$runtime_seconds" -gt 0 ]] || { echo "error: --runtime needs a positive number of seconds" >&2; exit 2; }
+            ;;
+        --dry-run) dry_run=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "error: unknown option: $1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+qmllint="${QMLLINT:-/usr/lib/qt6/bin/qmllint}"
+failures=0
+passes=0
+
+# Run one named check, report PASS/FAIL, and keep going.
+run_check() {
+    local name="$1"; shift
+    if [[ $dry_run -eq 1 ]]; then
+        printf '[dry-run] %s: %s\n' "$name" "$*"
+        return 0
+    fi
+    printf '==> %s\n' "$name"
+    if "$@"; then
+        printf 'PASS %s\n' "$name"
+        passes=$((passes + 1))
+    else
+        printf 'FAIL %s\n' "$name"
+        failures=$((failures + 1))
+    fi
+}
+
+report_missing() {
+    printf 'FAIL %s: %s not found (%s)\n' "$1" "$2" "$3"
+    failures=$((failures + 1))
+}
+
+# Collect tracked and untracked project files, never .git.
+find_files() {
+    local pattern="$1"
+    find "$repo_root" -path "$repo_root/.git" -prune -o -type f -name "$pattern" -print0 | sort -z
+}
+
+mapfile -d '' qml_files < <(find_files '*.qml')
+mapfile -d '' js_files < <(find_files '*.js')
+mapfile -d '' sh_files < <(find_files '*.sh')
+
+# --- QML and JavaScript ---------------------------------------------------------
+
+if [[ ! -x "$qmllint" ]]; then
+    report_missing "qmllint" "$qmllint" "provided by qt6-declarative"
+elif [[ ${#qml_files[@]} -eq 0 && ${#js_files[@]} -eq 0 ]]; then
+    printf 'SKIP qmllint: no QML or JavaScript files\n'
+else
+    run_check "qmllint (${#qml_files[@]} QML, ${#js_files[@]} JS)" \
+        "$qmllint" --max-warnings 0 "${qml_files[@]}" "${js_files[@]}"
+fi
+
+# --- Shell scripts -----------------------------------------------------------------
+
+if [[ ${#sh_files[@]} -eq 0 ]]; then
+    printf 'SKIP shell scripts: none found\n'
+else
+    for file in "${sh_files[@]}"; do
+        run_check "bash -n ${file#"$repo_root"/}" bash -n "$file"
+    done
+    if command -v shellcheck >/dev/null 2>&1; then
+        run_check "shellcheck (${#sh_files[@]} scripts)" shellcheck "${sh_files[@]}"
+    else
+        report_missing "shellcheck" "shellcheck" "package shellcheck"
+    fi
+fi
+
+# --- Runtime -------------------------------------------------------------------------
+
+if [[ -n "$runtime_seconds" ]]; then
+    run_check "runtime (nested Hyprland, ${runtime_seconds}s)" \
+        "$repo_root/scripts/run-nested.sh" --check "$runtime_seconds"
+fi
+
+# --- Summary -------------------------------------------------------------------------
+
+if [[ $dry_run -eq 1 ]]; then
+    exit 0
+fi
+printf '\n%d passed, %d failed\n' "$passes" "$failures"
+[[ $failures -eq 0 ]]

@@ -659,7 +659,8 @@ mao-shell/
 │   ├── install.sh
 │   ├── uninstall.sh
 │   ├── update.sh
-│   └── check.sh
+│   ├── check.sh
+│   └── run-nested.sh
 ├── tests/
 ├── docs/
 │   └── validation/
@@ -699,7 +700,7 @@ mao-shell/
 
 ## 21. Development Conventions
 
-These conventions apply to all code and documentation. Rules marked *validate in P0-005* depend on tooling that P0-005 runs for the first time.
+These conventions apply to all code and documentation.
 
 ### 21.1 Naming
 
@@ -728,7 +729,7 @@ These conventions apply to all code and documentation. Rules marked *validate in
 
 - Start with `#!/usr/bin/env bash` and `set -euo pipefail`.
 - Pass arguments as arrays. Never interpolate user-controlled values into a command string (§9).
-- Every script must pass `bash -n` and ShellCheck (AGENTS §17). *Validate in P0-005.*
+- Every script must pass `bash -n` and ShellCheck (AGENTS §17). `scripts/check.sh` runs both.
 
 ### 21.4 Git practice
 
@@ -739,11 +740,13 @@ These conventions apply to all code and documentation. Rules marked *validate in
 - Release tags use `vMAJOR.MINOR.PATCH`, following SemVer (`COMPONENT_SPECS.md` §41).
 - `master` is the integration branch. A branching strategy is defined when there is more than one contributor.
 
-### 21.5 Validation tooling (*validate in P0-005*)
+### 21.5 Validation tooling
 
-- QML: `qmllint`, from `qt6-declarative`, over `shell.qml` and the modules.
+- Entry point: `scripts/check.sh` (static) and `scripts/check.sh --runtime` (static plus isolated runtime).
+- QML and JavaScript: Qt 6 `qmllint` at `/usr/lib/qt6/bin/qmllint`, with warnings treated as failures. `/usr/bin/qmllint` is the Qt 5 tool and must not be used.
 - Scripts: `bash -n` and ShellCheck.
-- Runtime: the isolated nested-Hyprland procedure used in P0-003.
+- Runtime: `scripts/run-nested.sh`, a nested Hyprland isolated from the user's session.
+- Procedures, logs and limitations: `docs/validation/VALIDATION_STRATEGY.md`.
 
 ---
 
