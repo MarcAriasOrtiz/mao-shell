@@ -744,6 +744,11 @@ These conventions apply to all code and documentation.
   - A release merges `develop` into `main` and tags the merge commit.
   - Feature branches are optional and branch from `develop`.
 - Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.1.0`, following SemVer (`COMPONENT_SPECS.md` §41). A release is made only when the user decides the state is worth releasing.
+- After `v1.0.0`, bugs are tracked as GitHub issues:
+  - Each fix starts from an issue and is developed on a `fix/<issue-number>-<short-name>` branch from `develop`.
+  - Its commit references the issue, for example `Fix: notification timer ignores hover (#12)`.
+  - Patch releases (`vX.Y.Z+1`) group fixes.
+  - Until `v1.0.0`, bugs are tracked in `TASKS.md`.
 
 ### 21.5 Validation tooling
 
