@@ -397,7 +397,7 @@ The roadmap must be used together with:
 - `AGENTS.md` — Agent responsibilities, workflow and safety constraints.
 - `COMPONENT_SPECS.md` — Functional product specifications.
 - `DESIGN_PATTERNS.md` — Architecture and implementation conventions.
-- `.opencode/skills/` — Specialized technical development and validation guidance.
+- `ai_docs/skills/` — Specialized technical development and validation guidance.
 - `TASKS.md` — Current actionable development tasks.
 - `CHANGELOG.md` — Implemented changes and project history.
 

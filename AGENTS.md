@@ -33,7 +33,9 @@ The following documents are mandatory project-level references:
 4. `COMPONENT_SPECS.md`
 5. `DESIGN_PATTERNS.md`
 
-Read `CHANGELOG.md` when it exists and when historical implementation context is relevant. Read applicable skills under `.opencode/skills/` before performing specialized work.
+Read `CHANGELOG.md` when it exists and when historical implementation context is relevant. Read applicable skills under `ai_docs/skills/` before performing specialized work.
+
+All agent-support material (skills and other AI-facing documentation) lives in `ai_docs/`. Tool-specific entry points (`CLAUDE.md`, `.claude/skills` → `ai_docs/skills`, `opencode.json`) only point to these documents and must not duplicate their content.
 
 ### Document responsibilities
 
@@ -45,7 +47,7 @@ Read `CHANGELOG.md` when it exists and when historical implementation context is
 | `COMPONENT_SPECS.md` | Defines product requirements and expected component behavior. |
 | `DESIGN_PATTERNS.md` | Defines architecture, implementation patterns and conventions. |
 | `CHANGELOG.md` | Records meaningful changes that have actually been implemented. |
-| `.opencode/skills/` | Provides specialized procedures and technical guidance for relevant tasks. |
+| `ai_docs/skills/` | Provides specialized procedures and technical guidance for relevant tasks. |
 
 ### Source-of-truth rules
 

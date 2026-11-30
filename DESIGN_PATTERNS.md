@@ -663,9 +663,14 @@ mao-shell/
 ├── tests/
 ├── docs/
 │   └── validation/
+├── ai_docs/
+│   └── skills/
+├── .claude/
+│   └── skills -> ../ai_docs/skills
 ├── README.md
 ├── LICENSE
 ├── AGENTS.md
+├── CLAUDE.md
 ├── ROADMAP.md
 ├── TASKS.md
 ├── COMPONENT_SPECS.md
