@@ -95,7 +95,7 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | IN PROGRESS | 50% (4 of 8 tasks) |
+| P1 | Core Architecture | IN PROGRESS | 63% (5 of 8 tasks) |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 to P1-004 completed).
+**Phase status:** IN PROGRESS (P1-001 to P1-005 completed).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -554,7 +554,7 @@ Implement `services/theme/` with the semantic tokens of `DESIGN_PATTERNS.md` §1
 
 ## P1-005 — Wallust Palette Integration
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-003, P1-004
 
@@ -564,19 +564,19 @@ Feed the theme service from Wallust through a mao-shell JSON template, and map t
 
 **Acceptance criteria:**
 
-- [ ] The template source is kept in the repository. The exact path is recorded in `DESIGN_PATTERNS.md` §20.
-- [ ] One `[templates]` entry is added to `~/.config/wallust/wallust.toml` after showing the exact change, with a backup and the user's authorization. No other Wallust file is changed.
-- [ ] The theme service watches the generated JSON and maps `background`, `foreground` and `color0`–`color15` to semantic roles with a documented mapping.
-- [ ] The palette transition is animated, or applied instantly with reduced motion.
-- [ ] If the JSON is missing or invalid, the fallback palette is used, the problem is logged, and the shell keeps running.
-- [ ] Text/background contrast is checked against the mapped palette.
+- [x] The template source is kept in the repository. The exact path is recorded in `DESIGN_PATTERNS.md` §20.
+- [x] One `[templates]` entry is added to `~/.config/wallust/wallust.toml` after showing the exact change, with a backup and the user's authorization. No other Wallust file is changed.
+- [x] The theme service watches the generated JSON and maps `background`, `foreground` and `color0`–`color15` to semantic roles with a documented mapping.
+- [x] The palette transition is animated, or applied instantly with reduced motion.
+- [x] If the JSON is missing or invalid, the fallback palette is used, the problem is logged, and the shell keeps running.
+- [x] Text/background contrast is checked against the mapped palette.
 
 **Validation:**
 
 - Unit tests for mapping, invalid input and contrast.
 - Run `wallust run <wallpaper> -s` while the shell is running in `run-nested.sh`, with the user's agreement because it changes the real palette, and verify that the colours update.
 
-**Evidence (partial, 2026-11-30):**
+**Evidence:** Wallust integration validated on 2026-11-30 (Wallust 3.5.2, Quickshell 0.3.2, Hyprland 0.57.2).
 
 - The template `config/wallust/mao-shell.json` was rendered with Wallust 3.5.2 using a temporary `--config-dir`, on the current wallpaper. Output: valid JSON with the current palette (`background` `#202121`).
 - `md5sum` confirmed that `~/arch-dotfiles/wallust/wallust.toml` and the generated Hyprland colours were unchanged.
@@ -587,12 +587,19 @@ Feed the theme service from Wallust through a mao-shell JSON template, and map t
   - **Transitions:** intermediate colours are seen during a palette change, and none appear with reduced motion.
   - **Isolation:** the user's mao-shell directories were not created. Stable over 3 consecutive runs.
 - Fixed during the task: the integration tests used the real `XDG_CACHE_HOME`, and one run created an empty `~/.cache/mao-shell/`. It was removed (it was empty), the tests now use a temporary cache, and every test now fails if a user mao-shell directory appears.
-- **Pending:**
-  - The authorized change to `wallust.toml` and the template file.
-  - The live check with a real `wallust run`.
-  - The contrast review against the live palette.
-
-## P1-006 — Core UI Primitives
+- **Authorized change applied (user decision, 2026-11-30):**
+  - `~/.config/wallust` is a symlink to `~/arch-dotfiles/wallust`.
+  - Backup: `~/arch-dotfiles/wallust/wallust.toml.bak-mao-shell-20261130` (verified identical with `cmp` before the edit).
+  - Change: three lines appended to `[templates]` (a comment, `mao-shell.template = 'mao-shell.json'` and `mao-shell.target = '~/.cache/mao-shell/wallust.json'`), shown with `diff`. A new file `templates/mao-shell.json` was copied from `config/wallust/mao-shell.json`.
+  - No other Wallust file was changed. The changes are left uncommitted in the user's dotfiles repository.
+- **Live check:**
+  - `run-nested.sh --check 14` was started, and after 6 s `wallust run <current wallpaper> -s` was run.
+  - Wallust templated `mao-shell` to `~/.cache/mao-shell/wallust.json`. The running shell logged `palette source: wallust` and rebuilt its tokens without a restart. The runtime check passed.
+  - The other generated templates (Hyprland, rofi, waybar, sddm) were rewritten with identical content (`md5sum -c` OK). Waybar was not restarted.
+- **Contrast:** the live palette (`background` `#202121`) is the `currentSystem` palette in the unit tests: text and muted text at least 4.5:1, indicators at least 3:1, all passing.
+- **Follow-up fix:** the missing-palette message was logged twice at startup (initial load, then the reload after the directory is created). It is now logged once per switch to the fallback.
+- `scripts/check.sh`: 10 passed, 0 failed.
+- **Note:** the template in `~/arch-dotfiles/wallust/templates/` is a copy and must be kept in sync with `config/wallust/mao-shell.json`. The installer (Phase 7) takes over that step.## P1-006 — Core UI Primitives
 
 - **Status:** PENDING
 - **Priority:** MEDIUM

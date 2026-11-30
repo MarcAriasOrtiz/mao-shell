@@ -4,8 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Wallust integration: a mao-shell template (`config/wallust/mao-shell.json`) makes Wallust write `~/.cache/mao-shell/wallust.json`. The theme service applies it live with an animated transition (instant with reduced motion), and falls back to the built-in palette when the file is missing or invalid.
 - Theme service (`services/theme/`): every semantic token of DESIGN_PATTERNS §1, computed from a Wallust-shaped palette (documented fallback for now), with guaranteed text and indicator contrast. Reduced motion and high contrast from the config apply live.
-
 - Configuration service (`services/config/`):
   - Defaults in `config/defaults.json`; user overrides in `~/.config/mao-shell/config.json`, written only when a setting changes.
   - Validated per key. Corrupt or newer files are never overwritten.

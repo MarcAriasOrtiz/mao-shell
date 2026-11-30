@@ -91,6 +91,7 @@ Singleton {
         property var rawPalette: Logic.FALLBACK_PALETTE
         property string paletteSource: "fallback"
         property string paletteError: ""
+        property bool missingLogged: false
 
         readonly property var built: Logic.buildTokens(d.rawPalette, {
             reducedMotion: root.reducedMotion,
@@ -150,8 +151,11 @@ Singleton {
         onFileChanged: reload()
         onLoadFailed: err => {
             if (err === FileViewError.FileNotFound) {
+                // Logged once per change to the fallback, not on every reload.
+                if (d.paletteSource !== "fallback" || d.paletteError !== "" || !d.missingLogged)
+                    console.info(log, `no Wallust palette at ${root.palettePath}; using fallback palette`);
+                d.missingLogged = true;
                 d.paletteError = "";
-                console.info(log, `no Wallust palette at ${root.palettePath}; using fallback palette`);
             } else {
                 d.paletteError = `Wallust palette ${root.palettePath}: ${FileViewError.toString(err)}`;
                 console.warn(log, `${d.paletteError}; using fallback palette`);
