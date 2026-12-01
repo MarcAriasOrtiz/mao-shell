@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 67% (6 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 78% (7 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001 to P2-006 completed).
+**Phase status:** IN PROGRESS (P2-001 to P2-007 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1128,7 +1128,7 @@ Add the smallest set of interactive components that bars and panels need (`DESIG
 
 ## P2-007 — Panel and Popup Infrastructure
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-002, P2-006
 
@@ -1140,8 +1140,8 @@ A shared panel system: panels extend inward from a bar and look connected to it 
 
 - [x] Before implementation, decide where panel state lives (which panel is open, on which monitor) and record that location in `DESIGN_PATTERNS.md` §20.
 - [x] A panel opens anchored to its bar or widget, with an open and close animation (instant with reduced motion).
-- [ ] Escape and a click outside (`HyprlandFocusGrab`) close the active panel. *Escape verified with a synthetic key; a click outside needs the manual check.*
-- [ ] Contextual hover panels:
+- [x] Escape and a click outside (`HyprlandFocusGrab`) close the active panel.
+- [x] Contextual hover panels:
   - only show information;
   - stay open while the pointer moves from the trigger into the panel;
   - close after a tolerance delay once the pointer has left both.
@@ -1153,7 +1153,7 @@ A shared panel system: panels extend inward from a bar and look connected to it 
 - Escape and click-outside checked manually.
 - Screenshots reviewed.
 
-**Evidence (in progress):** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
 
 - **Code:**
   - `services/panels/PanelService.qml` with `panelLogic.js` (state, IPC).
@@ -1171,13 +1171,17 @@ A shared panel system: panels extend inward from a bar and look connected to it 
   - The focus grab was cleared 5 ms after opening, so the panel closed at once. It now starts 50 ms later.
   - An odd-even path with the panel rectangle drew a diagonal artifact; the panel now has its own path.
   - The edge-state strips are disabled unless the bar is `autohide`.
-- **Pending (manual):**
-  - Hover a widget: the panel opens, stays while moving into it, and closes 300 ms after leaving both.
-  - Click the clock: the panel is pinned; click again: it closes.
-  - Click outside: it closes.
-  - Escape on a real keyboard.
-  - Hover on an `autohide` bar.
-  - Cursor warps could not drive hover in this session, because the host pointer was inside the nested window.
+- **Manual check (user, 2026-12-01)** in an interactive nested session:
+  - hover opens the clock panel, which stays while the pointer moves into it and closes after leaving both;
+  - a click pins it and a second click closes it;
+  - a click outside closes it;
+  - Escape on the real keyboard closes it.
+  - Cursor warps could not drive hover, because the host pointer was inside the nested window.
+- **Fix from the manual check:** after the nested window was resized, the panel opened near the middle of the bar instead of under the clock.
+  - The last host is kept between openings, and its anchor point did not follow monitor size changes; it now also follows the frame size and each opening.
+  - Verified on a headless output: open at 1920x1080, change to 1280x720, reopen. The panel sits under the clock both times (`p2-007-resize.png`).
+- `scripts/check.sh --runtime 5`: 14 passed, 0 failed.
+- **Not covered:** hover on an `autohide` bar was not checked.
 
 
 ## P2-008 — Keyboard Access and Global Shortcuts

@@ -45,8 +45,10 @@ FocusScope {
         const h = root.shownHost;
         if (h === null || root.parent === null)
             return Qt.point(0, 0);
-        // Reference the geometry so the binding follows it.
-        void (h.x + h.y + h.width + h.height);
+        // Reference what moves the trigger so the binding follows it: its own
+        // geometry, the monitor size (sections are anchored to the bar ends)
+        // and opening, since the last host is kept between openings.
+        void (h.x + h.y + h.width + h.height + root.frame.width + root.frame.height + (root.open ? 1 : 0));
         return h.mapToItem(root.parent, h.width / 2, h.height / 2);
     }
 

@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Panels: a shared `PanelService` (one panel open at a time, with IPC) and bar panels drawn as tabs that grow from the bar. Hovering a widget opens its contextual panel; a click pins it, and Escape or a click outside closes it. The clock shows the full date in its panel.
 - Interactive primitives: `ActionButton` (hover, pressed, focus, disabled and busy states that are not shown by colour alone, keyboard activation, Tab focus) and the shared `FocusRing` indicator.
 - Bar visibility modes: each bar can be `always` visible, `autohide` (a thin line that reveals the bar on hover and reserves no space) or `hidden`, set live through `bars.<edge>.visibility`. The frame, its corners and the reserved space follow, with animated transitions (instant with reduced motion).
 - Clock widget: the first bar widget, at the end of the top bar by default. It has a validated `format` setting (24-hour `HH:mm` by default, seconds when the format shows them), works on horizontal and vertical bars, and uses `SystemClock` instead of a polling timer.
