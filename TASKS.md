@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | NOT PLANNED | — |
+| P3 | System Integrations | IN PROGRESS | 0% (0 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** COMPLETED (2026-12-01). Phase 3 is planned when it begins.
+**Phase status:** COMPLETED (2026-12-01). Released as `v0.2.0`. Phase 3 is planned in §10.
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1298,7 +1298,309 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 ---
 
-# 10. Future Phase Planning
+# 10. Active Phase — P3: System Integrations
+
+**Objective:** Reliable, independently managed services that expose real system state to the UI (`ROADMAP.md` Phase 3).
+
+**Phase status:** PLANNED (2026-12-01).
+
+**Planning inputs** (inspected 2026-12-01, read-only):
+
+- **Quickshell 0.3.2 modules:**
+  - `Services.Pipewire`, `Services.Mpris`, `Services.Notifications`, `Services.SystemTray` and `Services.UPower`;
+  - `Networking` and `Bluetooth`;
+  - `Hyprland` (workspaces, monitors, toplevels).
+- **Running services:**
+  - PipeWire, WirePlumber and pipewire-pulse (user);
+  - NetworkManager and BlueZ (system). `iwd` and `systemd-networkd` are inactive.
+- **Session bus:**
+  - `org.freedesktop.Notifications` currently has no owner; dunst is D-Bus activatable.
+  - The tray watcher `org.kde.StatusNotifierWatcher` is owned by `kded6`.
+  - MPRIS players: Spotify and `playerctld`.
+- **Hardware:**
+  - Intel i7-8700 (`coretemp`), 32 GB RAM, NVIDIA RTX 3060 Ti (`nvidia-smi` works).
+  - hwmon devices: `acpitz`, `nvme`, `gigabyte_wmi` and `coretemp`.
+  - No battery. UPower is present, but there is nothing to show on this desktop.
+- **Tools present:** `wpctl`, `nmcli`, `bluetoothctl`, `playerctl`, `sensors`, `yay`, `cliphist` and `flameshot`.
+- **Tools missing:** `checkupdates` (`pacman-contrib`) and `iwctl`.
+
+**Principles for this phase:**
+- Services first. Each service follows `DESIGN_PATTERNS.md` §7: status, IPC and logic in `.js`.
+- Bar indicators and dashboards for these services are Phase 4 (`ROADMAP.md`). The exception is the workspaces and window-title widgets, which Phase 2 deferred to the Hyprland service.
+- No change to the user's system without authorization.
+
+**Out of scope:**
+- The system tray: its watcher is owned by `kded6`, and the tray belongs with the right bar's Phase 4 work.
+- Battery and power UI (no battery here).
+
+**Pending decisions:**
+- Whether to install `pacman-contrib` (P3-010).
+- The production switch: taking the notification name and replacing Waybar.
+
+**Task order:** P3-001 and P3-002 → (P3-003, P3-004, P3-005, P3-006, P3-007, P3-008 in any order) → P3-009 → P3-010 → P3-011.
+
+## P3-001 — Isolated Session Bus for Development Runs
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-009
+
+**Description:**
+
+Let `run-nested.sh` give the shell a private session D-Bus. Services that claim a bus name (the notification server) can then be tested without touching the user's desktop. This closes the limitation carried since Phase 0.
+
+**Acceptance criteria:**
+
+- [ ] `run-nested.sh --private-bus` starts the shell under its own session bus (`dbus-run-session`). It is documented, including what that hides: MPRIS players and the tray of the real session.
+- [ ] With the option, a name claimed by the shell is not visible on the user's session bus (checked with `busctl --user`).
+- [ ] Without the option, behaviour is unchanged.
+
+**Validation:**
+
+- Nested run with and without the option, comparing the bus names on both buses.
+
+**Evidence:** —
+
+## P3-002 — Shared Process and Polling Conventions
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-009
+
+**Description:**
+
+A reusable way to run external commands safely, used by the metrics and update services (`DESIGN_PATTERNS.md` §9, AGENTS §13).
+
+**Acceptance criteria:**
+
+- [ ] A small QML helper wraps `Process`:
+- [ ]   - argument arrays only, with a timeout and an explicit exit-status check;
+- [ ]   - no overlapping runs;
+- [ ]   - stderr is captured and only a bounded excerpt is logged.
+- [ ] Pure parsing and command validation live in `.js` files with unit tests.
+- [ ] A missing executable is reported as `unavailable`, not as an error loop.
+- [ ] `DESIGN_PATTERNS.md` §9 documents the helper, the polling intervals and the backoff rules.
+
+**Validation:**
+
+- Unit tests for the parsing and validation.
+- Headless integration test: timeout, non-zero exit, missing binary and overlap protection.
+
+**Evidence:** —
+
+## P3-003 — Hyprland Workspaces and Active Window
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-008
+
+**Description:**
+
+Extend `HyprlandService` with workspaces and the active window per monitor, and add the two top-bar widgets that Phase 2 deferred (`COMPONENT_SPECS.md` §9.4, §9.5).
+
+**Acceptance criteria:**
+
+- [ ] The service exposes workspaces (id, name, monitor, active, occupied, special) and the active window title for each monitor, event-driven through `Quickshell.Hyprland`.
+- [ ] A workspace switch is requested through the service; the UI never dispatches directly.
+- [ ] Workspaces widget:
+- [ ]   - rounded segments showing active, occupied and empty states, not by colour alone;
+- [ ]   - click to switch;
+- [ ]   - dynamic and special workspaces;
+- [ ]   - only the workspaces of its own monitor.
+- [ ] Active window title widget: elided, and hidden when there is no room or no window.
+- [ ] The default distribution puts both in the top bar's center section.
+
+**Validation:**
+
+- Unit tests for the workspace model logic.
+- Nested run: create, switch and empty workspaces on two outputs, then review screenshots.
+
+**Evidence:** —
+
+## P3-004 — System Metrics Service
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P3-002
+
+**Description:**
+
+CPU, memory, GPU and temperature readings for the bar and the performance dashboard (`COMPONENT_SPECS.md` §10), in `services/system/`.
+
+**Acceptance criteria:**
+
+- [ ] CPU and memory come from `/proc` at a configurable interval, default 2 s. There is no polling while nothing consumes the values.
+- [ ] GPU readings use `nvidia-smi` when it is present. The interval is longer, and the reading is reported `unavailable` otherwise.
+- [ ] Temperatures come from hwmon sysfs (`coretemp` package temperature, NVMe and others), detected dynamically.
+- [ ] Parsing is pure and unit tested; the service shows status per metric.
+
+**Validation:**
+
+- Unit tests with captured `/proc` and `nvidia-smi` samples.
+- Runtime: values compared with `top` and `nvidia-smi`, and idle CPU of the shell measured.
+
+**Evidence:** —
+
+## P3-005 — Audio Service (PipeWire)
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-009
+
+**Description:**
+
+Default output and input devices, volume and mute, through Quickshell's native PipeWire integration (`COMPONENT_SPECS.md` §11).
+
+**Acceptance criteria:**
+
+- [ ] The default sink and source are exposed with volume, mute and device name, and follow device changes live.
+- [ ] Requests for volume, mute and default device go through the service; the reported state stays authoritative.
+- [ ] When PipeWire is missing, the status is `unavailable`.
+
+**Validation:**
+
+- Nested run: change volume and mute with `wpctl` and through IPC, and check that both stay in sync.
+- Check behaviour when the default device changes.
+
+**Evidence:** —
+
+## P3-006 — Media Service (MPRIS)
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P2-009
+
+**Description:**
+
+Media players through Quickshell's MPRIS integration, without per-player code (`COMPONENT_SPECS.md` §13).
+
+**Acceptance criteria:**
+
+- [ ] Players are listed with title, artist, art URL, playback state and capabilities.
+- [ ] The active player is selected by a documented rule (playing first, then the most recent).
+- [ ] Play, pause, next and previous are requested through the service, honouring each player's capabilities.
+
+**Validation:**
+
+- Runtime with Spotify and `playerctld`: state changes and control requests.
+
+**Evidence:** —
+
+## P3-007 — Network Service
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P3-002
+
+**Description:**
+
+Network state through `Quickshell.Networking`, with NetworkManager as the detected backend (`COMPONENT_SPECS.md` §14).
+
+**Acceptance criteria:**
+
+- [ ] Connectivity, the primary connection (type, name, signal) and the Wi-Fi device state are exposed read-only and follow changes live.
+- [ ] Connect and disconnect actions are deferred to the controls in Phase 4, unless the API makes them trivial and safe.
+- [ ] Without NetworkManager, the status is `unavailable`.
+
+**Validation:**
+
+- Runtime: compare with `nmcli`, and toggle a connection only with the user's agreement.
+
+**Evidence:** —
+
+## P3-008 — Bluetooth Service
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P2-009
+
+**Description:**
+
+Adapter and device state through `Quickshell.Bluetooth` (BlueZ) (`COMPONENT_SPECS.md` §15).
+
+**Acceptance criteria:**
+
+- [ ] Adapter power and discovery state, and paired and connected devices with battery where reported, follow changes live.
+- [ ] Power, connect and disconnect requests go through the service. Pairing uses the system's agent workflow and is deferred to Phase 4.
+- [ ] Without BlueZ, the status is `unavailable`.
+
+**Validation:**
+
+- Runtime: compare with `bluetoothctl`, and power-cycle the adapter only with the user's agreement.
+
+**Evidence:** —
+
+## P3-009 — Notification Server
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P3-001
+
+**Description:**
+
+mao-shell as the notification server, through Quickshell's `NotificationServer` (`COMPONENT_SPECS.md` §22, §41: replaces dunst).
+
+**Acceptance criteria:**
+
+- [ ] The service keeps notifications with app, summary, body, urgency, actions and expiry, in a bounded history. Bodies are never logged.
+- [ ] It is developed and tested only under `--private-bus` (P3-001). Taking the name in the real session is part of the authorized production switch.
+- [ ] When the name is already owned, this is detected and reported instead of fighting over it.
+
+**Validation:**
+
+- Integration test on the private bus with `notify-send`: actions, expiry and replacement.
+
+**Evidence:** —
+
+## P3-010 — Update Checks
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P3-002
+
+**Description:**
+
+Official repository and AUR update counts (`COMPONENT_SPECS.md` §17), without root.
+
+**Acceptance criteria:**
+
+- [ ] AUR updates come from `yay -Qua` through the process helper, every 3 hours, with a timeout and a cached last result.
+- [ ] Official updates need `checkupdates` (package `pacman-contrib`, missing). Its installation is a user decision. Until then that source is `unavailable`.
+- [ ] The mao-shell version check (`COMPONENT_SPECS.md` §35.8) is out of scope here.
+
+**Validation:**
+
+- Unit tests for output parsing.
+- Runtime check of `yay -Qua` with no network and with updates available.
+
+**Evidence:** —
+
+## P3-011 — Phase 3 Review and Completion
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P3-001 to P3-010
+
+**Description:**
+
+Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
+
+**Acceptance criteria:**
+
+- [ ] All P3 tasks are completed with evidence.
+- [ ] ROADMAP Phase 3 completion criteria are verified one by one.
+- [ ] `check.sh --runtime` passes on a clean tree.
+- [ ] Phase 4 prerequisites are confirmed.
+
+**Validation:**
+
+- Clean validation run and review of all P3 evidence.
+
+**Evidence:** —
+
+---
+
+# 11. Future Phase Planning
 
 Future phases are intentionally not broken down into implementation tasks.
 
@@ -1306,7 +1608,6 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P3 | System Integrations | NOT PLANNED |
 | P4 | Core User Experience | NOT PLANNED |
 | P5 | Visual Refinement | NOT PLANNED |
 | P6 | Reliability and Optimization | NOT PLANNED |
@@ -1323,7 +1624,7 @@ Before starting a future phase:
 
 ---
 
-# 11. Task Lifecycle and Agent Responsibilities
+# 12. Task Lifecycle and Agent Responsibilities
 
 The development agent must maintain this document as work progresses.
 
@@ -1366,7 +1667,7 @@ The development agent must maintain this document as work progresses.
 - Identify the required decision, dependency or corrective action.
 - Do not claim completion while the blocker remains unresolved.
 
-## 12. Progress Reporting
+## 13. Progress Reporting
 
 At meaningful checkpoints, provide a concise progress report containing:
 
@@ -1381,7 +1682,7 @@ At meaningful checkpoints, provide a concise progress report containing:
 
 Progress reports must reflect repository evidence rather than assumptions.
 
-## 13. Change Management
+## 14. Change Management
 
 Tasks may be added, modified, split, merged or cancelled when implementation experience justifies it.
 
@@ -1396,7 +1697,7 @@ Changes must:
 
 A cancelled task must remain identifiable in project history rather than having its identifier silently reused.
 
-## 14. Definition of Done
+## 15. Definition of Done
 
 A task is complete only when:
 
@@ -1411,7 +1712,7 @@ A phase is complete only when all required tasks and the corresponding milestone
 
 ---
 
-## 15. Guiding Principle
+## 16. Guiding Principle
 
 **Plan the next phase in detail, execute in small verifiable steps, and keep the project state synchronized with reality.**
 
