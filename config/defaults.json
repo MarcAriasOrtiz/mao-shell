@@ -12,6 +12,16 @@
       "visibility": "always",
       "widgets": [
         {
+          "type": "workspaces",
+          "id": "workspaces",
+          "section": "center"
+        },
+        {
+          "type": "window-title",
+          "id": "window-title",
+          "section": "center"
+        },
+        {
           "type": "clock",
           "id": "clock",
           "section": "end"

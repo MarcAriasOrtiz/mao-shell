@@ -1403,7 +1403,7 @@ A reusable way to run external commands safely, used by the metrics and update s
 
 ## P3-003 — Hyprland Workspaces and Active Window
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P2-008
 
@@ -1413,22 +1413,39 @@ Extend `HyprlandService` with workspaces and the active window per monitor, and 
 
 **Acceptance criteria:**
 
-- [ ] The service exposes workspaces (id, name, monitor, active, occupied, special) and the active window title for each monitor, event-driven through `Quickshell.Hyprland`.
-- [ ] A workspace switch is requested through the service; the UI never dispatches directly.
-- [ ] Workspaces widget:
-- [ ]   - rounded segments showing active, occupied and empty states, not by colour alone;
-- [ ]   - click to switch;
-- [ ]   - dynamic and special workspaces;
-- [ ]   - only the workspaces of its own monitor.
-- [ ] Active window title widget: elided, and hidden when there is no room or no window.
-- [ ] The default distribution puts both in the top bar's center section.
+- [x] The service exposes workspaces (id, name, monitor, active, occupied, special) and the active window title for each monitor, event-driven through `Quickshell.Hyprland`.
+- [x] A workspace switch is requested through the service; the UI never dispatches directly.
+- [x] Workspaces widget:
+- [x]   - rounded segments showing active, occupied and empty states, not by colour alone;
+- [ ]   - click to switch (switching through the service is verified; a pointer click awaits the manual check);
+- [x]   - dynamic and special workspaces;
+- [x]   - only the workspaces of its own monitor.
+- [x] Active window title widget: elided, and hidden when there is no room or no window.
+- [x] The default distribution puts both in the top bar's center section.
 
 **Validation:**
 
 - Unit tests for the workspace model logic.
 - Nested run: create, switch and empty workspaces on two outputs, then review screenshots.
 
-**Evidence:** —
+**Evidence:**
+
+- `HyprlandService`: `workspacesFor`, `focusWorkspace`, `windowTitle` and the IPC target `hyprland`; logic in `services/hyprland/workspaceLogic.js`. Widgets `modules/bar/widgets/Workspaces.qml` and `ActiveWindow.qml`. `WidgetHost` and `BarEdge` now give widgets the `room` along the bar (`DESIGN_PATTERNS.md` §11).
+- `tests/services/hyprland/tst_workspaceLogic.qml`: 11 passed. It covers empty slots, other monitors, special workspaces, named and out-of-range ids, `activespecial` parsing, dispatch strings in Lua and legacy syntax, and the rejection of unsafe targets (for example `special:x"); os.exit(`).
+- Nested run over IPC (2026-12-01):
+  - Opening a window marked workspace 1 occupied, and `focus 3` made workspace 3 active.
+  - Toggling `special:magic` added and removed its segment.
+  - The window title followed focus per monitor and was "" on an empty workspace.
+  - Invalid targets (`focus 0`, an injection in a special name) were rejected with a warning and nothing was dispatched.
+- Two outputs (nested window and headless `MAO-TEST-2`): each bar showed only its own monitor's workspaces. For example `1o 2_ 3*o 4_ 5_` on one and `2_ 4_ 5_ 6_ 7*o` on the other, where workspaces 1 and 3 exist on the first monitor and are not offered on the second.
+- Screenshots in `~/.local/share/mao-shell/evidence/` (`p3-003-*.png`):
+  - active, occupied, empty and special segments;
+  - a long title elided in the middle at `maxWidth`;
+  - the title hidden with `minWidth` above the room;
+  - on an 800 px output with a long clock, the title shrunk to the room without overlapping the clock.
+- `scripts/check.sh --runtime`: 17 passed, 0 failed.
+- Pending: a pointer click on a segment, checked by hand in the nested session.
+
 
 ## P3-004 — System Metrics Service
 

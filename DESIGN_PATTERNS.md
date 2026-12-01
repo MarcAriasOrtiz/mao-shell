@@ -575,7 +575,8 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - A section is rebuilt only when its own widget list changes.
 - **Widget contract:**
   - The root is an `Item` that declares `settings` (object), `vertical` (bool) and `screenScope`.
-  - Its size is its implicit size.
+  - Its size is its `width` and `height` (by default its implicit size). A widget with width or height 0 takes no space and no spacing.
+  - Optionally it declares `property real room`: `WidgetHost` binds it to the length its section can give it. That is the section's free length minus the other visible widgets in the section. The center section gets what the longer of start and end leaves on both sides, so it stays centred; start and end share what the center leaves. A widget uses `room` to shrink or hide. Only one widget per section should depend on `room`, or the two would form a binding loop.
   - It uses theme tokens and services, never its own persistence.
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
@@ -606,9 +607,24 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - It exposes `focusedScreen`, the focused monitor's name.
   - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
   - The user binds them. Proposed binds are in `docs/HYPRLAND_INTEGRATION.md` and are never applied automatically.
-  - Without Hyprland its status is `unavailable` and nothing is registered.
+  - **Workspaces:** `workspaceSnapshot` is a plain copy of `Hyprland.workspaces` (id, name, monitor, active, focused, urgent, window count), rebuilt by a binding from Quickshell.Hyprland's events; nothing is polled.
+    - `workspacesFor(screen, minimum)` returns one monitor's model (`workspaceLogic.js`, unit tested). It lists that monitor's numbered workspaces and empty slots for ids that exist on no monitor. The slots cover 1..`minimum`, plus the gaps below its highest id up to 20. Its special workspaces come last. Each entry is `{ key, id, name, label, special, active, focused, occupied, urgent, exists }`.
+    - The open special workspace of each monitor comes from the `activespecial` event, and at startup from the monitors' last IPC objects.
+    - `focusWorkspace(entry)` is the only way to switch. It validates the id (1..100) or special name (`[A-Za-z0-9_-]{1,32}`) before building the dispatch, because with the Lua configuration (`Hyprland.usingLua`) the dispatch is Lua code: `hl.dsp.focus({ workspace = N })` or `hl.dsp.workspace.toggle_special("name")`.
+  - **Active window:** `windowTitle(screen)` is the title of the window last focused on that monitor. It is shown only while the window is on the monitor's visible workspace or its open special workspace; otherwise it is "".
+  - IPC `hyprland`: `workspaces <screen>`, `focus <id>`, `toggleSpecial <name>`, `title <screen>`.
+  - Without Hyprland its status is `unavailable`, nothing is registered and the models are empty.
   - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
 - **Widgets:**
+  - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
+    - active: twice as long, with a 2 px primary outline and a bold label;
+    - occupied: filled;
+    - empty: smaller, outline only, with a muted label;
+    - special: square corners, labelled with its name (the first letter on vertical bars);
+    - urgent: an error-coloured outline.
+    - Segments are keyed by workspace (`ScriptModel` of keys), so a change animates in place with `durationFast`. A click calls `HyprlandService.focusWorkspace`.
+  - `window-title` (`ActiveWindow.qml`, horizontal only, settings `maxWidth` 360 and `minWidth` 80): elided in the middle to `min(maxWidth, room)`. It is hidden, with width 0, when there is no window or less than `minWidth` of room.
+  - Both are in the top bar's center section by default.
   - `clock`: `SystemClock`, no polling timer.
   - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
   - On vertical bars each group is shown on its own line.

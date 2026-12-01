@@ -7,6 +7,11 @@ import qs.services.panels
 // working. The widget's root Item receives `settings` (merged with its
 // defaults), `vertical` (left and right bars) and `screenScope`.
 //
+// A widget that declares `property real room` receives the length its bar
+// section can give it (Infinity when unlimited), to shrink or hide itself. Its
+// length along the bar is its width (height on a vertical bar); a widget
+// with length 0 takes no space.
+//
 // A widget that declares `property Component panel` gets a panel named after
 // its id: hovering the widget opens it as a contextual "hover" panel (unless
 // the widget sets `panelOnHover: false`) and a click toggles it "pinned"
@@ -20,6 +25,8 @@ Item {
     required property var screenScope
     // "top", "bottom", "left" or "right".
     property string edge: "top"
+    // Length along the bar that this widget may use; set by BarEdge.
+    property real room: Infinity
 
     // "loading", "active" or "failed".
     readonly property string status: d.status
@@ -28,9 +35,9 @@ Item {
     readonly property bool panelOnHover: d.instance?.panelOnHover ?? true
     readonly property bool hovered: hover.hovered
 
-    implicitWidth: d.instance ? d.instance.implicitWidth : 0
-    implicitHeight: d.instance ? d.instance.implicitHeight : 0
-    visible: d.instance !== null
+    implicitWidth: d.instance ? d.instance.width : 0
+    implicitHeight: d.instance ? d.instance.height : 0
+    visible: d.instance !== null && d.instance.width > 0 && d.instance.height > 0
 
     QtObject {
         id: d
@@ -62,6 +69,8 @@ Item {
                 console.warn(log, `${d.where()} failed: createObject returned null`);
                 return;
             }
+            if (obj.room !== undefined)
+                obj.room = Qt.binding(() => root.room);
             d.instance = obj;
             d.status = "active";
             console.debug(log, `${d.where()} active`);

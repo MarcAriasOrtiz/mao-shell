@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bar: workspaces and active window title in the top bar's center. Workspaces show only their own monitor, with empty slots and special workspaces; states differ by shape as well as colour, and a click switches through the Hyprland service, which validates every dispatch. The title is elided to the room the bar has left, and hides when there is none or no window.
 - Process execution: a shared `CommandRunner` for services runs external commands as argument arrays. It enforces a timeout, allows one run at a time, keeps output bounded and logs only a stderr excerpt. A missing program is reported once as `unavailable`, with no retry loop. Polling and backoff rules are in `DESIGN_PATTERNS.md` §9.
 - Development: `run-nested.sh --private-bus` runs the shell on its own session D-Bus, so services that claim a bus name can be tested without touching the user's desktop. The check verifies that the shell has no connection on the user's bus.
 
