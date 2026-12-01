@@ -239,6 +239,8 @@ const BASE_TOKENS = {
     // (COMPONENT_SPECS.md §5.3).
     barThickness: 30,
     barThicknessTop: 38,
+    // Indicator line left on screen by an auto-hide bar (§5.2).
+    barIndicatorThickness: 3,
 
     font: "sans-serif",
     fontMono: "monospace",

@@ -9,6 +9,7 @@
   },
   "bars": {
     "top": {
+      "visibility": "always",
       "widgets": [
         {
           "type": "clock",
@@ -18,12 +19,15 @@
       ]
     },
     "bottom": {
+      "visibility": "always",
       "widgets": []
     },
     "left": {
+      "visibility": "always",
       "widgets": []
     },
     "right": {
+      "visibility": "always",
       "widgets": []
     }
   }

@@ -23,7 +23,7 @@ TestCase {
             color12: "#A2947E", color13: "#82A78F", color14: "#C1AF93", color15: "#D7CEC1"
         })
 
-    readonly property var tokenNames: ["spacing", "spacingSm", "spacingMd", "spacingLg", "spacingXl", "radius", "radiusSm", "radiusLg", "radiusPill", "barThickness", "barThicknessTop", "font", "fontMono", "textSize", "textSizeSm", "textSizeLg", "textSizeXl", "duration", "durationFast", "durationNormal", "durationSlow", "surfaceOpacity", "overlayOpacity", "disabledOpacity", "blurEnabled"]
+    readonly property var tokenNames: ["spacing", "spacingSm", "spacingMd", "spacingLg", "spacingXl", "radius", "radiusSm", "radiusLg", "radiusPill", "barThickness", "barThicknessTop", "barIndicatorThickness", "font", "fontMono", "textSize", "textSizeSm", "textSizeLg", "textSizeXl", "duration", "durationFast", "durationNormal", "durationSlow", "surfaceOpacity", "overlayOpacity", "disabledOpacity", "blurEnabled"]
 
     // --- colour maths ----------------------------------------------------------
 

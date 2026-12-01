@@ -42,6 +42,7 @@ The theme system provides semantic tokens for:
 **Shell geometry**
 - `barThickness` (left, right and bottom bars)
 - `barThicknessTop`
+- `barIndicatorThickness` (the line an auto-hide bar leaves on screen)
 
 **Typography**
 - `font`
@@ -520,6 +521,13 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - The frame cannot reserve space itself, because it covers the whole screen.
 - `BarEdge` gives each bar start, center and end sections: horizontal on top and bottom, vertical on left and right. They are exposed as `topEdge`, `bottomEdge`, `leftEdge` and `rightEdge`.
 - Thickness comes from `barThicknessTop` and `barThickness`. The colour is `surface` with `surfaceOpacity`.
+- **Visibility** (`bars.<edge>.visibility`, validated by `barLogic.js`; an invalid value falls back to `always` with a warning):
+  - `always`: visible and reserving its space.
+  - `autohide`: reserves no space and leaves a `barIndicatorThickness` line on screen. A `HoverHandler` on the shown strip reveals the bar. It retracts 700 ms after the pointer leaves.
+  - `hidden`: not drawn, no reserved space, no input.
+  - Transitions use `durationNormal` and `easing`, and are instant with reduced motion.
+  - The frame and its input region follow the thickness each bar shows, and widgets slide with their bar.
+  - An inner corner's radius scales with the less shown of its two bars, so it is square where a bar is missing.
 - Blur needs a Hyprland layer rule for the `mao-shell-frame` namespace (`blur = true, ignore_alpha = 0`).
   - `run-nested.sh` adds it to the nested config.
   - Adding it to the user's configuration is part of the authorized production switch.

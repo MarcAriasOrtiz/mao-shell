@@ -1,0 +1,41 @@
+import QtQuick
+import QtTest
+import "../../../modules/bar/barLogic.js" as Logic
+
+TestCase {
+    name: "BarLogic"
+
+    function test_visibilityMode() {
+        compare(Logic.visibilityMode(undefined), { mode: "always", error: "" });
+        compare(Logic.visibilityMode("autohide"), { mode: "autohide", error: "" });
+        compare(Logic.visibilityMode("hidden"), { mode: "hidden", error: "" });
+        for (const bad of ["Always", "", 1, null, "auto"]) {
+            const out = Logic.visibilityMode(bad);
+            compare(out.mode, "always", `value ${bad}`);
+            verify(out.error !== "", `error for ${bad}`);
+        }
+    }
+
+    function test_shownThickness() {
+        compare(Logic.shownThickness("always", false, 30, 3), 30);
+        compare(Logic.shownThickness("hidden", true, 30, 3), 0);
+        compare(Logic.shownThickness("autohide", false, 30, 3), 3);
+        compare(Logic.shownThickness("autohide", true, 30, 3), 30);
+    }
+
+    function test_reservedThickness() {
+        compare(Logic.reservedThickness("always", 38), 38);
+        compare(Logic.reservedThickness("autohide", 38), 0);
+        compare(Logic.reservedThickness("hidden", 38), 0);
+    }
+
+    function test_cornerRadius() {
+        compare(Logic.cornerRadius(38, 38, 30, 30, 16), 16);
+        compare(Logic.cornerRadius(0, 38, 30, 30, 16), 0);
+        compare(Logic.cornerRadius(38, 38, 0, 30, 16), 0);
+        compare(Logic.cornerRadius(19, 38, 30, 30, 16), 8);
+        compare(Logic.cornerRadius(3, 30, 30, 30, 16), 1.6);
+        compare(Logic.cornerRadius(60, 30, 30, 30, 16), 16);
+        compare(Logic.cornerRadius(10, 0, 30, 30, 16), 0);
+    }
+}

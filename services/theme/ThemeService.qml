@@ -66,6 +66,7 @@ Singleton {
     // Shell geometry
     readonly property int barThickness: d.built.tokens.barThickness
     readonly property int barThicknessTop: d.built.tokens.barThicknessTop
+    readonly property int barIndicatorThickness: d.built.tokens.barIndicatorThickness
 
     // --- Typography -------------------------------------------------------------
     readonly property string font: d.built.tokens.font

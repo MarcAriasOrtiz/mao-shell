@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 44% (4 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 56% (5 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001, P2-002, P2-004 and P2-005 completed).
+**Phase status:** IN PROGRESS (P2-001 to P2-005 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -928,7 +928,7 @@ Create the `bar` screen module: four layer-shell bars (top, bottom, left, right)
 
 ## P2-003 — Bar Visibility Modes
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P2-002
 
@@ -938,14 +938,14 @@ Give each bar an independent visibility mode: always visible, auto-hide or hidde
 
 **Acceptance criteria:**
 
-- [ ] `bars.<edge>.visibility` is validated, defaults to `always` and applies live.
-- [ ] Auto-hide:
+- [x] `bars.<edge>.visibility` is validated, defaults to `always` and applies live.
+- [x] Auto-hide:
   - reserves no space;
   - shows a subtle indicator line;
   - reveals the bar when the pointer reaches the edge;
   - hides it again after a delay.
-- [ ] Hidden bars reserve no space and take no input.
-- [ ] Reduced motion makes the transitions instant.
+- [x] Hidden bars reserve no space and take no input.
+- [x] Reduced motion makes the transitions instant.
 
 **Validation:**
 
@@ -953,7 +953,29 @@ Give each bar an independent visibility mode: always visible, auto-hide or hidde
 - Nested run: switch modes through IPC and check the reserved areas with `hyprctl`.
 - Screenshot review.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/barLogic.js` (modes, shown and reserved thickness, corner radius).
+  - `BarEdgeState.qml` (reveal by `HoverHandler`, 700 ms hide delay, animated thickness).
+  - `BarFrame.qml` follows each bar's shown thickness.
+  - `BarExclusion` reserves only for `always`.
+  - New token `barIndicatorThickness` (3).
+  - Defaults `bars.<edge>.visibility: "always"`.
+- **Unit tests:** `tests/modules/bar/tst_barLogic.qml` covers mode validation, shown and reserved thickness, and corner radius scaling. All unit tests: 89 passed.
+- **Nested run** (`--temp-config`):
+  - `hyprctl monitors` showed `reserved` change from `[30,38,30,30]` to `[0,0,30,30]` after setting top to `autohide` and left to `hidden`.
+  - `bogus` on the right bar fell back to `always` with one warning.
+  - Screenshots `p2-003-top.png`, `p2-003-retracted-small.png` and `p2-003-corners.png` were reviewed:
+    - the top bar retracted to a thin line;
+    - moving the pointer to the top edge revealed it, clock included;
+    - it retracted after the pointer left;
+    - the left bar was gone, with no corners on that side.
+  - With `accessibility.reducedMotion` the bar was fully shown 30 ms after the pointer reached the edge.
+- **Fix during validation:** a retracted bar left a full 16 px corner under its 3 px line. The radius now scales with the shown thickness.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+- **Not covered:** the pointer reveal was driven by Hyprland cursor warps, not a physical mouse. A quick manual check is welcome.
+
 
 ## P2-004 — Widget Framework and Default Distribution
 

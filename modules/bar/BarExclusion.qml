@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import qs.services.theme
+import "barLogic.js" as Logic
 
 // Invisible surface that reserves the space of one bar on one edge, so
 // Hyprland keeps normal windows out of it. It draws nothing and takes no input;
@@ -15,6 +16,8 @@ PanelWindow {
     required property var screenScope
     // "top", "bottom", "left" or "right".
     required property string edge
+    // Validated visibility mode; only "always" bars reserve space.
+    property string mode: "always"
 
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
     readonly property int thickness: root.edge === "top" ? ThemeService.barThicknessTop : ThemeService.barThickness
@@ -28,7 +31,7 @@ PanelWindow {
     }
     implicitWidth: root.vertical ? root.thickness : 0
     implicitHeight: root.vertical ? 0 : root.thickness
-    exclusiveZone: root.thickness
+    exclusiveZone: Logic.reservedThickness(root.mode, root.thickness)
     color: "transparent"
     // An empty region: pointer input passes through to BarFrame.
     mask: Region {}

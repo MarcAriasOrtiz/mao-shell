@@ -3,6 +3,7 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Shapes
 import qs.services.theme
+import "barLogic.js" as Logic
 
 // The four perimeter bars of one monitor, drawn as one continuous frame with
 // rounded inner corners.
@@ -12,6 +13,11 @@ import qs.services.theme
 // frame, including the rounded corners, reach the windows below. The frame
 // uses the `surface` colour with `surfaceOpacity`; blur comes from the
 // compositor's layer rule for the "mao-shell-frame" namespace.
+//
+// Each bar has a visibility mode (BarEdgeState): the frame follows the
+// thickness each bar currently shows, an inner corner's radius scales with
+// the less shown of the two bars meeting there, and the widgets of a bar that is hidden
+// or retracted slide out of view.
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -21,18 +27,28 @@ PanelWindow {
     required property var screenScope
     // Enabled widgets per edge, from widgetLogic.normalize.
     property var widgets: ({ top: [], bottom: [], left: [], right: [] })
+    // Validated visibility mode per edge.
+    property var modes: ({ top: "always", bottom: "always", left: "always", right: "always" })
 
-    readonly property int topThickness: ThemeService.barThicknessTop
-    readonly property int sideThickness: ThemeService.barThickness
-    readonly property int bottomThickness: ThemeService.barThickness
     readonly property int innerRadius: ThemeService.radiusLg
 
-    // The desktop area inside the frame, in window coordinates.
-    readonly property rect inner: Qt.rect(root.sideThickness, root.topThickness,
-        Math.max(0, root.width - 2 * root.sideThickness),
-        Math.max(0, root.height - root.topThickness - root.bottomThickness))
+    // Thickness shown by each bar right now.
+    readonly property real topShown: topState.shown
+    readonly property real bottomShown: bottomState.shown
+    readonly property real leftShown: leftState.shown
+    readonly property real rightShown: rightState.shown
 
-    // Bar areas, where widgets are placed (P2-004).
+    // The desktop area inside the frame, in window coordinates.
+    readonly property rect inner: Qt.rect(root.leftShown, root.topShown,
+        Math.max(0, root.width - root.leftShown - root.rightShown),
+        Math.max(0, root.height - root.topShown - root.bottomShown))
+
+    readonly property real topLeftRadius: Logic.cornerRadius(root.topShown, ThemeService.barThicknessTop, root.leftShown, ThemeService.barThickness, root.innerRadius)
+    readonly property real topRightRadius: Logic.cornerRadius(root.topShown, ThemeService.barThicknessTop, root.rightShown, ThemeService.barThickness, root.innerRadius)
+    readonly property real bottomLeftRadius: Logic.cornerRadius(root.bottomShown, ThemeService.barThickness, root.leftShown, ThemeService.barThickness, root.innerRadius)
+    readonly property real bottomRightRadius: Logic.cornerRadius(root.bottomShown, ThemeService.barThickness, root.rightShown, ThemeService.barThickness, root.innerRadius)
+
+    // Bar areas, where widgets are placed.
     readonly property alias topEdge: topEdge
     readonly property alias bottomEdge: bottomEdge
     readonly property alias leftEdge: leftEdge
@@ -58,7 +74,10 @@ PanelWindow {
             y: root.inner.y
             width: root.inner.width
             height: root.inner.height
-            radius: root.innerRadius
+            topLeftRadius: root.topLeftRadius
+            topRightRadius: root.topRightRadius
+            bottomLeftRadius: root.bottomLeftRadius
+            bottomRightRadius: root.bottomRightRadius
         }
     }
 
@@ -86,21 +105,27 @@ PanelWindow {
                 y: root.inner.y
                 width: root.inner.width
                 height: root.inner.height
-                radius: root.innerRadius
+                topLeftRadius: root.topLeftRadius
+                topRightRadius: root.topRightRadius
+                bottomLeftRadius: root.bottomLeftRadius
+                bottomRightRadius: root.bottomRightRadius
             }
         }
     }
 
+    // Widgets keep the bar's full size and slide with the shown thickness;
+    // the window edge clips them. A hidden bar's widgets are not shown.
     BarEdge {
         id: topEdge
 
         edge: "top"
         screenScope: root.screenScope
         widgets: root.widgets.top
+        visible: root.modes.top !== "hidden"
         x: 0
-        y: 0
+        y: root.topShown - ThemeService.barThicknessTop
         width: root.width
-        height: root.topThickness
+        height: ThemeService.barThicknessTop
     }
 
     BarEdge {
@@ -109,10 +134,11 @@ PanelWindow {
         edge: "bottom"
         screenScope: root.screenScope
         widgets: root.widgets.bottom
+        visible: root.modes.bottom !== "hidden"
         x: 0
-        y: root.height - root.bottomThickness
+        y: root.height - root.bottomShown
         width: root.width
-        height: root.bottomThickness
+        height: ThemeService.barThickness
     }
 
     BarEdge {
@@ -121,9 +147,10 @@ PanelWindow {
         edge: "left"
         screenScope: root.screenScope
         widgets: root.widgets.left
-        x: 0
-        y: root.topThickness
-        width: root.sideThickness
+        visible: root.modes.left !== "hidden"
+        x: root.leftShown - ThemeService.barThickness
+        y: root.topShown
+        width: ThemeService.barThickness
         height: root.inner.height
     }
 
@@ -133,9 +160,56 @@ PanelWindow {
         edge: "right"
         screenScope: root.screenScope
         widgets: root.widgets.right
-        x: root.width - root.sideThickness
-        y: root.topThickness
-        width: root.sideThickness
+        visible: root.modes.right !== "hidden"
+        x: root.width - root.rightShown
+        y: root.topShown
+        width: ThemeService.barThickness
+        height: root.inner.height
+    }
+
+    // Visibility state per bar; each one covers the strip its bar shows, so
+    // hovering the indicator line of an auto-hide bar reveals it.
+    BarEdgeState {
+        id: topState
+
+        mode: root.modes.top
+        full: ThemeService.barThicknessTop
+        x: 0
+        y: 0
+        width: root.width
+        height: topState.shown
+    }
+
+    BarEdgeState {
+        id: bottomState
+
+        mode: root.modes.bottom
+        full: ThemeService.barThickness
+        x: 0
+        y: root.height - bottomState.shown
+        width: root.width
+        height: bottomState.shown
+    }
+
+    BarEdgeState {
+        id: leftState
+
+        mode: root.modes.left
+        full: ThemeService.barThickness
+        x: 0
+        y: root.topShown
+        width: leftState.shown
+        height: root.inner.height
+    }
+
+    BarEdgeState {
+        id: rightState
+
+        mode: root.modes.right
+        full: ThemeService.barThickness
+        x: root.width - rightState.shown
+        y: root.topShown
+        width: rightState.shown
         height: root.inner.height
     }
 }
