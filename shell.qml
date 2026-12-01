@@ -12,6 +12,7 @@ import qs.services.audio
 import qs.services.config
 import qs.services.hyprland
 import qs.services.media
+import qs.services.network
 import qs.services.panels
 import qs.services.system
 import qs.services.theme
@@ -50,6 +51,7 @@ ShellRoot {
     readonly property string metricsStatus: SystemMetricsService.status
     readonly property string audioStatus: AudioService.status
     readonly property string mediaStatus: MediaService.status
+    readonly property string networkStatus: NetworkService.status
 
     LoggingCategory {
         id: log

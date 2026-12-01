@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 55% (6 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 64% (7 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1564,7 +1564,7 @@ Media players through Quickshell's MPRIS integration, without per-player code (`
 
 ## P3-007 — Network Service
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P3-002
 
@@ -1574,15 +1574,28 @@ Network state through `Quickshell.Networking`, with NetworkManager as the detect
 
 **Acceptance criteria:**
 
-- [ ] Connectivity, the primary connection (type, name, signal) and the Wi-Fi device state are exposed read-only and follow changes live.
-- [ ] Connect and disconnect actions are deferred to the controls in Phase 4, unless the API makes them trivial and safe.
-- [ ] Without NetworkManager, the status is `unavailable`.
+- [x] Connectivity, the primary connection (type, name, signal) and the Wi-Fi device state are exposed read-only and follow changes live.
+- [x] Connect and disconnect actions are deferred to the controls in Phase 4, unless the API makes them trivial and safe.
+- [x] Without NetworkManager, the status is `unavailable`.
 
 **Validation:**
 
 - Runtime: compare with `nmcli`, and toggle a connection only with the user's agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- `tests/integration/network-service.sh`: all 31 checks passed (2026-12-01). It runs on a private system bus with a fake NetworkManager (`lib/fake_networkmanager.py`), so the user's connections are never touched.
+  - Without NetworkManager: status `unavailable`, connectivity `unknown`, no devices or primary connection, and a warning logged.
+  - Connectivity follows changes (none, then full).
+  - Wired: the device is listed, and the primary connection takes the profile name and 1000 Mb/s.
+  - Wi-Fi: a disconnected device, then connected with SSID and signal 70. Wired stays primary while connected. The signal follows a change to 40. With the cable down, the primary falls back to Wi-Fi. The Wi-Fi switch follows. Disconnecting leaves no primary, and removing the device leaves `wifi` null. Wired comes back as primary.
+  - When NetworkManager stops, devices disappear and the primary connection is null.
+  - Interface, profile and network names never appear in the log. The fake refuses to start without the private-bus marker, and the user's `nmcli` device state is unchanged.
+- Real system, read-only (headless shell): connectivity `full`, primary `wired` on `enp6s0`, "Conexión cableada 1", 1000 Mb/s, and no Wi-Fi device. This matches `nmcli` (`full`; `enp6s0:connected:Conexión cableada 1`; Wi-Fi hardware missing). `tailscale0` and `lo` are not listed because Quickshell 0.3.2 only handles Ethernet and Wi-Fi.
+- `tests/services/network/tst_networkLogic.qml`: 5 tests.
+- `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 26 passed, 0 failed.
+- Not done: toggling the user's connection, which would cut their network (it is wired only); the fake NetworkManager covers connect and disconnect. Real Wi-Fi was not tested, because this machine has no Wi-Fi hardware.
+- Limits of Quickshell 0.3.2, documented in `DESIGN_PATTERNS.md` §11: no IP address, traffic or VPN state, and after a start without NetworkManager the shell has to restart.
 
 ## P3-008 — Bluetooth Service
 

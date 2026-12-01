@@ -641,6 +641,14 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` and the matching capability. They return `true` when sent; the state changes only when the player reports it.
   - Status is always `ready`: no players is a normal state.
   - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous <id or "">`.
+- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend). Read-only; connect and disconnect come with the Phase 4 controls:
+  - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
+  - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.
+  - **Primary connection** (`primary`): the first connected device, wired before Wi-Fi, then by interface name: `{ type, device, name, signal, linkSpeed }`. `name` is the SSID for Wi-Fi. For wired it is the profile name when the device has exactly one profile, else the interface name, because Quickshell does not say which of several profiles is active. `signal` is a percentage (Wi-Fi only) and `linkSpeed` is in Mb/s (wired only).
+  - `wifi`: the first Wi-Fi device, `{ device, enabled, hardwareEnabled, state, connected, network, signal }`, or `null` without one.
+  - Status: `ready`, or `unavailable` when NetworkManager was not running at startup. Quickshell chooses its backend once, so the shell has to restart. If NetworkManager stops later, the devices disappear and `primary` becomes `null`. Interface, profile and network names are never logged.
+  - Not provided by Quickshell 0.3.2, so not exposed: IP addresses, traffic and VPN state.
+  - IPC `network`: `snapshot`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;
