@@ -1,5 +1,7 @@
 import Quickshell
 import QtQuick
+import qs.services.config
+import "widgetLogic.js" as Widgets
 
 // Perimeter bars for one monitor (COMPONENT_SPECS.md §5.1, §5.3, §5.5).
 //
@@ -8,13 +10,51 @@ import QtQuick
 // (BarFrame) so they form one continuous shape with rounded inner corners.
 // Space is reserved by four invisible surfaces (BarExclusion), one per edge,
 // because the frame itself must not reserve the whole screen.
+//
+// Widgets come from the configuration (`bars.<edge>.widgets`, validated by
+// widgetLogic.js), so every monitor shows the same distribution and changes
+// apply live. Development only: MAO_SHELL_DEV_WIDGET adds the widget type
+// "dev" from a QML file inside the repository.
 Scope {
     id: root
 
     required property var screenScope
 
+    readonly property var registry: Widgets.buildRegistry(Widgets.WIDGETS, Widgets.devWidget(Quickshell.env("MAO_SHELL_DEV_WIDGET") || ""))
+    readonly property var distribution: Widgets.normalize(ConfigService.values.bars ?? {}, root.registry)
+
+    LoggingCategory {
+        id: log
+        name: "mao.modules.bar"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    // Distribution errors are logged when they change, not on every
+    // configuration change.
+    property string reportedErrors: ""
+
+    function report(errors) {
+        for (const error of errors)
+            console.warn(log, `${root.screenScope?.name ?? ""}: ${error}`);
+    }
+
+    function reportDistribution() {
+        const key = JSON.stringify(root.distribution.errors);
+        if (key === root.reportedErrors)
+            return;
+        root.reportedErrors = key;
+        root.report(root.distribution.errors);
+    }
+
+    onDistributionChanged: root.reportDistribution()
+    Component.onCompleted: {
+        root.report(root.registry.errors);
+        root.reportDistribution();
+    }
+
     BarFrame {
         screenScope: root.screenScope
+        widgets: root.distribution.edges
     }
 
     BarExclusion {

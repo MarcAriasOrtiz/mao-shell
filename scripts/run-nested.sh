@@ -30,6 +30,10 @@ Options:
                     global (default) or screen: a screen development module
                     gets one instance per monitor (MAO_SHELL_DEV_MODULE_KIND).
                     With --hotplug, its instances must follow the monitors.
+  --temp-config     Give the shell a temporary XDG_CONFIG_HOME inside the log
+                    directory, so settings changed during the run (for example
+                    through qs ipc call config set) never touch the user's
+                    ~/.config/mao-shell. The real Wallust palette is still used.
   --hotplug         With --check: add a virtual output to the nested Hyprland,
                     change its scale, remove it, and check that the shell's
                     per-monitor scopes follow (qs ipc call screens ...).
@@ -50,6 +54,7 @@ dev_module=""
 dev_module_kind="global"
 screenshot=""
 hotplug=0
+temp_config=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -60,6 +65,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --keep-logs) keep_logs=1; shift ;;
         --hotplug) hotplug=1; shift ;;
+        --temp-config) temp_config=1; shift ;;
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
             dev_module="$2"
@@ -120,6 +126,7 @@ if [[ $dry_run -eq 1 ]]; then
     log "would start: Hyprland -c <dir>/hyprland.lua  (nested, on $WAYLAND_DISPLAY)"
     log "would start: qs -n -p $repo_root  (on the nested socket only)"
     [[ -n "$dev_module" ]] && log "would load the development module $dev_module as a $dev_module_kind module (MAO_SHELL_DEV_MODULE)"
+    [[ $temp_config -eq 1 ]] && log "would use a temporary XDG_CONFIG_HOME in the log directory"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
@@ -189,6 +196,7 @@ cleanup() {
     [[ -n "$hypr_pid" ]] && stop_pid "$hypr_pid" "nested Hyprland" || true
     if [[ $success -eq 1 && -n "$check_seconds" && $keep_logs -eq 0 ]]; then
         rm -f "$hypr_config" "$hypr_log" "$qs_log"
+        [[ $temp_config -eq 1 ]] && rm -rf "${work_dir:?}/config"
         rmdir "$work_dir" 2>/dev/null || true
     else
         log "logs: $work_dir"
@@ -239,7 +247,13 @@ log "nested output: $real_output"
 log "starting quickshell from $repo_root"
 # Development mode: debug output for every mao-shell log category (mao.*).
 [[ -n "$dev_module" ]] && log "development module: $dev_module ($dev_module_kind)"
-env WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" \
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [[ $temp_config -eq 1 ]]; then
+    config_home="$work_dir/config"
+    mkdir -p "$config_home"
+    log "temporary config: $config_home"
+fi
+env XDG_CONFIG_HOME="$config_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" \
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind" \
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root" >"$qs_log" 2>&1 &
 qs_pid=$!

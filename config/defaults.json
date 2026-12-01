@@ -6,5 +6,19 @@
   },
   "modules": {
     "disabled": []
+  },
+  "bars": {
+    "top": {
+      "widgets": []
+    },
+    "bottom": {
+      "widgets": []
+    },
+    "left": {
+      "widgets": []
+    },
+    "right": {
+      "widgets": []
+    }
   }
 }

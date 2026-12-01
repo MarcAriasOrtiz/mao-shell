@@ -19,6 +19,8 @@ PanelWindow {
     id: root
 
     required property var screenScope
+    // Enabled widgets per edge, from widgetLogic.normalize.
+    property var widgets: ({ top: [], bottom: [], left: [], right: [] })
 
     readonly property int topThickness: ThemeService.barThicknessTop
     readonly property int sideThickness: ThemeService.barThickness
@@ -93,6 +95,8 @@ PanelWindow {
         id: topEdge
 
         edge: "top"
+        screenScope: root.screenScope
+        widgets: root.widgets.top
         x: 0
         y: 0
         width: root.width
@@ -103,6 +107,8 @@ PanelWindow {
         id: bottomEdge
 
         edge: "bottom"
+        screenScope: root.screenScope
+        widgets: root.widgets.bottom
         x: 0
         y: root.height - root.bottomThickness
         width: root.width
@@ -113,6 +119,8 @@ PanelWindow {
         id: leftEdge
 
         edge: "left"
+        screenScope: root.screenScope
+        widgets: root.widgets.left
         x: 0
         y: root.topThickness
         width: root.sideThickness
@@ -123,6 +131,8 @@ PanelWindow {
         id: rightEdge
 
         edge: "right"
+        screenScope: root.screenScope
+        widgets: root.widgets.right
         x: root.width - root.sideThickness
         y: root.topThickness
         width: root.sideThickness

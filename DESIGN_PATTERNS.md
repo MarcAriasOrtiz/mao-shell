@@ -525,6 +525,31 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Adding it to the user's configuration is part of the authorized production switch.
 - Without Wayland (headless tests) there is no `PanelWindow` backend. The bar module fails there, and the failure is isolated.
 
+### Bar widgets (`modules/bar/widgetLogic.js`, `WidgetHost.qml`)
+
+- **Registry:** `WIDGETS` in `widgetLogic.js`. Each entry is `{ type, path, orientations, defaults }`.
+  - `orientations` is `horizontal` (top and bottom bars), `vertical` (left and right bars) or both.
+  - `defaults` also define the allowed setting keys and their types.
+  - Widget files live in `modules/bar/widgets/`.
+- **Distribution:** `bars.<edge>.widgets` in the configuration, a list of `{ type, id, section, enabled, settings }`.
+  - `id` is unique across bars, and defaults to `<edge>-<index>`.
+  - `section` is `start`, `center` or `end` (default `start`).
+  - `enabled` defaults to `true`.
+  - `normalize()` validates it. These entries are skipped with a warning: unknown types, a widget on a bar orientation it does not support, invalid or duplicate ids, invalid sections and invalid `enabled` values.
+  - Unknown or mistyped settings fall back to the defaults with a warning.
+  - Warnings are logged when the set of errors changes, not on every configuration change.
+- **Changes:**
+  - The whole list is changed through the config service, for example `qs ipc call config set bars.left.widgets ' [...]'`. That covers order, moving between bars, enabling and settings.
+  - Changes apply live on every monitor, since each bar instance reads the same configuration, and are persisted by the config service.
+  - A section is rebuilt only when its own widget list changes.
+- **Widget contract:**
+  - The root is an `Item` that declares `settings` (object), `vertical` (bool) and `screenScope`.
+  - Its size is its implicit size.
+  - It uses theme tokens and services, never its own persistence.
+- **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
+- **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
+- Edit Mode and drag-and-drop are Phase 4.
+
 ---
 
 ## 12. Accessibility and Interaction Consistency

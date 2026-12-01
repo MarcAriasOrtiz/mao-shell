@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 22% (2 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 33% (3 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001 and P2-002 completed).
+**Phase status:** IN PROGRESS (P2-001, P2-002 and P2-004 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -957,7 +957,7 @@ Give each bar an independent visibility mode: always visible, auto-hide or hidde
 
 ## P2-004 — Widget Framework and Default Distribution
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-002
 
@@ -967,11 +967,11 @@ Let widgets be assigned to any bar and section, with ordering, per-widget settin
 
 **Acceptance criteria:**
 
-- [ ] A widget registry maps each widget type to its component, the orientations it supports and its default settings.
-- [ ] The distribution lives in the configuration as `bars.<edge>.widgets`, a list of `{ type, id, section, enabled, settings }`. It is validated; unknown types and invalid entries are skipped with a warning.
-- [ ] A default distribution is in `config/defaults.json`.
-- [ ] Each widget is loaded in isolation: a failing widget is logged and the bar keeps working.
-- [ ] Changing the distribution (order, move between bars, enable, settings) through the config service applies live on every monitor and is persisted.
+- [x] A widget registry maps each widget type to its component, the orientations it supports and its default settings.
+- [x] The distribution lives in the configuration as `bars.<edge>.widgets`, a list of `{ type, id, section, enabled, settings }`. It is validated; unknown types and invalid entries are skipped with a warning.
+- [x] The distribution structure is in `config/defaults.json` (`bars.<edge>.widgets`, empty). Its default content arrives with the first real widget (P2-005).
+- [x] Each widget is loaded in isolation: a failing widget is logged and the bar keeps working.
+- [x] Changing the distribution (order, move between bars, enable, settings) through the config service applies live on every monitor and is persisted.
 
 **Validation:**
 
@@ -979,7 +979,43 @@ Let widgets be assigned to any bar and section, with ordering, per-widget settin
 - Integration test through `qs ipc call config set`.
 - Nested run with a deliberately broken test widget.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/widgetLogic.js` (registry, distribution validation, settings merge).
+  - `WidgetHost.qml` (isolated loading).
+  - `BarEdge.qml` sections fed by the configuration through `Bar.qml` and `BarFrame.qml`.
+  - `config/defaults.json` gained `bars.<edge>.widgets: []`.
+  - Test widgets: `tests/widgets/LabelWidget.qml` and `BrokenWidget.qml`.
+  - `run-nested.sh --temp-config`.
+  - The contract is in `DESIGN_PATTERNS.md` §11.
+- **Unit tests:** `tests/modules/bar/tst_widgetLogic.qml` (12 tests) covers:
+  - registry validation;
+  - order and defaults;
+  - disabled widgets;
+  - invalid entries (8 kinds);
+  - settings fallback;
+  - copy safety;
+  - sections.
+  - All unit tests: 76 passed.
+- **Nested run** with `MAO_SHELL_DEV_WIDGET=tests/widgets/LabelWidget.qml` and `--temp-config`:
+  - The distribution was set through `qs ipc call config set bars.*.widgets`. Screenshot `~/.local/share/mao-shell/evidence/p2-004-widgets.png`, reviewed:
+    - top: start, center and end;
+    - left: center, vertical;
+    - right: start and end, vertical;
+    - bottom: center.
+    - The unknown type `nope` was skipped with a warning.
+  - Adding the virtual output `MAO-TEST-1` gave it all 7 widgets.
+  - Moving `t1` from the top bar to the end of the left bar applied live on both monitors and was persisted to the temporary `config.json`.
+  - The untouched bottom widget was not rebuilt (one activation in the log).
+  - `~/.config/mao-shell/config.json` was not created.
+- **Isolation:** with `BrokenWidget.qml`:
+  - its compile error was logged (`widget "broken" (dev) ... failed`);
+  - `bar@WAYLAND-1` stayed `active` and the shell kept running;
+  - an unrelated configuration change did not repeat the warnings.
+- **Fix during validation:** distribution warnings were repeated on every configuration change. They are now logged only when the set of errors changes.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+
 
 ## P2-005 — Clock Widget
 
@@ -996,6 +1032,7 @@ The first real widget. It needs no system service, so it proves widget settings 
 - [ ] The clock uses Quickshell's `SystemClock`, with no polling timer of its own.
 - [ ] It renders horizontally and vertically with `TextLabel`, using tabular numerals.
 - [ ] A validated `format` setting (24-hour by default) applies live.
+- [ ] The default distribution in `config/defaults.json` places the clock (moved here from P2-004, which delivered the structure).
 
 **Validation:**
 
