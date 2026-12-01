@@ -1559,7 +1559,8 @@ Media players through Quickshell's MPRIS integration, without per-player code (`
 - Real system, read-only (headless shell, no requests sent): Spotify is listed as active, with "New World" by Lavaros, paused, an `https://i.scdn.co/...` cover URL and next allowed. This matches `PlaybackStatus` and `Metadata` read with `busctl --user`.
 - `tests/services/media/tst_mediaLogic.qml`: 5 tests.
 - `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 24 passed, 0 failed.
-- Not done: control requests to the real Spotify, which would interrupt the user's playback. Running `playerctld` is covered by the fake `playerctld` name.
+- Real Spotify control, with the user's agreement (2026-12-01, headless shell on the session bus): play, pause, two togglePlaying, next and previous all returned `ok`, and after each one the service state matched `PlaybackStatus` from `busctl --user`. Next moved to another track, and previous went back to "New World". Spotify was left paused, as it was before the test.
+- Running `playerctld` is covered by the fake `playerctld` name.
 
 ## P3-007 — Network Service
 
