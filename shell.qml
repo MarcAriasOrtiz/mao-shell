@@ -44,6 +44,9 @@ ShellRoot {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    // One scope per connected monitor, following hotplug and geometry changes.
+    ScreenScopes {}
+
     Instantiator {
         model: root.modules
 

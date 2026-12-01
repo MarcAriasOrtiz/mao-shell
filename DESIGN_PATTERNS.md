@@ -476,6 +476,16 @@ Quickshell owns shell surfaces; Hyprland manages normal application windows.
 
 Compositor-specific functionality must not be spread throughout unrelated UI components.
 
+### Implementation (`core/ScreenScopes.qml`, `core/ScreenScope.qml`)
+
+- `shell.qml` creates one `ScreenScopes`. It keeps one `ScreenScope` per entry of `Quickshell.screens` through `Variants`, so a connected monitor gets a scope and a disconnected one has its scope destroyed.
+- A `ScreenScope` exposes `screen` (the `ShellScreen`), `name`, `x`, `y`, `width`, `height`, `devicePixelRatio` and `orientation`, all live.
+  - Geometry is in logical pixels in the global layout, so it already reflects the scale: a 1920x1080 output at scale 1.5 is 1280x720.
+  - `devicePixelRatio` is Qt's integer output scale (1.5 → 2). Qt applies the exact fractional scale to each window. The exact compositor scale is Hyprland-specific and is not read in `core/`.
+- Per-monitor surfaces bind their `screen` to the scope's `screen`. How feature modules attach to scopes is decided with the first per-monitor module (Phase 2).
+- Logging category `mao.core.screens`: `info` when a monitor is added or removed, `debug` on geometry, scale and orientation changes.
+- IPC (diagnostics): `qs ipc call screens count` and `qs ipc call screens list`.
+
 ---
 
 ## 12. Accessibility and Interaction Consistency
@@ -772,7 +782,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: module loading and failure isolation (`ModuleLoader.qml`). It contains no feature logic, no visual components and no system integration.
+- `core/` holds shell infrastructure only: module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - The settings interface belongs to `modules/settings/`.

@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 to P1-006 completed).
+**Phase status:** IN PROGRESS (P1-001 to P1-007 completed; P1-008 pending).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -647,7 +647,7 @@ Create the smallest set of reusable components that Phase 2 needs, consuming the
 
 ## P1-007 — Multi-Monitor Discovery and Lifecycle
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002
 
@@ -657,16 +657,37 @@ Create per-monitor shell scopes that follow monitor connection, disconnection an
 
 **Acceptance criteria:**
 
-- [ ] One scope per `ShellScreen` through `Variants` over `Quickshell.screens`. No hardcoded monitor names or coordinates.
-- [ ] A monitor that is added gets its scope, and a monitor that is removed has its scope destroyed without errors or leaks.
-- [ ] Scale and geometry changes are exposed to the scope.
-- [ ] `run-nested.sh` can add and remove virtual outputs on the nested instance only, to test hotplug.
+- [x] One scope per `ShellScreen` through `Variants` over `Quickshell.screens`. No hardcoded monitor names or coordinates.
+- [x] A monitor that is added gets its scope, and a monitor that is removed has its scope destroyed without errors or leaks.
+- [x] Scale and geometry changes are exposed to the scope.
+- [x] `run-nested.sh` can add and remove virtual outputs on the nested instance only, to test hotplug.
 
 **Validation:**
 
 - Runtime hotplug test in the nested Hyprland: add an output, remove it, change its scale, and check the logs and the scope count.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `core/ScreenScopes.qml` (`Variants` over `Quickshell.screens`, IPC target `screens`) and `core/ScreenScope.qml`. Created in `shell.qml`.
+  - Documented in `DESIGN_PATTERNS.md` §11 and §20.
+- **Hotplug mechanism, verified by hand first:**
+  - `hyprctl -i <nested instance> output create headless <NAME>` and `output remove <NAME>` work on the nested instance.
+  - The scale changes with `hyprctl -i <nested instance> eval 'hl.monitor({ ... scale = 1.5 })'`, because the config is Lua.
+  - Every call passes the nested instance signature explicitly. The user's Hyprland was not touched.
+- **Automated test:** `scripts/run-nested.sh --check 4 --hotplug` passed, and `check.sh --runtime` now includes it.
+  - It ran three add/remove cycles of `MAO-TEST-1`.
+  - The scope count went 1 → 2 → 1 in every cycle.
+  - At scale 1.5 the scope reported a logical size of 1280x720 and a device pixel ratio of 2.
+  - Exactly three `added` and three `removed` log lines appeared.
+  - There were no warnings or errors, and the shell stopped cleanly.
+- **Findings:**
+  - Qt's `devicePixelRatio` is the integer output scale, because Hyprland advertises 1.5 rounded up to 2. The scope therefore exposes `devicePixelRatio`, not a fractional `scale`.
+  - A destroyed scope no longer has its screen object, so it logged an empty name. The name is now kept from creation.
+- `scripts/check.sh --runtime 5`: 11 passed, 0 failed.
+- **Not covered:**
+  - Physical monitor hotplug and orientation (transform) changes. Orientation is exposed and logged, but not tested.
+  - No surfaces are placed on scopes yet; that starts with the first per-monitor module in Phase 2.
 
 ## P1-008 — Phase 1 Review and Completion
 

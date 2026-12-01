@@ -11,6 +11,7 @@ How to check mao-shell during development. Only describes checks that exist and 
 | `scripts/run-nested.sh --check SECONDS` | Runtime check only. It starts a nested Hyprland, runs the shell on it in development mode, and waits. It fails on any `WARN`/`ERROR` line in the Quickshell log, except the known noise in §6, including a module that failed to load. It then stops both processes and checks that Quickshell exits cleanly. | Same |
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
 | `scripts/run-nested.sh --dev-module PATH` | Also loads `PATH` (a `.qml` file relative to the repository) as a module named `dev`, through `MAO_SHELL_DEV_MODULE`. With `--check`, the run fails unless the module becomes active. Used for visual checks of components, which live in `tests/visual/`. | Same |
+| `scripts/run-nested.sh --check SECONDS --hotplug` | Hotplug test on the nested Hyprland only (`hyprctl -i <nested instance>`). It adds the virtual output `MAO-TEST-1` three times and removes it each time. In the first cycle it sets scale 1.5. Through `qs ipc call screens list` it checks that a scope appears and disappears each time, and that the logical size becomes 1280x720 with device pixel ratio 2. It also checks the added and removed log lines. `check.sh --runtime` runs it. | Same |
 | `scripts/run-nested.sh --check SECONDS --screenshot FILE` | Captures the nested output only (`grim` on the nested socket) into `FILE` before stopping. Store screenshots in `~/.local/share/mao-shell/evidence/`, never in the repository. | Same |
 
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
@@ -72,7 +73,9 @@ These lines appear in a correct run and are not failures:
 ## 7. Limitations
 
 - The nested instance shares the user's session D-Bus. A service that claims a bus name (notification server, tray watcher) would conflict with the user's desktop. It must not be enabled in dev runs until that is isolated.
-- The runtime check does not inspect visual output and uses a single nested monitor. `--screenshot` captures the output, but judging it is manual. Multi-monitor checks are manual for now.
+- The runtime check does not inspect visual output. `--screenshot` captures the output, but judging it is manual.
+- Hotplug is tested with headless virtual outputs in the nested Hyprland. Physical monitors, and surfaces placed on them, are checked manually.
+- Qt reports an integer `devicePixelRatio` per screen: Hyprland advertises a fractional scale rounded up (1.5 → 2), and Qt applies the exact fractional scale to each window separately. The logical geometry is exact.
 - Unit tests cannot load Quickshell types; Quickshell-dependent behaviour is only covered by the runtime check.
 - The runtime check needs a running Wayland session, so it cannot run headless or in CI.
 - `run-nested.sh` runs the shell with the user's real XDG directories, so the development shell shows the real Wallust palette. As a side effect, the theme service creates the empty directory `~/.cache/mao-shell/` (P1-005).

@@ -17,7 +17,8 @@ Runs the static checks for mao-shell:
 
 Options:
   --runtime [SECONDS]  Also run the isolated runtime check (scripts/run-nested.sh
-                       --check SECONDS, default 10). Opens a nested Hyprland window.
+                       --check SECONDS --hotplug, default 10). Opens a nested
+                       Hyprland window and adds and removes a virtual output on it.
   --dry-run            Print the checks without running them.
   -h, --help           Show this help.
 
@@ -199,8 +200,8 @@ fi
 # --- Runtime -------------------------------------------------------------------------
 
 if [[ -n "$runtime_seconds" ]]; then
-    run_check "runtime (nested Hyprland, ${runtime_seconds}s)" \
-        "$repo_root/scripts/run-nested.sh" --check "$runtime_seconds"
+    run_check "runtime (nested Hyprland, ${runtime_seconds}s, hotplug)" \
+        "$repo_root/scripts/run-nested.sh" --check "$runtime_seconds" --hotplug
 fi
 
 # --- Summary -------------------------------------------------------------------------

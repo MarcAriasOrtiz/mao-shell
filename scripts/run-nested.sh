@@ -26,6 +26,9 @@ Options:
   --dev-module PATH Also load PATH (a .qml file relative to the repository, for
                     example tests/visual/ComponentPreview.qml) as a development
                     module, through MAO_SHELL_DEV_MODULE.
+  --hotplug         With --check: add a virtual output to the nested Hyprland,
+                    change its scale, remove it, and check that the shell's
+                    per-monitor scopes follow (qs ipc call screens ...).
   --screenshot FILE With --check: capture the nested output with grim into FILE
                     (PNG) before stopping. Only the nested compositor is captured.
   --dry-run         Print what would be done without starting anything.
@@ -41,6 +44,7 @@ keep_logs=0
 dry_run=0
 dev_module=""
 screenshot=""
+hotplug=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -50,6 +54,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --keep-logs) keep_logs=1; shift ;;
+        --hotplug) hotplug=1; shift ;;
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
             dev_module="$2"
@@ -69,6 +74,9 @@ done
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 startup_timeout=20
 stop_timeout=10
+hotplug_output="MAO-TEST-1"
+hotplug_timeout=10
+hotplug_cycles=3
 
 log() { printf '[run-nested] %s\n' "$*"; }
 fail() { printf '[run-nested] FAIL: %s\n' "$*" >&2; exit 1; }
@@ -88,6 +96,7 @@ if [[ -n "$dev_module" ]]; then
         || fail "--dev-module must be a relative .qml path inside the repository: $dev_module"
     [[ -f "$repo_root/$dev_module" ]] || fail "--dev-module file not found: $repo_root/$dev_module"
 fi
+[[ $hotplug -eq 0 || -n "$check_seconds" ]] || fail "--hotplug needs --check"
 if [[ -n "$screenshot" ]]; then
     [[ -n "$check_seconds" ]] || fail "--screenshot needs --check"
     command -v grim >/dev/null 2>&1 || fail "--screenshot needs grim (install it manually; this script never installs packages)"
@@ -101,6 +110,7 @@ if [[ $dry_run -eq 1 ]]; then
     log "would start: Hyprland -c <dir>/hyprland.lua  (nested, on $WAYLAND_DISPLAY)"
     log "would start: qs -n -p $repo_root  (on the nested socket only)"
     [[ -n "$dev_module" ]] && log "would load the development module $dev_module (MAO_SHELL_DEV_MODULE)"
+    [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
         log "would wait ${check_seconds}s, check the log, stop qs with 'qs kill --pid' and stop the nested Hyprland with SIGTERM"
@@ -223,6 +233,7 @@ log "quickshell pid $qs_pid: configuration loaded"
 if [[ -z "$check_seconds" ]]; then
     log "running; close the nested Hyprland window or press Ctrl+C to stop"
     log "follow the shell log with: tail -f $qs_log"
+    log "virtual outputs (nested only): hyprctl -i $instance_sig output create headless NAME | output remove NAME"
     wait "$hypr_pid" || true
     hypr_pid=""
     success=1
@@ -246,6 +257,63 @@ fi
 
 if [[ -n "$dev_module" ]]; then
     grep -q 'module "dev" active' "$qs_log" || fail "development module $dev_module did not become active (see $qs_log)"
+fi
+
+# Hotplug test: every hyprctl call targets the nested instance explicitly.
+nested_hyprctl() { hyprctl -i "$instance_sig" "$@"; }
+screens_ipc() { qs ipc --pid "$qs_pid" call screens "$@"; }
+
+# wait_screens DESCRIPTION JQ_FILTER: retry until the filter is true for the
+# shell's screen list.
+wait_screens() {
+    local description="$1" filter="$2" list=""
+    for ((i = 0; i < hotplug_timeout; i++)); do
+        list="$(screens_ipc list 2>/dev/null || true)"
+        if jq -e "$filter" <<<"$list" >/dev/null 2>&1; then
+            log "hotplug: $description"
+            return 0
+        fi
+        sleep 1
+    done
+    fail "hotplug: $description did not happen within ${hotplug_timeout}s (screens: ${list:-no answer})"
+}
+
+if [[ $hotplug -eq 1 ]]; then
+    initial="$(screens_ipc count)" || fail "hotplug: qs ipc call screens count failed"
+    [[ "$initial" =~ ^[0-9]+$ && "$initial" -ge 1 ]] || fail "hotplug: unexpected initial screen count '$initial'"
+    log "hotplug: $initial screen scope(s) at start"
+
+    # Several cycles, so a scope that is not destroyed would show up as a
+    # growing count. The scale change runs in the first cycle only.
+    for ((cycle = 1; cycle <= hotplug_cycles; cycle++)); do
+        [[ "$(nested_hyprctl output create headless "$hotplug_output")" == "ok" ]] || fail "hotplug: could not create $hotplug_output"
+        wait_screens "cycle $cycle: $hotplug_output added" \
+            "length == $((initial + 1)) and any(.[]; .name == \"$hotplug_output\" and .width > 0)"
+
+        if [[ $cycle -eq 1 ]]; then
+            [[ "$(nested_hyprctl eval "hl.monitor({ output = \"$hotplug_output\", mode = \"1920x1080\", position = \"auto\", scale = 1.5 })")" == "ok" ]] \
+                || fail "hotplug: could not change the scale of $hotplug_output"
+            # Logical size follows the exact scale; Qt's devicePixelRatio is the
+            # scale rounded up to an integer (docs/validation/VALIDATION_STRATEGY.md §7).
+            wait_screens "cycle $cycle: $hotplug_output at scale 1.5: logical size 1280x720, device pixel ratio 2" \
+                "any(.[]; .name == \"$hotplug_output\" and .width == 1280 and .height == 720 and .devicePixelRatio == 2)"
+        fi
+
+        [[ "$(nested_hyprctl output remove "$hotplug_output")" == "ok" ]] || fail "hotplug: could not remove $hotplug_output"
+        wait_screens "cycle $cycle: $hotplug_output removed" "length == $initial and all(.[]; .name != \"$hotplug_output\")"
+    done
+
+    added="$(grep -c "screen \"$hotplug_output\" added" "$qs_log" || true)"
+    removed="$(grep -c "screen \"$hotplug_output\" removed" "$qs_log" || true)"
+    [[ "$added" -eq $hotplug_cycles && "$removed" -eq $hotplug_cycles ]] \
+        || fail "hotplug: expected $hotplug_cycles added and removed log lines for $hotplug_output, got $added and $removed"
+fi
+
+# Re-check the log: the hotplug test and any screenshot happen after the first check.
+problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
+if [[ -n "$problems" ]]; then
+    printf '%s\n' "$problems" >&2
+    fail "quickshell log contains warnings or errors (see $qs_log)"
 fi
 
 if [[ -n "$screenshot" ]]; then
