@@ -790,7 +790,7 @@ mao-shell/
 - `translations/` holds JSON translation files loaded through the configuration service (`COMPONENT_SPECS.md` §34.9).
 - `assets/sounds/` is reserved. Its format is pending (`COMPONENT_SPECS.md` §31.1).
 - `config/wallust/` holds the mao-shell Wallust template source (§6). It is installed into the user's Wallust templates directory, never read by the shell directly.
-- `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41). It is created with the first tagged version.
+- `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41), without the `v` prefix. It was created with `v0.1.0`.
 - `opencode.json` is the OpenCode entry point. Like `CLAUDE.md`, it only points to the project documents.
 - Validation documents belong in `docs/validation/`. Large evidence artifacts (screenshots, benchmarks, raw logs) are stored outside the repository in `~/.local/share/mao-shell/evidence/` and are never committed.
 - Changes to this structure must be made in this section first. Other documents follow it.
@@ -846,6 +846,16 @@ These conventions apply to all code and documentation.
   - A release merges `develop` into `main` and tags the merge commit.
   - Feature branches are optional and branch from `develop`.
 - Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.1.0`, following SemVer (`COMPONENT_SPECS.md` §41). A release is made only when the user decides the state is worth releasing.
+- Versions before `1.0.0` (user decision, 2026-12-01):
+  - A completed ROADMAP phase raises the minor version. `v0.1.0` is Phases 0 and 1; Phase 2 gives `0.2.0`, and so on up to Phase 5.
+  - Fixes released between phases raise the patch version (`0.1.1`).
+  - `1.0.0` is the first stable release after Phase 6 (`COMPONENT_SPECS.md` §41).
+- Release steps:
+  1. On `develop`, set `VERSION` and turn the changelog's `Unreleased` section into `X.Y.Z — YYYY-MM-DD`. Commit as `Add: release X.Y.Z`.
+  2. Merge `develop` into `main` with `--no-ff`.
+  3. Tag the merge commit with an annotated tag `vX.Y.Z`.
+  4. Push `main` and the tag.
+  5. Continue on `develop`.
 - After `v1.0.0`, bugs are tracked as GitHub issues:
   - Each fix starts from an issue and is developed on a `fix/<issue-number>-<short-name>` branch from `develop`.
   - Its commit references the issue, for example `Fix: notification timer ignores hover (#12)`.

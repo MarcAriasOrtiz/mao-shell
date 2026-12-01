@@ -4,6 +4,10 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-01
+
+First tagged version: Phase 0 (Project Foundation) and Phase 1 (Core Architecture).
+
 - Milestone: Phase 1 (Core Architecture) completed. Bootstrap and module isolation, configuration and theme services with live Wallust colours, core UI primitives and per-monitor scopes are in place and validated.
 - Multi-monitor scopes: `core/ScreenScopes.qml` keeps one `ScreenScope` per connected monitor, follows hotplug and exposes live logical geometry and device pixel ratio (`qs ipc call screens list`). `scripts/run-nested.sh --hotplug` tests hotplug and scale changes with virtual outputs on the nested Hyprland, and `check.sh --runtime` runs it.
 - Core UI primitives: `Surface` (`components/panels/`) and `TextLabel` (`components/text/`), styled only through theme tokens. `scripts/run-nested.sh --dev-module` loads a visual check such as `tests/visual/ComponentPreview.qml`, and `--screenshot` captures the nested output.
