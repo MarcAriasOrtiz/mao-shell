@@ -29,6 +29,13 @@ TestCase {
         compare(Logic.reservedThickness("hidden", 38), 0);
     }
 
+    function test_place() {
+        compare(Logic.place(500, 200, 0, 1000), 400);
+        compare(Logic.place(50, 200, 20, 1000), 20);
+        compare(Logic.place(990, 200, 0, 1000), 800);
+        compare(Logic.place(100, 300, 0, 200), 0);
+    }
+
     function test_cornerRadius() {
         compare(Logic.cornerRadius(38, 38, 30, 30, 16), 16);
         compare(Logic.cornerRadius(0, 38, 30, 30, 16), 0);

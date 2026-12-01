@@ -1,7 +1,9 @@
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Shapes
+import qs.services.panels
 import qs.services.theme
 import "barLogic.js" as Logic
 
@@ -18,6 +20,11 @@ import "barLogic.js" as Logic
 // thickness each bar currently shows, an inner corner's radius scales with
 // the less shown of the two bars meeting there, and the widgets of a bar that is hidden
 // or retracted slide out of view.
+//
+// The open panel of this monitor (PanelHost) is drawn as part of the same
+// shape and input region. While a pinned panel is open the frame takes
+// keyboard focus and a Hyprland focus grab, so Escape or a click outside
+// closes it.
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -47,6 +54,22 @@ PanelWindow {
     readonly property real topRightRadius: Logic.cornerRadius(root.topShown, ThemeService.barThicknessTop, root.rightShown, ThemeService.barThickness, root.innerRadius)
     readonly property real bottomLeftRadius: Logic.cornerRadius(root.bottomShown, ThemeService.barThickness, root.leftShown, ThemeService.barThickness, root.innerRadius)
     readonly property real bottomRightRadius: Logic.cornerRadius(root.bottomShown, ThemeService.barThickness, root.rightShown, ThemeService.barThickness, root.innerRadius)
+
+    // The open panel's rectangle (empty when closed) and its corner radii,
+    // rounded on the side away from its bar.
+    readonly property rect panelRect: panel.visible ? Qt.rect(panel.x, panel.y, panel.width, panel.height) : Qt.rect(0, 0, 0, 0)
+    readonly property real panelFarRadius: panel.radius
+    readonly property bool panelPinned: panel.pinned
+
+    // The WidgetHost of the widget with this id on any bar, or null.
+    function findHost(id: string): var {
+        for (const edge of [topEdge, bottomEdge, leftEdge, rightEdge]) {
+            const host = edge.findHost(id);
+            if (host !== null)
+                return host;
+        }
+        return null;
+    }
 
     // Bar areas, where widgets are placed.
     readonly property alias topEdge: topEdge
@@ -79,11 +102,47 @@ PanelWindow {
             bottomLeftRadius: root.bottomLeftRadius
             bottomRightRadius: root.bottomRightRadius
         }
+
+        Region {
+            intersection: Intersection.Combine
+            x: root.panelRect.x
+            y: root.panelRect.y
+            width: root.panelRect.width
+            height: root.panelRect.height
+        }
     }
 
     WlrLayershell.namespace: "mao-shell-frame"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: root.panelPinned ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // The grab starts a moment after the pinned panel opens: the frame must
+    // already accept keyboard focus (Exclusive) when Hyprland applies the
+    // grab, otherwise the grab is cleared at once and the panel closes.
+    HyprlandFocusGrab {
+        id: grab
+
+        active: root.panelPinned && grabDelay.ready
+        windows: [root]
+        onCleared: PanelService.close("")
+    }
+
+    Timer {
+        id: grabDelay
+
+        property bool ready: false
+
+        interval: 50
+        onTriggered: grabDelay.ready = true
+    }
+
+    onPanelPinnedChanged: {
+        grabDelay.ready = false;
+        if (root.panelPinned)
+            grabDelay.restart();
+        else
+            grabDelay.stop();
+    }
 
     Shape {
         anchors.fill: parent
@@ -109,6 +168,25 @@ PanelWindow {
                 topRightRadius: root.topRightRadius
                 bottomLeftRadius: root.bottomLeftRadius
                 bottomRightRadius: root.bottomRightRadius
+            }
+        }
+
+        // The open panel, drawn as its own path inside the frame's hole (one
+        // odd-even path with an extra rectangle mis-triangulates).
+        ShapePath {
+            fillColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
+            strokeColor: "transparent"
+            strokeWidth: 0
+
+            PathRectangle {
+                x: root.panelRect.x
+                y: root.panelRect.y
+                width: root.panelRect.width
+                height: root.panelRect.height
+                topLeftRadius: panel.edge === "bottom" || panel.edge === "right" ? root.panelFarRadius : 0
+                topRightRadius: panel.edge === "bottom" || panel.edge === "left" ? root.panelFarRadius : 0
+                bottomLeftRadius: panel.edge === "top" || panel.edge === "right" ? root.panelFarRadius : 0
+                bottomRightRadius: panel.edge === "top" || panel.edge === "left" ? root.panelFarRadius : 0
             }
         }
     }
@@ -173,6 +251,7 @@ PanelWindow {
         id: topState
 
         mode: root.modes.top
+        held: panel.visible && panel.edge === "top"
         full: ThemeService.barThicknessTop
         x: 0
         y: 0
@@ -184,6 +263,7 @@ PanelWindow {
         id: bottomState
 
         mode: root.modes.bottom
+        held: panel.visible && panel.edge === "bottom"
         full: ThemeService.barThickness
         x: 0
         y: root.height - bottomState.shown
@@ -195,6 +275,7 @@ PanelWindow {
         id: leftState
 
         mode: root.modes.left
+        held: panel.visible && panel.edge === "left"
         full: ThemeService.barThickness
         x: 0
         y: root.topShown
@@ -206,10 +287,18 @@ PanelWindow {
         id: rightState
 
         mode: root.modes.right
+        held: panel.visible && panel.edge === "right"
         full: ThemeService.barThickness
         x: root.width - rightState.shown
         y: root.topShown
         width: rightState.shown
         height: root.inner.height
+    }
+
+    PanelHost {
+        id: panel
+
+        frame: root
+        screenScope: root.screenScope
     }
 }

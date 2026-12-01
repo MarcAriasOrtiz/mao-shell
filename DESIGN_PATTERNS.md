@@ -560,11 +560,31 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
 - Edit Mode and drag-and-drop are Phase 4.
+- **Panels** (`services/panels/PanelService.qml`, `modules/bar/PanelHost.qml`):
+  - **State:** one panel is open at a time, named after the widget id that owns it.
+    - `PanelService` holds `{ name, screen, mode }`; the logic is in `panelLogic.js`.
+    - `hover` panels are contextual and information only. `pinned` panels come from a click or IPC.
+    - A hover panel never replaces a pinned one.
+    - IPC: `qs ipc call panels open|close|toggle|status`.
+  - **Opening:**
+    - A widget offers a panel by declaring `property Component panel` (and optionally `panelOnHover: false`).
+    - `WidgetHost` opens it on hover and toggles it pinned on click.
+  - **Drawing:**
+    - `PanelHost` draws the panel inside the bar frame as a tab that grows inward from its bar, centred on the widget and kept inside the desktop area.
+    - The frame draws its background as a separate `ShapePath` and adds it to the input region. A single odd-even path with the extra rectangle mis-triangulated.
+    - Growing and shrinking use `durationNormal`, instant with reduced motion.
+    - An auto-hide bar stays revealed while its panel is open.
+  - **Closing:**
+    - Hover panels close 300 ms after the pointer leaves both the trigger and the panel.
+    - While a pinned panel is open, the frame takes `WlrKeyboardFocus.Exclusive`; Escape closes the panel.
+    - A `HyprlandFocusGrab` closes it on a click outside. The grab starts 50 ms after the panel opens, because it was cleared at once when it started together with the keyboard focus change.
+  - The `BarEdgeState` strips are disabled unless their bar is `autohide`, so they do not take hover from the widgets.
 - **Widgets:**
   - `clock`: `SystemClock`, no polling timer.
   - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
   - On vertical bars each group is shown on its own line.
   - It is placed at the end of the top bar by default.
+  - Its panel shows the weekday, the full date and the time with seconds.
 
 ---
 
@@ -811,6 +831,7 @@ mao-shell/
 ├── services/
 │   ├── theme/
 │   ├── config/
+│   ├── panels/
 │   ├── hyprland/
 │   ├── audio/
 │   ├── network/
@@ -865,6 +886,7 @@ mao-shell/
 - `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
+- `services/panels/` owns shared panel state: which panel is open, on which monitor, and in which mode. It is UI state shared by every module that opens panels, so it follows the service convention (§7) instead of living in one module (decided 2026-12-01, P2-007).
 - The settings interface belongs to `modules/settings/`.
 - Wallpaper images are user data. They are not stored in the repository; the wallpaper module scans the user's configured directory.
 - `translations/` holds JSON translation files loaded through the configuration service (`COMPONENT_SPECS.md` §34.9).

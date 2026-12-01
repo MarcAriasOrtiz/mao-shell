@@ -1,10 +1,16 @@
 import Quickshell
 import QtQuick
+import qs.services.panels
 
 // Loads one widget and isolates its failures: a widget that fails to compile
 // or instantiate is logged and takes no space, and the rest of the bar keeps
 // working. The widget's root Item receives `settings` (merged with its
 // defaults), `vertical` (left and right bars) and `screenScope`.
+//
+// A widget that declares `property Component panel` gets a panel named after
+// its id: hovering the widget opens it as a contextual "hover" panel (unless
+// the widget sets `panelOnHover: false`) and a click toggles it "pinned"
+// (PanelService).
 Item {
     id: root
 
@@ -12,9 +18,15 @@ Item {
     required property var widget
     required property bool vertical
     required property var screenScope
+    // "top", "bottom", "left" or "right".
+    property string edge: "top"
 
     // "loading", "active" or "failed".
     readonly property string status: d.status
+    // The widget's panel content, or null.
+    readonly property var panelComponent: d.instance?.panel ?? null
+    readonly property bool panelOnHover: d.instance?.panelOnHover ?? true
+    readonly property bool hovered: hover.hovered
 
     implicitWidth: d.instance ? d.instance.implicitWidth : 0
     implicitHeight: d.instance ? d.instance.implicitHeight : 0
@@ -24,7 +36,7 @@ Item {
         id: d
 
         property string status: "loading"
-        property Item instance: null
+        property var instance: null
         property var component: null
         property bool alive: true
 
@@ -54,6 +66,22 @@ Item {
             d.status = "active";
             console.debug(log, `${d.where()} active`);
         }
+    }
+
+    HoverHandler {
+        id: hover
+
+        enabled: root.panelComponent !== null
+        onHoveredChanged: {
+            if (hover.hovered && root.panelOnHover)
+                PanelService.open(root.widget.id, root.screenScope?.name ?? "", "hover");
+        }
+    }
+
+    TapHandler {
+        enabled: root.panelComponent !== null
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: PanelService.toggle(root.widget.id, root.screenScope?.name ?? "")
     }
 
     LoggingCategory {

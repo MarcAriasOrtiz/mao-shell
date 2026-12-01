@@ -22,6 +22,17 @@ Item {
     readonly property alias centerSection: center
     readonly property alias endSection: end
 
+    // The WidgetHost of the widget with this id, or null.
+    function findHost(id: string): var {
+        for (const section of [start, center, end]) {
+            for (const child of section.children) {
+                if (child instanceof WidgetHost && child.widget.id === id)
+                    return child;
+            }
+        }
+        return null;
+    }
+
     // A section's widget list as a string, so a configuration change that does
     // not touch this section does not rebuild (and reload) its widgets.
     function sectionKey(section: string): string {
@@ -47,6 +58,7 @@ Item {
                 required property var modelData
 
                 widget: modelData
+                edge: root.edge
                 vertical: root.vertical
                 screenScope: root.screenScope
             }

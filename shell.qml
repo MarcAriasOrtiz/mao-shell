@@ -9,6 +9,7 @@ import qs.components.panels
 import qs.components.text
 import qs.core
 import qs.services.config
+import qs.services.panels
 import qs.services.theme
 import "core/moduleRegistry.js" as Registry
 
@@ -40,6 +41,7 @@ ShellRoot {
     // Referencing the services here creates them before any module is loaded.
     readonly property string configStatus: ConfigService.status
     readonly property string themeStatus: ThemeService.status
+    readonly property string panelsStatus: PanelService.status
 
     LoggingCategory {
         id: log

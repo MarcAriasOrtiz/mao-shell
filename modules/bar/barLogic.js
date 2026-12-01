@@ -13,6 +13,9 @@ const MODES = ["always", "autohide", "hidden"];
 const DEFAULT_MODE = "always";
 // How long an auto-hide bar stays revealed after the pointer leaves it.
 const HIDE_DELAY_MS = 700;
+// Tolerance before a hover panel closes once the pointer has left both its
+// trigger and the panel (COMPONENT_SPECS.md §7.2).
+const PANEL_CLOSE_DELAY_MS = 300;
 
 // Returns { mode, error }; an invalid value falls back to the default.
 function visibilityMode(value) {
@@ -35,6 +38,14 @@ function shownThickness(mode, revealed, full, indicator) {
 // Space reserved from normal windows: only "always" bars reserve.
 function reservedThickness(mode, full) {
     return mode === "always" ? full : 0;
+}
+
+// Position of a panel along one axis: centred on `center`, kept inside
+// [min, max]. When the room is smaller than the panel it starts at min.
+function place(center, size, min, max) {
+    if (max - min <= size)
+        return min;
+    return Math.min(Math.max(center - size / 2, min), max - size);
 }
 
 // Radius of an inner frame corner where two bars meet, given the thickness

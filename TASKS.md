@@ -1128,7 +1128,7 @@ Add the smallest set of interactive components that bars and panels need (`DESIG
 
 ## P2-007 — Panel and Popup Infrastructure
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P2-002, P2-006
 
@@ -1138,14 +1138,14 @@ A shared panel system: panels extend inward from a bar and look connected to it 
 
 **Acceptance criteria:**
 
-- [ ] Before implementation, decide where panel state lives (which panel is open, on which monitor) and record that location in `DESIGN_PATTERNS.md` §20.
-- [ ] A panel opens anchored to its bar or widget, with an open and close animation (instant with reduced motion).
-- [ ] Escape and a click outside (`HyprlandFocusGrab`) close the active panel.
+- [x] Before implementation, decide where panel state lives (which panel is open, on which monitor) and record that location in `DESIGN_PATTERNS.md` §20.
+- [x] A panel opens anchored to its bar or widget, with an open and close animation (instant with reduced motion).
+- [ ] Escape and a click outside (`HyprlandFocusGrab`) close the active panel. *Escape verified with a synthetic key; a click outside needs the manual check.*
 - [ ] Contextual hover panels:
   - only show information;
   - stay open while the pointer moves from the trigger into the panel;
   - close after a tolerance delay once the pointer has left both.
-- [ ] Demonstrated with an informational date panel on the clock.
+- [x] Demonstrated with an informational date panel on the clock.
 
 **Validation:**
 
@@ -1153,7 +1153,32 @@ A shared panel system: panels extend inward from a bar and look connected to it 
 - Escape and click-outside checked manually.
 - Screenshots reviewed.
 
-**Evidence:** —
+**Evidence (in progress):** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `services/panels/PanelService.qml` with `panelLogic.js` (state, IPC).
+  - `modules/bar/PanelHost.qml`.
+  - Panel drawing, input region, keyboard focus and focus grab in `BarFrame.qml`.
+  - Trigger handling in `WidgetHost.qml`.
+  - The clock's date panel.
+  - `services/panels/` recorded in `DESIGN_PATTERNS.md` §20.
+- **Unit tests:** `tests/services/panels/tst_panelLogic.qml` (state transitions, hover vs pinned, toggle) and `place()` in `tst_barLogic.qml`. All unit tests: 103 passed.
+- **Integration test:** `tests/integration/panels.sh` (headless IPC) passed: open, toggle, replace, close, invalid names.
+- **Nested run:**
+  - `qs ipc call panels open clock` drew the date panel as a tab under the clock (`p2-007-pinned-crop.png`, reviewed) and it stayed open.
+  - A synthetic Escape (`hl.dsp.send_shortcut`) closed it.
+- **Fixes during validation:**
+  - The focus grab was cleared 5 ms after opening, so the panel closed at once. It now starts 50 ms later.
+  - An odd-even path with the panel rectangle drew a diagonal artifact; the panel now has its own path.
+  - The edge-state strips are disabled unless the bar is `autohide`.
+- **Pending (manual):**
+  - Hover a widget: the panel opens, stays while moving into it, and closes 300 ms after leaving both.
+  - Click the clock: the panel is pinned; click again: it closes.
+  - Click outside: it closes.
+  - Escape on a real keyboard.
+  - Hover on an `autohide` bar.
+  - Cursor warps could not drive hover in this session, because the host pointer was inside the nested window.
+
 
 ## P2-008 — Keyboard Access and Global Shortcuts
 

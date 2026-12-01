@@ -14,10 +14,17 @@ Item {
     property string mode: "always"
     // Full thickness of the bar.
     property int full: 0
+    // Keeps an auto-hide bar revealed, for example while one of its panels
+    // is open.
+    property bool held: false
 
-    readonly property bool revealed: root.mode === "autohide" && (hover.hovered || hideDelay.running)
-    readonly property real target: Logic.shownThickness(root.mode, hover.hovered || hideDelay.running, root.full, ThemeService.barIndicatorThickness)
+    readonly property bool revealed: root.mode === "autohide" && (hover.hovered || hideDelay.running || root.held)
+    readonly property real target: Logic.shownThickness(root.mode, hover.hovered || hideDelay.running || root.held, root.full, ThemeService.barIndicatorThickness)
     property real shown: root.target
+
+    // Only an auto-hide bar needs this item to see the pointer. Disabled, it
+    // does not take hover events from the widgets underneath.
+    enabled: root.mode === "autohide"
 
     Behavior on shown {
         NumberAnimation {
