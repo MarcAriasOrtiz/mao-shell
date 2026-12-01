@@ -1,0 +1,214 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services.config
+import "themeLogic.js" as Logic
+
+// Single source of visual design tokens (DESIGN_PATTERNS.md §1).
+//
+// Colours come from a raw palette mapped to semantic roles. The raw palette is
+// the JSON that Wallust writes through the mao-shell template
+// ($XDG_CACHE_HOME/mao-shell/wallust.json); when it is missing or invalid, the
+// documented fallback palette is used. Palette changes are animated.
+// Accessibility settings (reduced motion, high contrast) are read from
+// ConfigService and applied to the tokens immediately.
+Singleton {
+    id: root
+
+    // "wallust" when the Wallust palette is in use, otherwise "fallback".
+    readonly property string paletteSource: d.paletteSource
+
+    // File written by the mao-shell Wallust template.
+    readonly property string palettePath: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mao-shell/wallust.json`
+
+    // "ready", or "degraded" when the Wallust file exists but is invalid (the
+    // fallback palette is then in use). A missing file is not an error.
+    readonly property string status: d.paletteError === "" ? "ready" : "degraded"
+    readonly property string errorString: d.paletteError
+
+    readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
+    readonly property bool highContrast: ConfigService.values.accessibility?.highContrast ?? false
+
+    // --- Colours ---------------------------------------------------------------
+    readonly property color surface: d.shown.surface
+    readonly property color surfaceElevated: d.shown.surfaceElevated
+    readonly property color surfaceHovered: d.shown.surfaceHovered
+    readonly property color primary: d.shown.primary
+    readonly property color secondary: d.shown.secondary
+    readonly property color accent: d.shown.accent
+    readonly property color text: d.shown.text
+    readonly property color textMuted: d.shown.textMuted
+    readonly property color textDisabled: d.shown.textDisabled
+    readonly property color border: d.shown.border
+    readonly property color borderFocused: d.shown.borderFocused
+    readonly property color success: d.shown.success
+    readonly property color warning: d.shown.warning
+    readonly property color error: d.shown.error
+    readonly property color info: d.shown.info
+    readonly property color overlay: d.shown.overlay
+    readonly property color scrim: d.shown.scrim
+
+    // --- Spacing ----------------------------------------------------------------
+    readonly property int spacingSm: d.built.tokens.spacingSm
+    readonly property int spacing: d.built.tokens.spacing
+    readonly property int spacingMd: d.built.tokens.spacingMd
+    readonly property int spacingLg: d.built.tokens.spacingLg
+    readonly property int spacingXl: d.built.tokens.spacingXl
+
+    // --- Shape ------------------------------------------------------------------
+    readonly property int radiusSm: d.built.tokens.radiusSm
+    readonly property int radius: d.built.tokens.radius
+    readonly property int radiusLg: d.built.tokens.radiusLg
+    readonly property int radiusPill: d.built.tokens.radiusPill
+
+    // --- Typography -------------------------------------------------------------
+    readonly property string font: d.built.tokens.font
+    readonly property string fontMono: d.built.tokens.fontMono
+    readonly property int textSizeSm: d.built.tokens.textSizeSm
+    readonly property int textSize: d.built.tokens.textSize
+    readonly property int textSizeLg: d.built.tokens.textSizeLg
+    readonly property int textSizeXl: d.built.tokens.textSizeXl
+
+    // --- Animation --------------------------------------------------------------
+    // Durations are 0 with reduced motion; animations must use these tokens.
+    readonly property int durationFast: d.built.tokens.durationFast
+    readonly property int durationNormal: d.built.tokens.durationNormal
+    readonly property int durationSlow: d.built.tokens.durationSlow
+    readonly property int duration: d.built.tokens.duration
+    readonly property int easing: Easing.OutCubic
+
+    // --- Opacity and effects ------------------------------------------------------
+    readonly property real surfaceOpacity: d.built.tokens.surfaceOpacity
+    readonly property real overlayOpacity: d.built.tokens.overlayOpacity
+    readonly property real disabledOpacity: d.built.tokens.disabledOpacity
+    readonly property bool blurEnabled: d.built.tokens.blurEnabled
+
+    QtObject {
+        id: d
+
+        property var rawPalette: Logic.FALLBACK_PALETTE
+        property string paletteSource: "fallback"
+        property string paletteError: ""
+        property bool missingLogged: false
+
+        readonly property var built: Logic.buildTokens(d.rawPalette, {
+            reducedMotion: root.reducedMotion,
+            highContrast: root.highContrast
+        })
+
+        // Colour transition: shown = blend(from, built.colors, progress).
+        property var from: null
+        property real progress: 1
+        readonly property var shown: Logic.blendColors(d.from, d.built.colors, d.progress)
+
+        onBuiltChanged: {
+            console.debug(log, `tokens rebuilt (palette: ${d.paletteSource}, reducedMotion: ${root.reducedMotion}, highContrast: ${root.highContrast})`);
+            // Start the transition from what is on screen now.
+            d.from = d.shown;
+            transition.restart();
+        }
+
+        function usePalette(palette, source) {
+            if (source !== d.paletteSource)
+                console.info(log, `palette source: ${source}`);
+            d.paletteSource = source;
+            d.rawPalette = palette;
+        }
+
+        function loadPalette(text) {
+            const r = Logic.parsePaletteText(text);
+            if (!r.ok) {
+                d.paletteError = `Wallust palette ${root.palettePath}: ${r.error}`;
+                console.warn(log, `${d.paletteError}; using fallback palette`);
+                d.usePalette(Logic.FALLBACK_PALETTE, "fallback");
+                return;
+            }
+            d.paletteError = "";
+            d.usePalette(r.palette, "wallust");
+        }
+    }
+
+    NumberAnimation {
+        id: transition
+
+        target: d
+        property: "progress"
+        from: 0
+        to: 1
+        duration: root.durationSlow
+        easing.type: root.easing
+    }
+
+    FileView {
+        id: paletteFile
+
+        path: root.palettePath
+        watchChanges: true
+        printErrors: false
+        onLoaded: d.loadPalette(text())
+        onFileChanged: reload()
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound) {
+                // Logged once per change to the fallback, not on every reload.
+                if (d.paletteSource !== "fallback" || d.paletteError !== "" || !d.missingLogged)
+                    console.info(log, `no Wallust palette at ${root.palettePath}; using fallback palette`);
+                d.missingLogged = true;
+                d.paletteError = "";
+            } else {
+                d.paletteError = `Wallust palette ${root.palettePath}: ${FileViewError.toString(err)}`;
+                console.warn(log, `${d.paletteError}; using fallback palette`);
+            }
+            d.usePalette(Logic.FALLBACK_PALETTE, "fallback");
+        }
+    }
+
+    // A file can only be watched while its directory exists. Wallust creates
+    // the directory on its first run, so create it now (it lives in the user's
+    // cache directory) and re-arm the watch afterwards.
+    Process {
+        id: ensureDir
+
+        command: ["mkdir", "-p", root.palettePath.substring(0, root.palettePath.lastIndexOf("/"))]
+        onExited: (code, _status) => {
+            if (code !== 0)
+                console.warn(log, `could not create palette directory (exit ${code}); palette changes need a reload`);
+            paletteFile.watchChanges = false;
+            paletteFile.watchChanges = true;
+            paletteFile.reload();
+        }
+    }
+
+    LoggingCategory {
+        id: log
+        name: "mao.services.theme"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    Component.onCompleted: ensureDir.running = true
+
+    // Command-line access for diagnostics and tests:
+    //   qs ipc call theme get accent
+    IpcHandler {
+        target: "theme"
+
+        // Value of one token as currently shown, as a string ("" if the token
+        // does not exist). Colours may be mid-transition; see targetColor().
+        function get(name: string): string {
+            if (!Object.prototype.hasOwnProperty.call(d.built.colors, name) && !Object.prototype.hasOwnProperty.call(d.built.tokens, name))
+                return "";
+            const value = root[name];
+            return value === undefined ? "" : String(value);
+        }
+
+        function status(): string {
+            return `${root.status} (palette: ${root.paletteSource})`;
+        }
+
+        // Target colour of a role, ignoring any running transition.
+        function targetColor(name: string): string {
+            return d.built.colors[name] ?? "";
+        }
+    }
+}

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Integration test for services/theme/ThemeService.qml.
+#
+# Checks that the theme service starts with the fallback palette and that
+# accessibility settings changed through ConfigService reach the tokens at
+# runtime, without restarting the shell.
+
+set -euo pipefail
+
+TEST_NAME="theme-service"
+# shellcheck source=tests/integration/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+theme_get() { ipc theme get "$1"; }
+theme_is() { [[ "$(theme_get "$1")" == "$2" ]]; }
+theme_differs() { [[ "$(theme_get "$1")" != "$(theme_get "$2")" ]]; }
+theme_status_is() { [[ "$(ipc theme status)" == "$1" ]]; }
+
+# intermediate_seen FROM TO: samples the shown surface colour for 0.8 s and
+# succeeds when a value other than FROM and TO appears (a running transition).
+intermediate_seen() {
+    local v
+    for _ in $(seq 1 16); do
+        v="$(theme_get surface)"
+        [[ "$v" != "$1" && "$v" != "$2" ]] && return 0
+        sleep 0.05
+    done
+    return 1
+}
+
+no_intermediate() { ! intermediate_seen "$1" "$2"; }
+
+# write_palette BACKGROUND: writes a valid Wallust-template palette file.
+write_palette() {
+    mkdir -p "$(dirname "$palette")"
+    jq -n --arg bg "$1" '{source: "wallust", background: $bg, foreground: "#E9E3D9",
+        color0: "#464747", color1: "#4C473F", color2: "#524A44", color3: "#88475A",
+        color4: "#7A6F5F", color5: "#627D6B", color6: "#90836F", color7: "#D7CEC1",
+        color8: "#979087", color9: "#665F54", color10: "#6D635B", color11: "#B55F78",
+        color12: "#A2947E", color13: "#82A78F", color14: "#C1AF93", color15: "#D7CEC1"}' >"$palette.tmp"
+    mv "$palette.tmp" "$palette"
+}
+
+start_shell
+
+section "startup"
+wait_for "config ready" bash -c "[[ \"\$(qs ipc --pid $qs_pid call config status)\" == ready ]]"
+expect "status" "$(ipc theme status)" "ready (palette: fallback)"
+expect "surface from fallback palette" "$(theme_get surface)" "#16161c"
+expect "normal duration" "$(theme_get durationNormal)" "220"
+check "muted text differs from text" theme_differs textMuted text
+expect "unknown token" "$(theme_get nope)" ""
+
+section "reduced motion propagates"
+expect "enable reduced motion" "$(ipc config set accessibility.reducedMotion true)" "ok"
+wait_for "durations become 0" theme_is durationNormal "0"
+expect "duration alias follows" "$(theme_get duration)" "0"
+expect "disable reduced motion" "$(ipc config set accessibility.reducedMotion false)" "ok"
+wait_for "durations restored" theme_is durationNormal "220"
+
+section "high contrast propagates"
+normal_muted="$(theme_get textMuted)"
+expect "enable high contrast" "$(ipc config set accessibility.highContrast true)" "ok"
+wait_for "muted text equals text" bash -c "[[ \"\$(qs ipc --pid $qs_pid call theme get textMuted)\" == \"\$(qs ipc --pid $qs_pid call theme get text)\" ]]"
+expect "opaque surfaces" "$(theme_get surfaceOpacity)" "1"
+expect "blur disabled" "$(theme_get blurEnabled)" "false"
+expect "disable high contrast" "$(ipc config set accessibility.highContrast false)" "ok"
+wait_for "muted text restored" theme_is textMuted "$normal_muted"
+
+section "wallust palette"
+check "no palette file yet" test ! -e "$palette"
+wait_for "palette directory prepared for watching" test -d "$(dirname "$palette")"
+write_palette "#202121"
+wait_for "wallust palette in use" theme_status_is "ready (palette: wallust)"
+expect "surface target from wallust background" "$(ipc theme targetColor surface)" "#202121"
+wait_for "transition reaches target" theme_is surface "#202121"
+write_palette "#101418"
+wait_for "palette change picked up" bash -c "[[ \"\$(qs ipc --pid $qs_pid call theme targetColor surface)\" == '#101418' ]]"
+wait_for "second transition reaches target" theme_is surface "#101418"
+printf '{ "background": ' >"$palette"
+wait_for "invalid palette degrades" bash -c "qs ipc --pid $qs_pid call theme status | grep -q '^degraded (palette: fallback)'"
+expect "fallback surface target" "$(ipc theme targetColor surface)" "#16161C"
+jq 'del(.color7)' <<<'{"background":"#202121"}' >"$palette"
+wait_for "incomplete palette degrades" bash -c "qs ipc --pid $qs_pid call theme status | grep -q '^degraded'"
+rm -f "$palette"
+wait_for "removed palette returns to fallback" theme_status_is "ready (palette: fallback)"
+
+section "palette transitions"
+write_palette "#202121"
+wait_for "settled on first palette" theme_is surface "#202121"
+write_palette "#0A3050"
+check "transition shows intermediate colours" intermediate_seen "#202121" "#0a3050"
+wait_for "transition ends on target" theme_is surface "#0a3050"
+expect "reduced motion on" "$(ipc config set accessibility.reducedMotion true)" "ok"
+wait_for "durations are 0" theme_is durationSlow "0"
+write_palette "#202121"
+check "no intermediate colours with reduced motion" no_intermediate "#0a3050" "#202121"
+wait_for "reduced-motion change applied" theme_is surface "#202121"
+expect "reduced motion off" "$(ipc config set accessibility.reducedMotion false)" "ok"
+rm -f "$palette"
+wait_for "back to fallback" theme_status_is "ready (palette: fallback)"
+
+section "external config edit propagates"
+wait_for "settings were persisted" test -s "$cfg"
+printf '{ "version": 1, "accessibility": { "reducedMotion": true } }\n' >"$cfg"
+wait_for "durations follow edited file" theme_is durationFast "0"
+
+finish

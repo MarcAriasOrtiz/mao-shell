@@ -6,51 +6,76 @@ How to check mao-shell during development. Only describes checks that exist and 
 
 | Command | What it checks | Touches the desktop? |
 |---|---|---|
-| `scripts/check.sh` | Static checks: Qt 6 `qmllint` over every `.qml` and `.js` file (warnings fail), `bash -n` and ShellCheck over every `.sh` file. | No |
+| `scripts/check.sh` | Static checks: Qt 6 `qmllint` over every `.qml` and `.js` file (warnings fail), `bash -n` and ShellCheck over every `.sh` file. Unit tests: `tests/**/tst_*.qml` with `qmltestrunner`, offscreen. Integration tests: `tests/integration/*.sh`, headless. | No |
 | `scripts/check.sh --runtime [SECONDS]` | Static checks plus the runtime check below. Default 10 s. | Opens a nested Hyprland window for a few seconds |
-| `scripts/run-nested.sh --check SECONDS` | Runtime check only: starts a nested Hyprland, runs the shell on it, waits, fails on QML errors or warnings in the log, stops both processes and checks that Quickshell exits cleanly. | Same |
+| `scripts/run-nested.sh --check SECONDS` | Runtime check only. It starts a nested Hyprland, runs the shell on it in development mode, and waits. It fails on any `WARN`/`ERROR` line in the Quickshell log, except the known noise in §6, including a module that failed to load. It then stops both processes and checks that Quickshell exits cleanly. | Same |
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
+| `scripts/run-nested.sh --dev-module PATH` | Also loads `PATH` (a `.qml` file relative to the repository) as a module named `dev`, through `MAO_SHELL_DEV_MODULE`. With `--check`, the run fails unless the module becomes active. Used for visual checks of components, which live in `tests/visual/`. | Same |
+| `scripts/run-nested.sh --check SECONDS --hotplug` | Hotplug test on the nested Hyprland only (`hyprctl -i <nested instance>`). It adds the virtual output `MAO-TEST-1` three times and removes it each time. In the first cycle it sets scale 1.5. Through `qs ipc call screens list` it checks that a scope appears and disappears each time, and that the logical size becomes 1280x720 with device pixel ratio 2. It also checks the added and removed log lines. `check.sh --runtime` runs it. | Same |
+| `scripts/run-nested.sh --check SECONDS --screenshot FILE` | Captures the nested output only (`grim` on the nested socket) into `FILE` before stopping. Store screenshots in `~/.local/share/mao-shell/evidence/`, never in the repository. | Same |
 
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
 
 ## 2. Tools
 
 - **qmllint:** use `/usr/lib/qt6/bin/qmllint` (Qt 6.12). `/usr/bin/qmllint` belongs to `qt5-declarative` and cannot read Quickshell's Qt 6 type information. Override with `QMLLINT=/path`.
+  - qmllint cannot resolve Quickshell's `import qs.<dir>` by itself. `check.sh` generates the same layout as Quickshell's tooling VFS in a temporary directory: a `qs/<dir>/qmldir` file for each importable directory, `singleton` for files with `pragma Singleton`, and symlinks to the sources. It passes that directory with `-I` and removes it afterwards.
 - **ShellCheck** and `bash -n` for scripts (`DESIGN_PATTERNS.md` §21.3).
 - **jq**, used by `run-nested.sh` to read `hyprctl instances -j`.
 - No packages are installed by these scripts. A missing tool is reported as a failure.
 
-## 3. Runtime isolation
+## 3. Unit tests
+
+- **Runner:** Qt 6 `qmltestrunner` (`/usr/lib/qt6/bin/qmltestrunner`, override with `QMLTESTRUNNER`), with `QT_QPA_PLATFORM=offscreen` so no window is opened. `check.sh` runs `qmltestrunner -silent -input tests/`, which finds `tst_*.qml` recursively. Any failure makes `check.sh` exit 1.
+- **What can be tested:** pure JavaScript logic in `.js` files (`.pragma library`) and plain QtQuick objects. `qmltestrunner` cannot import `Quickshell` (`module "Quickshell" plugin "quickshell-coreplugin" not found`), because Quickshell's types only exist inside the `qs` binary. Service logic that needs tests therefore lives in a `.js` file next to the service, and the QML service only wires it to Quickshell (`DESIGN_PATTERNS.md` §21.2). Quickshell-dependent behaviour is covered by the runtime check.
+- **Layout:** tests mirror the code they cover: `tests/services/config/tst_configLogic.qml` tests `services/config/configLogic.js`. Import the code by relative path, for example `import "../../../services/config/configLogic.js" as Logic`. `tests/tst_harness.qml` checks the runner itself.
+- **Adding a test:** create `tst_<name>.qml` with a `TestCase` whose functions start with `test_`, then run `scripts/check.sh`. To run only the tests: `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests`.
+- Tests must not read or write the user's files. Logic receives data as arguments; file access stays in the QML service.
+
+### Integration tests
+
+- `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with temporary `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`. Every test also fails if the user's own `~/.config/mao-shell` or `~/.cache/mao-shell` appears during the run. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
+- `check.sh` runs every script there. Each prints `ok`/`FAIL` lines, exits non-zero on any failure, and keeps its temporary directory (with the Quickshell log) for inspection when it fails.
+- Use them for Quickshell-dependent service behaviour that unit tests cannot load.
+- Shared helpers are in `tests/integration/lib/common.sh`: `start_shell`, `ipc`, `expect`, `check`, `wait_for`, `section` and `finish`. A new test sets `TEST_NAME`, sources the file, calls `start_shell`, and ends with `finish`. Only scripts directly in `tests/integration/` are run as tests.
+
+## 4. Runtime isolation
 
 `run-nested.sh`:
 
 1. Writes a minimal Hyprland Lua config to a new `$XDG_RUNTIME_DIR/mao-shell-dev.XXXXXX/` directory and validates it with `Hyprland --verify-config`.
 2. Starts `Hyprland -c <config>` as a window in the current session. It gets its own Wayland socket (for example `wayland-2`) and instance signature.
 3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`.
-4. Starts `qs -n -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance.
+4. Starts `qs -n --log-rules "mao.*.debug=true" -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance. The log rule is development mode (`DESIGN_PATTERNS.md` §21.6).
 5. Only stops the PIDs it started.
 
 The user's Hyprland, its configuration and any running shell are not touched.
 
-## 4. Logs and diagnostics
+## 5. Logs and diagnostics
 
 - `run-nested.sh` writes `hyprland.log` and `quickshell.log` to its directory under `$XDG_RUNTIME_DIR`. A successful `--check` removes them unless `--keep-logs` is passed; failures and interactive runs keep them and print the path.
 - Quickshell also keeps its own log per instance, under `$XDG_RUNTIME_DIR/quickshell/by-id/<id>/log.qslog`. Read it with `qs log --pid <pid>` or `qs log -i <id>`, and follow it live with `-f`.
 - More detail: `qs -v` (INFO) or `qs -vv` (DEBUG), and `--log-rules` with `QT_LOGGING_RULES` syntax.
-- A QML load error appears as `ERROR: Failed to load configuration`, followed by `caused by @<file>[line:col]: <message>`.
+- A QML load error in `shell.qml` or anything it imports appears as `ERROR: Failed to load configuration`, followed by `caused by @<file>[line:col]: <message>`, and the shell does not start.
+- A feature module that fails appears as `WARN mao.core.modules: module "<name>" failed: <file>:<line>:<col>: <message>`, and the rest of the shell keeps running.
+- Hot reload: editing `shell.qml`, anything it imports, or a module's root file triggers `INFO: Reloading configuration...` followed by `Configuration Loaded`. A module root file change is logged first as `module "<name>" changed, reloading`. Other files inside a module are not watched (`DESIGN_PATTERNS.md` §7, Module loading).
 - Logs live in `$XDG_RUNTIME_DIR` (tmpfs, cleared at logout) and are never committed. Evidence that must be kept goes to `~/.local/share/mao-shell/evidence/` (`DESIGN_PATTERNS.md` §20).
 
-## 5. Known log noise
+## 6. Known log noise
 
 These lines appear in a correct run and are not failures:
 
 - Quickshell: `WARN qt.qpa.services: Failed to register with host portal ... Connection already associated with an application ID`.
+- Quickshell: `WARN qt.qpa.wayland.textinput: ... QWaylandTextInputv3::disableSurface(...) Trying to disable ... but 0x0 is focused`. Qt's Wayland text-input client logs it when keyboard focus moves between shell windows that have no text input.
 - Hyprland: `Hyprland is being launched without start-hyprland`. The nested instance is started directly on purpose, because `start-hyprland` is the session watchdog.
 - Hyprland: `xkbcomp` keycode and virtual-modifier warnings.
 
-## 6. Limitations
+## 7. Limitations
 
 - The nested instance shares the user's session D-Bus. A service that claims a bus name (notification server, tray watcher) would conflict with the user's desktop. It must not be enabled in dev runs until that is isolated.
-- The runtime check does not inspect visual output and uses a single nested monitor. Visual and multi-monitor checks are manual for now.
-- There is no JavaScript unit-test runner yet. `.js` files are only checked by `qmllint`.
+- The runtime check does not inspect visual output. `--screenshot` captures the output, but judging it is manual.
+- Hotplug is tested with headless virtual outputs in the nested Hyprland. Physical monitors, and surfaces placed on them, are checked manually.
+- Qt reports an integer `devicePixelRatio` per screen: Hyprland advertises a fractional scale rounded up (1.5 → 2), and Qt applies the exact fractional scale to each window separately. The logical geometry is exact.
+- Unit tests cannot load Quickshell types; Quickshell-dependent behaviour is only covered by the runtime check.
 - The runtime check needs a running Wayland session, so it cannot run headless or in CI.
+- `run-nested.sh` runs the shell with the user's real XDG directories, so the development shell shows the real Wallust palette. As a side effect, the theme service creates the empty directory `~/.cache/mao-shell/` (P1-005).

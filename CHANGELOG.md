@@ -4,6 +4,22 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-01
+
+First tagged version: Phase 0 (Project Foundation) and Phase 1 (Core Architecture).
+
+- Milestone: Phase 1 (Core Architecture) completed. Bootstrap and module isolation, configuration and theme services with live Wallust colours, core UI primitives and per-monitor scopes are in place and validated.
+- Multi-monitor scopes: `core/ScreenScopes.qml` keeps one `ScreenScope` per connected monitor, follows hotplug and exposes live logical geometry and device pixel ratio (`qs ipc call screens list`). `scripts/run-nested.sh --hotplug` tests hotplug and scale changes with virtual outputs on the nested Hyprland, and `check.sh --runtime` runs it.
+- Core UI primitives: `Surface` (`components/panels/`) and `TextLabel` (`components/text/`), styled only through theme tokens. `scripts/run-nested.sh --dev-module` loads a visual check such as `tests/visual/ComponentPreview.qml`, and `--screenshot` captures the nested output.
+- Wallust integration: a mao-shell template (`config/wallust/mao-shell.json`) makes Wallust write `~/.cache/mao-shell/wallust.json`. The theme service applies it live with an animated transition (instant with reduced motion), and falls back to the built-in palette when the file is missing or invalid.
+- Theme service (`services/theme/`): every semantic token of DESIGN_PATTERNS §1, computed from a Wallust-shaped palette (documented fallback for now), with guaranteed text and indicator contrast. Reduced motion and high contrast from the config apply live.
+- Configuration service (`services/config/`):
+  - Defaults in `config/defaults.json`; user overrides in `~/.config/mao-shell/config.json`, written only when a setting changes.
+  - Validated per key. Corrupt or newer files are never overwritten.
+  - Debounced atomic writes, live reload of external edits, versioning with a migration hook, and IPC access (`qs ipc call config ...`).
+- Headless integration tests (`tests/integration/`) run by `scripts/check.sh`.
+- Shell bootstrap: feature modules load through `core/ModuleLoader.qml`. A broken module is logged and isolated instead of stopping the shell, and module root files hot-reload. Logging uses Qt categories (`mao.*`), with debug output in development runs.
+- Unit tests: `tests/` with Qt 6 `qmltestrunner`, run by `scripts/check.sh`.
 - Milestone: Phase 0 (Project Foundation) completed. The entry point loads, validation is repeatable, and the structure and conventions are documented.
 - Validation tooling: `scripts/check.sh` (Qt 6 qmllint, `bash -n`, ShellCheck, optional runtime check) and `scripts/run-nested.sh` (runs the shell in a nested Hyprland isolated from the user's session). Procedure in `docs/validation/VALIDATION_STRATEGY.md`.
 - Specification decisions: mao-shell replaces dunst as notification server, and the lock screen is built with Quickshell `WlSessionLock` and PAM instead of hyprlock.

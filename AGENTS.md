@@ -742,6 +742,10 @@ Start each commit message with one of these prefixes, followed by a short, speci
 
 Example: `Add: MIT licence and gitignore`.
 
+### Branches
+
+Work is committed on `develop`. `main` only receives release merges, made when the user decides, and each one is tagged `vX.Y.Z` (`DESIGN_PATTERNS.md` §21.4). Never commit directly to `main`.
+
 ---
 
 ## 20. Documentation Requirements

@@ -76,6 +76,31 @@ Small local layout values are acceptable when they are genuinely component-speci
 
 If a visual value becomes shared or repeated, promote it to the theme system.
 
+### Implementation (`services/theme/`)
+
+- **Access:** `ThemeService` (`import qs.services.theme`) exposes every token above as a read-only property, for example `ThemeService.surface`, `ThemeService.spacingMd` or `ThemeService.durationNormal`. `easing` is `Easing.OutCubic`, and the overlay and scrim colours are `overlay` and `scrim`. Components bind to these properties and never copy their values.
+- **Palette source:**
+  - Colours are always computed from a raw palette with Wallust's shape (`background`, `foreground`, `color0`–`color15`).
+  - The Wallust palette is read from `$XDG_CACHE_HOME/mao-shell/wallust.json`, the file Wallust writes through the mao-shell template (§6). It is watched, so a new wallpaper palette applies live.
+  - If the file is missing, the fallback palette is used and the status stays `ready`. If it is invalid, the fallback palette is used and the status is `degraded`.
+  - The fallback palette is `FALLBACK_PALETTE` in `services/theme/themeLogic.js`, the only place literal colours exist.
+  - `paletteSource` (`"wallust"` or `"fallback"`) says which palette is in use.
+  - The service creates the `$XDG_CACHE_HOME/mao-shell/` directory at startup (`mkdir -p`), because a file can only be watched while its directory exists.
+- **Transitions:**
+  - Every colour change, including a new palette or an accessibility toggle, blends from the colours on screen to the new ones over `durationSlow` with `easing`.
+  - With reduced motion the duration is 0 and the change is immediate.
+  - `qs ipc call theme targetColor <role>` returns the final colour, ignoring a running transition.
+- **Mapping:**
+  - `surface` is `background`; elevated, hovered and border colours are blends of `background` and `foreground`.
+  - `primary` is `color12` and `secondary` is `color10`. `accent` is the most saturated of `color9`–`color14`.
+  - `success`, `warning`, `error` and `info` are the palette colours closest to green (130°), amber (40°), red (355°) and blue (210°).
+- **Contrast** is guaranteed against `surface`: text and muted text reach 4.5:1, and indicator colours reach 3:1. A colour that falls short is blended towards `foreground` until it reaches the threshold.
+- **Accessibility** (from `ConfigService`, applied live):
+  - `accessibility.reducedMotion` sets every duration to 0.
+  - `accessibility.highContrast` makes muted text and borders equal to `text`, sets surfaces opaque and disables blur.
+- **Values:** the non-colour values are initial values, refined in Phase 5.
+- **IPC:** `qs ipc call theme get <token>|status`.
+
 ---
 
 ## 2. Reusable QML Component Library
@@ -96,7 +121,8 @@ components/
 ├── inputs/
 ├── indicators/
 ├── controls/
-└── layouts/
+├── layouts/
+└── text/
 ```
 
 Examples include:
@@ -109,6 +135,7 @@ Examples include:
 - Status indicators and badges.
 - Sliders, circular controls, and switches.
 - Common layout primitives.
+- Themed text.
 
 ### Rules
 
@@ -121,6 +148,17 @@ Examples include:
 - Avoid excessive abstraction: a component should be reusable or meaningfully simplify the code.
 
 Components must not depend on the internal implementation of a particular module.
+
+### Implemented components
+
+Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Each file documents its properties in its header comment.
+
+| Component | Import | Purpose |
+|---|---|---|
+| `Surface` | `qs.components.panels` | Themed container: `surface` or `surfaceElevated` (`elevated`), optional hairline `border` (`bordered`), optional `surfaceOpacity` on the background only (`translucent`), `radius` and a `padding` inset (default `spacingMd`). Without an explicit size it wraps its children's bounding box. |
+| `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
+
+Interactive primitives (buttons, inputs) are added when Phase 2 needs them.
 
 ---
 
@@ -156,6 +194,7 @@ The project follows a clear separation between presentation, business logic, sys
 
 | Layer | Responsibility | Location |
 |---|---|---|
+| Shell infrastructure | Module loading and failure isolation | `core/` |
 | UI presentation | QML views, layouts, animations | `modules/`, `components/` |
 | Feature logic | Feature-specific state and rules | `modules/` |
 | Shared services | Reusable application and system state | `services/` |
@@ -211,6 +250,30 @@ The configuration service manages:
 
 Configuration changes should propagate to affected modules without requiring a full shell restart whenever possible.
 
+### Implementation (`services/config/`)
+
+- **Files:**
+  - `config/defaults.json` in the repository holds every setting with its default value. It doubles as the schema.
+  - User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json` (default `~/.config/mao-shell/config.json`), outside the code directory. The file holds only the settings the user changed, plus `version`.
+- **API:**
+  - `ConfigService` (`import qs.services.config`) exposes `values` (merged, read-only), `get(path)`, `set(path, value)`, `status` and `errorString`.
+  - Paths are dotted (`accessibility.reducedMotion`). `set()` returns `""` or the reason for rejecting the change.
+  - Only settings defined in the defaults can be set, with the same type as the default. Groups cannot be set as a whole.
+- **Validation:**
+  - Per key, by type against the defaults. A value with the wrong type falls back to the default and the service becomes `degraded`, while valid sibling keys are kept.
+  - Unknown keys are ignored but kept in the file.
+- **Unreadable files:** if the user file is corrupt, from a newer version, or has no migration path, the service uses the defaults, reports `degraded`, and refuses `set()`, so that file is never overwritten.
+- **Writes:**
+  - Debounced (300 ms) and atomic.
+  - The file and its directory are created only when a setting is first changed.
+  - External edits to the file are picked up at runtime.
+- **Versions and migrations:**
+  - `currentVersion` in the service must match `version` in the defaults.
+  - Migrations map version `n` to `n+1` (`ConfigService.migrations`).
+  - A migrated file is first backed up as `config.json.v<old>.bak`, then rewritten on the next save.
+- **IPC:** `qs ipc call config get|set|status` (`set <path> <json value>`), for scripts and diagnostics.
+- **Limitation:** if `~/.config/mao-shell/` does not exist when the shell starts, a `config.json` created there by hand is not noticed until the next reload. Files written by the service, and edits to an existing file, are picked up.
+
 ---
 
 ## 6. Wallust Color Integration
@@ -236,6 +299,9 @@ The theme service must:
 - Never assume Wallust's output paths or format without inspecting the installed environment.
 - Do not overwrite Wallust configuration or templates. The only exception is the single mao-shell JSON template entry described in AGENTS §7, added with a backup and authorization.
 - The palette source is that mao-shell JSON template. Wallust's internal cache (`~/.cache/wallust/`) and other applications' generated templates are not read.
+- **Template:**
+  - The source is `config/wallust/mao-shell.json` in the repository. It is installed as `mao-shell.json` in Wallust's templates directory.
+  - Its target is `~/.cache/mao-shell/wallust.json`: a JSON object with `background`, `foreground` and `color0`–`color15` as `"#RRGGBB"`, plus `"source": "wallust"`.
 - Do not duplicate Wallust's palette-generation functionality.
 - Do not make individual modules read Wallust files directly.
 - Keep the theme service responsible for all palette interpretation.
@@ -283,6 +349,24 @@ services/
 Do not create duplicate background processes or daemons when the operating system already provides the required functionality.
 
 Prefer existing system services, D-Bus interfaces, and Quickshell capabilities.
+
+### Service implementation convention
+
+- A service is a Quickshell singleton: `pragma Singleton`, root type `Singleton`, file `services/<area>/<Name>Service.qml`. It is imported as `import qs.services.<area>`.
+- Every service exposes read-only status properties:
+  - `status`: one of `"initializing"`, `"ready"`, `"unavailable"` (an optional dependency is missing), `"degraded"` (working with reduced data) or `"failed"`.
+  - `errorString`: empty unless the status is `"failed"` or `"degraded"`.
+- Optional integrations also expose `available` (bool).
+- Logic that needs unit tests lives in a `.js` file next to the service (§21.2).
+- **Initialization order:** singletons are created on first use. A service that depends on another references it directly, so the dependency is created first. Services never depend on modules, and modules never assume a service is `"ready"`; they react to `status`.
+- **Lifecycle:** a service owns its timers, processes and file watchers and stops them on destruction. Asynchronous results are checked against the current state before they are applied.
+
+### Module loading
+
+- `shell.qml` loads each feature module through `core/ModuleLoader.qml`, which compiles the module file at runtime. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+- A module's root object is non-visual (`Scope`). Its surfaces are windows created inside it.
+- The module list is in `shell.qml` (`{ name, path }`, with the path relative to the shell directory) until the config service can provide it.
+- **Hot reload:** Quickshell only watches files it reaches through imports. `ModuleLoader` therefore watches the module's root file with a `FileView` and calls `Quickshell.reload(false)` when it changes, following `Quickshell.watchFiles`. Other files inside a module are not watched. After editing them, save the module's root file or `shell.qml` to reload.
 
 ---
 
@@ -391,6 +475,16 @@ Hyprland is the target compositor, but compositor-specific functionality must be
 Quickshell owns shell surfaces; Hyprland manages normal application windows.
 
 Compositor-specific functionality must not be spread throughout unrelated UI components.
+
+### Implementation (`core/ScreenScopes.qml`, `core/ScreenScope.qml`)
+
+- `shell.qml` creates one `ScreenScopes`. It keeps one `ScreenScope` per entry of `Quickshell.screens` through `Variants`, so a connected monitor gets a scope and a disconnected one has its scope destroyed.
+- A `ScreenScope` exposes `screen` (the `ShellScreen`), `name`, `x`, `y`, `width`, `height`, `devicePixelRatio` and `orientation`, all live.
+  - Geometry is in logical pixels in the global layout, so it already reflects the scale: a 1920x1080 output at scale 1.5 is 1280x720.
+  - `devicePixelRatio` is Qt's integer output scale (1.5 → 2). Qt applies the exact fractional scale to each window. The exact compositor scale is Hyprland-specific and is not read in `core/`.
+- Per-monitor surfaces bind their `screen` to the scope's `screen`. How feature modules attach to scopes is decided with the first per-monitor module (Phase 2).
+- Logging category `mao.core.screens`: `info` when a monitor is added or removed, `debug` on geometry, scale and orientation changes.
+- IPC (diagnostics): `qs ipc call screens count` and `qs ipc call screens list`.
 
 ---
 
@@ -608,6 +702,7 @@ This section is the single source of truth for the repository layout. `AGENTS.md
 ```text
 mao-shell/
 ├── shell.qml
+├── core/
 ├── modules/
 │   ├── bar/
 │   ├── launcher/
@@ -631,7 +726,8 @@ mao-shell/
 │   ├── inputs/
 │   ├── indicators/
 │   ├── controls/
-│   └── layouts/
+│   ├── layouts/
+│   └── text/
 ├── services/
 │   ├── theme/
 │   ├── config/
@@ -686,13 +782,15 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
+- `core/` holds shell infrastructure only: module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - The settings interface belongs to `modules/settings/`.
 - Wallpaper images are user data. They are not stored in the repository; the wallpaper module scans the user's configured directory.
 - `translations/` holds JSON translation files loaded through the configuration service (`COMPONENT_SPECS.md` §34.9).
 - `assets/sounds/` is reserved. Its format is pending (`COMPONENT_SPECS.md` §31.1).
-- `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41). It is created with the first tagged version.
+- `config/wallust/` holds the mao-shell Wallust template source (§6). It is installed into the user's Wallust templates directory, never read by the shell directly.
+- `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41), without the `v` prefix. It was created with `v0.1.0`.
 - `opencode.json` is the OpenCode entry point. Like `CLAUDE.md`, it only points to the project documents.
 - Validation documents belong in `docs/validation/`. Large evidence artifacts (screenshots, benchmarks, raw logs) are stored outside the repository in `~/.local/share/mao-shell/evidence/` and are never committed.
 - Changes to this structure must be made in this section first. Other documents follow it.
@@ -721,8 +819,12 @@ These conventions apply to all code and documentation.
 
 - Import order: Quickshell modules first, then Qt modules, then project imports.
 - A module imports services and components only through their public interfaces (§3). It never imports another module's internal files.
+- Project directories are imported with Quickshell's `qs` scheme, for example `import qs.services.config` or `import qs.core`. A directory can only be imported this way when every path segment is a valid QML identifier, so `core/`, `services/*` and `components/*` never contain hyphens.
+- Quickshell only registers a `qs.<dir>` module for directories it finds by following imports from `shell.qml`. A file loaded at runtime (a feature module or a development module) can therefore import only `qs` directories that `shell.qml` already imports, directly or through other imported files. Every `components/*` and `services/*` directory that modules use is imported in `shell.qml`.
+- Feature modules are loaded by file URL through `core/ModuleLoader.qml`, never imported, so module directories may use kebab-case (`modules/control-center/`). Files inside a module refer to each other by relative path.
 - Injected dependencies are declared with `required property`, for example `required property var theme`.
 - Presentation stays in QML. Pure logic (no QML objects) goes to `.js` files, marked with `.pragma library` when it is stateless.
+- Logic that needs unit tests (validation, merging, mapping) lives in a `.js` file next to its service, for example `services/config/configLogic.js`. It takes data as arguments and does no I/O. The QML service wires it to Quickshell. Unit tests cannot load Quickshell types, so this split is what makes services testable (`docs/validation/VALIDATION_STRATEGY.md` §3).
 - Avoid global mutable state in JavaScript (AGENTS §6).
 - Comments explain non-obvious decisions only (AGENTS, code comments rule).
 
@@ -738,8 +840,27 @@ These conventions apply to all code and documentation.
 - Each commit is one logical change. Documentation and code for the same task may share a commit.
 - Commit only when the user has authorized commits for the task (AGENTS §26).
 - Never commit validation evidence, logs, screenshots or local configuration. `.gitignore` covers these.
-- Release tags use `vMAJOR.MINOR.PATCH`, following SemVer (`COMPONENT_SPECS.md` §41).
-- `master` is the integration branch. A branching strategy is defined when there is more than one contributor.
+- Branches:
+  - `main` holds releases only. Every commit on `main` is a released version.
+  - `develop` is the integration branch, and all day-to-day work is committed there.
+  - A release merges `develop` into `main` and tags the merge commit.
+  - Feature branches are optional and branch from `develop`.
+- Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.1.0`, following SemVer (`COMPONENT_SPECS.md` §41). A release is made only when the user decides the state is worth releasing.
+- Versions before `1.0.0` (user decision, 2026-12-01):
+  - A completed ROADMAP phase raises the minor version. `v0.1.0` is Phases 0 and 1; Phase 2 gives `0.2.0`, and so on up to Phase 5.
+  - Fixes released between phases raise the patch version (`0.1.1`).
+  - `1.0.0` is the first stable release after Phase 6 (`COMPONENT_SPECS.md` §41).
+- Release steps:
+  1. On `develop`, set `VERSION` and turn the changelog's `Unreleased` section into `X.Y.Z — YYYY-MM-DD`. Commit as `Add: release X.Y.Z`.
+  2. Merge `develop` into `main` with `--no-ff`.
+  3. Tag the merge commit with an annotated tag `vX.Y.Z`.
+  4. Push `main` and the tag.
+  5. Continue on `develop`.
+- After `v1.0.0`, bugs are tracked as GitHub issues:
+  - Each fix starts from an issue and is developed on a `fix/<issue-number>-<short-name>` branch from `develop`.
+  - Its commit references the issue, for example `Fix: notification timer ignores hover (#12)`.
+  - Patch releases (`vX.Y.Z+1`) group fixes.
+  - Until `v1.0.0`, bugs are tracked in `TASKS.md`.
 
 ### 21.5 Validation tooling
 
@@ -748,6 +869,18 @@ These conventions apply to all code and documentation.
 - Scripts: `bash -n` and ShellCheck.
 - Runtime: `scripts/run-nested.sh`, a nested Hyprland isolated from the user's session.
 - Procedures, logs and limitations: `docs/validation/VALIDATION_STRATEGY.md`.
+
+### 21.6 Logging
+
+- Use Qt logging only: one `LoggingCategory` per service, module or core file, used with `console.debug/info/warn/error(category, ...)`. No custom logging framework.
+- Category names follow the layer, for example `mao.shell`, `mao.core.modules`, `mao.services.config`, `mao.modules.bar`. Every category sets `defaultLogLevel: LoggingCategory.Info`.
+- Levels:
+  - `debug`: internal detail for development.
+  - `info`: lifecycle events (a service is ready, a module is active), logged once and not on every update.
+  - `warn`: a recoverable failure or degraded state.
+  - `error`: a failure that disables a feature.
+- **Development mode** is how `scripts/run-nested.sh` launches the shell: `--log-rules "mao.*.debug=true"` turns on debug output for every mao-shell category. **Production mode** is the default: `info` and above. There is no in-shell mode switch until a feature needs one.
+- Never log credentials, tokens, clipboard contents, notification bodies or other personal data. Do not log inside frequently evaluated bindings.
 
 ---
 

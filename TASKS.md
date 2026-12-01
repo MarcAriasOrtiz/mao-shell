@@ -95,7 +95,7 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | PLANNED | 0% (0 of 8 tasks) |
+| P1 | Core Architecture | IN PROGRESS | 63% (5 of 8 tasks) |
 | P2 | Shell Foundation | NOT PLANNED | — |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** PLANNED (2026-11-30). No task started.
+**Phase status:** COMPLETED (2026-12-01). Phase 2 is planned when it begins.
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -386,7 +386,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 ## P1-001 — Test Infrastructure for Services and Logic
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P0-005
 
@@ -396,21 +396,26 @@ Add a unit-test runner for QML and JavaScript logic so that services (configurat
 
 **Acceptance criteria:**
 
-- [ ] `tests/` holds QtTest test files, run with Qt 6 `qmltestrunner`.
-- [ ] `scripts/check.sh` runs the tests and reports PASS/FAIL like the other checks.
-- [ ] A failing test makes `check.sh` exit non-zero.
-- [ ] Tests run offscreen and do not open windows or touch the user's session.
-- [ ] `docs/validation/VALIDATION_STRATEGY.md` documents how to add and run tests.
+- [x] `tests/` holds QtTest test files, run with Qt 6 `qmltestrunner`.
+- [x] `scripts/check.sh` runs the tests and reports PASS/FAIL like the other checks.
+- [x] A failing test makes `check.sh` exit non-zero.
+- [x] Tests run offscreen and do not open windows or touch the user's session.
+- [x] `docs/validation/VALIDATION_STRATEGY.md` documents how to add and run tests.
 
 **Validation:**
 
 - Run a passing test and a deliberately failing test; check the exit status.
 
-**Evidence:** —
+**Evidence:** Test infrastructure run on 2026-11-30 (Qt 6.12.0, QtTest 6.12.0).
+
+- `scripts/check.sh` now runs `QT_QPA_PLATFORM=offscreen qmltestrunner -silent -input tests/`. On the repository: 5 passed, 0 failed. The unit-test step ran `tests/tst_harness.qml`, with 4 test functions passing including `initTestCase` and `cleanupTestCase`. One of them asserts that the platform is `offscreen`.
+- Negative test on a scratch copy outside the repository: a `compare(1, 2)` test was reported as `FAIL!`, the unit-test check failed, and `check.sh` exited 1.
+- Probe: `qmltestrunner` finds `tst_*.qml` recursively, exits 1 on any failure, and can import project `.js` files by relative path. It cannot import `Quickshell` (`plugin "quickshell-coreplugin" not found`).
+- Consequence recorded in `DESIGN_PATTERNS.md` §21.2 and `VALIDATION_STRATEGY.md` §3: logic under test goes in `.js` files next to its service, and Quickshell-dependent behaviour is covered by the runtime check.
 
 ## P1-002 — Application Bootstrap, Lifecycle and Logging
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-001
 
@@ -420,22 +425,38 @@ Define how `shell.qml` starts services and modules, isolates module failures, di
 
 **Acceptance criteria:**
 
-- [ ] `shell.qml` starts services first and loads modules through a loader, so a module that fails to load does not stop the shell (AGENTS §14).
-- [ ] Development mode is detected without changing production configuration, for example through an environment variable set by `run-nested.sh`. Development mode gives verbose logs; production mode keeps them restrained (AGENTS §16).
-- [ ] The logging convention is documented in `DESIGN_PATTERNS.md`: categories per service or module, levels, and what never goes into logs.
-- [ ] The service conventions are documented in `DESIGN_PATTERNS.md` §7: singleton pattern, `ready`/`available`/`error` status properties, and initialization order.
-- [ ] Hot reload (`Reloadable`) keeps working after the change.
+- [x] `shell.qml` starts services first and loads modules through a loader, so a module that fails to load does not stop the shell (AGENTS §14).
+- [x] Development mode is distinguished without changing production configuration. Development mode gives verbose logs; production mode keeps them restrained (AGENTS §16). *Scope note:* development mode is the `run-nested.sh` launch with `--log-rules "mao.*.debug=true"`. No in-shell mode flag was added, because nothing needs one yet (`DESIGN_PATTERNS.md` §21.6).
+- [x] The logging convention is documented in `DESIGN_PATTERNS.md`: categories per service or module, levels, and what never goes into logs.
+- [x] The service conventions are documented in `DESIGN_PATTERNS.md` §7: singleton pattern, status properties, and initialization order.
+- [x] Hot reload keeps working after the change.
 
 **Validation:**
 
 - `check.sh --runtime` passes.
 - A deliberately broken test module is reported in the log while the shell keeps running.
 
-**Evidence:** —
+**Evidence:** Bootstrap validation on 2026-11-30 (Quickshell 0.3.2, Hyprland 0.57.2).
+
+- Added `core/ModuleLoader.qml`, the new `core/` infrastructure directory (`DESIGN_PATTERNS.md` §20). `shell.qml` loads modules from a `{ name, path }` list through `Instantiator` and `ModuleLoader` and logs under `mao.shell`.
+- `scripts/check.sh --runtime 6`: 6 passed, 0 failed.
+- Isolation (scratch copy with a working and a broken module):
+  - The broken module was logged as `WARN mao.core.modules: module "broken" failed: ...Broken.qml:2:8: Cannot assign to non-existent property "nonexistent"`.
+  - The working module still logged `active`, and Quickshell still reported `Configuration Loaded`.
+  - `run-nested.sh --check` now fails on any unexpected `WARN`/`ERROR` line, so the check failed (exit 1) as intended.
+- Development mode: with `--log-rules "mao.*.debug=true"` the `DEBUG mao.core.modules: loading module ...` lines appear. Without it only `info` and above appear.
+- Hot reload:
+  - Quickshell does not watch files loaded with `Qt.createComponent`. Editing a module file alone did not reload, with or without a literal `Qt.resolvedUrl`.
+  - `ModuleLoader` now watches the module root file with `FileView` (`watchChanges: Quickshell.watchFiles`) and calls `Quickshell.reload(false)`.
+  - Verified: an edit from `good v1` to `good v2` logged `module "good" changed, reloading`, `Reloading configuration...`, `Configuration Loaded`, then `good v2`.
+- Findings recorded:
+  - `qmllint` cannot resolve `import qs.*`, so `check.sh` generates the qmldir layout that Quickshell's tooling VFS uses.
+  - Directories with hyphens cannot be imported as `qs.*`. Modules are loaded by path, so `modules/control-center/` remains valid; services, components and core never use hyphens (`DESIGN_PATTERNS.md` §21.2).
+- Limitation: inside a module, only the root file is watched for hot reload.
 
 ## P1-003 — Configuration Service
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002
 
@@ -445,24 +466,51 @@ Implement `services/config/` as the single owner of persistent configuration (`D
 
 **Acceptance criteria:**
 
-- [ ] Defaults live in `config/defaults.json` in the repository. User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json`, outside the code directory (the location is recorded in `DESIGN_PATTERNS.md` §5).
-- [ ] Merged values are exposed to modules as read-only properties, and changes are made through the service API only.
-- [ ] The configuration carries a version number, and a migration hook exists even if it has no migrations yet.
-- [ ] Invalid JSON or invalid values are rejected per key, fall back to defaults, are logged, and never crash the shell.
-- [ ] Writes are debounced and avoid unnecessary disk writes. The file is never left half-written.
-- [ ] External edits to the user file are picked up at runtime.
-- [ ] Missing user file: the shell starts with defaults and does not create files until a setting changes.
+- [x] Defaults live in `config/defaults.json` in the repository. User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json`, outside the code directory (the location is recorded in `DESIGN_PATTERNS.md` §5).
+- [x] Merged values are exposed to modules as read-only properties, and changes are made through the service API only.
+- [x] The configuration carries a version number, and a migration hook exists even if it has no migrations yet.
+- [x] Invalid JSON or invalid values are rejected per key, fall back to defaults, are logged, and never crash the shell.
+- [x] Writes are debounced and avoid unnecessary disk writes. The file is never left half-written.
+- [x] External edits to the user file are picked up at runtime.
+- [x] Missing user file: the shell starts with defaults and does not create files until a setting changes.
 
 **Validation:**
 
 - Unit tests for merging, validation, fallback and migration.
 - Runtime check with a missing, a valid and a corrupt user file, using a temporary `XDG_CONFIG_HOME` so the real one is not touched.
 
-**Evidence:** —
+**Evidence:** Configuration service validation on 2026-11-30 (Quickshell 0.3.2).
+
+- **Files:**
+  - `services/config/ConfigService.qml`: a singleton with `FileView` for the defaults and the user file, a debounce `Timer` and an `IpcHandler` with target `config`.
+  - `services/config/configLogic.js`: pure logic.
+  - `config/defaults.json`: version 1, with `accessibility.reducedMotion` and `accessibility.highContrast` (`COMPONENT_SPECS.md` §34.8). These are the settings Phase 1 consumes.
+- **Unit tests:** `tests/services/config/tst_configLogic.qml`, with 20 tests covering parse, merge (per-key type fallback, unknown keys, no shared references), migrate (no-op, missing version, steps, missing step, newer version), getPath/setPath (rejections, input not mutated) and serialize. All pass.
+- **Integration test:** `tests/integration/config-service.sh`, with 28 checks, all passing. It runs the shell headless with a temporary `XDG_CONFIG_HOME`, driven over IPC:
+  - **Missing user file:** status `ready` with defaults and no file created.
+  - **Writes:**
+    - A valid `set` writes only the override and `version`.
+    - Unknown settings, wrong types and groups are rejected.
+    - Three quick `set` calls produce exactly one write, and the last value wins.
+  - **External edits:**
+    - Picked up, and a removed override returns to its default.
+    - Unknown keys do not degrade the status and are kept on write.
+  - **Invalid user files:**
+    - A wrong type gives `degraded`, falls back for that key only and keeps the valid sibling.
+    - A corrupt file gives `degraded`, the defaults are used, `set` is refused and the file is left byte-for-byte unchanged.
+    - Version 99 gives `degraded` and `set` is refused; version 0 gives `no migration from version 0`.
+  - **Recovery:** deleting the file returns the status to `ready`.
+- `scripts/check.sh` now also runs `tests/integration/*.sh`: 7 passed, 0 failed. `run-nested.sh --check 5`: PASS, with `mao.services.config: ready (user config: missing)`.
+- The user's real `~/.config/mao-shell/` was checked before and after every run and does not exist.
+- **Findings and fixes:**
+  - `FileView` cannot watch a file whose parent directory does not exist. After the service's first write creates the directory, the watch is re-armed (`watchChanges` toggled in `onSaved`). Without this, external edits were not detected; the integration test caught it.
+  - qmllint reported `ConfigService not declared as singleton in qmldir`, because it reads the qmldir of the linted file's own directory. `check.sh` now lints files in importable directories through the generated `qs/` tree.
+- **Not verified:** the backup written before a migrated file is saved, because no migration exists yet. The logic is unit-tested; the file path runs the first time a migration is added.
+- **Limitation:** a `config.json` created by hand in a `~/.config/mao-shell/` that did not exist at startup is not noticed until the next reload (`DESIGN_PATTERNS.md` §5).
 
 ## P1-004 — Theme Service and Semantic Tokens
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002
 
@@ -472,21 +520,41 @@ Implement `services/theme/` with the semantic tokens of `DESIGN_PATTERNS.md` §1
 
 **Acceptance criteria:**
 
-- [ ] Every token group from `DESIGN_PATTERNS.md` §1 is exposed: colours, spacing, shape, typography, animation, opacity.
-- [ ] The fallback palette is documented and is the only literal colour source (`COMPONENT_SPECS.md` §8.2).
-- [ ] Reduced-motion and high-contrast inputs can override tokens. The accessibility settings themselves are read from the config service once P1-003 is done.
-- [ ] Token changes propagate to consumers without a restart.
+- [x] Every token group from `DESIGN_PATTERNS.md` §1 is exposed: colours, spacing, shape, typography, animation, opacity.
+- [x] The fallback palette is documented and is the only literal colour source (`COMPONENT_SPECS.md` §8.2).
+- [x] Reduced-motion and high-contrast inputs can override tokens. The accessibility settings themselves are read from the config service once P1-003 is done.
+- [x] Token changes propagate to consumers without a restart.
 
 **Validation:**
 
 - Unit tests for token completeness and overrides.
 - `qmllint` clean.
 
-**Evidence:** —
+**Evidence:** Theme service validation on 2026-11-30.
+
+- **Files:**
+  - `services/theme/ThemeService.qml`: a singleton exposing all tokens as typed read-only properties, plus `IpcHandler` target `theme`.
+  - `services/theme/themeLogic.js`: colour maths, `FALLBACK_PALETTE`, the palette mapping and the non-colour tokens.
+  - The mapping rules are documented in `DESIGN_PATTERNS.md` §1, Implementation.
+- **Unit tests:** `tests/services/theme/tst_themeLogic.qml`, 17 tests, all passing:
+  - Colour maths: hex, mix, alpha, WCAG contrast, hue.
+  - Palette validation and normalisation.
+  - Every colour role and every non-colour token is present.
+  - Contrast on the fallback palette and on a real Wallust `dark16` palette from this system, with and without high contrast: text and muted text at least 4.5:1, every indicator at least 3:1.
+  - Status colours land near their target hues on the fallback palette.
+  - Overrides: reduced motion sets durations to 0, and high contrast changes muted text, borders, opacity and blur. An invalid palette falls back, and the shared base tokens are not mutated.
+- **Integration test:** `tests/integration/theme-service.sh`, 19 checks, all passing, headless.
+  - Startup with the fallback palette: `ready (palette: fallback)`, surface `#16161c`.
+  - `config set accessibility.reducedMotion true` sets the theme durations to 0 at runtime, and `false` restores 220.
+  - `highContrast true` makes muted text equal to text, surface opacity 1 and blur off; `false` restores the original muted colour.
+  - An external edit of the config file propagates to the tokens.
+- `qmllint` is clean. `scripts/check.sh --runtime 5`: 11 passed, 0 failed. The user's `~/.config/mao-shell/` still does not exist.
+- The integration-test helpers were moved to `tests/integration/lib/common.sh`, and `config-service.sh` now uses them.
+- **Not covered:** a visual check of the colours. There is no visible surface until P1-006. The non-colour values are initial values for Phase 5.
 
 ## P1-005 — Wallust Palette Integration
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-003, P1-004
 
@@ -496,23 +564,46 @@ Feed the theme service from Wallust through a mao-shell JSON template, and map t
 
 **Acceptance criteria:**
 
-- [ ] The template source is kept in the repository. The exact path is recorded in `DESIGN_PATTERNS.md` §20.
-- [ ] One `[templates]` entry is added to `~/.config/wallust/wallust.toml` after showing the exact change, with a backup and the user's authorization. No other Wallust file is changed.
-- [ ] The theme service watches the generated JSON and maps `background`, `foreground` and `color0`–`color15` to semantic roles with a documented mapping.
-- [ ] The palette transition is animated, or applied instantly with reduced motion.
-- [ ] If the JSON is missing or invalid, the fallback palette is used, the problem is logged, and the shell keeps running.
-- [ ] Text/background contrast is checked against the mapped palette.
+- [x] The template source is kept in the repository. The exact path is recorded in `DESIGN_PATTERNS.md` §20.
+- [x] One `[templates]` entry is added to `~/.config/wallust/wallust.toml` after showing the exact change, with a backup and the user's authorization. No other Wallust file is changed.
+- [x] The theme service watches the generated JSON and maps `background`, `foreground` and `color0`–`color15` to semantic roles with a documented mapping.
+- [x] The palette transition is animated, or applied instantly with reduced motion.
+- [x] If the JSON is missing or invalid, the fallback palette is used, the problem is logged, and the shell keeps running.
+- [x] Text/background contrast is checked against the mapped palette.
 
 **Validation:**
 
 - Unit tests for mapping, invalid input and contrast.
 - Run `wallust run <wallpaper> -s` while the shell is running in `run-nested.sh`, with the user's agreement because it changes the real palette, and verify that the colours update.
 
-**Evidence:** —
+**Evidence:** Wallust integration validated on 2026-11-30 (Wallust 3.5.2, Quickshell 0.3.2, Hyprland 0.57.2).
+
+- The template `config/wallust/mao-shell.json` was rendered with Wallust 3.5.2 using a temporary `--config-dir`, on the current wallpaper. Output: valid JSON with the current palette (`background` `#202121`).
+- `md5sum` confirmed that `~/arch-dotfiles/wallust/wallust.toml` and the generated Hyprland colours were unchanged.
+- `ThemeService` reads `$XDG_CACHE_HOME/mao-shell/wallust.json`, watches it, falls back on a missing or invalid file, and animates colour changes. The palette directory is created at startup so the watch works before Wallust's first run.
+- Unit tests: 20 in `tst_themeLogic.qml` (48 in total, all passing), now including alpha blending, transition blending, palette-file parsing, and contrast on this system's current palette.
+- Integration test `theme-service.sh` adds:
+  - **Wallust palette:** a palette written there gives `ready (palette: wallust)` and the surface reaches the palette background. A changed palette is picked up. Invalid or incomplete files give `degraded` with the fallback. A removed file returns to the fallback.
+  - **Transitions:** intermediate colours are seen during a palette change, and none appear with reduced motion.
+  - **Isolation:** the user's mao-shell directories were not created. Stable over 3 consecutive runs.
+- Fixed during the task: the integration tests used the real `XDG_CACHE_HOME`, and one run created an empty `~/.cache/mao-shell/`. It was removed (it was empty), the tests now use a temporary cache, and every test now fails if a user mao-shell directory appears.
+- **Authorized change applied (user decision, 2026-11-30):**
+  - `~/.config/wallust` is a symlink to `~/arch-dotfiles/wallust`.
+  - Backup: `~/arch-dotfiles/wallust/wallust.toml.bak-mao-shell-20261130` (verified identical with `cmp` before the edit).
+  - Change: three lines appended to `[templates]` (a comment, `mao-shell.template = 'mao-shell.json'` and `mao-shell.target = '~/.cache/mao-shell/wallust.json'`), shown with `diff`. A new file `templates/mao-shell.json` was copied from `config/wallust/mao-shell.json`.
+  - No other Wallust file was changed. The changes are left uncommitted in the user's dotfiles repository.
+- **Live check:**
+  - `run-nested.sh --check 14` was started, and after 6 s `wallust run <current wallpaper> -s` was run.
+  - Wallust templated `mao-shell` to `~/.cache/mao-shell/wallust.json`. The running shell logged `palette source: wallust` and rebuilt its tokens without a restart. The runtime check passed.
+  - The other generated templates (Hyprland, rofi, waybar, sddm) were rewritten with identical content (`md5sum -c` OK). Waybar was not restarted.
+- **Contrast:** the live palette (`background` `#202121`) is the `currentSystem` palette in the unit tests: text and muted text at least 4.5:1, indicators at least 3:1, all passing.
+- **Follow-up fix:** the missing-palette message was logged twice at startup (initial load, then the reload after the directory is created). It is now logged once per switch to the fallback.
+- `scripts/check.sh`: 10 passed, 0 failed.
+- **Note:** the template in `~/arch-dotfiles/wallust/templates/` is a copy and must be kept in sync with `config/wallust/mao-shell.json`. The installer (Phase 7) takes over that step.
 
 ## P1-006 — Core UI Primitives
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P1-004
 
@@ -522,10 +613,10 @@ Create the smallest set of reusable components that Phase 2 needs, consuming the
 
 **Acceptance criteria:**
 
-- [ ] A themed surface container and a themed text element exist in `components/`, with documented properties.
-- [ ] Interactive primitives are not added until Phase 2 needs them.
-- [ ] No hardcoded colours, spacing or radii.
-- [ ] Each component is visually checked in a nested run.
+- [x] A themed surface container and a themed text element exist in `components/`, with documented properties.
+- [x] Interactive primitives are not added until Phase 2 needs them.
+- [x] No hardcoded colours, spacing or radii.
+- [x] Each component is visually checked in a nested run.
 
 **Validation:**
 
@@ -533,11 +624,30 @@ Create the smallest set of reusable components that Phase 2 needs, consuming the
 - Unit tests for property behaviour where it is logic.
 - Manual visual check documented.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0).
+
+- **Components:**
+  - `components/panels/Surface.qml` (`elevated`, `bordered`, `translucent`, `padding`).
+  - `components/text/TextLabel.qml` (`size`, `tone`, `mono`), with its variant mapping in `components/text/textLogic.js`.
+  - Documented in their header comments and in `DESIGN_PATTERNS.md` §2. Every colour, size, radius and spacing value is a `ThemeService` token. The only literal is the 1 px border width.
+- **Structure:** `components/text/` added to `DESIGN_PATTERNS.md` §20.
+- **Unit tests:** `tests/components/text/tst_textLogic.qml` covers the size and tone mapping and the rejection of unknown and inherited keys.
+- **Visual check:**
+  - `scripts/run-nested.sh --check 6 --dev-module tests/visual/ComponentPreview.qml --screenshot ~/.local/share/mao-shell/evidence/p1-006-preview.png` passed, with the live Wallust palette.
+  - The screenshot was reviewed. The four sizes, three tones, mono digits and right elision are correct. The base, elevated and bordered surfaces are distinct, radii and padding are consistent, and the translucent surface shows the background through it while its text stays opaque.
+- **Finding:** Quickshell only registers `qs.<dir>` modules that `shell.qml` reaches through imports. The first run failed with `module "qs.components.panels" is not installed`. `shell.qml` now imports both component directories (`DESIGN_PATTERNS.md` §21.2).
+- **Tooling:**
+  - `run-nested.sh` gained `--dev-module` and `--screenshot`.
+  - `shell.qml` loads `MAO_SHELL_DEV_MODULE` (relative `.qml` path, no `..`) as an extra module.
+  - Qt's `QWaylandTextInputv3::disableSurface` warning is now known noise (`VALIDATION_STRATEGY.md` §6).
+- `scripts/check.sh`: 10 passed, 0 failed.
+- **Not covered:**
+  - The warning for an unknown variant was not exercised at runtime; its mapping is unit tested.
+  - High contrast and text scaling were not checked visually. Text scaling has no configuration key yet.
 
 ## P1-007 — Multi-Monitor Discovery and Lifecycle
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002
 
@@ -547,20 +657,41 @@ Create per-monitor shell scopes that follow monitor connection, disconnection an
 
 **Acceptance criteria:**
 
-- [ ] One scope per `ShellScreen` through `Variants` over `Quickshell.screens`. No hardcoded monitor names or coordinates.
-- [ ] A monitor that is added gets its scope, and a monitor that is removed has its scope destroyed without errors or leaks.
-- [ ] Scale and geometry changes are exposed to the scope.
-- [ ] `run-nested.sh` can add and remove virtual outputs on the nested instance only, to test hotplug.
+- [x] One scope per `ShellScreen` through `Variants` over `Quickshell.screens`. No hardcoded monitor names or coordinates.
+- [x] A monitor that is added gets its scope, and a monitor that is removed has its scope destroyed without errors or leaks.
+- [x] Scale and geometry changes are exposed to the scope.
+- [x] `run-nested.sh` can add and remove virtual outputs on the nested instance only, to test hotplug.
 
 **Validation:**
 
 - Runtime hotplug test in the nested Hyprland: add an output, remove it, change its scale, and check the logs and the scope count.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `core/ScreenScopes.qml` (`Variants` over `Quickshell.screens`, IPC target `screens`) and `core/ScreenScope.qml`. Created in `shell.qml`.
+  - Documented in `DESIGN_PATTERNS.md` §11 and §20.
+- **Hotplug mechanism, verified by hand first:**
+  - `hyprctl -i <nested instance> output create headless <NAME>` and `output remove <NAME>` work on the nested instance.
+  - The scale changes with `hyprctl -i <nested instance> eval 'hl.monitor({ ... scale = 1.5 })'`, because the config is Lua.
+  - Every call passes the nested instance signature explicitly. The user's Hyprland was not touched.
+- **Automated test:** `scripts/run-nested.sh --check 4 --hotplug` passed, and `check.sh --runtime` now includes it.
+  - It ran three add/remove cycles of `MAO-TEST-1`.
+  - The scope count went 1 → 2 → 1 in every cycle.
+  - At scale 1.5 the scope reported a logical size of 1280x720 and a device pixel ratio of 2.
+  - Exactly three `added` and three `removed` log lines appeared.
+  - There were no warnings or errors, and the shell stopped cleanly.
+- **Findings:**
+  - Qt's `devicePixelRatio` is the integer output scale, because Hyprland advertises 1.5 rounded up to 2. The scope therefore exposes `devicePixelRatio`, not a fractional `scale`.
+  - A destroyed scope no longer has its screen object, so it logged an empty name. The name is now kept from creation.
+- `scripts/check.sh --runtime 5`: 11 passed, 0 failed.
+- **Not covered:**
+  - Physical monitor hotplug and orientation (transform) changes. Orientation is exposed and logged, but not tested.
+  - No surfaces are placed on scopes yet; that starts with the first per-monitor module in Phase 2.
 
 ## P1-008 — Phase 1 Review and Completion
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-001 to P1-007
 
@@ -570,17 +701,72 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] All P1 tasks are completed with evidence.
-- [ ] ROADMAP Phase 1 completion criteria are verified one by one.
-- [ ] Critical architectural decisions are recorded in `DESIGN_PATTERNS.md` or `COMPONENT_SPECS.md` §41.
-- [ ] `check.sh --runtime` passes on a clean tree.
-- [ ] Phase 2 prerequisites are confirmed.
+- [x] All P1 tasks are completed with evidence.
+- [x] ROADMAP Phase 1 completion criteria are verified one by one.
+- [x] Critical architectural decisions are recorded in `DESIGN_PATTERNS.md` or `COMPONENT_SPECS.md` §41.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 2 prerequisites are confirmed.
 
 **Validation:**
 
 - Clean validation run and review of all P1 evidence.
 
-**Evidence:** —
+**Evidence:** Phase 1 completion report (2026-12-01; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P1-001 to P1-007 are `COMPLETED`, each with recorded evidence.
+- **Clean validation run:** the working tree was clean at `9d8b321`. `scripts/check.sh --runtime 10` gave 11 passed, 0 failed:
+  - qmllint (13 QML, 3 JS), `bash -n` ×5, ShellCheck.
+  - Unit tests (4 files) and both integration tests.
+  - The runtime check with the three-cycle hotplug test.
+- **Regression check:** `run-nested.sh --check 4 --dev-module tests/visual/ComponentPreview.qml` passed after the P1-007 changes.
+- **Static audit:**
+  - No literal colours outside `FALLBACK_PALETTE`. `Surface` uses `Qt.rgba` only to apply `surfaceOpacity` to a theme colour.
+  - The only external process is the theme service's `mkdir -p`, called with an argument array.
+  - IPC targets: `config`, `theme` and `screens`. Only `config` writes, and it validates every key.
+- **ROADMAP Phase 1 completion criteria:**
+  - *Shared services have clear responsibilities:* `ConfigService` and `ThemeService` follow the service convention (`DESIGN_PATTERNS.md` §7: status, errorString, singleton, logic in `.js`).
+  - *Configuration and theme systems are centralized:* persistent settings go only through `ConfigService` (§5), and visual tokens only through `ThemeService` (§1). Wallust feeds the theme through the authorized template (§6).
+  - *UI components consume consistent semantic tokens:* `Surface` and `TextLabel` use only `ThemeService` tokens (P1-006).
+  - *Monitor discovery and lifecycle handling work reliably:* one scope per screen, with hotplug and scale changes tested automatically (P1-007).
+  - *The architecture supports incremental feature development:*
+    - Modules load in isolation through `ModuleLoader`.
+    - Development modules load with `--dev-module`.
+    - Components and services are importable through `qs`.
+  - *Critical architectural decisions are documented:* `DESIGN_PATTERNS.md`:
+    - §1: theme implementation.
+    - §2: components.
+    - §5: config implementation.
+    - §6: Wallust.
+    - §7: service convention and module loading.
+    - §11: screen scopes.
+    - §21.2: `qs` import registration.
+    - §21.6: logging.
+    - `COMPONENT_SPECS.md` §41 records the Wallust template decision.
+- **ROADMAP scope item "theme and visual profile infrastructure":** passed with a limitation.
+  - All tokens are built in one pure function (`buildTokens`) from base values plus override layers (today the accessibility options). A visual profile becomes one more layer.
+  - The Minimal, Glass, Balanced and Compact profiles themselves belong to ROADMAP Phase 5.
+- **Changes to the user's desktop:** only the authorized `[templates]` entry in `~/.config/wallust/wallust.toml` and its template, with a backup (P1-005). Every runtime test ran in the nested Hyprland or headless.
+- **Blockers:** none critical.
+- **Open items carried forward to Phase 2 planning:**
+  - How feature modules attach to `ScreenScope` (first per-monitor module).
+  - The module list moves from `shell.qml` to the config service.
+  - Every new `components/*` or `services/*` directory used by modules must be imported in `shell.qml` (§21.2).
+  - The exact fractional scale needs a Hyprland service if a module requires it.
+  - No text-scale setting exists yet.
+- **Still open from Phase 0:**
+  - The shared session D-Bus in dev runs (before notifications and tray, Phase 3).
+  - `checkupdates` is missing (Phase 3).
+  - Stopping dunst requires authorization.
+- **Not covered:**
+  - Performance baselines (Phase 6).
+  - Physical monitor hotplug and orientation changes.
+  - Visual checks of high contrast.
+- **Phase 2 prerequisites:**
+  - Config and theme services are ready.
+  - `Surface` and `TextLabel` exist.
+  - Per-monitor scopes follow hotplug.
+  - Isolated module loading works.
+  - The nested runtime supports visual checks (`--dev-module`, `--screenshot`) and hotplug tests.
 
 ---
 
