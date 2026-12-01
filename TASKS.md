@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 to P1-007 completed; P1-008 pending).
+**Phase status:** COMPLETED (2026-12-01). Phase 2 is planned when it begins.
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -691,7 +691,7 @@ Create per-monitor shell scopes that follow monitor connection, disconnection an
 
 ## P1-008 — Phase 1 Review and Completion
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-001 to P1-007
 
@@ -701,17 +701,72 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] All P1 tasks are completed with evidence.
-- [ ] ROADMAP Phase 1 completion criteria are verified one by one.
-- [ ] Critical architectural decisions are recorded in `DESIGN_PATTERNS.md` or `COMPONENT_SPECS.md` §41.
-- [ ] `check.sh --runtime` passes on a clean tree.
-- [ ] Phase 2 prerequisites are confirmed.
+- [x] All P1 tasks are completed with evidence.
+- [x] ROADMAP Phase 1 completion criteria are verified one by one.
+- [x] Critical architectural decisions are recorded in `DESIGN_PATTERNS.md` or `COMPONENT_SPECS.md` §41.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 2 prerequisites are confirmed.
 
 **Validation:**
 
 - Clean validation run and review of all P1 evidence.
 
-**Evidence:** —
+**Evidence:** Phase 1 completion report (2026-12-01; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P1-001 to P1-007 are `COMPLETED`, each with recorded evidence.
+- **Clean validation run:** the working tree was clean at `9d8b321`. `scripts/check.sh --runtime 10` gave 11 passed, 0 failed:
+  - qmllint (13 QML, 3 JS), `bash -n` ×5, ShellCheck.
+  - Unit tests (4 files) and both integration tests.
+  - The runtime check with the three-cycle hotplug test.
+- **Regression check:** `run-nested.sh --check 4 --dev-module tests/visual/ComponentPreview.qml` passed after the P1-007 changes.
+- **Static audit:**
+  - No literal colours outside `FALLBACK_PALETTE`. `Surface` uses `Qt.rgba` only to apply `surfaceOpacity` to a theme colour.
+  - The only external process is the theme service's `mkdir -p`, called with an argument array.
+  - IPC targets: `config`, `theme` and `screens`. Only `config` writes, and it validates every key.
+- **ROADMAP Phase 1 completion criteria:**
+  - *Shared services have clear responsibilities:* `ConfigService` and `ThemeService` follow the service convention (`DESIGN_PATTERNS.md` §7: status, errorString, singleton, logic in `.js`).
+  - *Configuration and theme systems are centralized:* persistent settings go only through `ConfigService` (§5), and visual tokens only through `ThemeService` (§1). Wallust feeds the theme through the authorized template (§6).
+  - *UI components consume consistent semantic tokens:* `Surface` and `TextLabel` use only `ThemeService` tokens (P1-006).
+  - *Monitor discovery and lifecycle handling work reliably:* one scope per screen, with hotplug and scale changes tested automatically (P1-007).
+  - *The architecture supports incremental feature development:*
+    - Modules load in isolation through `ModuleLoader`.
+    - Development modules load with `--dev-module`.
+    - Components and services are importable through `qs`.
+  - *Critical architectural decisions are documented:* `DESIGN_PATTERNS.md`:
+    - §1: theme implementation.
+    - §2: components.
+    - §5: config implementation.
+    - §6: Wallust.
+    - §7: service convention and module loading.
+    - §11: screen scopes.
+    - §21.2: `qs` import registration.
+    - §21.6: logging.
+    - `COMPONENT_SPECS.md` §41 records the Wallust template decision.
+- **ROADMAP scope item "theme and visual profile infrastructure":** passed with a limitation.
+  - All tokens are built in one pure function (`buildTokens`) from base values plus override layers (today the accessibility options). A visual profile becomes one more layer.
+  - The Minimal, Glass, Balanced and Compact profiles themselves belong to ROADMAP Phase 5.
+- **Changes to the user's desktop:** only the authorized `[templates]` entry in `~/.config/wallust/wallust.toml` and its template, with a backup (P1-005). Every runtime test ran in the nested Hyprland or headless.
+- **Blockers:** none critical.
+- **Open items carried forward to Phase 2 planning:**
+  - How feature modules attach to `ScreenScope` (first per-monitor module).
+  - The module list moves from `shell.qml` to the config service.
+  - Every new `components/*` or `services/*` directory used by modules must be imported in `shell.qml` (§21.2).
+  - The exact fractional scale needs a Hyprland service if a module requires it.
+  - No text-scale setting exists yet.
+- **Still open from Phase 0:**
+  - The shared session D-Bus in dev runs (before notifications and tray, Phase 3).
+  - `checkupdates` is missing (Phase 3).
+  - Stopping dunst requires authorization.
+- **Not covered:**
+  - Performance baselines (Phase 6).
+  - Physical monitor hotplug and orientation changes.
+  - Visual checks of high contrast.
+- **Phase 2 prerequisites:**
+  - Config and theme services are ready.
+  - `Surface` and `TextLabel` exist.
+  - Per-monitor scopes follow hotplug.
+  - Isolated module loading works.
+  - The nested runtime supports visual checks (`--dev-module`, `--screenshot`) and hotplug tests.
 
 ---
 

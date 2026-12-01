@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Milestone: Phase 1 (Core Architecture) completed. Bootstrap and module isolation, configuration and theme services with live Wallust colours, core UI primitives and per-monitor scopes are in place and validated.
 - Multi-monitor scopes: `core/ScreenScopes.qml` keeps one `ScreenScope` per connected monitor, follows hotplug and exposes live logical geometry and device pixel ratio (`qs ipc call screens list`). `scripts/run-nested.sh --hotplug` tests hotplug and scale changes with virtual outputs on the nested Hyprland, and `check.sh --runtime` runs it.
 - Core UI primitives: `Surface` (`components/panels/`) and `TextLabel` (`components/text/`), styled only through theme tokens. `scripts/run-nested.sh --dev-module` loads a visual check such as `tests/visual/ComponentPreview.qml`, and `--screenshot` captures the nested output.
 - Wallust integration: a mao-shell template (`config/wallust/mao-shell.json`) makes Wallust write `~/.cache/mao-shell/wallust.json`. The theme service applies it live with an animated transition (instant with reduced motion), and falls back to the built-in palette when the file is missing or invalid.

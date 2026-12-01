@@ -85,7 +85,7 @@ Completion criteria:
 
 ### Phase 1 — Core Architecture
 
-**Status:** PLANNED (2026-11-30). Tasks in `TASKS.md` §8.
+**Status:** COMPLETED (2026-12-01). Evidence in `TASKS.md` P1-008.
 
 **Objective:** Build the architectural foundation that all subsequent shell features will depend on.
 
