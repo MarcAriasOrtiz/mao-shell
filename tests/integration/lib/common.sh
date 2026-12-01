@@ -3,7 +3,8 @@
 #
 # Provides a headless shell instance (QT_QPA_PLATFORM=offscreen, no Wayland or
 # Hyprland connection) with temporary XDG_CONFIG_HOME and XDG_CACHE_HOME,
-# plus assertion helpers.
+# plus assertion helpers. The shell gets an empty PIPEWIRE_RUNTIME_DIR, so it
+# never connects to the user's PipeWire (lib/pipewire.sh provides a private one).
 # The caller sets TEST_NAME before sourcing.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -36,8 +37,9 @@ trap cleanup EXIT
 # Arguments are optional, so calls without them are intended.
 # shellcheck disable=SC2120
 start_shell() {
-    env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
-        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen "$@" \
+    env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u PIPEWIRE_REMOTE \
+        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen \
+        PIPEWIRE_RUNTIME_DIR="$tmp/no-pipewire" "$@" \
         qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &
     qs_pid=$!
 }
@@ -79,10 +81,14 @@ wait_for() {
     fail "$name (timed out)"
 }
 
+# Quickshell's own error when no PipeWire daemon answers: expected, because
+# the shell is kept away from the user's PipeWire.
+known_errors='quickshell\.service\.pipewire\.loop: Failed to connect pipewire context'
+
 # finish: fails on errors in the Quickshell log or if the user's mao-shell
 # directories were created, prints the summary and exits.
 finish() {
-    if grep -E ' (ERROR|CRIT|FATAL)( |:)' "$log" >&2; then fail "errors in quickshell log"; fi
+    if grep -E ' (ERROR|CRIT|FATAL)( |:)' "$log" | grep -vE "$known_errors" >&2; then fail "errors in quickshell log"; fi
     local after=""
     for dir in "${user_dirs[@]}"; do [[ -e "$dir" ]] && after+="$dir "; done
     expect "user directories untouched" "$after" "$user_dirs_before"

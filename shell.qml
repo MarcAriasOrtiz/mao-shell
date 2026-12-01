@@ -8,6 +8,7 @@ import qs.components.controls
 import qs.components.panels
 import qs.components.text
 import qs.core
+import qs.services.audio
 import qs.services.config
 import qs.services.hyprland
 import qs.services.panels
@@ -46,6 +47,7 @@ ShellRoot {
     readonly property string panelsStatus: PanelService.status
     readonly property string hyprlandStatus: HyprlandService.status
     readonly property string metricsStatus: SystemMetricsService.status
+    readonly property string audioStatus: AudioService.status
 
     LoggingCategory {
         id: log

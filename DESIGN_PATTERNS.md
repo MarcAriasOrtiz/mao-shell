@@ -629,6 +629,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
     - Sensors are discovered once and then read per file. Board and chipset sensors are not shown by default.
   - Each metric has its own status: `idle`, `ready`, `unavailable` or `error`. A missing `nvidia-smi` makes only the GPU `unavailable`.
   - IPC `metrics`: `snapshot`, `acquire <key>`, `release <key>`.
+- **Audio** (`services/audio/AudioService.qml`, logic in `audioLogic.js`), through `Quickshell.Services.Pipewire`. Event-driven, nothing is polled; WirePlumber stays the authority:
+  - `sink` and `source`: the default output and input as `{ id, name, description, volume, muted }`, or null. Volume and mute are null until the node is bound (`PwObjectTracker` on both defaults). A volume set louder than 100 % by another tool is reported as it is.
+  - `sinks` and `sources`: every device (application streams excluded) as `{ id, name, description, isDefault }`.
+  - Requests: `setVolume(kind, 0..1)` (clamped, never above 100 %), `setMuted`, `toggleMute` and `setDefault(kind, nodeName)` (only a device of the same kind, written as the preferred default). They return `true` when sent; the state changes only when PipeWire reports it.
+  - Status: `initializing`, `ready`, or `unavailable` when no daemon answers within 5 s or the connection is lost. Quickshell reconnects by itself when PipeWire returns. Without a daemon Quickshell logs its own `ERROR ... Failed to connect pipewire context`.
+  - IPC `audio`: `snapshot`, `setVolume <sink|source> <0.4|40%|+5%|-5%>`, `setMuted <kind> <true|false>`, `toggleMute <kind>`, `setDefault <kind> <node name>`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;

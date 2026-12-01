@@ -16,6 +16,8 @@ How to check mao-shell during development. Only describes checks that exist and 
 | `scripts/run-nested.sh --check SECONDS --hotplug` | Hotplug test on the nested Hyprland only (`hyprctl -i <nested instance>`). It adds the virtual output `MAO-TEST-1` three times and removes it each time. In the first cycle it sets scale 1.5. Through `qs ipc call screens list` it checks that a scope appears and disappears each time, and that the logical size becomes 1280x720 with device pixel ratio 2. It also checks the added and removed log lines. `check.sh --runtime` runs it. | Same |
 | `scripts/run-nested.sh --check SECONDS --screenshot FILE` | Captures the nested output only (`grim` on the nested socket) into `FILE` before stopping. Store screenshots in `~/.local/share/mao-shell/evidence/`, never in the repository. | Same |
 
+Integration tests (`tests/integration/*.sh`) run the shell headless with temporary XDG directories and an empty `PIPEWIRE_RUNTIME_DIR`, so they never connect to the user's PipeWire. Audio tests use `tests/integration/lib/pipewire.sh`: a private PipeWire daemon (`lib/pipewire-test.conf`, null sinks and test-tone sources, no hardware) and WirePlumber, both in the test directory with their own state and an unreachable session bus. `wpctl` and `pw-dump` are run against that daemon only, and the test checks that the user's WirePlumber state is unchanged.
+
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
 
 ## 2. Tools
@@ -78,6 +80,7 @@ These lines appear in a correct run and are not failures:
 - Quickshell: `WARN qt.qpa.services: Failed to register with host portal ... Connection already associated with an application ID`.
 - Quickshell: `WARN qt.qpa.wayland.textinput: ... QWaylandTextInputv3::disableSurface(...) Trying to disable ... but 0x0 is focused`. Qt's Wayland text-input client logs it when keyboard focus moves between shell windows that have no text input.
 - Quickshell, with `--private-bus` only: `WARN qt.qpa.theme.gnome: dbus reply error: ... org.freedesktop.portal.Desktop was not provided by any .service files`. The private bus has no desktop portal.
+- Quickshell, headless integration tests only: `ERROR quickshell.service.pipewire.loop: Failed to connect pipewire context. Errno: 112`. The shell is kept away from the user's PipeWire on purpose; `finish` in `lib/common.sh` ignores this line.
 - Hyprland: `Hyprland is being launched without start-hyprland`. The nested instance is started directly on purpose, because `start-hyprland` is the session watchdog.
 - Hyprland: `xkbcomp` keycode and virtual-modifier warnings.
 

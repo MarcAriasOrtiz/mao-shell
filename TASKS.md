@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 36% (4 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 45% (5 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1494,7 +1494,7 @@ CPU, memory, GPU and temperature readings for the bar and the performance dashbo
 
 ## P3-005 — Audio Service (PipeWire)
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-009
 
@@ -1504,16 +1504,27 @@ Default output and input devices, volume and mute, through Quickshell's native P
 
 **Acceptance criteria:**
 
-- [ ] The default sink and source are exposed with volume, mute and device name, and follow device changes live.
-- [ ] Requests for volume, mute and default device go through the service; the reported state stays authoritative.
-- [ ] When PipeWire is missing, the status is `unavailable`.
+- [x] The default sink and source are exposed with volume, mute and device name, and follow device changes live.
+- [x] Requests for volume, mute and default device go through the service; the reported state stays authoritative.
+- [x] When PipeWire is missing, the status is `unavailable`.
 
 **Validation:**
 
 - Nested run: change volume and mute with `wpctl` and through IPC, and check that both stay in sync.
 - Check behaviour when the default device changes.
 
-**Evidence:** —
+**Evidence:**
+
+- `tests/integration/audio-service.sh`: all 66 checks passed (2026-12-01). It runs against a private PipeWire 1.6.11 and WirePlumber 0.5.19 (`tests/integration/lib/pipewire.sh`), with two test sinks and two test sources and no hardware, instead of a nested run on the real audio stack, so volume, mute and default changes never reach the user's devices. The test confirms that the user's WirePlumber state is unchanged.
+  - `wpctl` → service: volume and mute of the sink and the source are seen live.
+  - IPC → `wpctl`: `25%`, `+10%`, `150%` (capped at 1.00), toggle mute, source mute and volume.
+  - Default device: `wpctl set-default` is followed live, with the new device's volume. `setDefault` over IPC changes the PipeWire default for the sink and for the source.
+  - Refused: an unknown kind, an invalid volume, an invalid mute value, an unknown device, and a source given as a sink. None of them changed any state.
+  - Without PipeWire the status goes from `initializing` to `unavailable` after 5 s, logged once, and requests are refused. When PipeWire stops, the status becomes `unavailable` with no sink. When it is restarted, the service is `ready` again with the default sink.
+- Real system, read-only (headless shell, no requests): the default sink "Audio Interno Estéreo analógico" at 0.998 and the source "Razer Seiren Mini Mono" at 0.792 match `wpctl get-volume` (1.00 and 0.79, rounded to 2 decimals). The service lists 2 sinks and 3 sources, as `wpctl status` does.
+- `tests/services/audio/tst_audioLogic.qml`: 8 tests.
+- `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 21 passed, 0 failed.
+- Not covered: Bluetooth and hotplugged devices, which have no test devices in the private daemon. Device changes are covered by the default-device checks.
 
 ## P3-006 — Media Service (MPRIS)
 
