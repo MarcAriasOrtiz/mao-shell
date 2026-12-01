@@ -221,6 +221,19 @@ done
 [[ "$nested_socket" != "$WAYLAND_DISPLAY" ]] || fail "nested socket equals the user's socket ($nested_socket); refusing to continue"
 log "nested Hyprland pid $hypr_pid on $nested_socket"
 
+# The nested instance can register its window output late, or only its
+# placeholder "FALLBACK" monitor (invisible). Start the shell only once a real
+# output exists, otherwise windows end up on the invisible placeholder.
+real_output=""
+for ((i = 0; i < startup_timeout; i++)); do
+    kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during startup (see $hypr_log)"
+    real_output="$(hyprctl -i "$instance_sig" monitors -j 2>/dev/null | jq -r '[.[] | select(.name != "FALLBACK")][0].name // empty' 2>/dev/null || true)"
+    [[ -n "$real_output" ]] && break
+    sleep 1
+done
+[[ -n "$real_output" ]] || fail "nested Hyprland has no real output after ${startup_timeout}s, only the FALLBACK placeholder (see $hypr_log)"
+log "nested output: $real_output"
+
 # --- Start Quickshell on the nested socket ------------------------------------
 
 log "starting quickshell from $repo_root"

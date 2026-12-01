@@ -47,7 +47,7 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 
 1. Writes a minimal Hyprland Lua config to a new `$XDG_RUNTIME_DIR/mao-shell-dev.XXXXXX/` directory and validates it with `Hyprland --verify-config`.
 2. Starts `Hyprland -c <config>` as a window in the current session. It gets its own Wayland socket (for example `wayland-2`) and instance signature.
-3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`.
+3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`. It then waits until the instance has a real output. The nested Hyprland can come up with only its invisible `FALLBACK` placeholder monitor; the shell is not started then, and the run fails if no real output appears.
 4. Starts `qs -n --log-rules "mao.*.debug=true" -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance. The log rule is development mode (`DESIGN_PATTERNS.md` §21.6).
 5. Only stops the PIDs it started.
 

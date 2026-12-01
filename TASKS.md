@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 11% (1 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 22% (2 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001 completed).
+**Phase status:** IN PROGRESS (P2-001 and P2-002 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -871,7 +871,7 @@ Move the module list out of `shell.qml` and let modules run once per monitor, in
 
 ## P2-002 — Perimeter Bar Surfaces
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-001, P1-006
 
@@ -883,7 +883,7 @@ Create the `bar` screen module: four layer-shell bars (top, bottom, left, right)
 
 - [x] Each monitor reserves each bar's space with a layer surface named `mao-shell-bar-<edge>`, with an exclusive zone equal to its thickness. One frame surface (`mao-shell-frame`) draws the four bars.
 - [x] Thickness comes from new theme tokens (`barThickness`, `barThicknessTop`), not from the module.
-- [ ] The input region matches the drawn frame (input `Region`), so the desktop area inside it, including next to the rounded corners, stays clickable. *Pending the manual check.*
+- [x] The input region matches the drawn frame (input `Region`), so the desktop area inside it, including next to the rounded corners, stays clickable.
 - [x] Each bar has start, center and end sections, laid out horizontally or vertically according to its edge.
 - [x] Bars follow hotplug, geometry and scale changes.
 - [x] `run-nested.sh` adds a layer blur rule for `mao-shell-frame` in the nested config only.
@@ -915,9 +915,15 @@ Create the `bar` screen module: four layer-shell bars (top, bottom, left, right)
 - **Findings:**
   - Modules are now loaded from `file://` URLs. Under `qs:` a module's sibling files were "not a type".
   - The linter wrongly reports `PanelWindow` as uncreatable, so a scoped `uncreatable-type` suppression is added.
-- **Pending:**
-  - A manual click check: click a window next to the rounded inner corners, with the frame visible. The cursor-warp test could not prove focus, because warps do not move focus.
-  - Thickness tuning with the user.
+- **Manual check (user, 2026-12-01):** two kitty windows side by side in an interactive nested session. All of these behave as expected:
+  - clicking and typing in both, including next to the rounded inner corners;
+  - focus following the pointer between them;
+  - clicks on the bars not reaching the windows.
+- **Thickness:** the user accepted 38/30 px for now. It is changed through the two theme tokens.
+- **Runner fix:**
+  - The first interactive session started with only Hyprland's invisible `FALLBACK` monitor; the window output registered late. Windows went to the invisible output, and the user saw rendering glitches.
+  - `run-nested.sh` now waits for a real (non-`FALLBACK`) output before starting the shell, and fails otherwise. The glitch did not reappear.
+  - A second kitty restored itself maximized (kitty remembers its window state). Test windows are opened with `kitty -o remember_window_size=no`.
 
 
 ## P2-003 — Bar Visibility Modes
