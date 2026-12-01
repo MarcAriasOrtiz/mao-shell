@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 0% (0 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 9% (1 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1341,7 +1341,7 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 ## P3-001 — Isolated Session Bus for Development Runs
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-009
 
@@ -1351,19 +1351,25 @@ Let `run-nested.sh` give the shell a private session D-Bus. Services that claim 
 
 **Acceptance criteria:**
 
-- [ ] `run-nested.sh --private-bus` starts the shell under its own session bus (`dbus-run-session`). It is documented, including what that hides: MPRIS players and the tray of the real session.
-- [ ] With the option, a name claimed by the shell is not visible on the user's session bus (checked with `busctl --user`).
-- [ ] Without the option, behaviour is unchanged.
+- [x] `run-nested.sh --private-bus` starts the shell under its own session bus (`dbus-run-session`). It is documented, including what that hides: MPRIS players and the tray of the real session.
+- [x] With the option, a name claimed by the shell is not visible on the user's session bus (checked with `busctl --user`).
+- [x] Without the option, behaviour is unchanged.
 
 **Validation:**
 
 - Nested run with and without the option, comparing the bus names on both buses.
 
-**Evidence:** —
+**Evidence:**
+
+- `scripts/run-nested.sh --check 5 --private-bus --dev-module tests/modules/BusNameProbe.qml`: PASS (2026-12-01). The shell ran under `dbus-run-session` with a minimal config (no service directories). Names of the shell on the private bus: `:1.0` and `org.freedesktop.Notifications` (claimed by the probe's `NotificationServer`). On the user's bus: none (`busctl --user list`, by PID).
+- `scripts/run-nested.sh --check 8 --dev-module tests/modules/BusNameProbe.qml` (no option): PASS. The shell had its usual connection on the user's bus, and the probe logged "not on a private bus: no bus name claimed"; `org.freedesktop.Notifications` on the user's bus stayed activatable, unowned.
+- The only new log line under the private bus is the missing desktop portal warning, added as known noise for `--private-bus` only (`docs/validation/VALIDATION_STRATEGY.md` §6).
+- `scripts/check.sh`: 14 passed, 0 failed.
+
 
 ## P3-002 — Shared Process and Polling Conventions
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P2-009
 

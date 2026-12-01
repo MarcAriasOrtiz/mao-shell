@@ -12,6 +12,7 @@ How to check mao-shell during development. Only describes checks that exist and 
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
 | `scripts/run-nested.sh --dev-module PATH [--dev-module-kind global\|screen]` | Also loads `PATH` (a `.qml` file relative to the repository) as a module named `dev`, through `MAO_SHELL_DEV_MODULE` and `MAO_SHELL_DEV_MODULE_KIND`. With `--check`, the run fails unless the module becomes active. With `screen` and `--hotplug`, the active `dev@<screen>` instances must match the screens after every hotplug step. Visual checks live in `tests/visual/`; test modules live in `tests/modules/`. | Same |
 | `scripts/run-nested.sh --temp-config` | Gives the shell a temporary `XDG_CONFIG_HOME` inside the log directory, so settings changed during the run (`qs ipc call config set ...`) never touch `~/.config/mao-shell`. The real Wallust palette is still used. Combine it with `MAO_SHELL_DEV_WIDGET=tests/widgets/<Widget>.qml` (the environment is passed through to the shell) to try bar widgets. | Same |
+| `scripts/run-nested.sh --private-bus` | Runs the shell on its own session D-Bus: `dbus-run-session` with a minimal config written to the log directory (socket there too, no service directories, so nothing can be bus-activated on it). Bus names the shell claims stay off the user's bus. It hides the real session: MPRIS players, the tray, the desktop portal and the user's notification daemon are not visible to the shell. With `--check`, the run fails if the shell has any connection on the user's bus, or owns a name there, and lists the names it owns on the private bus. Test bus-name services with `--dev-module tests/modules/BusNameProbe.qml`, which claims `org.freedesktop.Notifications` only when the shell's bus address differs from the user's. | Same |
 | `scripts/run-nested.sh --check SECONDS --hotplug` | Hotplug test on the nested Hyprland only (`hyprctl -i <nested instance>`). It adds the virtual output `MAO-TEST-1` three times and removes it each time. In the first cycle it sets scale 1.5. Through `qs ipc call screens list` it checks that a scope appears and disappears each time, and that the logical size becomes 1280x720 with device pixel ratio 2. It also checks the added and removed log lines. `check.sh --runtime` runs it. | Same |
 | `scripts/run-nested.sh --check SECONDS --screenshot FILE` | Captures the nested output only (`grim` on the nested socket) into `FILE` before stopping. Store screenshots in `~/.local/share/mao-shell/evidence/`, never in the repository. | Same |
 
@@ -76,12 +77,13 @@ These lines appear in a correct run and are not failures:
 
 - Quickshell: `WARN qt.qpa.services: Failed to register with host portal ... Connection already associated with an application ID`.
 - Quickshell: `WARN qt.qpa.wayland.textinput: ... QWaylandTextInputv3::disableSurface(...) Trying to disable ... but 0x0 is focused`. Qt's Wayland text-input client logs it when keyboard focus moves between shell windows that have no text input.
+- Quickshell, with `--private-bus` only: `WARN qt.qpa.theme.gnome: dbus reply error: ... org.freedesktop.portal.Desktop was not provided by any .service files`. The private bus has no desktop portal.
 - Hyprland: `Hyprland is being launched without start-hyprland`. The nested instance is started directly on purpose, because `start-hyprland` is the session watchdog.
 - Hyprland: `xkbcomp` keycode and virtual-modifier warnings.
 
 ## 7. Limitations
 
-- The nested instance shares the user's session D-Bus. A service that claims a bus name (notification server, tray watcher) would conflict with the user's desktop. It must not be enabled in dev runs until that is isolated.
+- Without `--private-bus` the shell shares the user's session D-Bus. A service that claims a bus name (notification server, tray watcher) is only enabled in dev runs with `--private-bus`. With it, services that need the real session (MPRIS, tray, portal) see nothing.
 - The runtime check does not inspect visual output. `--screenshot` captures the output, but judging it is manual.
 - Hotplug is tested with headless virtual outputs in the nested Hyprland. Physical monitors, and surfaces placed on them, are checked manually.
 - Qt reports an integer `devicePixelRatio` per screen: Hyprland advertises a fractional scale rounded up (1.5 → 2), and Qt applies the exact fractional scale to each window separately. The logical geometry is exact.

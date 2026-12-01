@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Development: `run-nested.sh --private-bus` runs the shell on its own session D-Bus, so services that claim a bus name can be tested without touching the user's desktop. The check verifies that the shell has no connection on the user's bus.
+
 ## 0.2.0 — 2026-12-01
 
 Phase 2 (Shell Foundation).
