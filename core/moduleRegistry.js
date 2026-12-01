@@ -11,7 +11,9 @@
 // Only files listed here (and the development module) are ever loaded; the
 // configuration can disable names but never adds paths.
 
-const MODULES = [];
+const MODULES = [
+    { name: "bar", path: "modules/bar/Bar.qml", kind: "screen" }
+];
 
 const KINDS = ["global", "screen"];
 const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;

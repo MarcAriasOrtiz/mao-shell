@@ -37,6 +37,7 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 - `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with temporary `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`. Every test also fails if the user's own `~/.config/mao-shell` or `~/.cache/mao-shell` appears during the run. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
 - `check.sh` runs every script there. Each prints `ok`/`FAIL` lines, exits non-zero on any failure, and keeps its temporary directory (with the Quickshell log) for inspection when it fails.
 - Use them for Quickshell-dependent service behaviour that unit tests cannot load.
+- Headless runs have no `PanelWindow` backend, so modules with layer-shell surfaces (the bar) report `failed` there. This is expected, and `module-hosting.sh` checks that the failure is isolated.
 - Shared helpers are in `tests/integration/lib/common.sh`: `start_shell [NAME=value...]` (extra environment, for example a development module), `stop_shell`, `ipc`, `expect`, `check`, `wait_for`, `section` and `finish`.
 - `qs ipc` parses an argument that starts with `[` as a list. Pass JSON arrays with a leading space, for example `qs ipc call config set modules.disabled ' ["dev"]'`. A new test sets `TEST_NAME`, sources the file, calls `start_shell`, and ends with `finish`. Only scripts directly in `tests/integration/` are run as tests.
 
@@ -49,6 +50,10 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`.
 4. Starts `qs -n --log-rules "mao.*.debug=true" -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance. The log rule is development mode (`DESIGN_PATTERNS.md` §21.6).
 5. Only stops the PIDs it started.
+
+The nested config also contains the layer blur rule for `mao-shell-frame`. Manual checks in an interactive session use the nested instance only, and the Lua dispatcher syntax:
+- `hyprctl -i <instance> dispatch 'hl.dsp.exec_cmd("kitty")'` opens a window;
+- `hyprctl -i <instance> dispatch 'hl.dsp.cursor.move({ x = 400, y = 600 })'` moves the pointer. These warps do not change keyboard focus, so they cannot prove where pointer input lands.
 
 The user's Hyprland, its configuration and any running shell are not touched.
 

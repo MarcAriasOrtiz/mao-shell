@@ -161,6 +161,10 @@ hl.config({
         no_donation_nag = true,
     },
 })
+
+-- Blur behind mao-shell's frame, as a layer rule would do in the user's
+-- session. Only pixels with alpha above 0 are blurred.
+hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
 EOF
 
 # Stop a process we started: SIGTERM, wait, report if it does not exit.

@@ -103,7 +103,10 @@ Scope {
     onActiveChanged: root.active ? d.instantiate() : d.release()
 
     Component.onCompleted: {
-        const url = Qt.resolvedUrl(`../${root.path}`);
+        // A file URL, not the qs: scheme: Quickshell's qs: tree only contains
+        // files reached through imports from shell.qml, so files next to a
+        // runtime-loaded module (its own components) would not resolve there.
+        const url = `file://${Quickshell.shellPath(root.path)}`;
         console.debug(log, `loading module "${root.name}" from ${url}`);
         d.component = Qt.createComponent(url, Component.Asynchronous);
         if (d.component.status === Component.Loading)

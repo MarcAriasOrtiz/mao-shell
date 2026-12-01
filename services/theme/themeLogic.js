@@ -235,6 +235,11 @@ const BASE_TOKENS = {
     radiusLg: 16,
     radiusPill: 9999,
 
+    // Perimeter bars: fixed by design, the top bar slightly thicker
+    // (COMPONENT_SPECS.md §5.3).
+    barThickness: 30,
+    barThicknessTop: 38,
+
     font: "sans-serif",
     fontMono: "monospace",
     textSizeSm: 11,

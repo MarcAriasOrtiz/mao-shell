@@ -39,6 +39,10 @@ The theme system provides semantic tokens for:
 - `radiusLg`
 - `radiusPill`
 
+**Shell geometry**
+- `barThickness` (left, right and bottom bars)
+- `barThicknessTop`
+
 **Typography**
 - `font`
 - `fontMono`
@@ -374,7 +378,7 @@ Prefer existing system services, D-Bus interfaces, and Quickshell capabilities.
   - The configuration never supplies a file path.
 - **Loading:**
   - Modules start only after `ConfigService` has left `initializing`, so a disabled module is never started at all.
-  - Each module is loaded through `core/ModuleLoader.qml`, which compiles the file at runtime. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+  - Each module is loaded through `core/ModuleLoader.qml`, which compiles the file at runtime from a `file://` URL. Quickshell's `qs:` tree only contains files reached through imports from `shell.qml`, so a module's own sibling components would not resolve there. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
   - `ModuleLoader.active` creates and destroys the instance. Its `status` is `loading`, `active`, `disabled` or `failed`.
 - **Kinds:**
   - A `global` module has one instance, named after the module.
@@ -504,6 +508,22 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - Each scope hosts the enabled `screen` modules (§7, module loading) and exposes their loaders as `moduleLoaders`.
 - Logging category `mao.core.screens`: `info` when a monitor is added or removed, `debug` on geometry, scale and orientation changes.
 - IPC (diagnostics): `qs ipc call screens count` and `qs ipc call screens list`.
+
+### Perimeter bars (`modules/bar/`, `screen` module)
+
+- `BarFrame` draws all four bars as one full-screen layer surface:
+  - namespace `mao-shell-frame`, layer `top`;
+  - `ExclusionMode.Ignore`, no keyboard focus;
+  - one `Shape` with an odd-even fill: the screen rectangle minus the inner desktop area, whose corners are rounded with `radiusLg`.
+  - Its input `mask` is the same shape, so the desktop area inside the frame passes pointer input to the windows below.
+- Four `BarExclusion` surfaces (namespaces `mao-shell-bar-<edge>`) reserve the space: `exclusiveZone` equal to the bar thickness, transparent, with an empty input region.
+  - The frame cannot reserve space itself, because it covers the whole screen.
+- `BarEdge` gives each bar start, center and end sections: horizontal on top and bottom, vertical on left and right. They are exposed as `topEdge`, `bottomEdge`, `leftEdge` and `rightEdge`.
+- Thickness comes from `barThicknessTop` and `barThickness`. The colour is `surface` with `surfaceOpacity`.
+- Blur needs a Hyprland layer rule for the `mao-shell-frame` namespace (`blur = true, ignore_alpha = 0`).
+  - `run-nested.sh` adds it to the nested config.
+  - Adding it to the user's configuration is part of the authorized production switch.
+- Without Wayland (headless tests) there is no `PanelWindow` backend. The bar module fails there, and the failure is isolated.
 
 ---
 

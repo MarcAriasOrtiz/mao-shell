@@ -871,7 +871,7 @@ Move the module list out of `shell.qml` and let modules run once per monitor, in
 
 ## P2-002 — Perimeter Bar Surfaces
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P2-001, P1-006
 
@@ -881,12 +881,12 @@ Create the `bar` screen module: four layer-shell bars (top, bottom, left, right)
 
 **Acceptance criteria:**
 
-- [ ] Each monitor gets four `PanelWindow`s with namespaces `mao-shell-bar-<edge>` and exclusive zones equal to their thickness.
-- [ ] Thickness comes from new theme tokens (`barThickness`, `barThicknessTop`), not from the module.
-- [ ] The inner corners are drawn, but they do not take pointer input outside the bar (input `Region`), so the desktop area stays clickable.
-- [ ] Each bar has start, center and end sections, laid out horizontally or vertically according to its edge.
-- [ ] Bars follow hotplug, geometry and scale changes.
-- [ ] `run-nested.sh` adds a layer blur rule for `mao-shell-.*` in the nested config only.
+- [x] Each monitor reserves each bar's space with a layer surface named `mao-shell-bar-<edge>`, with an exclusive zone equal to its thickness. One frame surface (`mao-shell-frame`) draws the four bars.
+- [x] Thickness comes from new theme tokens (`barThickness`, `barThicknessTop`), not from the module.
+- [ ] The input region matches the drawn frame (input `Region`), so the desktop area inside it, including next to the rounded corners, stays clickable. *Pending the manual check.*
+- [x] Each bar has start, center and end sections, laid out horizontally or vertically according to its edge.
+- [x] Bars follow hotplug, geometry and scale changes.
+- [x] `run-nested.sh` adds a layer blur rule for `mao-shell-frame` in the nested config only.
 
 **Validation:**
 
@@ -896,7 +896,29 @@ Create the `bar` screen module: four layer-shell bars (top, bottom, left, right)
   - `--hotplug` passes with the bars loaded.
 - Manual check that clicks inside the frame corners reach the window below.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/`: `Bar.qml`, `BarFrame.qml`, `BarExclusion.qml` and `BarEdge.qml`, registered as the `screen` module `bar`.
+  - Tokens `barThickness` (30) and `barThicknessTop` (38) in `themeLogic.js` and `ThemeService`.
+  - Design in `DESIGN_PATTERNS.md` §11.
+- **Reserved space:**
+  - In the nested Hyprland, `hyprctl monitors` showed `reserved: [30,38,30,30]` (left, top, right, bottom).
+  - `hyprctl layers` listed `mao-shell-frame` at full screen and the four `mao-shell-bar-*` surfaces on their edges.
+  - A kitty window was tiled inside the frame.
+- **Visual:** screenshot `~/.local/share/mao-shell/evidence/p2-002-frame.png`, reviewed.
+  - One continuous frame with rounded inner corners and no seams.
+  - Translucent: Hyprland's background text shows through the bottom bar.
+  - The I-beam cursor over kitty shows that pointer input reached the window through the full-screen frame surface.
+- **Hotplug:** `scripts/check.sh --runtime 5` gave 13 passed, 0 failed. The runtime check with three hotplug cycles ran with the bar loaded on every output, without warnings.
+- **Headless:** the bar fails without a `PanelWindow` backend. `module-hosting.sh` checks that the failure is isolated (the `dev` module stays active).
+- **Findings:**
+  - Modules are now loaded from `file://` URLs. Under `qs:` a module's sibling files were "not a type".
+  - The linter wrongly reports `PanelWindow` as uncreatable, so a scoped `uncreatable-type` suppression is added.
+- **Pending:**
+  - A manual click check: click a window next to the rounded inner corners, with the frame visible. The cursor-warp test could not prove focus, because warps do not move focus.
+  - Thickness tuning with the user.
+
 
 ## P2-003 — Bar Visibility Modes
 

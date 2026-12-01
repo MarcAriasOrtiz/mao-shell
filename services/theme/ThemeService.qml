@@ -63,6 +63,10 @@ Singleton {
     readonly property int radiusLg: d.built.tokens.radiusLg
     readonly property int radiusPill: d.built.tokens.radiusPill
 
+    // Shell geometry
+    readonly property int barThickness: d.built.tokens.barThickness
+    readonly property int barThicknessTop: d.built.tokens.barThicknessTop
+
     // --- Typography -------------------------------------------------------------
     readonly property string font: d.built.tokens.font
     readonly property string fontMono: d.built.tokens.fontMono

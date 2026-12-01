@@ -4,7 +4,9 @@
 # module, and `modules.disabled` starts and stops it live.
 #
 # Runs the real shell headless with temporary XDG directories. The probe module
-# (tests/modules/ProbeModule.qml) logs when it starts and stops.
+# (tests/modules/ProbeModule.qml) logs when it starts and stops. Registered
+# modules that need Wayland (the bar) fail headless; that failure is isolated
+# and also checked here.
 
 set -euo pipefail
 
@@ -52,7 +54,7 @@ expected_active="${expected_active%,}"
 wait_for "one active instance per screen" statuses_are "$expected_active"
 expect "probe got its screen scope" "$(log_count 'probe started on "')" "$screens"
 expect "instance names carry the screen" \
-    "$(modules_json | jq -r '[.[] | select(.kind == "screen") | (.name == "dev@" + .screen)] | all')" "true"
+    "$(modules_json | jq -r '[.[] | select(.name | startswith("dev@")) | (.name == "dev@" + .screen)] | all')" "true"
 
 section "screen module toggled live"
 ipc config set modules.disabled ' ["dev"]' >/dev/null
@@ -69,11 +71,16 @@ wait_for "non-string item logged" grep -q 'modules.disabled: ignoring non-string
 expect "dev module still active" "$(dev_statuses)" "$expected_active"
 expect "path in config rejected" "$(ipc config set modules.path '"x.qml"')" 'error: unknown setting "modules.path"'
 
+section "headless failure of a Wayland module is isolated"
+expect "bar failed without a PanelWindow backend" \
+    "$(modules_json | jq -r '[.[] | select(.name | startswith("bar@")) | .status] | unique | join(",")')" "failed"
+expect "dev module unaffected" "$(dev_statuses)" "$expected_active"
+
 section "invalid development module"
 stop_shell
 start_shell MAO_SHELL_DEV_MODULE="../outside.qml"
 wait_for "config ready" config_ready
 wait_for "invalid path logged" grep -q 'ignoring development module' "$log"
-expect "no module loaded" "$(modules_json)" "[]"
+expect "no dev module loaded" "$(modules_json | jq '[.[] | select(.name | startswith("dev"))] | length')" "0"
 
 finish
