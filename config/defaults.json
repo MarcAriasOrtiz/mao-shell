@@ -3,5 +3,8 @@
   "accessibility": {
     "reducedMotion": false,
     "highContrast": false
+  },
+  "modules": {
+    "disabled": []
   }
 }

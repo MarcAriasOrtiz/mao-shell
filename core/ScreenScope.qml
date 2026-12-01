@@ -1,9 +1,13 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
 
 // Shell scope for one monitor. ScreenScopes creates one per ShellScreen and
-// destroys it when the monitor is removed. Per-monitor shell surfaces are
-// created inside it and bind their `screen` to `screen`.
+// destroys it when the monitor is removed. It hosts one instance of every
+// enabled "screen" module, each in its own ModuleLoader with this scope
+// injected as `screenScope`; per-monitor surfaces bind their `screen` to
+// `screenScope.screen`.
 //
 // Geometry is in logical pixels in the global layout, so it already reflects
 // the monitor's scale (a 1920x1080 output at scale 1.5 is 1280x720).
@@ -26,6 +30,34 @@ Scope {
     readonly property int height: root.modelData?.height ?? 0
     readonly property real devicePixelRatio: root.modelData?.devicePixelRatio ?? 1
     readonly property int orientation: root.modelData?.orientation ?? Qt.PrimaryOrientation
+
+    // Set by ScreenScopes: registry entries of kind "screen", and the names
+    // disabled in the configuration.
+    property var modules: []
+    property var disabledModules: []
+
+    // The ModuleLoader of each hosted module.
+    readonly property var moduleLoaders: {
+        const loaders = [];
+        for (let i = 0; i < hosted.count; i++)
+            loaders.push(hosted.objectAt(i));
+        return loaders.filter(l => l !== null);
+    }
+
+    Instantiator {
+        id: hosted
+
+        model: root.modules
+
+        delegate: ModuleLoader {
+            required property var modelData
+
+            name: `${modelData.name}@${root.loggedName || root.name}`
+            path: modelData.path
+            active: !root.disabledModules.includes(modelData.name)
+            initialProperties: ({ screenScope: root })
+        }
+    }
 
     function describe(): string {
         return `${root.width}x${root.height}+${root.x}+${root.y} dpr ${root.devicePixelRatio}`;

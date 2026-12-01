@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Module registry and per-monitor hosting: modules are registered in `core/moduleRegistry.js` as `global` or `screen`. `screen` modules run once per monitor with their `ScreenScope`. `modules.disabled` in the configuration turns modules off and on live, and `qs ipc call modules list` shows their state. `run-nested.sh --dev-module-kind screen` tests per-monitor modules under hotplug.
 ## 0.1.0 — 2026-12-01
 
 First tagged version: Phase 0 (Project Foundation) and Phase 1 (Core Architecture).

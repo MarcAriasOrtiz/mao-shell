@@ -363,9 +363,27 @@ Prefer existing system services, D-Bus interfaces, and Quickshell capabilities.
 
 ### Module loading
 
-- `shell.qml` loads each feature module through `core/ModuleLoader.qml`, which compiles the module file at runtime. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+- **Registry:** `core/moduleRegistry.js` (`MODULES`) lists every feature module as `{ name, path, kind }`:
+  - `name`: lowercase kebab-case;
+  - `path`: relative to the shell directory, without `..`;
+  - `kind`: `global` or `screen`.
+  Only registered files are ever loaded.
+- **Configuration:**
+  - Every registered module is enabled by default. `modules.disabled` (a list of names) turns modules off and back on live.
+  - Unknown names and non-string items are logged and ignored.
+  - The configuration never supplies a file path.
+- **Loading:**
+  - Modules start only after `ConfigService` has left `initializing`, so a disabled module is never started at all.
+  - Each module is loaded through `core/ModuleLoader.qml`, which compiles the file at runtime. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+  - `ModuleLoader.active` creates and destroys the instance. Its `status` is `loading`, `active`, `disabled` or `failed`.
+- **Kinds:**
+  - A `global` module has one instance, named after the module.
+  - A `screen` module has one instance per monitor, created inside that monitor's `ScreenScope` and named `<name>@<screen>`. It receives the scope as the initial property `screenScope`, which it must declare (`required property var screenScope` or `property var screenScope`), and binds its windows' `screen` to `screenScope.screen`. Instances follow hotplug, and each one has its own loader, so a failure stays on its monitor.
 - A module's root object is non-visual (`Scope`). Its surfaces are windows created inside it.
-- The module list is in `shell.qml` (`{ name, path }`, with the path relative to the shell directory) until the config service can provide it.
+- **Development module:**
+  - `MAO_SHELL_DEV_MODULE` (a relative `.qml` path) and `MAO_SHELL_DEV_MODULE_KIND` (`global` by default, or `screen`) add the extra module `dev`. `run-nested.sh --dev-module` and `--dev-module-kind` set them.
+  - An invalid path or kind is logged and ignored.
+- **IPC (diagnostics):** `qs ipc call modules list` returns `[{ name, kind, screen, status, error }]`.
 - **Hot reload:** Quickshell only watches files it reaches through imports. `ModuleLoader` therefore watches the module's root file with a `FileView` and calls `Quickshell.reload(false)` when it changes, following `Quickshell.watchFiles`. Other files inside a module are not watched. After editing them, save the module's root file or `shell.qml` to reload.
 
 ---
@@ -482,7 +500,8 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - A `ScreenScope` exposes `screen` (the `ShellScreen`), `name`, `x`, `y`, `width`, `height`, `devicePixelRatio` and `orientation`, all live.
   - Geometry is in logical pixels in the global layout, so it already reflects the scale: a 1920x1080 output at scale 1.5 is 1280x720.
   - `devicePixelRatio` is Qt's integer output scale (1.5 → 2). Qt applies the exact fractional scale to each window. The exact compositor scale is Hyprland-specific and is not read in `core/`.
-- Per-monitor surfaces bind their `screen` to the scope's `screen`. How feature modules attach to scopes is decided with the first per-monitor module (Phase 2).
+- Per-monitor surfaces bind their `screen` to the scope's `screen`. Modules attach to scopes as `screen` modules (§7).
+- Each scope hosts the enabled `screen` modules (§7, module loading) and exposes their loaders as `moduleLoaders`.
 - Logging category `mao.core.screens`: `info` when a monitor is added or removed, `debug` on geometry, scale and orientation changes.
 - IPC (diagnostics): `qs ipc call screens count` and `qs ipc call screens list`.
 
@@ -782,7 +801,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
+- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - The settings interface belongs to `modules/settings/`.

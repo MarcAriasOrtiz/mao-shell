@@ -26,6 +26,10 @@ Options:
   --dev-module PATH Also load PATH (a .qml file relative to the repository, for
                     example tests/visual/ComponentPreview.qml) as a development
                     module, through MAO_SHELL_DEV_MODULE.
+  --dev-module-kind KIND
+                    global (default) or screen: a screen development module
+                    gets one instance per monitor (MAO_SHELL_DEV_MODULE_KIND).
+                    With --hotplug, its instances must follow the monitors.
   --hotplug         With --check: add a virtual output to the nested Hyprland,
                     change its scale, remove it, and check that the shell's
                     per-monitor scopes follow (qs ipc call screens ...).
@@ -43,6 +47,7 @@ check_seconds=""
 keep_logs=0
 dry_run=0
 dev_module=""
+dev_module_kind="global"
 screenshot=""
 hotplug=0
 
@@ -58,6 +63,11 @@ while [[ $# -gt 0 ]]; do
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
             dev_module="$2"
+            shift 2
+            ;;
+        --dev-module-kind)
+            [[ $# -ge 2 && ( "$2" == global || "$2" == screen ) ]] || { echo "error: --dev-module-kind needs global or screen" >&2; exit 2; }
+            dev_module_kind="$2"
             shift 2
             ;;
         --screenshot)
@@ -109,7 +119,7 @@ if [[ $dry_run -eq 1 ]]; then
     log "would write a minimal Hyprland Lua config there and verify it (Hyprland --verify-config)"
     log "would start: Hyprland -c <dir>/hyprland.lua  (nested, on $WAYLAND_DISPLAY)"
     log "would start: qs -n -p $repo_root  (on the nested socket only)"
-    [[ -n "$dev_module" ]] && log "would load the development module $dev_module (MAO_SHELL_DEV_MODULE)"
+    [[ -n "$dev_module" ]] && log "would load the development module $dev_module as a $dev_module_kind module (MAO_SHELL_DEV_MODULE)"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
@@ -211,8 +221,9 @@ log "nested Hyprland pid $hypr_pid on $nested_socket"
 
 log "starting quickshell from $repo_root"
 # Development mode: debug output for every mao-shell log category (mao.*).
-[[ -n "$dev_module" ]] && log "development module: $dev_module"
-env WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" MAO_SHELL_DEV_MODULE="$dev_module" \
+[[ -n "$dev_module" ]] && log "development module: $dev_module ($dev_module_kind)"
+env WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" \
+    MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind" \
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root" >"$qs_log" 2>&1 &
 qs_pid=$!
 
@@ -256,12 +267,26 @@ if [[ -n "$problems" ]]; then
 fi
 
 if [[ -n "$dev_module" ]]; then
-    grep -q 'module "dev" active' "$qs_log" || fail "development module $dev_module did not become active (see $qs_log)"
+    grep -qE 'module "dev(@[^"]+)?" active' "$qs_log" || fail "development module $dev_module did not become active (see $qs_log)"
 fi
 
 # Hotplug test: every hyprctl call targets the nested instance explicitly.
 nested_hyprctl() { hyprctl -i "$instance_sig" "$@"; }
 screens_ipc() { qs ipc --pid "$qs_pid" call screens "$@"; }
+
+# With a screen development module, its active instances must match the
+# screens: one "dev@<screen>" per screen scope.
+check_dev_instances() {
+    [[ -n "$dev_module" && "$dev_module_kind" == screen ]] || return 0
+    local expected actual
+    for ((i = 0; i < hotplug_timeout; i++)); do
+        expected="$(screens_ipc list | jq -c '[.[].name | "dev@" + .] | sort')"
+        actual="$(qs ipc --pid "$qs_pid" call modules list | jq -c '[.[] | select(.status == "active" and (.name | startswith("dev@"))) | .name] | sort')"
+        [[ "$expected" == "$actual" ]] && { log "hotplug: development module instances $actual"; return 0; }
+        sleep 1
+    done
+    fail "hotplug: development module instances $actual do not match screens $expected"
+}
 
 # wait_screens DESCRIPTION JQ_FILTER: retry until the filter is true for the
 # shell's screen list.
@@ -289,6 +314,7 @@ if [[ $hotplug -eq 1 ]]; then
         [[ "$(nested_hyprctl output create headless "$hotplug_output")" == "ok" ]] || fail "hotplug: could not create $hotplug_output"
         wait_screens "cycle $cycle: $hotplug_output added" \
             "length == $((initial + 1)) and any(.[]; .name == \"$hotplug_output\" and .width > 0)"
+        check_dev_instances
 
         if [[ $cycle -eq 1 ]]; then
             [[ "$(nested_hyprctl eval "hl.monitor({ output = \"$hotplug_output\", mode = \"1920x1080\", position = \"auto\", scale = 1.5 })")" == "ok" ]] \
@@ -301,6 +327,7 @@ if [[ $hotplug -eq 1 ]]; then
 
         [[ "$(nested_hyprctl output remove "$hotplug_output")" == "ok" ]] || fail "hotplug: could not remove $hotplug_output"
         wait_screens "cycle $cycle: $hotplug_output removed" "length == $initial and all(.[]; .name != \"$hotplug_output\")"
+        check_dev_instances
     done
 
     added="$(grep -c "screen \"$hotplug_output\" added" "$qs_log" || true)"

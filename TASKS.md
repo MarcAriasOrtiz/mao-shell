@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 0% (0 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 11% (1 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** PLANNED (2026-12-01).
+**Phase status:** IN PROGRESS (P2-001 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -812,7 +812,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 
 ## P2-001 — Module Registry and Per-Monitor Module Hosting
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P1-002, P1-003, P1-007
 
@@ -822,13 +822,13 @@ Move the module list out of `shell.qml` and let modules run once per monitor, in
 
 **Acceptance criteria:**
 
-- [ ] A module registry in `core/` maps each module name to its file and its kind (`global` or `screen`).
-- [ ] The configuration only enables or disables registered names (`modules.<name>.enabled`). A file path from the configuration is never loaded.
-- [ ] A `screen` module gets one isolated instance per monitor, with its `ScreenScope` injected. A failure on one monitor does not affect the others.
-- [ ] Enabling or disabling a module in the configuration loads or unloads it live.
-- [ ] Hotplug creates and destroys per-monitor instances without warnings.
-- [ ] The development module (`--dev-module`) keeps working.
-- [ ] `DESIGN_PATTERNS.md` §7 documents the module contract.
+- [x] A module registry in `core/` maps each module name to its file and its kind (`global` or `screen`).
+- [x] The configuration only disables registered names (`modules.disabled`, a list of names; every registered module is enabled by default). A file path from the configuration is never loaded.
+- [x] A `screen` module gets one isolated instance per monitor, with its `ScreenScope` injected. A failure on one monitor does not affect the others.
+- [x] Enabling or disabling a module in the configuration loads or unloads it live.
+- [x] Hotplug creates and destroys per-monitor instances without warnings.
+- [x] The development module (`--dev-module`) keeps working.
+- [x] `DESIGN_PATTERNS.md` §7 documents the module contract.
 
 **Validation:**
 
@@ -836,7 +836,38 @@ Move the module list out of `shell.qml` and let modules run once per monitor, in
 - Integration test: toggle a module through `qs ipc call config set`.
 - `run-nested.sh --check --hotplug` with a test `screen` module.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `core/moduleRegistry.js` (registry, validation, development entry, `modules.disabled`).
+  - `ModuleLoader.active`, with instances created and destroyed live.
+  - `ScreenScope` and `ScreenScopes` host `screen` modules.
+  - `shell.qml` waits for the configuration and provides the `modules` IPC target.
+  - `config/defaults.json` gained `modules.disabled: []`. `tests/modules/ProbeModule.qml` is the test module.
+- **Unit tests:** `tests/core/tst_moduleRegistry.qml` covers:
+  - entry and path validation (absolute paths, `..`, non-`.qml` files);
+  - duplicates and the development entry;
+  - `modules.disabled` parsing.
+  - All unit tests: 64 passed.
+- **Integration test:** `tests/integration/module-hosting.sh` passed. It runs headless and checks:
+  - a module disabled in the file before startup never starts;
+  - live enable and disable start and stop it exactly once;
+  - a `screen` module gets one `dev@<screen>` instance per screen, with `screenScope` injected, and toggles live on every screen;
+  - unknown and non-string names are logged while the module keeps running;
+  - `modules.path` is rejected;
+  - an invalid development path is ignored and nothing is loaded.
+- **Hotplug:** `run-nested.sh --check 3 --hotplug --dev-module tests/modules/ProbeModule.qml --dev-module-kind screen` passed. The `dev@` instances matched the screens after every add and remove in three cycles (`["dev@WAYLAND-1"]` ↔ `["dev@MAO-TEST-1","dev@WAYLAND-1"]`).
+- **Regression:** `run-nested.sh --check 3 --dev-module tests/visual/ComponentPreview.qml` passed.
+- **Full run:** `scripts/check.sh --runtime 5` passed:
+  - qmllint, `bash -n` and unit tests;
+  - three integration tests;
+  - the runtime check with hotplug.
+  - ShellCheck failed on the first full run with an SC2119 note caused by the new optional `start_shell` arguments. After the fix, `scripts/check.sh --runtime 5` gave 13 passed, 0 failed.
+- **Findings:**
+  - `qs ipc` mangles arguments that start with `[`. JSON arrays are passed with a leading space (`VALIDATION_STRATEGY.md` §3).
+  - Delegates that use outer ids need `pragma ComponentBehavior: Bound` for qmllint.
+- **Not covered:** a runtime failure limited to one monitor's instance was not provoked. Isolation comes from one loader per instance; compile failures are covered by P1-002.
+
 
 ## P2-002 — Perimeter Bar Surfaces
 

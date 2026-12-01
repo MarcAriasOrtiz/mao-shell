@@ -1,10 +1,13 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import Quickshell.Io
 import QtQuick
 
 // Keeps one ScreenScope per connected monitor (Quickshell.screens). Monitors
 // that are connected get a scope; disconnected ones have theirs destroyed.
-// No monitor names or coordinates are assumed.
+// No monitor names or coordinates are assumed. Each scope hosts the enabled
+// "screen" modules (see ScreenScope).
 //
 // IPC (diagnostics): `qs ipc call screens count` and `qs ipc call screens list`
 // (JSON array of { name, x, y, width, height, devicePixelRatio }).
@@ -14,12 +17,20 @@ Scope {
     // The live ScreenScope objects, one per monitor.
     readonly property list<QtObject> scopes: variants.instances
 
+    // Registry entries of kind "screen" and the disabled names, passed to
+    // every scope.
+    property var modules: []
+    property var disabledModules: []
+
     Variants {
         id: variants
 
         model: Quickshell.screens
 
-        delegate: ScreenScope {}
+        delegate: ScreenScope {
+            modules: root.modules
+            disabledModules: root.disabledModules
+        }
     }
 
     IpcHandler {
