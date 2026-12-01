@@ -11,6 +11,7 @@ import qs.core
 import qs.services.config
 import qs.services.hyprland
 import qs.services.panels
+import qs.services.system
 import qs.services.theme
 import "core/moduleRegistry.js" as Registry
 
@@ -44,6 +45,7 @@ ShellRoot {
     readonly property string themeStatus: ThemeService.status
     readonly property string panelsStatus: PanelService.status
     readonly property string hyprlandStatus: HyprlandService.status
+    readonly property string metricsStatus: SystemMetricsService.status
 
     LoggingCategory {
         id: log

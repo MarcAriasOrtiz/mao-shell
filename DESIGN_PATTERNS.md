@@ -457,7 +457,9 @@ Commands that modify the system or perform sensitive operations must follow the 
 
 Services run external commands only through `CommandRunner` (`import qs.core`). Each service owns its runners; modules never run commands. Pure logic is in `core/commandLogic.js`, unit tested in `tests/core/tst_commandLogic.qml`, and the runner itself in `tests/integration/command-runner.sh`.
 
-- **Command:** an argument array `[program, args...]`, checked by `validateCommand` before every run. The program is a bare name looked up in `PATH`, or an absolute path. There are at most 64 arguments of at most 4096 characters each, and no NUL characters. Commands never go through a shell string. The one `sh -c` the runner uses is the fixed `command -v` lookup, with the program passed as a positional argument.
+- **Command:** an argument array `[program, args...]`, checked by `validateCommand` before every run. The program is a bare name looked up in `PATH`, or an absolute path. There are at most 64 arguments of at most 4096 characters each, and no NUL characters. Values never go through a shell string. `sh -c` is allowed only with a constant script that interpolates nothing. Two exist:
+  - the runner's `command -v` lookup, which receives the program as a positional argument;
+  - the hwmon discovery in `services/system/metricsLogic.js` (`HWMON_SCRIPT`), where the shell expands fixed sysfs globs. `find` cannot walk sysfs reliably because of symlink loops.
 - **One run at a time:** `run()` returns `false` while a run, or its lookup, is in progress. A service that polls skips that tick.
 - **Timeout:** `timeoutMs` (default 10 s). The runner sends SIGTERM, then SIGKILL after `killGraceMs` (default 2 s). `cancel()` stops a run the same way.
 - **Result:** `finished(result)` carries `{ outcome, exitCode, stdout, stderr, truncated }`. The outcome is `ok` (exit status 0), `failed` (another status, or a crash), `timeout` or `cancelled`. Each stream is kept up to `maxOutputChars` (default 1 MiB). Success is never reported before the process has exited with status 0.
@@ -469,7 +471,8 @@ Services run external commands only through `CommandRunner` (`import qs.core`). 
 
 - Prefer events: Quickshell APIs, D-Bus signals and file watches. Poll only when no event source exists.
 - Poll only while something consumes the value, such as a visible widget or an open panel or dashboard. Stop the timer otherwise.
-- Intervals are configurable and clamped with `clampInterval`. The defaults are: CPU and memory from `/proc` 2 s (range 1–60 s); GPU (`nvidia-smi`) and temperatures 5 s (range 2–60 s). Update checks are not polled at these rates; P3-010 defines their schedule.
+- Intervals are configurable and clamped with `clampInterval`. The defaults are: CPU and memory from `/proc` 2 s (`metrics.intervalMs`, range 1–60 s); GPU (`nvidia-smi`) and temperatures 5 s (`metrics.slowIntervalMs`, range 2–60 s). Update checks are not polled at these rates; P3-010 defines their schedule.
+- Files under `/proc` and `/sys` are read with `FileView.reload()`, not with a process.
 - **Backoff:** after consecutive failures or timeouts, the next poll waits `nextDelay(interval, failures, maxMs)`. The delay doubles with each failure and is capped at `maxMs` (default 5 minutes). One success resets it to the base interval.
 - `unavailable` stops polling. Only an explicit `recheck()` resumes it (for example from a settings action), so there is no retry loop.
 
@@ -615,6 +618,17 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - IPC `hyprland`: `workspaces <screen>`, `focus <id>`, `toggleSpecial <name>`, `title <screen>`.
   - Without Hyprland its status is `unavailable`, nothing is registered and the models are empty.
   - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
+- **System metrics** (`services/system/SystemMetricsService.qml`, logic in `metricsLogic.js`):
+  - **Consumers:** `acquire(key)` and `release(key)`. Polling runs only while at least one key is held; with none, nothing is read or run.
+  - **CPU:** `cpuUsage`, in percent between two `/proc/stat` samples; idle includes iowait.
+  - **Memory:** `memory` `{ totalKb, availableKb, usedKb, usedPercent }`, where used is `MemTotal − MemAvailable`.
+  - **GPU:** `gpus` from `nvidia-smi --query-gpu=…` through `CommandRunner`, with backoff after failures; `[N/A]` fields are null.
+  - **Temperatures:** `temperatures` `[{ id, kind, label, celsius }]`.
+    - The CPU reading is coretemp "Package id 0", else k10temp Tctl/Tdie, else zenpower, else acpitz.
+    - Each NVMe drive shows its "Composite" sensor; amdgpu shows "edge"; NVIDIA comes from `nvidia-smi`.
+    - Sensors are discovered once and then read per file. Board and chipset sensors are not shown by default.
+  - Each metric has its own status: `idle`, `ready`, `unavailable` or `error`. A missing `nvidia-smi` makes only the GPU `unavailable`.
+  - IPC `metrics`: `snapshot`, `acquire <key>`, `release <key>`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;

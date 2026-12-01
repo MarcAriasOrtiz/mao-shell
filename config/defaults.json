@@ -4,6 +4,10 @@
     "reducedMotion": false,
     "highContrast": false
   },
+  "metrics": {
+    "intervalMs": 2000,
+    "slowIntervalMs": 5000
+  },
   "modules": {
     "disabled": []
   },

@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 27% (3 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 36% (4 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1449,7 +1449,7 @@ Extend `HyprlandService` with workspaces and the active window per monitor, and 
 
 ## P3-004 — System Metrics Service
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P3-002
 
@@ -1459,17 +1459,38 @@ CPU, memory, GPU and temperature readings for the bar and the performance dashbo
 
 **Acceptance criteria:**
 
-- [ ] CPU and memory come from `/proc` at a configurable interval, default 2 s. There is no polling while nothing consumes the values.
-- [ ] GPU readings use `nvidia-smi` when it is present. The interval is longer, and the reading is reported `unavailable` otherwise.
-- [ ] Temperatures come from hwmon sysfs (`coretemp` package temperature, NVMe and others), detected dynamically.
-- [ ] Parsing is pure and unit tested; the service shows status per metric.
+- [x] CPU and memory come from `/proc` at a configurable interval, default 2 s. There is no polling while nothing consumes the values.
+- [x] GPU readings use `nvidia-smi` when it is present. The interval is longer, and the reading is reported `unavailable` otherwise.
+- [x] Temperatures come from hwmon sysfs (`coretemp` package temperature, NVMe and others), detected dynamically.
+- [x] Parsing is pure and unit tested; the service shows status per metric.
 
 **Validation:**
 
 - Unit tests with captured `/proc` and `nvidia-smi` samples.
 - Runtime: values compared with `top` and `nvidia-smi`, and idle CPU of the shell measured.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/system/SystemMetricsService.qml` and `metricsLogic.js`; configuration `metrics.intervalMs` (2000) and `metrics.slowIntervalMs` (5000); documented in `DESIGN_PATTERNS.md` §9 and §11.
+- `tests/services/system/tst_metricsLogic.qml`: 8 passed, with `/proc/stat`, `/proc/meminfo`, `nvidia-smi` and hwmon samples captured on this machine, plus AMD, multi-drive, `[N/A]` and malformed cases.
+- `tests/integration/system-metrics.sh` (headless): all checks passed.
+  - With no consumers, nothing is read or run.
+  - Once acquired, CPU, memory, GPU and temperatures are ready, with the 1 s interval applied (4 ticks in about 3 s).
+  - After release, polling and `nvidia-smi` stop.
+  - With a `PATH` without `nvidia-smi`, only the GPU is `unavailable`. That is logged once and never retried, and the CPU stays ready.
+- Runtime comparison (2026-12-01):
+  - CPU: 16.1 and 16.7 % against `top` at 16 and 17 %.
+  - Memory: 25.7 % against `free` at 25.8 % (`MemTotal − MemAvailable`).
+  - GPU memory: 1703 MiB, the same as `nvidia-smi`. GPU utilization fluctuates (37–40 % against 26 % in a later sample).
+  - Temperatures: CPU package 37 °C against a direct sysfs read of 38 °C; NVMe Composite 33.9 °C; GPU 54.28 °C, the same as `nvidia-smi`. Repeated reads follow the sensor every 5 s.
+  - Sensors detected: coretemp "Package id 0" (hwmon3) and NVMe Composite (hwmon1). The gigabyte_wmi board sensors and acpitz are not shown.
+- Cost:
+  - The shell's own CPU was 0 ticks in 20 s without consumers and 1 tick in 20 s after release.
+  - While polling at 2 s / 5 s: 14 ticks in 30 s (CLK_TCK 100), about 0.5 % of one core.
+  - Each `nvidia-smi` run takes about 30 ms wall time and 25 ms CPU, every 5 s.
+- `qmllint` exited with status 255 and no message on an `as FileView` cast inside a loop. The sensor files reload through a signal instead.
+- `scripts/check.sh`: 18 passed, 0 failed.
+
 
 ## P3-005 — Audio Service (PipeWire)
 
