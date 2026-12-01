@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 78% (7 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 89% (8 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001 to P2-007 completed).
+**Phase status:** IN PROGRESS (P2-001 to P2-008 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1186,7 +1186,7 @@ A shared panel system: panels extend inward from a bar and look connected to it 
 
 ## P2-008 — Keyboard Access and Global Shortcuts
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P2-007
 
@@ -1196,17 +1196,35 @@ Make panels reachable and usable from the keyboard (`COMPONENT_SPECS.md` §3.5, 
 
 **Acceptance criteria:**
 
-- [ ] IPC actions open, close and toggle panels.
-- [ ] Shortcuts are registered with `GlobalShortcut`. They are bound only in the nested Hyprland config for testing.
-- [ ] Tab order inside a panel is logical, focus is always visible, and closing restores the previous focus.
-- [ ] The binds needed in the user's Hyprland config are documented as a proposal, not applied.
+- [x] IPC actions open, close and toggle panels.
+- [x] Shortcuts are registered with `GlobalShortcut`. They are bound only in the nested Hyprland config for testing.
+- [x] Tab order inside a panel is logical, focus is always visible, and closing restores the previous focus.
+- [x] The binds needed in the user's Hyprland config are documented as a proposal, not applied.
 
 **Validation:**
 
 - Nested run: trigger the shortcuts through the nested binds and check the panel state through IPC.
 - Manual keyboard walk-through.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `services/hyprland/HyprlandService.qml` (focused monitor, global shortcuts) with `shortcutLogic.js`.
+  - Panel IPC actions from P2-007 (`qs ipc call panels open|close|toggle`).
+  - Test widget `tests/widgets/PanelButtonsWidget.qml`.
+  - Test binds in the nested config only.
+  - Proposal `docs/HYPRLAND_INTEGRATION.md`.
+- **Unit tests:** `tests/services/hyprland/tst_shortcutLogic.qml` covers built-in entries, validation and qualified names. All unit tests: 108 passed.
+- **Nested run** (`--temp-config`, keys and shortcuts sent to the nested instance only):
+  - `hl.dsp.global("mao-shell:panel-clock")` pinned the clock panel on the focused monitor (`WAYLAND-1`), and a second press closed it.
+  - With the panel open, `mao-shell:panel-close` closed it.
+  - The frame held keyboard focus while the panel was open, and focus returned to kitty after closing.
+  - In the test widget's pinned panel, Tab moved the focus ring first → second → third and wrapped to first (`p2-008-tabs.png`, reviewed).
+  - Escape closed the panel and focus returned to kitty.
+- **Conflict found:** `SUPER + C` already closes windows in the user's `keybindings.lua`. The proposal uses `SUPER + ALT + C` instead.
+- `scripts/check.sh`: 14 passed, 0 failed.
+- **Not covered:** the binds were triggered through `hyprctl dispatch hl.dsp.global(...)`, not by pressing the nested keys physically.
+
 
 ## P2-009 — Phase 2 Review and Completion
 

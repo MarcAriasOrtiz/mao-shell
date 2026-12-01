@@ -172,6 +172,12 @@ hl.config({
 -- Blur behind mao-shell's frame, as a layer rule would do in the user's
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
+
+-- Test binds for mao-shell's global shortcuts (nested instance only). The
+-- user's own binds are a separate proposal (docs/HYPRLAND_INTEGRATION.md);
+-- SUPER + C is only used here, the user's config binds it to closing windows.
+hl.bind("SUPER + C", hl.dsp.global("mao-shell:panel-clock"))
+hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
 # Stop a process we started: SIGTERM, wait, report if it does not exit.

@@ -579,6 +579,15 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
     - While a pinned panel is open, the frame takes `WlrKeyboardFocus.Exclusive`; Escape closes the panel.
     - A `HyprlandFocusGrab` closes it on a click outside. The grab starts 50 ms after the panel opens, because it was cleared at once when it started together with the keyboard focus change.
   - The `BarEdgeState` strips are disabled unless their bar is `autohide`, so they do not take hover from the widgets.
+  - **Keyboard:**
+    - Inside a pinned panel, Tab moves through its focusable items in order (wrapping) and the `FocusRing` shows where focus is.
+    - On close, Hyprland returns keyboard focus to the window that had it.
+- **Hyprland service** (`services/hyprland/HyprlandService.qml`): all Hyprland-specific code goes here (AGENTS §9).
+  - It exposes `focusedScreen`, the focused monitor's name.
+  - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
+  - The user binds them. Proposed binds are in `docs/HYPRLAND_INTEGRATION.md` and are never applied automatically.
+  - Without Hyprland its status is `unavailable` and nothing is registered.
+  - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
 - **Widgets:**
   - `clock`: `SystemClock`, no polling timer.
   - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
@@ -886,6 +895,7 @@ mao-shell/
 - `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
+- `docs/HYPRLAND_INTEGRATION.md` lists proposed changes to the user's Hyprland configuration (binds, layer rules). Nothing in it is applied without authorization.
 - `services/panels/` owns shared panel state: which panel is open, on which monitor, and in which mode. It is UI state shared by every module that opens panels, so it follows the service convention (§7) instead of living in one module (decided 2026-12-01, P2-007).
 - The settings interface belongs to `modules/settings/`.
 - Wallpaper images are user data. They are not stored in the repository; the wallpaper module scans the user's configured directory.

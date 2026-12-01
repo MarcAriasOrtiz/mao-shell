@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Keyboard access: a Hyprland service with global shortcuts (`mao-shell:panel-clock`, `mao-shell:panel-close`) acting on the focused monitor, Tab navigation inside pinned panels, and focus returned to the previous window on close. Proposed binds for the user's configuration are in `docs/HYPRLAND_INTEGRATION.md` and are not applied.
 - Panels: a shared `PanelService` (one panel open at a time, with IPC) and bar panels drawn as tabs that grow from the bar. Hovering a widget opens its contextual panel; a click pins it, and Escape or a click outside closes it. The clock shows the full date in its panel.
 - Interactive primitives: `ActionButton` (hover, pressed, focus, disabled and busy states that are not shown by colour alone, keyboard activation, Tab focus) and the shared `FocusRing` indicator.
 - Bar visibility modes: each bar can be `always` visible, `autohide` (a thin line that reveals the bar on hover and reserves no space) or `hidden`, set live through `bars.<edge>.visibility`. The frame, its corners and the reserved space follow, with animated transitions (instant with reduced motion).
