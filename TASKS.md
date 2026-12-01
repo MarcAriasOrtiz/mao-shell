@@ -95,8 +95,8 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | IN PROGRESS | 63% (5 of 8 tasks) |
-| P2 | Shell Foundation | NOT PLANNED | — |
+| P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 0% (0 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -365,11 +365,11 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 ---
 
-# 8. Active Phase — P1: Core Architecture
+# 8. Completed Phase — P1: Core Architecture
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** COMPLETED (2026-12-01). Phase 2 is planned when it begins.
+**Phase status:** COMPLETED (2026-12-01). Released as `v0.1.0` together with Phase 0. Phase 2 is planned in §9.
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -770,7 +770,284 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 
 ---
 
-# 9. Future Phase Planning
+# 9. Active Phase — P2: Shell Foundation
+
+**Objective:** Build the shell's surfaces and interaction infrastructure (`ROADMAP.md` Phase 2):
+- the four perimeter bars on every monitor;
+- the widget framework;
+- the shared panel and popup system;
+- keyboard and focus handling.
+
+**Phase status:** PLANNED (2026-12-01).
+
+**Planning inputs** (inspected 2026-12-01, read-only):
+
+- **Desktop:** one monitor, `HDMI-A-1`, 3440x1440 at scale 1. Waybar runs from `configs/auto_start.lua` and reserves 39 px at the top. Its layer namespaces are `awww-daemon`, `waybar` and `notifications`.
+- **Hyprland config:** Lua. Layer blur is set per namespace with `hl.layer_rule` in `~/.config/hypr/configs/windowrules.lua`.
+- **Quickshell 0.3.2 provides:**
+  - Windows: `PanelWindow` (`anchors`, `margins`, `exclusiveZone`, `exclusionMode`, `aboveWindows`, `focusable`) and `PopupWindow`/`PopupAnchor`.
+  - Input and layering: `Region` (input masks), `WlrLayershell` and `WlrKeyboardFocus`.
+  - Hyprland: `HyprlandFocusGrab` (click-outside) and `GlobalShortcut`.
+  - `LazyLoader`.
+- **Available from Phase 1:**
+  - `ConfigService` and `ThemeService`.
+  - `Surface` and `TextLabel`.
+  - `ScreenScope`, one per monitor.
+  - `ModuleLoader`.
+  - The nested runtime with `--dev-module`, `--screenshot` and `--hotplug`.
+- **Safety:** all Phase 2 work runs in the nested Hyprland. Waybar, the user's Hyprland configuration and binds are not touched. Switching the real session from Waybar to mao-shell is a separate, authorized step that is not part of this phase.
+
+**Out of scope, with where it goes:**
+- Workspaces and the active window title need the Hyprland service (Phase 3).
+- Desktop Edit Mode, drag-and-drop and layout profiles (`COMPONENT_SPECS.md` §6.3–6.4) are Phase 4.
+- Subpanels (§7.5) come with the dashboards in Phase 4.
+- Reactive cursor behaviour (§5.4) is Phase 5.
+- The production switch from Waybar comes when the user decides.
+
+**Pending decisions:**
+- **Icon source:** custom icon style, `COMPONENT_SPECS.md` §8.7. It is decided before the first widget that needs icons. Phase 2 widgets use text.
+- **Bar thickness:** initial values are theme tokens (top 38 px, the other bars 30 px). They are tuned with the user on screenshots.
+
+**Task order:** P2-001 → P2-002 → (P2-003, P2-004, P2-006) → P2-005 → P2-007 → P2-008 → P2-009.
+
+## P2-001 — Module Registry and Per-Monitor Module Hosting
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P1-002, P1-003, P1-007
+
+**Description:**
+
+Move the module list out of `shell.qml` and let modules run once per monitor, inside that monitor's `ScreenScope` (`DESIGN_PATTERNS.md` §7, §11).
+
+**Acceptance criteria:**
+
+- [ ] A module registry in `core/` maps each module name to its file and its kind (`global` or `screen`).
+- [ ] The configuration only enables or disables registered names (`modules.<name>.enabled`). A file path from the configuration is never loaded.
+- [ ] A `screen` module gets one isolated instance per monitor, with its `ScreenScope` injected. A failure on one monitor does not affect the others.
+- [ ] Enabling or disabling a module in the configuration loads or unloads it live.
+- [ ] Hotplug creates and destroys per-monitor instances without warnings.
+- [ ] The development module (`--dev-module`) keeps working.
+- [ ] `DESIGN_PATTERNS.md` §7 documents the module contract.
+
+**Validation:**
+
+- Unit tests for registry and configuration validation.
+- Integration test: toggle a module through `qs ipc call config set`.
+- `run-nested.sh --check --hotplug` with a test `screen` module.
+
+**Evidence:** —
+
+## P2-002 — Perimeter Bar Surfaces
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-001, P1-006
+
+**Description:**
+
+Create the `bar` screen module: four layer-shell bars (top, bottom, left, right) on every monitor. Together they form one continuous frame with rounded inner corners (`COMPONENT_SPECS.md` §5.1, §5.3, §5.5).
+
+**Acceptance criteria:**
+
+- [ ] Each monitor gets four `PanelWindow`s with namespaces `mao-shell-bar-<edge>` and exclusive zones equal to their thickness.
+- [ ] Thickness comes from new theme tokens (`barThickness`, `barThicknessTop`), not from the module.
+- [ ] The inner corners are drawn, but they do not take pointer input outside the bar (input `Region`), so the desktop area stays clickable.
+- [ ] Each bar has start, center and end sections, laid out horizontally or vertically according to its edge.
+- [ ] Bars follow hotplug, geometry and scale changes.
+- [ ] `run-nested.sh` adds a layer blur rule for `mao-shell-.*` in the nested config only.
+
+**Validation:**
+
+- Nested run:
+  - `hyprctl -i <nested> monitors -j` shows the reserved areas;
+  - the screenshot is reviewed;
+  - `--hotplug` passes with the bars loaded.
+- Manual check that clicks inside the frame corners reach the window below.
+
+**Evidence:** —
+
+## P2-003 — Bar Visibility Modes
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P2-002
+
+**Description:**
+
+Give each bar an independent visibility mode: always visible, auto-hide or hidden (`COMPONENT_SPECS.md` §5.2).
+
+**Acceptance criteria:**
+
+- [ ] `bars.<edge>.visibility` is validated, defaults to `always` and applies live.
+- [ ] Auto-hide:
+  - reserves no space;
+  - shows a subtle indicator line;
+  - reveals the bar when the pointer reaches the edge;
+  - hides it again after a delay.
+- [ ] Hidden bars reserve no space and take no input.
+- [ ] Reduced motion makes the transitions instant.
+
+**Validation:**
+
+- Unit tests for the configuration values.
+- Nested run: switch modes through IPC and check the reserved areas with `hyprctl`.
+- Screenshot review.
+
+**Evidence:** —
+
+## P2-004 — Widget Framework and Default Distribution
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-002
+
+**Description:**
+
+Let widgets be assigned to any bar and section, with ordering, per-widget settings and automatic persistence (`COMPONENT_SPECS.md` §6.1–6.2). Edit Mode and drag-and-drop are Phase 4.
+
+**Acceptance criteria:**
+
+- [ ] A widget registry maps each widget type to its component, the orientations it supports and its default settings.
+- [ ] The distribution lives in the configuration as `bars.<edge>.widgets`, a list of `{ type, id, section, enabled, settings }`. It is validated; unknown types and invalid entries are skipped with a warning.
+- [ ] A default distribution is in `config/defaults.json`.
+- [ ] Each widget is loaded in isolation: a failing widget is logged and the bar keeps working.
+- [ ] Changing the distribution (order, move between bars, enable, settings) through the config service applies live on every monitor and is persisted.
+
+**Validation:**
+
+- Unit tests for distribution validation.
+- Integration test through `qs ipc call config set`.
+- Nested run with a deliberately broken test widget.
+
+**Evidence:** —
+
+## P2-005 — Clock Widget
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P2-004
+
+**Description:**
+
+The first real widget. It needs no system service, so it proves widget settings and both bar orientations.
+
+**Acceptance criteria:**
+
+- [ ] The clock uses Quickshell's `SystemClock`, with no polling timer of its own.
+- [ ] It renders horizontally and vertically with `TextLabel`, using tabular numerals.
+- [ ] A validated `format` setting (24-hour by default) applies live.
+
+**Validation:**
+
+- Unit tests for format validation.
+- Nested screenshots on a horizontal and a vertical bar.
+
+**Evidence:** —
+
+## P2-006 — Interactive Primitives and Focus Indicator
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P1-006
+
+**Description:**
+
+Add the smallest set of interactive components that bars and panels need (`DESIGN_PATTERNS.md` §2, §12, `qml-component` skill).
+
+**Acceptance criteria:**
+
+- [ ] A button with idle, hover, pressed, focused and disabled states. States are not shown by colour alone.
+- [ ] Keyboard activation (Enter/Space) and pointer activation emit the same signal.
+- [ ] One visible focus indicator, reused by every interactive component.
+- [ ] Only theme tokens are used, and the files are documented in `DESIGN_PATTERNS.md` §2.
+
+**Validation:**
+
+- qmllint and unit tests where there is logic.
+- Nested preview screenshot of every state.
+
+**Evidence:** —
+
+## P2-007 — Panel and Popup Infrastructure
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-002, P2-006
+
+**Description:**
+
+A shared panel system: panels extend inward from a bar and look connected to it (`COMPONENT_SPECS.md` §7.1, §7.2, §7.4).
+
+**Acceptance criteria:**
+
+- [ ] Before implementation, decide where panel state lives (which panel is open, on which monitor) and record that location in `DESIGN_PATTERNS.md` §20.
+- [ ] A panel opens anchored to its bar or widget, with an open and close animation (instant with reduced motion).
+- [ ] Escape and a click outside (`HyprlandFocusGrab`) close the active panel.
+- [ ] Contextual hover panels:
+  - only show information;
+  - stay open while the pointer moves from the trigger into the panel;
+  - close after a tolerance delay once the pointer has left both.
+- [ ] Demonstrated with an informational date panel on the clock.
+
+**Validation:**
+
+- Nested runs: open and close by pointer and by IPC.
+- Escape and click-outside checked manually.
+- Screenshots reviewed.
+
+**Evidence:** —
+
+## P2-008 — Keyboard Access and Global Shortcuts
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P2-007
+
+**Description:**
+
+Make panels reachable and usable from the keyboard (`COMPONENT_SPECS.md` §3.5, §8.8).
+
+**Acceptance criteria:**
+
+- [ ] IPC actions open, close and toggle panels.
+- [ ] Shortcuts are registered with `GlobalShortcut`. They are bound only in the nested Hyprland config for testing.
+- [ ] Tab order inside a panel is logical, focus is always visible, and closing restores the previous focus.
+- [ ] The binds needed in the user's Hyprland config are documented as a proposal, not applied.
+
+**Validation:**
+
+- Nested run: trigger the shortcuts through the nested binds and check the panel state through IPC.
+- Manual keyboard walk-through.
+
+**Evidence:** —
+
+## P2-009 — Phase 2 Review and Completion
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P2-001 to P2-008
+
+**Description:**
+
+Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
+
+**Acceptance criteria:**
+
+- [ ] All P2 tasks are completed with evidence.
+- [ ] ROADMAP Phase 2 completion criteria are verified one by one.
+- [ ] `check.sh --runtime` passes on a clean tree.
+- [ ] Phase 3 prerequisites are confirmed.
+
+**Validation:**
+
+- Clean validation run and review of all P2 evidence.
+
+**Evidence:** —
+
+---
+
+# 10. Future Phase Planning
 
 Future phases are intentionally not broken down into implementation tasks.
 
@@ -778,7 +1055,6 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P2 | Shell Foundation | NOT PLANNED |
 | P3 | System Integrations | NOT PLANNED |
 | P4 | Core User Experience | NOT PLANNED |
 | P5 | Visual Refinement | NOT PLANNED |
@@ -796,7 +1072,7 @@ Before starting a future phase:
 
 ---
 
-# 10. Task Lifecycle and Agent Responsibilities
+# 11. Task Lifecycle and Agent Responsibilities
 
 The development agent must maintain this document as work progresses.
 
@@ -839,7 +1115,7 @@ The development agent must maintain this document as work progresses.
 - Identify the required decision, dependency or corrective action.
 - Do not claim completion while the blocker remains unresolved.
 
-## 11. Progress Reporting
+## 12. Progress Reporting
 
 At meaningful checkpoints, provide a concise progress report containing:
 
@@ -854,7 +1130,7 @@ At meaningful checkpoints, provide a concise progress report containing:
 
 Progress reports must reflect repository evidence rather than assumptions.
 
-## 12. Change Management
+## 13. Change Management
 
 Tasks may be added, modified, split, merged or cancelled when implementation experience justifies it.
 
@@ -869,7 +1145,7 @@ Changes must:
 
 A cancelled task must remain identifiable in project history rather than having its identifier silently reused.
 
-## 13. Definition of Done
+## 14. Definition of Done
 
 A task is complete only when:
 
@@ -884,7 +1160,7 @@ A phase is complete only when all required tasks and the corresponding milestone
 
 ---
 
-## 14. Guiding Principle
+## 15. Guiding Principle
 
 **Plan the next phase in detail, execute in small verifiable steps, and keep the project state synchronized with reality.**
 
