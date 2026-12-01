@@ -9,7 +9,13 @@
   },
   "bars": {
     "top": {
-      "widgets": []
+      "widgets": [
+        {
+          "type": "clock",
+          "id": "clock",
+          "section": "end"
+        }
+      ]
     },
     "bottom": {
       "widgets": []

@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 33% (3 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 44% (4 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001, P2-002 and P2-004 completed).
+**Phase status:** IN PROGRESS (P2-001, P2-002, P2-004 and P2-005 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1019,7 +1019,7 @@ Let widgets be assigned to any bar and section, with ordering, per-widget settin
 
 ## P2-005 — Clock Widget
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P2-004
 
@@ -1029,17 +1029,36 @@ The first real widget. It needs no system service, so it proves widget settings 
 
 **Acceptance criteria:**
 
-- [ ] The clock uses Quickshell's `SystemClock`, with no polling timer of its own.
-- [ ] It renders horizontally and vertically with `TextLabel`, using tabular numerals.
-- [ ] A validated `format` setting (24-hour by default) applies live.
-- [ ] The default distribution in `config/defaults.json` places the clock (moved here from P2-004, which delivered the structure).
+- [x] The clock uses Quickshell's `SystemClock`, with no polling timer of its own.
+- [x] It renders horizontally and vertically with `TextLabel`, using tabular numerals.
+- [x] A validated `format` setting (24-hour by default) applies live.
+- [x] The default distribution in `config/defaults.json` places the clock (moved here from P2-004, which delivered the structure).
 
 **Validation:**
 
 - Unit tests for format validation.
 - Nested screenshots on a horizontal and a vertical bar.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/widgets/Clock.qml`: `SystemClock`, whose precision is minutes, or seconds when the format shows them.
+  - `modules/bar/widgets/clockLogic.js`: format validation, the seconds check and vertical text.
+  - The `clock` widget type is registered (both orientations, default `format: "HH:mm"`).
+  - The default distribution puts the clock at the end of the top bar (`COMPONENT_SPECS.md` §9.1).
+- **Unit tests:** `tests/modules/bar/tst_clockLogic.qml` covers:
+  - valid formats;
+  - rejected formats: non-string, empty, rich text, date-only and too long;
+  - seconds detection and vertical splitting.
+  - All unit tests: 83 passed.
+- **Nested run** with `--temp-config`. The screenshots `p2-005-default.png`, `p2-005-vertical.png` and `p2-005-crops.png` were reviewed:
+  - the default config shows `13:17` at the end of the top bar;
+  - a live change added a vertical `HH:mm:ss` clock to the left bar, shown as `13/17/25`;
+  - two captures two seconds apart differed, so the seconds tick;
+  - a `<b>x</b>` format fell back to `HH:mm` with one warning, and an unrelated configuration change did not repeat it.
+- **Fix during validation:** the format warning was logged twice at creation. It is now logged once per rejected format.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+
 
 ## P2-006 — Interactive Primitives and Focus Indicator
 

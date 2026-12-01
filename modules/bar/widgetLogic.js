@@ -21,7 +21,9 @@
 //   enabled  - default true;
 //   settings - overrides of the type's defaults.
 
-const WIDGETS = [];
+const WIDGETS = [
+    { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm" } }
+];
 
 const EDGES = ["top", "bottom", "left", "right"];
 const SECTIONS = ["start", "center", "end"];

@@ -549,6 +549,11 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
 - Edit Mode and drag-and-drop are Phase 4.
+- **Widgets:**
+  - `clock`: `SystemClock`, no polling timer.
+  - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
+  - On vertical bars each group is shown on its own line.
+  - It is placed at the end of the top bar by default.
 
 ---
 
