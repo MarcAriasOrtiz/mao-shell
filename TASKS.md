@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 9% (1 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 18% (2 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1369,7 +1369,7 @@ Let `run-nested.sh` give the shell a private session D-Bus. Services that claim 
 
 ## P3-002 — Shared Process and Polling Conventions
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-009
 
@@ -1379,20 +1379,27 @@ A reusable way to run external commands safely, used by the metrics and update s
 
 **Acceptance criteria:**
 
-- [ ] A small QML helper wraps `Process`:
-- [ ]   - argument arrays only, with a timeout and an explicit exit-status check;
-- [ ]   - no overlapping runs;
-- [ ]   - stderr is captured and only a bounded excerpt is logged.
-- [ ] Pure parsing and command validation live in `.js` files with unit tests.
-- [ ] A missing executable is reported as `unavailable`, not as an error loop.
-- [ ] `DESIGN_PATTERNS.md` §9 documents the helper, the polling intervals and the backoff rules.
+- [x] A small QML helper wraps `Process`:
+- [x]   - argument arrays only, with a timeout and an explicit exit-status check;
+- [x]   - no overlapping runs;
+- [x]   - stderr is captured and only a bounded excerpt is logged.
+- [x] Pure parsing and command validation live in `.js` files with unit tests.
+- [x] A missing executable is reported as `unavailable`, not as an error loop.
+- [x] `DESIGN_PATTERNS.md` §9 documents the helper, the polling intervals and the backoff rules.
 
 **Validation:**
 
 - Unit tests for the parsing and validation.
 - Headless integration test: timeout, non-zero exit, missing binary and overlap protection.
 
-**Evidence:** —
+**Evidence:**
+
+- `core/CommandRunner.qml` and `core/commandLogic.js`, documented in `DESIGN_PATTERNS.md` §9 (command runner, polling and backoff).
+- Before writing it, the installed `Process` was checked headless. A binary it cannot start only logs `WARN Process failed to start` and emits no signal. Stopping sends SIGTERM (exit 15, crash status). Setting `running` again during a run is ignored. So the runner looks the program up first with an argument-safe `command -v`.
+- `tests/core/tst_commandLogic.qml`: 9 passed (validation, including shell metacharacters as plain data; outcome; excerpt; bounded output; backoff; interval clamping).
+- `tests/integration/command-runner.sh` (headless, probe `tests/modules/CommandProbe.qml`): all checks passed. It covers success with stdout, exit 3 with the stderr excerpt warned once across two failures, a timeout, SIGKILL after an ignored SIGTERM (exit 9), an overlapping run rejected, cancel, and a missing binary. The missing binary was `unavailable` and never run, logged once, with no Quickshell start warning. An invalid command was rejected.
+- `scripts/check.sh --runtime`: 17 passed, 0 failed (2026-12-01).
+
 
 ## P3-003 — Hyprland Workspaces and Active Window
 

@@ -202,7 +202,7 @@ The project follows a clear separation between presentation, business logic, sys
 
 | Layer | Responsibility | Location |
 |---|---|---|
-| Shell infrastructure | Module loading and failure isolation | `core/` |
+| Shell infrastructure | Module loading and failure isolation, shared command runner | `core/` |
 | UI presentation | QML views, layouts, animations | `modules/`, `components/` |
 | Feature logic | Feature-specific state and rules | `modules/` |
 | Shared services | Reusable application and system state | `services/` |
@@ -452,6 +452,26 @@ All process execution must be safe and non-blocking.
 Process output must be handled according to its purpose and must not be allowed to freeze rendering or consume unbounded resources.
 
 Commands that modify the system or perform sensitive operations must follow the project's authorization and safety rules.
+
+### Command runner (`core/CommandRunner.qml`)
+
+Services run external commands only through `CommandRunner` (`import qs.core`). Each service owns its runners; modules never run commands. Pure logic is in `core/commandLogic.js`, unit tested in `tests/core/tst_commandLogic.qml`, and the runner itself in `tests/integration/command-runner.sh`.
+
+- **Command:** an argument array `[program, args...]`, checked by `validateCommand` before every run. The program is a bare name looked up in `PATH`, or an absolute path. There are at most 64 arguments of at most 4096 characters each, and no NUL characters. Commands never go through a shell string. The one `sh -c` the runner uses is the fixed `command -v` lookup, with the program passed as a positional argument.
+- **One run at a time:** `run()` returns `false` while a run, or its lookup, is in progress. A service that polls skips that tick.
+- **Timeout:** `timeoutMs` (default 10 s). The runner sends SIGTERM, then SIGKILL after `killGraceMs` (default 2 s). `cancel()` stops a run the same way.
+- **Result:** `finished(result)` carries `{ outcome, exitCode, stdout, stderr, truncated }`. The outcome is `ok` (exit status 0), `failed` (another status, or a crash), `timeout` or `cancelled`. Each stream is kept up to `maxOutputChars` (default 1 MiB). Success is never reported before the process has exited with status 0.
+- **Missing program:** before its first run, the program is looked up once with `sh -c 'command -v -- "$1"' sh <program>`. If it is missing, `status` becomes `unavailable`: this is logged once at info level, and `run()` returns `false` without retrying. `recheck()` forgets the result, and so does a change of program. Quickshell's `Process` only logs a warning for a binary it cannot start and emits no signal, which is why the runner looks the program up first.
+- **Status:** `idle`, `running`, `unavailable` or `error` (an invalid command, logged as a warning), plus `errorString` and `lastOutcome`.
+- **Logging** (`mao.core.command`): a failure or timeout is a warning with a one-line stderr excerpt of at most 300 characters. It is logged only when the outcome changes, so a command that keeps failing does not flood the log. Full output is never logged.
+
+### Polling
+
+- Prefer events: Quickshell APIs, D-Bus signals and file watches. Poll only when no event source exists.
+- Poll only while something consumes the value, such as a visible widget or an open panel or dashboard. Stop the timer otherwise.
+- Intervals are configurable and clamped with `clampInterval`. The defaults are: CPU and memory from `/proc` 2 s (range 1–60 s); GPU (`nvidia-smi`) and temperatures 5 s (range 2–60 s). Update checks are not polled at these rates; P3-010 defines their schedule.
+- **Backoff:** after consecutive failures or timeouts, the next poll waits `nextDelay(interval, failures, maxMs)`. The delay doubles with each failure and is capped at `maxMs` (default 5 minutes). One success resets it to the base interval.
+- `unavailable` stops polling. Only an explicit `recheck()` resumes it (for example from a settings action), so there is no retry loop.
 
 ---
 
@@ -892,7 +912,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
+- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`), per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11) and the command runner that services use for external commands (`CommandRunner.qml`, `commandLogic.js`, §9). It contains no feature logic, no visual components and no integration with a specific system service.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - `docs/HYPRLAND_INTEGRATION.md` lists proposed changes to the user's Hyprland configuration (binds, layer rules). Nothing in it is applied without authorization.
