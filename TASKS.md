@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 89% (8 of 9 tasks) |
+| P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -770,7 +770,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 
 ---
 
-# 9. Active Phase — P2: Shell Foundation
+# 9. Completed Phase — P2: Shell Foundation
 
 **Objective:** Build the shell's surfaces and interaction infrastructure (`ROADMAP.md` Phase 2):
 - the four perimeter bars on every monitor;
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001 to P2-008 completed).
+**Phase status:** COMPLETED (2026-12-01). Phase 3 is planned when it begins.
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1228,7 +1228,7 @@ Make panels reachable and usable from the keyboard (`COMPONENT_SPECS.md` §3.5, 
 
 ## P2-009 — Phase 2 Review and Completion
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-001 to P2-008
 
@@ -1238,16 +1238,63 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] All P2 tasks are completed with evidence.
-- [ ] ROADMAP Phase 2 completion criteria are verified one by one.
-- [ ] `check.sh --runtime` passes on a clean tree.
-- [ ] Phase 3 prerequisites are confirmed.
+- [x] All P2 tasks are completed with evidence.
+- [x] ROADMAP Phase 2 completion criteria are verified one by one.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 3 prerequisites are confirmed.
 
 **Validation:**
 
 - Clean validation run and review of all P2 evidence.
 
-**Evidence:** —
+**Evidence:** Phase 2 completion report (2026-12-01; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P2-001 to P2-008 are `COMPLETED`, each with recorded evidence. P2-002 and P2-007 include the user's manual checks.
+- **Clean validation run:** the working tree was clean at `0c2b298`. `scripts/check.sh --runtime 10` gave 15 passed, 0 failed:
+  - qmllint (36 QML, 10 JS), `bash -n` ×7, ShellCheck;
+  - 108 unit tests in 11 files;
+  - 4 integration tests;
+  - the runtime check with three hotplug cycles and the bar loaded.
+- **Static audit:**
+  - no colour literals outside `FALLBACK_PALETTE`;
+  - the only external process is the theme service's `mkdir -p` (argument array);
+  - IPC targets: `config`, `theme`, `screens`, `modules` and `panels`. Only `config` writes, and every input is validated.
+- **ROADMAP Phase 2 completion criteria:**
+  - *Main shell surfaces render correctly:* the four-bar frame, bar widgets and panels were reviewed on screenshots (P2-002 to P2-007), including after a resolution change.
+  - *Surface lifecycle and visibility behave predictably:*
+    - bar visibility modes with reserved space checked through `hyprctl` (P2-003);
+    - panels open and close by hover, click, Escape, a click outside and IPC (P2-007);
+    - modules are enabled and disabled live (P2-001).
+  - *Multiple monitors are supported:* one bar per monitor follows hotplug, widgets appear on a newly added output, and panels open on the right monitor (P2-001, P2-002, P2-004, P2-007).
+  - *Keyboard interaction and focus behavior are functional:*
+    - button activation and Tab focus (P2-006);
+    - Tab inside panels, Escape, focus returned on close, and global shortcuts on the focused monitor (P2-008).
+  - *Normal desktop windows remain managed by Hyprland:* windows tile inside the reserved frame, and only `always` bars reserve space.
+  - *Shell surfaces do not interfere with ordinary window management:*
+    - the frame's input region passes clicks to windows (user check);
+    - the frame takes keyboard focus only while a pinned panel is open, and returns it.
+- **Scope notes:**
+  - "Popup and overlay systems": bar panels are delivered.
+  - Full-screen overlays (scrim, launcher-style) are not needed by any Phase 2 feature. They come with their first user, the launcher and dashboards (Phase 4).
+  - Subpanels are Phase 4, as planned.
+- **Resource observation** (not a baseline; budgets are set in Phase 6). Idle shell in the nested Hyprland, one 1910x1031 output, clock widget:
+  - 0 CPU ticks over 20 s;
+  - RSS 394 MB;
+  - 12 threads.
+  - The RSS is worth profiling in Phase 6. It includes the Qt Quick and GPU driver stacks.
+- **Blockers:** none critical.
+- **Carried forward:**
+  - The binds and layer rule proposed in `docs/HYPRLAND_INTEGRATION.md` are applied at the production switch, with authorization.
+  - Not checked: hover on an `autohide` bar with a panel, physical monitor hotplug and orientation, visual checks of high contrast.
+  - Cursor warps cannot drive hover while the host pointer is inside the nested window; pointer behaviour needs manual checks.
+  - No text-scale setting yet.
+  - From earlier phases: the shared session D-Bus in dev runs (before notifications, Phase 3), `checkupdates` is missing, and stopping dunst requires authorization.
+- **Phase 3 prerequisites:**
+  - Services follow one convention: status, IPC and logic in `.js`.
+  - `HyprlandService` exists as the Hyprland integration point.
+  - Bar widgets, panels and the button can show system state.
+  - Module and widget failures are isolated.
+
 
 ---
 
