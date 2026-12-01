@@ -635,6 +635,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Requests: `setVolume(kind, 0..1)` (clamped, never above 100 %), `setMuted`, `toggleMute` and `setDefault(kind, nodeName)` (only a device of the same kind, written as the preferred default). They return `true` when sent; the state changes only when PipeWire reports it.
   - Status: `initializing`, `ready`, or `unavailable` when no daemon answers within 5 s or the connection is lost. Quickshell reconnects by itself when PipeWire returns. Without a daemon Quickshell logs its own `ERROR ... Failed to connect pipewire context`.
   - IPC `audio`: `snapshot`, `setVolume <sink|source> <0.4|40%|+5%|-5%>`, `setMuted <kind> <true|false>`, `toggleMute <kind>`, `setDefault <kind> <node name>`.
+- **Media** (`services/media/MediaService.qml`, logic in `mediaLogic.js`), through `Quickshell.Services.Mpris`, with no per-player code:
+  - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
+  - **Active player** (`activeId`, `active`): among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
+  - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` and the matching capability. They return `true` when sent; the state changes only when the player reports it.
+  - Status is always `ready`: no players is a normal state.
+  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous <id or "">`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;

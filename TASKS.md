@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 45% (5 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 55% (6 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1528,7 +1528,7 @@ Default output and input devices, volume and mute, through Quickshell's native P
 
 ## P3-006 — Media Service (MPRIS)
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P2-009
 
@@ -1538,15 +1538,28 @@ Media players through Quickshell's MPRIS integration, without per-player code (`
 
 **Acceptance criteria:**
 
-- [ ] Players are listed with title, artist, art URL, playback state and capabilities.
-- [ ] The active player is selected by a documented rule (playing first, then the most recent).
-- [ ] Play, pause, next and previous are requested through the service, honouring each player's capabilities.
+- [x] Players are listed with title, artist, art URL, playback state and capabilities.
+- [x] The active player is selected by a documented rule (playing first, then the most recent).
+- [x] Play, pause, next and previous are requested through the service, honouring each player's capabilities.
 
 **Validation:**
 
 - Runtime with Spotify and `playerctld`: state changes and control requests.
 
-**Evidence:** —
+**Evidence:**
+
+- `tests/integration/media-service.sh`: all 54 checks passed (2026-12-01). It runs on a private session D-Bus with fake MPRIS players (`lib/mpris_player.py`), instead of Spotify and `playerctld`, so the user's music is never paused or skipped.
+  - Listing: identity, desktop entry, title, artist, album, length, state and capabilities.
+  - Active rule: the newest player wins when none plays. A playing player wins over paused ones, and the most recently playing wins among several. A track change on a paused player does not take over.
+  - Requests reach the right player, checked through the calls the fake player received: pause, toggle (Quickshell sends `Play` when the state is known), next, previous and play by id.
+  - Refused, with no call reaching the player: next without `CanGoNext`, anything without `CanControl`, and an unknown player.
+  - Cover URLs: `file:///` and `https://` are kept, and `javascript:` is dropped.
+  - A fake `playerctld` is not listed. Players that quit disappear and the active player falls back.
+  - The fake players were never on the user's bus, and the fake player refuses to start without the private-bus marker.
+- Real system, read-only (headless shell, no requests sent): Spotify is listed as active, with "New World" by Lavaros, paused, an `https://i.scdn.co/...` cover URL and next allowed. This matches `PlaybackStatus` and `Metadata` read with `busctl --user`.
+- `tests/services/media/tst_mediaLogic.qml`: 5 tests.
+- `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 24 passed, 0 failed.
+- Not done: control requests to the real Spotify, which would interrupt the user's playback. Running `playerctld` is covered by the fake `playerctld` name.
 
 ## P3-007 — Network Service
 

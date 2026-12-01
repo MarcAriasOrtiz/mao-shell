@@ -18,6 +18,8 @@ How to check mao-shell during development. Only describes checks that exist and 
 
 Integration tests (`tests/integration/*.sh`) run the shell headless with temporary XDG directories and an empty `PIPEWIRE_RUNTIME_DIR`, so they never connect to the user's PipeWire. Audio tests use `tests/integration/lib/pipewire.sh`: a private PipeWire daemon (`lib/pipewire-test.conf`, null sinks and test-tone sources, no hardware) and WirePlumber, both in the test directory with their own state and an unreachable session bus. `wpctl` and `pw-dump` are run against that daemon only, and the test checks that the user's WirePlumber state is unchanged.
 
+Media tests use `tests/integration/lib/dbus.sh`, a private session D-Bus that has a minimal config, keeps its socket in the test directory and has no service directories. They also use `lib/mpris_player.py`, a fake MPRIS player that needs `python-gobject`. It refuses to start unless `MAO_SHELL_TEST_PRIVATE_BUS=1` is set and its bus is not the user's. The user's players are never seen or controlled by tests.
+
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
 
 ## 2. Tools
