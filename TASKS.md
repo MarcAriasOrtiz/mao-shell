@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 67% (8 of 12 tasks) |
+| P3 | System Integrations | IN PROGRESS | 75% (9 of 12 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1638,7 +1638,7 @@ IP addresses per interface, and on the primary connection, through iproute2 (`CO
 
 ## P3-008 — Bluetooth Service
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P2-009
 
@@ -1648,15 +1648,28 @@ Adapter and device state through `Quickshell.Bluetooth` (BlueZ) (`COMPONENT_SPEC
 
 **Acceptance criteria:**
 
-- [ ] Adapter power and discovery state, and paired and connected devices with battery where reported, follow changes live.
-- [ ] Power, connect and disconnect requests go through the service. Pairing uses the system's agent workflow and is deferred to Phase 4.
-- [ ] Without BlueZ, the status is `unavailable`.
+- [x] Adapter power and discovery state, and paired and connected devices with battery where reported, follow changes live.
+- [x] Power, connect and disconnect requests go through the service. Pairing uses the system's agent workflow and is deferred to Phase 4.
+- [x] Without BlueZ, the status is `unavailable`.
 
 **Validation:**
 
 - Runtime: compare with `bluetoothctl`, and power-cycle the adapter only with the user's agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- `tests/integration/bluetooth-service.sh`: all 46 checks passed (2026-12-01). It runs on a private system bus with a fake BlueZ (`lib/fake_bluez.py`), so the user's adapter and devices are never touched.
+  - Without BlueZ: `initializing`, then `unavailable` after 3 s, with no adapter and no devices. The power request is refused, and a warning is logged.
+  - Adapter: name, power, state and discovery flags. A power-off made from outside is followed.
+  - Devices: paired devices are listed and an unpaired one is left out. Type comes from the icon. A connected device is listed first. Battery appears, follows a change and disappears with `Battery1`.
+  - Requests: power on reaches BlueZ as `Powered=true`. Connect and disconnect reach the right device, and lower-case addresses are accepted.
+  - Refused, with no call reaching BlueZ: connect while off, connect when already connected, disconnect when not connected, an unpaired device, an unknown or malformed address, a bad power value, and power on under rfkill.
+  - Power-off disconnects the devices. A removed device disappears. When BlueZ stops, the adapter goes and the status becomes `unavailable`.
+  - Names and addresses never appear in the log. The fake refuses to start without the private-bus marker, and the user's `bluetoothctl show` state is unchanged.
+- Real system, read-only (headless shell): adapter `hci0` "mao-pc-arch", on, not discovering. The paired "Xbox Wireless Controller" is listed as a disconnected `gamepad` without battery. This matches `bluetoothctl show` and `bluetoothctl devices Paired`.
+- `tests/services/bluetooth/tst_bluetoothLogic.qml`: 7 tests.
+- `scripts/check.sh`: 33 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
+- Not done without the user's agreement: powering the real adapter off and on, and connecting the real controller. Both are covered by the fake BlueZ.
 
 ## P3-009 — Notification Server
 

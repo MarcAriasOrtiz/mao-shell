@@ -9,6 +9,7 @@ import qs.components.panels
 import qs.components.text
 import qs.core
 import qs.services.audio
+import qs.services.bluetooth
 import qs.services.config
 import qs.services.hyprland
 import qs.services.media
@@ -52,6 +53,7 @@ ShellRoot {
     readonly property string audioStatus: AudioService.status
     readonly property string mediaStatus: MediaService.status
     readonly property string networkStatus: NetworkService.status
+    readonly property string bluetoothStatus: BluetoothService.status
 
     LoggingCategory {
         id: log

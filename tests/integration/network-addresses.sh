@@ -25,37 +25,10 @@ TEST_NAME="network-addresses"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 # shellcheck source=tests/integration/lib/dbus.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/dbus.sh"
+# shellcheck source=tests/integration/lib/fakes.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/fakes.sh"
 
-nm_fd="" nm_pid=""
-
-start_nm() {
-    mkfifo "$tmp/nm.in"
-    python3 "$repo_root/tests/integration/lib/fake_networkmanager.py" <"$tmp/nm.in" >"$tmp/nm.out" 2>&1 &
-    nm_pid=$!
-    exec {nm_fd}>"$tmp/nm.in"
-    wait_for "fake NetworkManager on the bus" grep -q "owned org.freedesktop.NetworkManager" "$tmp/nm.out"
-}
-
-nm() {
-    local before
-    before="$(grep -c '^done' "$tmp/nm.out" || true)"
-    echo "$1" >&"$nm_fd"
-    for _ in $(seq 1 50); do
-        [[ "$(grep -c '^done' "$tmp/nm.out" || true)" -gt "$before" ]] && return 0
-        sleep 0.1
-    done
-    fail "fake NetworkManager did not handle: $1"
-}
-
-stop_nm() {
-    [[ -n "$nm_pid" ]] || return 0
-    echo quit >&"$nm_fd" || true
-    for _ in $(seq 1 50); do kill -0 "$nm_pid" 2>/dev/null || break; sleep 0.1; done
-    kill -TERM "$nm_pid" 2>/dev/null || true
-    nm_pid=""
-}
-
-trap 'stop_nm; stop_shell; stop_private_bus; cleanup' EXIT
+trap 'stop_fakes; stop_shell; stop_private_bus; cleanup' EXIT
 
 snap() { ipc network snapshot | jq -c "$1"; }
 is() { [[ "$(snap "$1")" == "$2" ]]; }
@@ -66,7 +39,7 @@ section "isolation"
 expect "only loopback in this namespace" "$(ip -j link show | jq -r '[.[].ifname] | join(",")')" "lo"
 
 start_private_system_bus
-start_nm
+start_fake nm fake_networkmanager.py org.freedesktop.NetworkManager
 start_shell
 wait_for "addresses read" is .addressStatus '"ready"'
 expect "loopback left out" "$(snap .interfaces)" "[]"
@@ -85,8 +58,8 @@ ip addr add 100.64.0.1/32 dev vpn0
 wait_for "second interface (VPN-like) listed" is '[.interfaces[].name]' '["eth0","vpn0"]'
 
 section "primary connection"
-nm "connectivity 4"
-nm "wired eth0 Office LAN"
+fake nm "connectivity 4"
+fake nm "wired eth0 Office LAN"
 wait_for "primary carries the device's addresses" is '.primary | [.device, .ipv4, .ipv6]' '["eth0","10.9.0.2","2001:db8::2"]'
 ip addr del 10.9.0.2/24 dev eth0
 wait_for "primary IPv4 follows removal" is '.primary.ipv4' 'null'
