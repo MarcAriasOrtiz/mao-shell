@@ -10,6 +10,8 @@ How to check mao-shell during development. Only describes checks that exist and 
 | `scripts/check.sh --runtime [SECONDS]` | Static checks plus the runtime check below. Default 10 s. | Opens a nested Hyprland window for a few seconds |
 | `scripts/run-nested.sh --check SECONDS` | Runtime check only. It starts a nested Hyprland, runs the shell on it in development mode, and waits. It fails on any `WARN`/`ERROR` line in the Quickshell log, except the known noise in §6, including a module that failed to load. It then stops both processes and checks that Quickshell exits cleanly. | Same |
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
+| `scripts/run-nested.sh --dev-module PATH` | Also loads `PATH` (a `.qml` file relative to the repository) as a module named `dev`, through `MAO_SHELL_DEV_MODULE`. With `--check`, the run fails unless the module becomes active. Used for visual checks of components, which live in `tests/visual/`. | Same |
+| `scripts/run-nested.sh --check SECONDS --screenshot FILE` | Captures the nested output only (`grim` on the nested socket) into `FILE` before stopping. Store screenshots in `~/.local/share/mao-shell/evidence/`, never in the repository. | Same |
 
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
 
@@ -63,13 +65,14 @@ The user's Hyprland, its configuration and any running shell are not touched.
 These lines appear in a correct run and are not failures:
 
 - Quickshell: `WARN qt.qpa.services: Failed to register with host portal ... Connection already associated with an application ID`.
+- Quickshell: `WARN qt.qpa.wayland.textinput: ... QWaylandTextInputv3::disableSurface(...) Trying to disable ... but 0x0 is focused`. Qt's Wayland text-input client logs it when keyboard focus moves between shell windows that have no text input.
 - Hyprland: `Hyprland is being launched without start-hyprland`. The nested instance is started directly on purpose, because `start-hyprland` is the session watchdog.
 - Hyprland: `xkbcomp` keycode and virtual-modifier warnings.
 
 ## 7. Limitations
 
 - The nested instance shares the user's session D-Bus. A service that claims a bus name (notification server, tray watcher) would conflict with the user's desktop. It must not be enabled in dev runs until that is isolated.
-- The runtime check does not inspect visual output and uses a single nested monitor. Visual and multi-monitor checks are manual for now.
+- The runtime check does not inspect visual output and uses a single nested monitor. `--screenshot` captures the output, but judging it is manual. Multi-monitor checks are manual for now.
 - Unit tests cannot load Quickshell types; Quickshell-dependent behaviour is only covered by the runtime check.
 - The runtime check needs a running Wayland session, so it cannot run headless or in CI.
 - `run-nested.sh` runs the shell with the user's real XDG directories, so the development shell shows the real Wallust palette. As a side effect, the theme service creates the empty directory `~/.cache/mao-shell/` (P1-005).

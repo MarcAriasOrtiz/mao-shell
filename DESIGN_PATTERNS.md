@@ -121,7 +121,8 @@ components/
 ├── inputs/
 ├── indicators/
 ├── controls/
-└── layouts/
+├── layouts/
+└── text/
 ```
 
 Examples include:
@@ -134,6 +135,7 @@ Examples include:
 - Status indicators and badges.
 - Sliders, circular controls, and switches.
 - Common layout primitives.
+- Themed text.
 
 ### Rules
 
@@ -146,6 +148,17 @@ Examples include:
 - Avoid excessive abstraction: a component should be reusable or meaningfully simplify the code.
 
 Components must not depend on the internal implementation of a particular module.
+
+### Implemented components
+
+Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Each file documents its properties in its header comment.
+
+| Component | Import | Purpose |
+|---|---|---|
+| `Surface` | `qs.components.panels` | Themed container: `surface` or `surfaceElevated` (`elevated`), optional hairline `border` (`bordered`), optional `surfaceOpacity` on the background only (`translucent`), `radius` and a `padding` inset (default `spacingMd`). Without an explicit size it wraps its children's bounding box. |
+| `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
+
+Interactive primitives (buttons, inputs) are added when Phase 2 needs them.
 
 ---
 
@@ -703,7 +716,8 @@ mao-shell/
 │   ├── inputs/
 │   ├── indicators/
 │   ├── controls/
-│   └── layouts/
+│   ├── layouts/
+│   └── text/
 ├── services/
 │   ├── theme/
 │   ├── config/
@@ -796,6 +810,7 @@ These conventions apply to all code and documentation.
 - Import order: Quickshell modules first, then Qt modules, then project imports.
 - A module imports services and components only through their public interfaces (§3). It never imports another module's internal files.
 - Project directories are imported with Quickshell's `qs` scheme, for example `import qs.services.config` or `import qs.core`. A directory can only be imported this way when every path segment is a valid QML identifier, so `core/`, `services/*` and `components/*` never contain hyphens.
+- Quickshell only registers a `qs.<dir>` module for directories it finds by following imports from `shell.qml`. A file loaded at runtime (a feature module or a development module) can therefore import only `qs` directories that `shell.qml` already imports, directly or through other imported files. Every `components/*` and `services/*` directory that modules use is imported in `shell.qml`.
 - Feature modules are loaded by file URL through `core/ModuleLoader.qml`, never imported, so module directories may use kebab-case (`modules/control-center/`). Files inside a module refer to each other by relative path.
 - Injected dependencies are declared with `required property`, for example `required property var theme`.
 - Presentation stays in QML. Pure logic (no QML objects) goes to `.js` files, marked with `.pragma library` when it is stateless.

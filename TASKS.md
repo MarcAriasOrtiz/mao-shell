@@ -369,7 +369,7 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** IN PROGRESS (P1-001 to P1-005 completed).
+**Phase status:** IN PROGRESS (P1-001 to P1-006 completed).
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -599,9 +599,11 @@ Feed the theme service from Wallust through a mao-shell JSON template, and map t
 - **Contrast:** the live palette (`background` `#202121`) is the `currentSystem` palette in the unit tests: text and muted text at least 4.5:1, indicators at least 3:1, all passing.
 - **Follow-up fix:** the missing-palette message was logged twice at startup (initial load, then the reload after the directory is created). It is now logged once per switch to the fallback.
 - `scripts/check.sh`: 10 passed, 0 failed.
-- **Note:** the template in `~/arch-dotfiles/wallust/templates/` is a copy and must be kept in sync with `config/wallust/mao-shell.json`. The installer (Phase 7) takes over that step.## P1-006 — Core UI Primitives
+- **Note:** the template in `~/arch-dotfiles/wallust/templates/` is a copy and must be kept in sync with `config/wallust/mao-shell.json`. The installer (Phase 7) takes over that step.
 
-- **Status:** PENDING
+## P1-006 — Core UI Primitives
+
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P1-004
 
@@ -611,10 +613,10 @@ Create the smallest set of reusable components that Phase 2 needs, consuming the
 
 **Acceptance criteria:**
 
-- [ ] A themed surface container and a themed text element exist in `components/`, with documented properties.
-- [ ] Interactive primitives are not added until Phase 2 needs them.
-- [ ] No hardcoded colours, spacing or radii.
-- [ ] Each component is visually checked in a nested run.
+- [x] A themed surface container and a themed text element exist in `components/`, with documented properties.
+- [x] Interactive primitives are not added until Phase 2 needs them.
+- [x] No hardcoded colours, spacing or radii.
+- [x] Each component is visually checked in a nested run.
 
 **Validation:**
 
@@ -622,7 +624,26 @@ Create the smallest set of reusable components that Phase 2 needs, consuming the
 - Unit tests for property behaviour where it is logic.
 - Manual visual check documented.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0).
+
+- **Components:**
+  - `components/panels/Surface.qml` (`elevated`, `bordered`, `translucent`, `padding`).
+  - `components/text/TextLabel.qml` (`size`, `tone`, `mono`), with its variant mapping in `components/text/textLogic.js`.
+  - Documented in their header comments and in `DESIGN_PATTERNS.md` §2. Every colour, size, radius and spacing value is a `ThemeService` token. The only literal is the 1 px border width.
+- **Structure:** `components/text/` added to `DESIGN_PATTERNS.md` §20.
+- **Unit tests:** `tests/components/text/tst_textLogic.qml` covers the size and tone mapping and the rejection of unknown and inherited keys.
+- **Visual check:**
+  - `scripts/run-nested.sh --check 6 --dev-module tests/visual/ComponentPreview.qml --screenshot ~/.local/share/mao-shell/evidence/p1-006-preview.png` passed, with the live Wallust palette.
+  - The screenshot was reviewed. The four sizes, three tones, mono digits and right elision are correct. The base, elevated and bordered surfaces are distinct, radii and padding are consistent, and the translucent surface shows the background through it while its text stays opaque.
+- **Finding:** Quickshell only registers `qs.<dir>` modules that `shell.qml` reaches through imports. The first run failed with `module "qs.components.panels" is not installed`. `shell.qml` now imports both component directories (`DESIGN_PATTERNS.md` §21.2).
+- **Tooling:**
+  - `run-nested.sh` gained `--dev-module` and `--screenshot`.
+  - `shell.qml` loads `MAO_SHELL_DEV_MODULE` (relative `.qml` path, no `..`) as an extra module.
+  - Qt's `QWaylandTextInputv3::disableSurface` warning is now known noise (`VALIDATION_STRATEGY.md` §6).
+- `scripts/check.sh`: 10 passed, 0 failed.
+- **Not covered:**
+  - The warning for an unknown variant was not exercised at runtime; its mapping is unit tested.
+  - High contrast and text scaling were not checked visually. Text scaling has no configuration key yet.
 
 ## P1-007 — Multi-Monitor Discovery and Lifecycle
 

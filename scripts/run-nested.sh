@@ -23,6 +23,11 @@ Options:
                     exit 0 on success. Without this option the session stays open
                     until the nested Hyprland window is closed or Ctrl+C.
   --keep-logs       Keep the log directory after a successful --check.
+  --dev-module PATH Also load PATH (a .qml file relative to the repository, for
+                    example tests/visual/ComponentPreview.qml) as a development
+                    module, through MAO_SHELL_DEV_MODULE.
+  --screenshot FILE With --check: capture the nested output with grim into FILE
+                    (PNG) before stopping. Only the nested compositor is captured.
   --dry-run         Print what would be done without starting anything.
   -h, --help        Show this help.
 
@@ -34,6 +39,8 @@ EOF
 check_seconds=""
 keep_logs=0
 dry_run=0
+dev_module=""
+screenshot=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -43,6 +50,16 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --keep-logs) keep_logs=1; shift ;;
+        --dev-module)
+            [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
+            dev_module="$2"
+            shift 2
+            ;;
+        --screenshot)
+            [[ $# -ge 2 && -n "$2" ]] || { echo "error: --screenshot needs a file" >&2; exit 2; }
+            screenshot="$2"
+            shift 2
+            ;;
         --dry-run) dry_run=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "error: unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -66,6 +83,16 @@ done
 [[ -n "${WAYLAND_DISPLAY:-}" ]] || fail "WAYLAND_DISPLAY is not set; run this from a Wayland session"
 [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR}" ]] || fail "XDG_RUNTIME_DIR is not set or missing"
 [[ -f "$repo_root/shell.qml" ]] || fail "no shell.qml in $repo_root"
+if [[ -n "$dev_module" ]]; then
+    [[ "$dev_module" == *.qml && "$dev_module" != /* && "/$dev_module/" != */../* ]] \
+        || fail "--dev-module must be a relative .qml path inside the repository: $dev_module"
+    [[ -f "$repo_root/$dev_module" ]] || fail "--dev-module file not found: $repo_root/$dev_module"
+fi
+if [[ -n "$screenshot" ]]; then
+    [[ -n "$check_seconds" ]] || fail "--screenshot needs --check"
+    command -v grim >/dev/null 2>&1 || fail "--screenshot needs grim (install it manually; this script never installs packages)"
+    [[ -d "$(dirname "$screenshot")" ]] || fail "--screenshot directory does not exist: $(dirname "$screenshot")"
+fi
 
 if [[ $dry_run -eq 1 ]]; then
     log "dry run, nothing will be started"
@@ -73,6 +100,8 @@ if [[ $dry_run -eq 1 ]]; then
     log "would write a minimal Hyprland Lua config there and verify it (Hyprland --verify-config)"
     log "would start: Hyprland -c <dir>/hyprland.lua  (nested, on $WAYLAND_DISPLAY)"
     log "would start: qs -n -p $repo_root  (on the nested socket only)"
+    [[ -n "$dev_module" ]] && log "would load the development module $dev_module (MAO_SHELL_DEV_MODULE)"
+    [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
         log "would wait ${check_seconds}s, check the log, stop qs with 'qs kill --pid' and stop the nested Hyprland with SIGTERM"
     else
@@ -172,7 +201,8 @@ log "nested Hyprland pid $hypr_pid on $nested_socket"
 
 log "starting quickshell from $repo_root"
 # Development mode: debug output for every mao-shell log category (mao.*).
-env WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" \
+[[ -n "$dev_module" ]] && log "development module: $dev_module"
+env WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" MAO_SHELL_DEV_MODULE="$dev_module" \
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root" >"$qs_log" 2>&1 &
 qs_pid=$!
 
@@ -207,11 +237,20 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 
 # Any warning or error fails the check, except known noise that does not come
 # from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
-known_noise='WARN qt\.qpa\.services: Failed to register with host portal'
+known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::disableSurface'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
 if [[ -n "$problems" ]]; then
     printf '%s\n' "$problems" >&2
     fail "quickshell log contains warnings or errors (see $qs_log)"
+fi
+
+if [[ -n "$dev_module" ]]; then
+    grep -q 'module "dev" active' "$qs_log" || fail "development module $dev_module did not become active (see $qs_log)"
+fi
+
+if [[ -n "$screenshot" ]]; then
+    WAYLAND_DISPLAY="$nested_socket" grim "$screenshot" || fail "grim could not capture the nested output"
+    log "screenshot: $screenshot"
 fi
 
 qs kill --pid "$qs_pid" >/dev/null 2>&1 || fail "qs kill --pid $qs_pid failed"
