@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 18% (2 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 27% (3 of 11 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1403,7 +1403,7 @@ A reusable way to run external commands safely, used by the metrics and update s
 
 ## P3-003 — Hyprland Workspaces and Active Window
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P2-008
 
@@ -1417,7 +1417,7 @@ Extend `HyprlandService` with workspaces and the active window per monitor, and 
 - [x] A workspace switch is requested through the service; the UI never dispatches directly.
 - [x] Workspaces widget:
 - [x]   - rounded segments showing active, occupied and empty states, not by colour alone;
-- [ ]   - click to switch (switching through the service is verified; a pointer click awaits the manual check);
+- [x]   - click to switch;
 - [x]   - dynamic and special workspaces;
 - [x]   - only the workspaces of its own monitor.
 - [x] Active window title widget: elided, and hidden when there is no room or no window.
@@ -1444,7 +1444,7 @@ Extend `HyprlandService` with workspaces and the active window per monitor, and 
   - the title hidden with `minWidth` above the room;
   - on an 800 px output with a long clock, the title shrunk to the room without overlapping the clock.
 - `scripts/check.sh --runtime`: 17 passed, 0 failed.
-- Pending: a pointer click on a segment, checked by hand in the nested session.
+- Manual check by the user in the nested session (2026-12-01): clicking numbered and empty segments switches workspace with the animation, and clicking `magic` hides and shows the special workspace. SUPER+S cannot be tested nested: the user's own Hyprland takes it and hid the nested window, which left only the `FALLBACK` output, with the service model still correct.
 
 
 ## P3-004 — System Metrics Service
