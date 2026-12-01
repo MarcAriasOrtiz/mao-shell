@@ -55,6 +55,8 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 The nested config also contains the layer blur rule for `mao-shell-frame`. Manual checks in an interactive session use the nested instance only, and the Lua dispatcher syntax:
 - `hyprctl -i <instance> dispatch 'hl.dsp.exec_cmd("kitty")'` opens a window;
 - `hyprctl -i <instance> dispatch 'hl.dsp.cursor.move({ x = 400, y = 600 })'` moves the pointer. These warps do not change keyboard focus, so they cannot prove where pointer input lands.
+- `hyprctl -i <instance> dispatch 'hl.dsp.send_shortcut({ mods = "", key = "Return", window = "address:0x..." })'` sends a key to one nested window, which is how keyboard behaviour is driven.
+- `grim` on the nested socket waits for a new frame. If it hangs, generate damage while it waits (move the cursor), and always run it with `timeout`.
 
 The user's Hyprland, its configuration and any running shell are not touched.
 
