@@ -18,6 +18,7 @@ import qs.services.notifications
 import qs.services.panels
 import qs.services.system
 import qs.services.theme
+import qs.services.updates
 import "core/moduleRegistry.js" as Registry
 
 // mao-shell entry point.
@@ -56,6 +57,7 @@ ShellRoot {
     readonly property string networkStatus: NetworkService.status
     readonly property string bluetoothStatus: BluetoothService.status
     readonly property string notificationsStatus: NotificationService.status
+    readonly property string updatesStatus: UpdateService.status
 
     LoggingCategory {
         id: log

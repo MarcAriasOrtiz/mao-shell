@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 83% (10 of 12 tasks) |
+| P3 | System Integrations | IN PROGRESS | 92% (11 of 12 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1334,8 +1334,8 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 - Battery and power UI (no battery here).
 
 **Pending decisions:**
-- Whether to install `pacman-contrib` (P3-010).
-- The production switch: taking the notification name and replacing Waybar.
+- ~~Whether to install `pacman-contrib` (P3-010).~~ Resolved 2026-12-01: the user installed it (1.13.1).
+- The production switch: taking the notification name and replacing Waybar. dunst and Plasma notifications are D-Bus activated on demand, so the switch has to handle their activation files (P3-009).
 
 **Task order:** P3-001 and P3-002 → (P3-003, P3-004, P3-005, P3-006, P3-007, P3-008, P3-012 in any order) → P3-009 → P3-010 → P3-011.
 
@@ -1717,7 +1717,7 @@ mao-shell as the notification server, through Quickshell's `NotificationServer` 
 
 ## P3-010 — Update Checks
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P3-002
 
@@ -1727,16 +1727,31 @@ Official repository and AUR update counts (`COMPONENT_SPECS.md` §17), without r
 
 **Acceptance criteria:**
 
-- [ ] AUR updates come from `yay -Qua` through the process helper, every 3 hours, with a timeout and a cached last result.
-- [ ] Official updates need `checkupdates` (package `pacman-contrib`, missing). Its installation is a user decision. Until then that source is `unavailable`.
-- [ ] The mao-shell version check (`COMPONENT_SPECS.md` §35.8) is out of scope here.
+- [x] AUR updates come from `yay -Qua` through the process helper, every 3 hours, with a timeout and a cached last result.
+- [x] Official updates need `checkupdates` (package `pacman-contrib`). Its installation was a user decision: the user installed it on 2026-12-01. Without it, that source is `unavailable`.
+- [x] The mao-shell version check (`COMPONENT_SPECS.md` §35.8) is out of scope here.
 
 **Validation:**
 
 - Unit tests for output parsing.
 - Runtime check of `yay -Qua` with no network and with updates available.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/updates/UpdateService.qml` and `updatesLogic.js`.
+- `tests/integration/update-service.sh`: all 46 checks passed (2026-12-01). The shell runs with a PATH that holds only `qs`, `sh` and fake `checkupdates` and `yay` (`lib/fake-update-tool`), so the real tools are never run by the test.
+  - First check: it runs after the 5 s startup delay. Official updates are parsed and a garbage line is ignored. AUR updates are parsed with their ages. A package in both lists is counted once (4, not 5). Official packages get no age. The next check is due in 3 h. `yay` is called with `-Qua --color never` only. The cache is written.
+  - Restart: the result comes back from the cache, and no new check runs before it is due.
+  - Failed check: the last valid official result is kept. AUR stays ok, and `checkFailed` is set. Retries come after 15 and then 30 minutes. The failure is logged and cached.
+  - No updates (`checkupdates` exit 2, a silent `yay` exit 1): both sources are ok, with 0 pending and the 3 h interval again.
+  - A second check while one is running is refused.
+  - Missing `yay`: AUR is `unavailable`, which is not a failure. `yay` is found again once installed. Without both tools the status is `unavailable`.
+  - An invalid cache is reported, a fresh check runs and the cache is rewritten.
+  - The user's update cache is untouched, and the fake refuses to run outside the test.
+- Real system, read-only (headless shell, temporary cache): 148 official and 6 AUR updates, 154 in total, the next check in 3 h. This matches `checkupdates | wc -l` (148), `yay -Qua | wc -l` (6) and no package in both.
+- `tests/services/updates/tst_updatesLogic.qml`: 6 tests, including the parsing of real output lines and the validation of package names. `scripts/check.sh`: 37 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
+- `--temp-config` does not isolate the cache, so dev runs share `~/.cache/mao-shell/updates.json`, the shell's own cache, with the production shell. The nested check created it on 2026-12-01.
+- Not done: the update age of official packages (§17.3). It needs the sync databases' build dates, and until a reliable source is in place none is shown rather than a guessed one. A run with no network was simulated by the fake's failure mode, not by cutting the user's network.
 
 ## P3-011 — Phase 3 Review and Completion
 

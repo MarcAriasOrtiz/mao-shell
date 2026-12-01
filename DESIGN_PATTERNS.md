@@ -665,6 +665,15 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `setEnabled(bool)`, `connectDevice(address)`, `disconnectDevice(address)`. Refused with a logged reason (`refusal`) when there is no adapter, power-on is blocked by rfkill, Bluetooth is off, the address is malformed or unknown, the device is not paired, or it is already in the requested state. They return `true` when sent; the state changes only when BlueZ reports it.
   - Status: `initializing` for up to 3 s, then `ready` with an adapter, else `unavailable`. Quickshell connects to BlueZ once at startup, so after a start without BlueZ the shell has to restart. When BlueZ stops cleanly, its adapter is removed and the status becomes `unavailable`. Device names and addresses are never logged.
   - IPC `bluetooth`: `snapshot`, `setEnabled <true|false>`, `connect <address>`, `disconnect <address>`.
+- **Updates** (`services/updates/UpdateService.qml`, logic in `updatesLogic.js`): `checkupdates --nocolor` for the official repositories (pacman-contrib, which syncs a temporary copy of the databases) and `yay -Qua --color never` for AUR. Neither needs root, and nothing is ever installed:
+  - `official` and `aur`: `{ status, count, packages: [{ name, from, to, ageHours }], checkedAt }`.
+    - `status` is `unknown`, `ok`, `failed` (the packages keep the last valid result) or `unavailable` (the tool is missing).
+    - `ageHours` is yay's age of the AUR package; official packages get none (§17.3).
+    - `checkupdates` exit 2 and a silent `yay` exit 1 mean no updates.
+  - `count` counts distinct names across both sources. `checkFailed` is the indicator's red state. `lastCheck`, `nextCheck` and `checking` describe the schedule.
+  - **Schedule:** every 3 h, with a 2-minute timeout per tool. After a failure the check is retried after 15 minutes, doubling up to 3 h. A due check waits 5 s after startup. `check()` checks now, and is refused while a check is running. The tools are looked up again before every check, so an installed or removed tool is noticed.
+  - **Cache:** `$XDG_CACHE_HOME/mao-shell/updates.json` (version 1) holds the last result, the statuses, `lastCheck` and the failure count, so a restart does not check again before it is due. Cached package entries are validated again on load.
+  - IPC `updates`: `snapshot`, `check`.
 - **Notifications** (`services/notifications/NotificationService.qml`, logic in `notificationLogic.js`), through Quickshell's `NotificationServer`:
   - **Safety gate:** Quickshell's server claims `org.freedesktop.Notifications` as soon as it exists, and claims it again whenever the name becomes free. So the server is created only when both conditions hold:
     - the shell is on a private session bus: `MAO_SHELL_PRIVATE_BUS=1`, and a bus address different from `MAO_SHELL_USER_BUS`, which `run-nested.sh --private-bus` sets;

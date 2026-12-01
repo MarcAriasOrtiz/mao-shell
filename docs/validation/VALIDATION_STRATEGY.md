@@ -26,6 +26,8 @@ Bluetooth tests use the same private system bus with `lib/fake_bluez.py`, which 
 
 Notification tests run the shell on a private session bus, with `MAO_SHELL_PRIVATE_BUS=1` and the user's bus address in `MAO_SHELL_USER_BUS`, as `run-nested.sh --private-bus` does. `notify-send` and `gdbus` act as clients. `lib/name_holder.py` stands in for another notification daemon owning the name. The test checks that the owner of the name on the user's bus is unchanged.
 
+Update tests give the shell a closed `PATH` with only `qs`, `sh` and `lib/fake-update-tool`, linked as `checkupdates` and `yay`. The real tools cannot be reached, and missing tools are simulated by removing a link. The fake refuses to run without `MAO_SHELL_TEST_FAKE_DIR`.
+
 Address tests (`network-addresses.sh`) re-run themselves inside `unshare -rn`: a user and network namespace with only loopback, where they create `dummy` interfaces and addresses. The user's interfaces are not visible there and cannot be changed. They need unprivileged user namespaces; without them the test fails with that reason.
 
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
