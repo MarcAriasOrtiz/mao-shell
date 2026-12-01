@@ -1669,7 +1669,12 @@ Adapter and device state through `Quickshell.Bluetooth` (BlueZ) (`COMPONENT_SPEC
 - Real system, read-only (headless shell): adapter `hci0` "mao-pc-arch", on, not discovering. The paired "Xbox Wireless Controller" is listed as a disconnected `gamepad` without battery. This matches `bluetoothctl show` and `bluetoothctl devices Paired`.
 - `tests/services/bluetooth/tst_bluetoothLogic.qml`: 7 tests.
 - `scripts/check.sh`: 33 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
-- Not done without the user's agreement: powering the real adapter off and on, and connecting the real controller. Both are covered by the fake BlueZ.
+- Real adapter and controller, with the user's agreement (2026-12-01, headless shell on the system bus). After every step, the service agreed with `bluetoothctl`:
+  - The Xbox controller was connected with battery 70 %. Powering the adapter off disconnected it. Powering it on brought it back connected.
+  - Disconnecting from the shell disconnected it.
+  - Connecting from the shell went to `connecting`. After about 25 s BlueZ timed out, because an Xbox controller turns itself off on disconnect, and the state went back to `disconnected`. Quickshell logged the failure as a warning.
+  - When the user pressed the Xbox button, the controller reconnected and showed as connected with battery 70 %.
+- Note for Phase 4: a failed connect is visible only as `connecting` → `disconnected`, so the UI has to report it from that change.
 
 ## P3-009 — Notification Server
 
