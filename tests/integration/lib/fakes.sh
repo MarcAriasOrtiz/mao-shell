@@ -2,7 +2,8 @@
 # Fake system services for integration tests (lib/fake_*.py), driven through
 # a FIFO on their stdin. Source it after common.sh and dbus.sh; do not run it.
 #
-#   start_fake NAME SCRIPT BUS_NAME   starts tests/integration/lib/SCRIPT and
+#   start_fake NAME SCRIPT BUS_NAME [ARGS...]
+#                                     starts tests/integration/lib/SCRIPT ARGS and
 #                                     waits until it owns BUS_NAME
 #   fake NAME COMMAND                 sends a command and waits for "done"
 #   stop_fake NAME                    asks it to quit (stop_fakes: all of them)
@@ -16,7 +17,7 @@ declare -A fake_fd=() fake_pid=()
 start_fake() {
     local name="$1" fd
     mkfifo "$tmp/$name.in"
-    python3 "$repo_root/tests/integration/lib/$2" <"$tmp/$name.in" >"$tmp/$name.out" 2>&1 &
+    python3 "$repo_root/tests/integration/lib/$2" "${@:4}" <"$tmp/$name.in" >"$tmp/$name.out" 2>&1 &
     fake_pid[$name]=$!
     exec {fd}>"$tmp/$name.in"
     fake_fd[$name]=$fd

@@ -665,6 +665,18 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `setEnabled(bool)`, `connectDevice(address)`, `disconnectDevice(address)`. Refused with a logged reason (`refusal`) when there is no adapter, power-on is blocked by rfkill, Bluetooth is off, the address is malformed or unknown, the device is not paired, or it is already in the requested state. They return `true` when sent; the state changes only when BlueZ reports it.
   - Status: `initializing` for up to 3 s, then `ready` with an adapter, else `unavailable`. Quickshell connects to BlueZ once at startup, so after a start without BlueZ the shell has to restart. When BlueZ stops cleanly, its adapter is removed and the status becomes `unavailable`. Device names and addresses are never logged.
   - IPC `bluetooth`: `snapshot`, `setEnabled <true|false>`, `connect <address>`, `disconnect <address>`.
+- **Notifications** (`services/notifications/NotificationService.qml`, logic in `notificationLogic.js`), through Quickshell's `NotificationServer`:
+  - **Safety gate:** Quickshell's server claims `org.freedesktop.Notifications` as soon as it exists, and claims it again whenever the name becomes free. So the server is created only when both conditions hold:
+    - the shell is on a private session bus: `MAO_SHELL_PRIVATE_BUS=1`, and a bus address different from `MAO_SHELL_USER_BUS`, which `run-nested.sh --private-bus` sets;
+    - `NameHasOwner` (through `busctl`) says the name is free.
+
+    Otherwise the status is `disabled`, `busy` (with the owner's process name, never fought over) or `unavailable` (no `busctl`). Serving the user's real session is the production switch, which needs authorization (`COMPONENT_SPECS.md` §22.1).
+  - `notifications`: the active ones, `[{ id, appName, appIcon, summary, body, urgency, actions: [{ id, text }], expireTimeout, expiresInMs, resident, transient, desktopEntry, image, time }]`.
+  - **Expiry** (§22.4): a timeout the application sets above 0 is honoured. `0` means never. Otherwise normal and low notifications last 5 s and critical ones 10 s. One timer per notification is restarted when the notification is replaced (same id). Pausing on hover comes with the Phase 4 UI.
+  - `history`: the last 100 notifications, newest first, `{ id, appName, summary, body, urgency, time, read, closed }`. `closed` is `null`, `expired`, `dismissed` or `closed` (by the application). `unreadCount` counts the unread ones.
+  - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `markAllRead()`, `clearHistory()`.
+  - Summaries and bodies are never logged; only ids, application names, urgency and close reasons.
+  - IPC `notifications`: `snapshot`, `dismiss <id>`, `invokeAction <id> <action>`, `markAllRead`, `clearHistory`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;

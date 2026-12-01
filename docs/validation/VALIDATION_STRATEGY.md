@@ -24,6 +24,8 @@ Network tests use `start_private_system_bus` from the same file: a second privat
 
 Bluetooth tests use the same private system bus with `lib/fake_bluez.py`, which owns `org.bluez` and implements the object manager, `Adapter1`, `Device1` and `Battery1`. It prints every method call and property write it receives, so a test can check that refused requests never reached it. The test checks that the user's adapter state, read with `bluetoothctl`, is unchanged. Fake services are started and driven through `lib/fakes.sh` (`start_fake`, `fake`, `stop_fake`).
 
+Notification tests run the shell on a private session bus, with `MAO_SHELL_PRIVATE_BUS=1` and the user's bus address in `MAO_SHELL_USER_BUS`, as `run-nested.sh --private-bus` does. `notify-send` and `gdbus` act as clients. `lib/name_holder.py` stands in for another notification daemon owning the name. The test checks that the owner of the name on the user's bus is unchanged.
+
 Address tests (`network-addresses.sh`) re-run themselves inside `unshare -rn`: a user and network namespace with only loopback, where they create `dummy` interfaces and addresses. The user's interfaces are not visible there and cannot be changed. They need unprivileged user namespaces; without them the test fails with that reason.
 
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.

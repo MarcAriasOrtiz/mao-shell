@@ -14,6 +14,7 @@ import qs.services.config
 import qs.services.hyprland
 import qs.services.media
 import qs.services.network
+import qs.services.notifications
 import qs.services.panels
 import qs.services.system
 import qs.services.theme
@@ -54,6 +55,7 @@ ShellRoot {
     readonly property string mediaStatus: MediaService.status
     readonly property string networkStatus: NetworkService.status
     readonly property string bluetoothStatus: BluetoothService.status
+    readonly property string notificationsStatus: NotificationService.status
 
     LoggingCategory {
         id: log

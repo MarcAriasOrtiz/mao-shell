@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 75% (9 of 12 tasks) |
+| P3 | System Integrations | IN PROGRESS | 83% (10 of 12 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1678,7 +1678,7 @@ Adapter and device state through `Quickshell.Bluetooth` (BlueZ) (`COMPONENT_SPEC
 
 ## P3-009 — Notification Server
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P3-001
 
@@ -1688,15 +1688,32 @@ mao-shell as the notification server, through Quickshell's `NotificationServer` 
 
 **Acceptance criteria:**
 
-- [ ] The service keeps notifications with app, summary, body, urgency, actions and expiry, in a bounded history. Bodies are never logged.
-- [ ] It is developed and tested only under `--private-bus` (P3-001). Taking the name in the real session is part of the authorized production switch.
-- [ ] When the name is already owned, this is detected and reported instead of fighting over it.
+- [x] The service keeps notifications with app, summary, body, urgency, actions and expiry, in a bounded history. Bodies are never logged.
+- [x] It is developed and tested only under `--private-bus` (P3-001). Taking the name in the real session is part of the authorized production switch.
+- [x] When the name is already owned, this is detected and reported instead of fighting over it.
 
 **Validation:**
 
 - Integration test on the private bus with `notify-send`: actions, expiry and replacement.
 
-**Evidence:** —
+**Evidence:**
+
+- `tests/integration/notification-service.sh`: all 48 checks passed (2026-12-01). It runs on a private session bus with `notify-send` and `gdbus` as clients.
+  - Disabled without the private-bus flags, and disabled when the bus given is the user's own; the name is not claimed in either case.
+  - With another owner (`lib/name_holder.py`): `busy`, the owner is reported as "python3", a warning is logged, and nothing is claimed.
+  - Serving: the name is owned by the shell's process.
+  - Fields: app, summary, body and urgency. The image comes from `notify-send -i`, and `appIcon` from a raw `Notify` call.
+  - Critical notifications default to 10 s.
+  - Replacement keeps the id, updates the content and does not duplicate the history entry.
+  - Dismissal is recorded as `dismissed`; an unknown id is refused. A persistent notification (`-t 0`) never expires. `CloseNotification` from the application is recorded as `closed`.
+  - Expiry: an application timeout of 0.8 s is honoured. A normal notification is still there after 4 s and expires at 5 s.
+  - Actions are listed, an unknown action is refused, and invoking one reaches `notify-send -A`, which then closes the notification.
+  - History: mark all read; bounded to 100 after 105 notifications, newest first; cleared on request.
+  - Bodies and summaries never appear in the log. The name holder refuses to start outside the private bus. The owner of the name on the user's bus is unchanged, and the name is released when the shell stops.
+- `scripts/run-nested.sh --check 8 --temp-config --private-bus`: PASS. The shell owns `org.freedesktop.Notifications` on the private bus only, with no names on the user's bus.
+- `scripts/run-nested.sh --check 6 --temp-config` (real session bus): PASS, and the log shows "notification server disabled".
+- `tests/services/notifications/tst_notificationLogic.qml`: 6 tests. `scripts/check.sh`: 35 passed, 0 failed.
+- Finding for the production switch: on the user's bus the name usually has no owner, because dunst (`/usr/share/dbus-1/services/org.knopwob.dunst.service`) and Plasma (`org.kde.plasma.Notifications.service`) are D-Bus activated on demand. The switch has to account for activation, and not only for a running dunst.
 
 ## P3-010 — Update Checks
 
