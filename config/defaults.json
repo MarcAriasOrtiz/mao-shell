@@ -3,5 +3,32 @@
   "accessibility": {
     "reducedMotion": false,
     "highContrast": false
+  },
+  "modules": {
+    "disabled": []
+  },
+  "bars": {
+    "top": {
+      "visibility": "always",
+      "widgets": [
+        {
+          "type": "clock",
+          "id": "clock",
+          "section": "end"
+        }
+      ]
+    },
+    "bottom": {
+      "visibility": "always",
+      "widgets": []
+    },
+    "left": {
+      "visibility": "always",
+      "widgets": []
+    },
+    "right": {
+      "visibility": "always",
+      "widgets": []
+    }
   }
 }

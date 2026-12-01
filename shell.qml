@@ -1,42 +1,49 @@
-import QtQuick
+pragma ComponentBehavior: Bound
+
 import Quickshell
+import Quickshell.Io
+import QtQuick
+import qs.components.buttons
+import qs.components.controls
 import qs.components.panels
 import qs.components.text
 import qs.core
 import qs.services.config
+import qs.services.hyprland
+import qs.services.panels
 import qs.services.theme
+import "core/moduleRegistry.js" as Registry
 
 // mao-shell entry point.
 //
 // Startup order: shared services (services/) are singletons created on first
-// use; feature modules (modules/) are then loaded one by one through
-// ModuleLoader, so a failing module does not stop the shell.
+// use. Once the configuration has loaded, feature modules from the registry
+// (core/moduleRegistry.js) are loaded through ModuleLoader, so a failing module
+// does not stop the shell: "global" modules once, "screen" modules once per
+// monitor inside its ScreenScope.
 ShellRoot {
     id: root
 
-    // Feature modules to load, in order: { name, path }, with paths relative to
-    // the shell directory (for example "modules/bar/Bar.qml"). Empty until the
-    // first module exists; later this list comes from the config service.
-    readonly property var modules: root.devModule !== "" ? [{ name: "dev", path: root.devModule }] : []
+    // Registry plus the development module. Development only:
+    // scripts/run-nested.sh --dev-module sets MAO_SHELL_DEV_MODULE to a QML file
+    // inside the repository (and MAO_SHELL_DEV_MODULE_KIND to "global" or
+    // "screen"), which is loaded as the extra module "dev".
+    readonly property var registry: Registry.build(Registry.MODULES,
+        Registry.devEntry(Quickshell.env("MAO_SHELL_DEV_MODULE") || "", Quickshell.env("MAO_SHELL_DEV_MODULE_KIND") || ""))
 
-    // Development only: scripts/run-nested.sh --dev-module sets
-    // MAO_SHELL_DEV_MODULE to a QML file inside the repository (for example a
-    // visual check under tests/visual/), which is loaded as one extra module.
-    // Anything that is not a relative .qml path without ".." is ignored.
-    readonly property string devModule: {
-        const path = Quickshell.env("MAO_SHELL_DEV_MODULE") || "";
-        if (path === "")
-            return "";
-        if (!/^[A-Za-z0-9_][A-Za-z0-9_./-]*\.qml$/.test(path) || path.split("/").includes("..")) {
-            console.warn(log, `ignoring MAO_SHELL_DEV_MODULE "${path}": not a relative .qml path inside the shell directory`);
-            return "";
-        }
-        return path;
-    }
+    // Names disabled in the configuration (`modules.disabled`).
+    readonly property var disabled: Registry.disabledNames(ConfigService.values.modules?.disabled ?? [], root.registry.entries)
+
+    // Modules start only after the configuration has loaded, so a disabled
+    // module is never started and stopped again at startup.
+    readonly property bool configLoaded: ConfigService.status !== "initializing"
+    readonly property var disabledModules: root.configLoaded ? root.disabled.names : root.registry.entries.map(e => e.name)
 
     // Referencing the services here creates them before any module is loaded.
     readonly property string configStatus: ConfigService.status
     readonly property string themeStatus: ThemeService.status
+    readonly property string panelsStatus: PanelService.status
+    readonly property string hyprlandStatus: HyprlandService.status
 
     LoggingCategory {
         id: log
@@ -45,21 +52,62 @@ ShellRoot {
     }
 
     // One scope per connected monitor, following hotplug and geometry changes.
-    ScreenScopes {}
+    ScreenScopes {
+        id: screens
+
+        modules: Registry.ofKind(root.registry.entries, "screen")
+        disabledModules: root.disabledModules
+    }
 
     Instantiator {
-        model: root.modules
+        id: globalModules
+
+        model: Registry.ofKind(root.registry.entries, "global")
 
         delegate: ModuleLoader {
             required property var modelData
 
             name: modelData.name
             path: modelData.path
+            active: !root.disabledModules.includes(modelData.name)
         }
     }
 
+    // Diagnostics: `qs ipc call modules list` returns a JSON array of
+    // { name, kind, screen, status, error }.
+    IpcHandler {
+        target: "modules"
+
+        function list(): string {
+            const out = [];
+            const describe = (loader, kind, screen) => ({
+                name: loader.name,
+                kind: kind,
+                screen: screen,
+                status: loader.status,
+                error: loader.errorString
+            });
+            for (let i = 0; i < globalModules.count; i++) {
+                const loader = globalModules.objectAt(i);
+                if (loader !== null)
+                    out.push(describe(loader, "global", ""));
+            }
+            for (const scope of screens.scopes)
+                for (const loader of scope.moduleLoaders)
+                    out.push(describe(loader, "screen", scope.name));
+            return JSON.stringify(out);
+        }
+    }
+
+    onDisabledChanged: {
+        for (const error of root.disabled.errors)
+            console.warn(log, error);
+    }
+
     Component.onCompleted: {
+        for (const error of root.registry.errors)
+            console.warn(log, error);
         console.debug(log, `config service ${root.configStatus}, theme service ${root.themeStatus}`);
-        console.info(log, `started, ${root.modules.length} module(s) configured`);
+        console.info(log, `started, ${root.registry.entries.length} module(s) registered`);
     }
 }

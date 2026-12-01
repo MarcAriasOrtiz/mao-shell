@@ -116,6 +116,8 @@ Completion criteria:
 
 ### Phase 2 — Shell Foundation
 
+**Status:** COMPLETED (2026-12-01). Evidence in `TASKS.md` P2-009.
+
 **Objective:** Implement the primary desktop shell surfaces and interaction infrastructure.
 
 Scope:

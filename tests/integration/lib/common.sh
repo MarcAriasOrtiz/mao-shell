@@ -32,11 +32,23 @@ cleanup() {
 trap cleanup EXIT
 
 # Starts the shell from the repository with debug logging for mao.* categories.
+# Optional arguments are extra NAME=value environment assignments.
+# Arguments are optional, so calls without them are intended.
+# shellcheck disable=SC2120
 start_shell() {
     env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
-        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen \
+        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen "$@" \
         qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &
     qs_pid=$!
+}
+
+# Stops the shell started by start_shell and waits for it to exit.
+stop_shell() {
+    if [[ -n "$qs_pid" ]] && kill -0 "$qs_pid" 2>/dev/null; then
+        qs kill --pid "$qs_pid" >/dev/null 2>&1 || kill -TERM "$qs_pid" 2>/dev/null || true
+        wait "$qs_pid" 2>/dev/null || true
+    fi
+    qs_pid=""
 }
 
 pass() { printf '  ok   %s\n' "$1"; }

@@ -95,8 +95,8 @@ The following table provides a high-level overview of project progression.
 | Phase | Name | Planning status | Progress |
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
-| P1 | Core Architecture | IN PROGRESS | 63% (5 of 8 tasks) |
-| P2 | Shell Foundation | NOT PLANNED | — |
+| P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
+| P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -365,11 +365,11 @@ Perform a final review of the project foundation and verify that all Phase 0 obj
 
 ---
 
-# 8. Active Phase — P1: Core Architecture
+# 8. Completed Phase — P1: Core Architecture
 
 **Objective:** Build the architectural foundation that every later feature depends on: bootstrap and lifecycle, configuration, theme with Wallust, core UI primitives and multi-monitor handling (`ROADMAP.md` Phase 1).
 
-**Phase status:** COMPLETED (2026-12-01). Phase 2 is planned when it begins.
+**Phase status:** COMPLETED (2026-12-01). Released as `v0.1.0` together with Phase 0. Phase 2 is planned in §9.
 
 **Planning inputs** (inspected 2026-11-30, read-only):
 
@@ -770,7 +770,535 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 
 ---
 
-# 9. Future Phase Planning
+# 9. Completed Phase — P2: Shell Foundation
+
+**Objective:** Build the shell's surfaces and interaction infrastructure (`ROADMAP.md` Phase 2):
+- the four perimeter bars on every monitor;
+- the widget framework;
+- the shared panel and popup system;
+- keyboard and focus handling.
+
+**Phase status:** COMPLETED (2026-12-01). Phase 3 is planned when it begins.
+
+**Planning inputs** (inspected 2026-12-01, read-only):
+
+- **Desktop:** one monitor, `HDMI-A-1`, 3440x1440 at scale 1. Waybar runs from `configs/auto_start.lua` and reserves 39 px at the top. Its layer namespaces are `awww-daemon`, `waybar` and `notifications`.
+- **Hyprland config:** Lua. Layer blur is set per namespace with `hl.layer_rule` in `~/.config/hypr/configs/windowrules.lua`.
+- **Quickshell 0.3.2 provides:**
+  - Windows: `PanelWindow` (`anchors`, `margins`, `exclusiveZone`, `exclusionMode`, `aboveWindows`, `focusable`) and `PopupWindow`/`PopupAnchor`.
+  - Input and layering: `Region` (input masks), `WlrLayershell` and `WlrKeyboardFocus`.
+  - Hyprland: `HyprlandFocusGrab` (click-outside) and `GlobalShortcut`.
+  - `LazyLoader`.
+- **Available from Phase 1:**
+  - `ConfigService` and `ThemeService`.
+  - `Surface` and `TextLabel`.
+  - `ScreenScope`, one per monitor.
+  - `ModuleLoader`.
+  - The nested runtime with `--dev-module`, `--screenshot` and `--hotplug`.
+- **Safety:** all Phase 2 work runs in the nested Hyprland. Waybar, the user's Hyprland configuration and binds are not touched. Switching the real session from Waybar to mao-shell is a separate, authorized step that is not part of this phase.
+
+**Out of scope, with where it goes:**
+- Workspaces and the active window title need the Hyprland service (Phase 3).
+- Desktop Edit Mode, drag-and-drop and layout profiles (`COMPONENT_SPECS.md` §6.3–6.4) are Phase 4.
+- Subpanels (§7.5) come with the dashboards in Phase 4.
+- Reactive cursor behaviour (§5.4) is Phase 5.
+- The production switch from Waybar comes when the user decides.
+
+**Pending decisions:**
+- **Icon source:** custom icon style, `COMPONENT_SPECS.md` §8.7. It is decided before the first widget that needs icons. Phase 2 widgets use text.
+- **Bar thickness:** initial values are theme tokens (top 38 px, the other bars 30 px). They are tuned with the user on screenshots.
+
+**Task order:** P2-001 → P2-002 → (P2-003, P2-004, P2-006) → P2-005 → P2-007 → P2-008 → P2-009.
+
+## P2-001 — Module Registry and Per-Monitor Module Hosting
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P1-002, P1-003, P1-007
+
+**Description:**
+
+Move the module list out of `shell.qml` and let modules run once per monitor, inside that monitor's `ScreenScope` (`DESIGN_PATTERNS.md` §7, §11).
+
+**Acceptance criteria:**
+
+- [x] A module registry in `core/` maps each module name to its file and its kind (`global` or `screen`).
+- [x] The configuration only disables registered names (`modules.disabled`, a list of names; every registered module is enabled by default). A file path from the configuration is never loaded.
+- [x] A `screen` module gets one isolated instance per monitor, with its `ScreenScope` injected. A failure on one monitor does not affect the others.
+- [x] Enabling or disabling a module in the configuration loads or unloads it live.
+- [x] Hotplug creates and destroys per-monitor instances without warnings.
+- [x] The development module (`--dev-module`) keeps working.
+- [x] `DESIGN_PATTERNS.md` §7 documents the module contract.
+
+**Validation:**
+
+- Unit tests for registry and configuration validation.
+- Integration test: toggle a module through `qs ipc call config set`.
+- `run-nested.sh --check --hotplug` with a test `screen` module.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `core/moduleRegistry.js` (registry, validation, development entry, `modules.disabled`).
+  - `ModuleLoader.active`, with instances created and destroyed live.
+  - `ScreenScope` and `ScreenScopes` host `screen` modules.
+  - `shell.qml` waits for the configuration and provides the `modules` IPC target.
+  - `config/defaults.json` gained `modules.disabled: []`. `tests/modules/ProbeModule.qml` is the test module.
+- **Unit tests:** `tests/core/tst_moduleRegistry.qml` covers:
+  - entry and path validation (absolute paths, `..`, non-`.qml` files);
+  - duplicates and the development entry;
+  - `modules.disabled` parsing.
+  - All unit tests: 64 passed.
+- **Integration test:** `tests/integration/module-hosting.sh` passed. It runs headless and checks:
+  - a module disabled in the file before startup never starts;
+  - live enable and disable start and stop it exactly once;
+  - a `screen` module gets one `dev@<screen>` instance per screen, with `screenScope` injected, and toggles live on every screen;
+  - unknown and non-string names are logged while the module keeps running;
+  - `modules.path` is rejected;
+  - an invalid development path is ignored and nothing is loaded.
+- **Hotplug:** `run-nested.sh --check 3 --hotplug --dev-module tests/modules/ProbeModule.qml --dev-module-kind screen` passed. The `dev@` instances matched the screens after every add and remove in three cycles (`["dev@WAYLAND-1"]` ↔ `["dev@MAO-TEST-1","dev@WAYLAND-1"]`).
+- **Regression:** `run-nested.sh --check 3 --dev-module tests/visual/ComponentPreview.qml` passed.
+- **Full run:** `scripts/check.sh --runtime 5` passed:
+  - qmllint, `bash -n` and unit tests;
+  - three integration tests;
+  - the runtime check with hotplug.
+  - ShellCheck failed on the first full run with an SC2119 note caused by the new optional `start_shell` arguments. After the fix, `scripts/check.sh --runtime 5` gave 13 passed, 0 failed.
+- **Findings:**
+  - `qs ipc` mangles arguments that start with `[`. JSON arrays are passed with a leading space (`VALIDATION_STRATEGY.md` §3).
+  - Delegates that use outer ids need `pragma ComponentBehavior: Bound` for qmllint.
+- **Not covered:** a runtime failure limited to one monitor's instance was not provoked. Isolation comes from one loader per instance; compile failures are covered by P1-002.
+
+
+## P2-002 — Perimeter Bar Surfaces
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-001, P1-006
+
+**Description:**
+
+Create the `bar` screen module: four layer-shell bars (top, bottom, left, right) on every monitor. Together they form one continuous frame with rounded inner corners (`COMPONENT_SPECS.md` §5.1, §5.3, §5.5).
+
+**Acceptance criteria:**
+
+- [x] Each monitor reserves each bar's space with a layer surface named `mao-shell-bar-<edge>`, with an exclusive zone equal to its thickness. One frame surface (`mao-shell-frame`) draws the four bars.
+- [x] Thickness comes from new theme tokens (`barThickness`, `barThicknessTop`), not from the module.
+- [x] The input region matches the drawn frame (input `Region`), so the desktop area inside it, including next to the rounded corners, stays clickable.
+- [x] Each bar has start, center and end sections, laid out horizontally or vertically according to its edge.
+- [x] Bars follow hotplug, geometry and scale changes.
+- [x] `run-nested.sh` adds a layer blur rule for `mao-shell-frame` in the nested config only.
+
+**Validation:**
+
+- Nested run:
+  - `hyprctl -i <nested> monitors -j` shows the reserved areas;
+  - the screenshot is reviewed;
+  - `--hotplug` passes with the bars loaded.
+- Manual check that clicks inside the frame corners reach the window below.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/`: `Bar.qml`, `BarFrame.qml`, `BarExclusion.qml` and `BarEdge.qml`, registered as the `screen` module `bar`.
+  - Tokens `barThickness` (30) and `barThicknessTop` (38) in `themeLogic.js` and `ThemeService`.
+  - Design in `DESIGN_PATTERNS.md` §11.
+- **Reserved space:**
+  - In the nested Hyprland, `hyprctl monitors` showed `reserved: [30,38,30,30]` (left, top, right, bottom).
+  - `hyprctl layers` listed `mao-shell-frame` at full screen and the four `mao-shell-bar-*` surfaces on their edges.
+  - A kitty window was tiled inside the frame.
+- **Visual:** screenshot `~/.local/share/mao-shell/evidence/p2-002-frame.png`, reviewed.
+  - One continuous frame with rounded inner corners and no seams.
+  - Translucent: Hyprland's background text shows through the bottom bar.
+  - The I-beam cursor over kitty shows that pointer input reached the window through the full-screen frame surface.
+- **Hotplug:** `scripts/check.sh --runtime 5` gave 13 passed, 0 failed. The runtime check with three hotplug cycles ran with the bar loaded on every output, without warnings.
+- **Headless:** the bar fails without a `PanelWindow` backend. `module-hosting.sh` checks that the failure is isolated (the `dev` module stays active).
+- **Findings:**
+  - Modules are now loaded from `file://` URLs. Under `qs:` a module's sibling files were "not a type".
+  - The linter wrongly reports `PanelWindow` as uncreatable, so a scoped `uncreatable-type` suppression is added.
+- **Manual check (user, 2026-12-01):** two kitty windows side by side in an interactive nested session. All of these behave as expected:
+  - clicking and typing in both, including next to the rounded inner corners;
+  - focus following the pointer between them;
+  - clicks on the bars not reaching the windows.
+- **Thickness:** the user accepted 38/30 px for now. It is changed through the two theme tokens.
+- **Runner fix:**
+  - The first interactive session started with only Hyprland's invisible `FALLBACK` monitor; the window output registered late. Windows went to the invisible output, and the user saw rendering glitches.
+  - `run-nested.sh` now waits for a real (non-`FALLBACK`) output before starting the shell, and fails otherwise. The glitch did not reappear.
+  - A second kitty restored itself maximized (kitty remembers its window state). Test windows are opened with `kitty -o remember_window_size=no`.
+
+
+## P2-003 — Bar Visibility Modes
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P2-002
+
+**Description:**
+
+Give each bar an independent visibility mode: always visible, auto-hide or hidden (`COMPONENT_SPECS.md` §5.2).
+
+**Acceptance criteria:**
+
+- [x] `bars.<edge>.visibility` is validated, defaults to `always` and applies live.
+- [x] Auto-hide:
+  - reserves no space;
+  - shows a subtle indicator line;
+  - reveals the bar when the pointer reaches the edge;
+  - hides it again after a delay.
+- [x] Hidden bars reserve no space and take no input.
+- [x] Reduced motion makes the transitions instant.
+
+**Validation:**
+
+- Unit tests for the configuration values.
+- Nested run: switch modes through IPC and check the reserved areas with `hyprctl`.
+- Screenshot review.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/barLogic.js` (modes, shown and reserved thickness, corner radius).
+  - `BarEdgeState.qml` (reveal by `HoverHandler`, 700 ms hide delay, animated thickness).
+  - `BarFrame.qml` follows each bar's shown thickness.
+  - `BarExclusion` reserves only for `always`.
+  - New token `barIndicatorThickness` (3).
+  - Defaults `bars.<edge>.visibility: "always"`.
+- **Unit tests:** `tests/modules/bar/tst_barLogic.qml` covers mode validation, shown and reserved thickness, and corner radius scaling. All unit tests: 89 passed.
+- **Nested run** (`--temp-config`):
+  - `hyprctl monitors` showed `reserved` change from `[30,38,30,30]` to `[0,0,30,30]` after setting top to `autohide` and left to `hidden`.
+  - `bogus` on the right bar fell back to `always` with one warning.
+  - Screenshots `p2-003-top.png`, `p2-003-retracted-small.png` and `p2-003-corners.png` were reviewed:
+    - the top bar retracted to a thin line;
+    - moving the pointer to the top edge revealed it, clock included;
+    - it retracted after the pointer left;
+    - the left bar was gone, with no corners on that side.
+  - With `accessibility.reducedMotion` the bar was fully shown 30 ms after the pointer reached the edge.
+- **Fix during validation:** a retracted bar left a full 16 px corner under its 3 px line. The radius now scales with the shown thickness.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+- **Not covered:** the pointer reveal was driven by Hyprland cursor warps, not a physical mouse. A quick manual check is welcome.
+
+
+## P2-004 — Widget Framework and Default Distribution
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-002
+
+**Description:**
+
+Let widgets be assigned to any bar and section, with ordering, per-widget settings and automatic persistence (`COMPONENT_SPECS.md` §6.1–6.2). Edit Mode and drag-and-drop are Phase 4.
+
+**Acceptance criteria:**
+
+- [x] A widget registry maps each widget type to its component, the orientations it supports and its default settings.
+- [x] The distribution lives in the configuration as `bars.<edge>.widgets`, a list of `{ type, id, section, enabled, settings }`. It is validated; unknown types and invalid entries are skipped with a warning.
+- [x] The distribution structure is in `config/defaults.json` (`bars.<edge>.widgets`, empty). Its default content arrives with the first real widget (P2-005).
+- [x] Each widget is loaded in isolation: a failing widget is logged and the bar keeps working.
+- [x] Changing the distribution (order, move between bars, enable, settings) through the config service applies live on every monitor and is persisted.
+
+**Validation:**
+
+- Unit tests for distribution validation.
+- Integration test through `qs ipc call config set`.
+- Nested run with a deliberately broken test widget.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/widgetLogic.js` (registry, distribution validation, settings merge).
+  - `WidgetHost.qml` (isolated loading).
+  - `BarEdge.qml` sections fed by the configuration through `Bar.qml` and `BarFrame.qml`.
+  - `config/defaults.json` gained `bars.<edge>.widgets: []`.
+  - Test widgets: `tests/widgets/LabelWidget.qml` and `BrokenWidget.qml`.
+  - `run-nested.sh --temp-config`.
+  - The contract is in `DESIGN_PATTERNS.md` §11.
+- **Unit tests:** `tests/modules/bar/tst_widgetLogic.qml` (12 tests) covers:
+  - registry validation;
+  - order and defaults;
+  - disabled widgets;
+  - invalid entries (8 kinds);
+  - settings fallback;
+  - copy safety;
+  - sections.
+  - All unit tests: 76 passed.
+- **Nested run** with `MAO_SHELL_DEV_WIDGET=tests/widgets/LabelWidget.qml` and `--temp-config`:
+  - The distribution was set through `qs ipc call config set bars.*.widgets`. Screenshot `~/.local/share/mao-shell/evidence/p2-004-widgets.png`, reviewed:
+    - top: start, center and end;
+    - left: center, vertical;
+    - right: start and end, vertical;
+    - bottom: center.
+    - The unknown type `nope` was skipped with a warning.
+  - Adding the virtual output `MAO-TEST-1` gave it all 7 widgets.
+  - Moving `t1` from the top bar to the end of the left bar applied live on both monitors and was persisted to the temporary `config.json`.
+  - The untouched bottom widget was not rebuilt (one activation in the log).
+  - `~/.config/mao-shell/config.json` was not created.
+- **Isolation:** with `BrokenWidget.qml`:
+  - its compile error was logged (`widget "broken" (dev) ... failed`);
+  - `bar@WAYLAND-1` stayed `active` and the shell kept running;
+  - an unrelated configuration change did not repeat the warnings.
+- **Fix during validation:** distribution warnings were repeated on every configuration change. They are now logged only when the set of errors changes.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+
+
+## P2-005 — Clock Widget
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P2-004
+
+**Description:**
+
+The first real widget. It needs no system service, so it proves widget settings and both bar orientations.
+
+**Acceptance criteria:**
+
+- [x] The clock uses Quickshell's `SystemClock`, with no polling timer of its own.
+- [x] It renders horizontally and vertically with `TextLabel`, using tabular numerals.
+- [x] A validated `format` setting (24-hour by default) applies live.
+- [x] The default distribution in `config/defaults.json` places the clock (moved here from P2-004, which delivered the structure).
+
+**Validation:**
+
+- Unit tests for format validation.
+- Nested screenshots on a horizontal and a vertical bar.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `modules/bar/widgets/Clock.qml`: `SystemClock`, whose precision is minutes, or seconds when the format shows them.
+  - `modules/bar/widgets/clockLogic.js`: format validation, the seconds check and vertical text.
+  - The `clock` widget type is registered (both orientations, default `format: "HH:mm"`).
+  - The default distribution puts the clock at the end of the top bar (`COMPONENT_SPECS.md` §9.1).
+- **Unit tests:** `tests/modules/bar/tst_clockLogic.qml` covers:
+  - valid formats;
+  - rejected formats: non-string, empty, rich text, date-only and too long;
+  - seconds detection and vertical splitting.
+  - All unit tests: 83 passed.
+- **Nested run** with `--temp-config`. The screenshots `p2-005-default.png`, `p2-005-vertical.png` and `p2-005-crops.png` were reviewed:
+  - the default config shows `13:17` at the end of the top bar;
+  - a live change added a vertical `HH:mm:ss` clock to the left bar, shown as `13/17/25`;
+  - two captures two seconds apart differed, so the seconds tick;
+  - a `<b>x</b>` format fell back to `HH:mm` with one warning, and an unrelated configuration change did not repeat it.
+- **Fix during validation:** the format warning was logged twice at creation. It is now logged once per rejected format.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+
+
+## P2-006 — Interactive Primitives and Focus Indicator
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P1-006
+
+**Description:**
+
+Add the smallest set of interactive components that bars and panels need (`DESIGN_PATTERNS.md` §2, §12, `qml-component` skill).
+
+**Acceptance criteria:**
+
+- [x] A button with idle, hover, pressed, focused and disabled states. States are not shown by colour alone.
+- [x] Keyboard activation (Enter/Space) and pointer activation emit the same signal.
+- [x] One visible focus indicator, reused by every interactive component.
+- [x] Only theme tokens are used, and the files are documented in `DESIGN_PATTERNS.md` §2.
+
+**Validation:**
+
+- qmllint and unit tests where there is logic.
+- Nested preview screenshot of every state.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `components/buttons/ActionButton.qml` with `buttonLogic.js`.
+  - `components/controls/FocusRing.qml`.
+  - Token `focusRingWidth` (2).
+  - Both directories imported in `shell.qml` (`DESIGN_PATTERNS.md` §21.2).
+  - Documented in `DESIGN_PATTERNS.md` §2.
+  - Preview buttons added to `tests/visual/ComponentPreview.qml`.
+- **Unit tests:** `tests/components/buttons/tst_buttonLogic.qml` covers state priority, activation keys and when activation is allowed. All unit tests: 94 passed.
+- **Nested preview** (`--dev-module tests/visual/ComponentPreview.qml`). Screenshots `p2-006-buttons.png`, `p2-006-states.png` and `p2-006-tab-full.png` were reviewed:
+  - every state is visible: focus ring, normal, emphasized, disabled (dimmed) and busy ("…");
+  - hover adds the outline and the pointing-hand cursor;
+  - Space and Return on the focused button each added exactly one click (keys sent with `hl.dsp.send_shortcut` to the nested window only);
+  - Tab moved the ring to the next button and skipped the disabled one.
+- **Fix during validation:** the emphasized label used `primary`, which the theme guarantees only at 3:1 (indicators), not 4.5:1 (text). The label now keeps the text colour and is bold.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+- **Not covered:**
+  - The pressed state (1 px label shift) was not captured; it comes from `visualState`, which is unit tested.
+  - The first keyboard sample (0 → 3 clicks) was not attributable, because several dispatcher syntaxes were tried before it. The later samples were exactly +1 per key.
+
+
+## P2-007 — Panel and Popup Infrastructure
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-002, P2-006
+
+**Description:**
+
+A shared panel system: panels extend inward from a bar and look connected to it (`COMPONENT_SPECS.md` §7.1, §7.2, §7.4).
+
+**Acceptance criteria:**
+
+- [x] Before implementation, decide where panel state lives (which panel is open, on which monitor) and record that location in `DESIGN_PATTERNS.md` §20.
+- [x] A panel opens anchored to its bar or widget, with an open and close animation (instant with reduced motion).
+- [x] Escape and a click outside (`HyprlandFocusGrab`) close the active panel.
+- [x] Contextual hover panels:
+  - only show information;
+  - stay open while the pointer moves from the trigger into the panel;
+  - close after a tolerance delay once the pointer has left both.
+- [x] Demonstrated with an informational date panel on the clock.
+
+**Validation:**
+
+- Nested runs: open and close by pointer and by IPC.
+- Escape and click-outside checked manually.
+- Screenshots reviewed.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `services/panels/PanelService.qml` with `panelLogic.js` (state, IPC).
+  - `modules/bar/PanelHost.qml`.
+  - Panel drawing, input region, keyboard focus and focus grab in `BarFrame.qml`.
+  - Trigger handling in `WidgetHost.qml`.
+  - The clock's date panel.
+  - `services/panels/` recorded in `DESIGN_PATTERNS.md` §20.
+- **Unit tests:** `tests/services/panels/tst_panelLogic.qml` (state transitions, hover vs pinned, toggle) and `place()` in `tst_barLogic.qml`. All unit tests: 103 passed.
+- **Integration test:** `tests/integration/panels.sh` (headless IPC) passed: open, toggle, replace, close, invalid names.
+- **Nested run:**
+  - `qs ipc call panels open clock` drew the date panel as a tab under the clock (`p2-007-pinned-crop.png`, reviewed) and it stayed open.
+  - A synthetic Escape (`hl.dsp.send_shortcut`) closed it.
+- **Fixes during validation:**
+  - The focus grab was cleared 5 ms after opening, so the panel closed at once. It now starts 50 ms later.
+  - An odd-even path with the panel rectangle drew a diagonal artifact; the panel now has its own path.
+  - The edge-state strips are disabled unless the bar is `autohide`.
+- **Manual check (user, 2026-12-01)** in an interactive nested session:
+  - hover opens the clock panel, which stays while the pointer moves into it and closes after leaving both;
+  - a click pins it and a second click closes it;
+  - a click outside closes it;
+  - Escape on the real keyboard closes it.
+  - Cursor warps could not drive hover, because the host pointer was inside the nested window.
+- **Fix from the manual check:** after the nested window was resized, the panel opened near the middle of the bar instead of under the clock.
+  - The last host is kept between openings, and its anchor point did not follow monitor size changes; it now also follows the frame size and each opening.
+  - Verified on a headless output: open at 1920x1080, change to 1280x720, reopen. The panel sits under the clock both times (`p2-007-resize.png`).
+- `scripts/check.sh --runtime 5`: 14 passed, 0 failed.
+- **Not covered:** hover on an `autohide` bar was not checked.
+
+
+## P2-008 — Keyboard Access and Global Shortcuts
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P2-007
+
+**Description:**
+
+Make panels reachable and usable from the keyboard (`COMPONENT_SPECS.md` §3.5, §8.8).
+
+**Acceptance criteria:**
+
+- [x] IPC actions open, close and toggle panels.
+- [x] Shortcuts are registered with `GlobalShortcut`. They are bound only in the nested Hyprland config for testing.
+- [x] Tab order inside a panel is logical, focus is always visible, and closing restores the previous focus.
+- [x] The binds needed in the user's Hyprland config are documented as a proposal, not applied.
+
+**Validation:**
+
+- Nested run: trigger the shortcuts through the nested binds and check the panel state through IPC.
+- Manual keyboard walk-through.
+
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `services/hyprland/HyprlandService.qml` (focused monitor, global shortcuts) with `shortcutLogic.js`.
+  - Panel IPC actions from P2-007 (`qs ipc call panels open|close|toggle`).
+  - Test widget `tests/widgets/PanelButtonsWidget.qml`.
+  - Test binds in the nested config only.
+  - Proposal `docs/HYPRLAND_INTEGRATION.md`.
+- **Unit tests:** `tests/services/hyprland/tst_shortcutLogic.qml` covers built-in entries, validation and qualified names. All unit tests: 108 passed.
+- **Nested run** (`--temp-config`, keys and shortcuts sent to the nested instance only):
+  - `hl.dsp.global("mao-shell:panel-clock")` pinned the clock panel on the focused monitor (`WAYLAND-1`), and a second press closed it.
+  - With the panel open, `mao-shell:panel-close` closed it.
+  - The frame held keyboard focus while the panel was open, and focus returned to kitty after closing.
+  - In the test widget's pinned panel, Tab moved the focus ring first → second → third and wrapped to first (`p2-008-tabs.png`, reviewed).
+  - Escape closed the panel and focus returned to kitty.
+- **Conflict found:** `SUPER + C` already closes windows in the user's `keybindings.lua`. The proposal uses `SUPER + ALT + C` instead.
+- `scripts/check.sh`: 14 passed, 0 failed.
+- **Not covered:** the binds were triggered through `hyprctl dispatch hl.dsp.global(...)`, not by pressing the nested keys physically.
+
+
+## P2-009 — Phase 2 Review and Completion
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-001 to P2-008
+
+**Description:**
+
+Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
+
+**Acceptance criteria:**
+
+- [x] All P2 tasks are completed with evidence.
+- [x] ROADMAP Phase 2 completion criteria are verified one by one.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 3 prerequisites are confirmed.
+
+**Validation:**
+
+- Clean validation run and review of all P2 evidence.
+
+**Evidence:** Phase 2 completion report (2026-12-01; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P2-001 to P2-008 are `COMPLETED`, each with recorded evidence. P2-002 and P2-007 include the user's manual checks.
+- **Clean validation run:** the working tree was clean at `0c2b298`. `scripts/check.sh --runtime 10` gave 15 passed, 0 failed:
+  - qmllint (36 QML, 10 JS), `bash -n` ×7, ShellCheck;
+  - 108 unit tests in 11 files;
+  - 4 integration tests;
+  - the runtime check with three hotplug cycles and the bar loaded.
+- **Static audit:**
+  - no colour literals outside `FALLBACK_PALETTE`;
+  - the only external process is the theme service's `mkdir -p` (argument array);
+  - IPC targets: `config`, `theme`, `screens`, `modules` and `panels`. Only `config` writes, and every input is validated.
+- **ROADMAP Phase 2 completion criteria:**
+  - *Main shell surfaces render correctly:* the four-bar frame, bar widgets and panels were reviewed on screenshots (P2-002 to P2-007), including after a resolution change.
+  - *Surface lifecycle and visibility behave predictably:*
+    - bar visibility modes with reserved space checked through `hyprctl` (P2-003);
+    - panels open and close by hover, click, Escape, a click outside and IPC (P2-007);
+    - modules are enabled and disabled live (P2-001).
+  - *Multiple monitors are supported:* one bar per monitor follows hotplug, widgets appear on a newly added output, and panels open on the right monitor (P2-001, P2-002, P2-004, P2-007).
+  - *Keyboard interaction and focus behavior are functional:*
+    - button activation and Tab focus (P2-006);
+    - Tab inside panels, Escape, focus returned on close, and global shortcuts on the focused monitor (P2-008).
+  - *Normal desktop windows remain managed by Hyprland:* windows tile inside the reserved frame, and only `always` bars reserve space.
+  - *Shell surfaces do not interfere with ordinary window management:*
+    - the frame's input region passes clicks to windows (user check);
+    - the frame takes keyboard focus only while a pinned panel is open, and returns it.
+- **Scope notes:**
+  - "Popup and overlay systems": bar panels are delivered.
+  - Full-screen overlays (scrim, launcher-style) are not needed by any Phase 2 feature. They come with their first user, the launcher and dashboards (Phase 4).
+  - Subpanels are Phase 4, as planned.
+- **Resource observation** (not a baseline; budgets are set in Phase 6). Idle shell in the nested Hyprland, one 1910x1031 output, clock widget:
+  - 0 CPU ticks over 20 s;
+  - RSS 394 MB;
+  - 12 threads.
+  - The RSS is worth profiling in Phase 6. It includes the Qt Quick and GPU driver stacks.
+- **Blockers:** none critical.
+- **Carried forward:**
+  - The binds and layer rule proposed in `docs/HYPRLAND_INTEGRATION.md` are applied at the production switch, with authorization.
+  - Not checked: hover on an `autohide` bar with a panel, physical monitor hotplug and orientation, visual checks of high contrast.
+  - Cursor warps cannot drive hover while the host pointer is inside the nested window; pointer behaviour needs manual checks.
+  - No text-scale setting yet.
+  - From earlier phases: the shared session D-Bus in dev runs (before notifications, Phase 3), `checkupdates` is missing, and stopping dunst requires authorization.
+- **Phase 3 prerequisites:**
+  - Services follow one convention: status, IPC and logic in `.js`.
+  - `HyprlandService` exists as the Hyprland integration point.
+  - Bar widgets, panels and the button can show system state.
+  - Module and widget failures are isolated.
+
+
+---
+
+# 10. Future Phase Planning
 
 Future phases are intentionally not broken down into implementation tasks.
 
@@ -778,7 +1306,6 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P2 | Shell Foundation | NOT PLANNED |
 | P3 | System Integrations | NOT PLANNED |
 | P4 | Core User Experience | NOT PLANNED |
 | P5 | Visual Refinement | NOT PLANNED |
@@ -796,7 +1323,7 @@ Before starting a future phase:
 
 ---
 
-# 10. Task Lifecycle and Agent Responsibilities
+# 11. Task Lifecycle and Agent Responsibilities
 
 The development agent must maintain this document as work progresses.
 
@@ -839,7 +1366,7 @@ The development agent must maintain this document as work progresses.
 - Identify the required decision, dependency or corrective action.
 - Do not claim completion while the blocker remains unresolved.
 
-## 11. Progress Reporting
+## 12. Progress Reporting
 
 At meaningful checkpoints, provide a concise progress report containing:
 
@@ -854,7 +1381,7 @@ At meaningful checkpoints, provide a concise progress report containing:
 
 Progress reports must reflect repository evidence rather than assumptions.
 
-## 12. Change Management
+## 13. Change Management
 
 Tasks may be added, modified, split, merged or cancelled when implementation experience justifies it.
 
@@ -869,7 +1396,7 @@ Changes must:
 
 A cancelled task must remain identifiable in project history rather than having its identifier silently reused.
 
-## 13. Definition of Done
+## 14. Definition of Done
 
 A task is complete only when:
 
@@ -884,7 +1411,7 @@ A phase is complete only when all required tasks and the corresponding milestone
 
 ---
 
-## 14. Guiding Principle
+## 15. Guiding Principle
 
 **Plan the next phase in detail, execute in small verifiable steps, and keep the project state synchronized with reality.**
 

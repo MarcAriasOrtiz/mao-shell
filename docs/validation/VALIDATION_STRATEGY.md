@@ -10,7 +10,8 @@ How to check mao-shell during development. Only describes checks that exist and 
 | `scripts/check.sh --runtime [SECONDS]` | Static checks plus the runtime check below. Default 10 s. | Opens a nested Hyprland window for a few seconds |
 | `scripts/run-nested.sh --check SECONDS` | Runtime check only. It starts a nested Hyprland, runs the shell on it in development mode, and waits. It fails on any `WARN`/`ERROR` line in the Quickshell log, except the known noise in §6, including a module that failed to load. It then stops both processes and checks that Quickshell exits cleanly. | Same |
 | `scripts/run-nested.sh` | Interactive development session in a nested Hyprland. Stops when its window is closed or with Ctrl+C. | Same |
-| `scripts/run-nested.sh --dev-module PATH` | Also loads `PATH` (a `.qml` file relative to the repository) as a module named `dev`, through `MAO_SHELL_DEV_MODULE`. With `--check`, the run fails unless the module becomes active. Used for visual checks of components, which live in `tests/visual/`. | Same |
+| `scripts/run-nested.sh --dev-module PATH [--dev-module-kind global\|screen]` | Also loads `PATH` (a `.qml` file relative to the repository) as a module named `dev`, through `MAO_SHELL_DEV_MODULE` and `MAO_SHELL_DEV_MODULE_KIND`. With `--check`, the run fails unless the module becomes active. With `screen` and `--hotplug`, the active `dev@<screen>` instances must match the screens after every hotplug step. Visual checks live in `tests/visual/`; test modules live in `tests/modules/`. | Same |
+| `scripts/run-nested.sh --temp-config` | Gives the shell a temporary `XDG_CONFIG_HOME` inside the log directory, so settings changed during the run (`qs ipc call config set ...`) never touch `~/.config/mao-shell`. The real Wallust palette is still used. Combine it with `MAO_SHELL_DEV_WIDGET=tests/widgets/<Widget>.qml` (the environment is passed through to the shell) to try bar widgets. | Same |
 | `scripts/run-nested.sh --check SECONDS --hotplug` | Hotplug test on the nested Hyprland only (`hyprctl -i <nested instance>`). It adds the virtual output `MAO-TEST-1` three times and removes it each time. In the first cycle it sets scale 1.5. Through `qs ipc call screens list` it checks that a scope appears and disappears each time, and that the logical size becomes 1280x720 with device pixel ratio 2. It also checks the added and removed log lines. `check.sh --runtime` runs it. | Same |
 | `scripts/run-nested.sh --check SECONDS --screenshot FILE` | Captures the nested output only (`grim` on the nested socket) into `FILE` before stopping. Store screenshots in `~/.local/share/mao-shell/evidence/`, never in the repository. | Same |
 
@@ -37,7 +38,9 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 - `tests/integration/*.sh` run the real shell headless: `qs -p <repo>` with `QT_QPA_PLATFORM=offscreen`, with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` unset and with temporary `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`. Every test also fails if the user's own `~/.config/mao-shell` or `~/.cache/mao-shell` appears during the run. They drive services through their IPC handlers (`qs ipc --pid <pid> call <target> ...`) and check results and written files. No window is opened, and the user's configuration is never read or written.
 - `check.sh` runs every script there. Each prints `ok`/`FAIL` lines, exits non-zero on any failure, and keeps its temporary directory (with the Quickshell log) for inspection when it fails.
 - Use them for Quickshell-dependent service behaviour that unit tests cannot load.
-- Shared helpers are in `tests/integration/lib/common.sh`: `start_shell`, `ipc`, `expect`, `check`, `wait_for`, `section` and `finish`. A new test sets `TEST_NAME`, sources the file, calls `start_shell`, and ends with `finish`. Only scripts directly in `tests/integration/` are run as tests.
+- Headless runs have no `PanelWindow` backend, so modules with layer-shell surfaces (the bar) report `failed` there. This is expected, and `module-hosting.sh` checks that the failure is isolated.
+- Shared helpers are in `tests/integration/lib/common.sh`: `start_shell [NAME=value...]` (extra environment, for example a development module), `stop_shell`, `ipc`, `expect`, `check`, `wait_for`, `section` and `finish`.
+- `qs ipc` parses an argument that starts with `[` as a list. Pass JSON arrays with a leading space, for example `qs ipc call config set modules.disabled ' ["dev"]'`. A new test sets `TEST_NAME`, sources the file, calls `start_shell`, and ends with `finish`. Only scripts directly in `tests/integration/` are run as tests.
 
 ## 4. Runtime isolation
 
@@ -45,9 +48,15 @@ All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non
 
 1. Writes a minimal Hyprland Lua config to a new `$XDG_RUNTIME_DIR/mao-shell-dev.XXXXXX/` directory and validates it with `Hyprland --verify-config`.
 2. Starts `Hyprland -c <config>` as a window in the current session. It gets its own Wayland socket (for example `wayland-2`) and instance signature.
-3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`.
+3. Finds that instance by its PID in `hyprctl instances -j` and refuses to continue if its socket equals the user's `WAYLAND_DISPLAY`. It then waits until the instance has a real output. The nested Hyprland can come up with only its invisible `FALLBACK` placeholder monitor; the shell is not started then, and the run fails if no real output appears.
 4. Starts `qs -n --log-rules "mao.*.debug=true" -p <repo>` with `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` pointing to the nested instance only. `-n` prevents a duplicate dev instance. The log rule is development mode (`DESIGN_PATTERNS.md` §21.6).
 5. Only stops the PIDs it started.
+
+The nested config also contains the layer blur rule for `mao-shell-frame`. Manual checks in an interactive session use the nested instance only, and the Lua dispatcher syntax:
+- `hyprctl -i <instance> dispatch 'hl.dsp.exec_cmd("kitty")'` opens a window;
+- `hyprctl -i <instance> dispatch 'hl.dsp.cursor.move({ x = 400, y = 600 })'` moves the pointer. These warps do not change keyboard focus, so they cannot prove where pointer input lands.
+- `hyprctl -i <instance> dispatch 'hl.dsp.send_shortcut({ mods = "", key = "Return", window = "address:0x..." })'` sends a key to one nested window, which is how keyboard behaviour is driven.
+- `grim` on the nested socket waits for a new frame. If it hangs, generate damage while it waits (move the cursor), and always run it with `timeout`.
 
 The user's Hyprland, its configuration and any running shell are not touched.
 

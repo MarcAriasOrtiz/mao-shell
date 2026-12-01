@@ -38,6 +38,12 @@ The theme system provides semantic tokens for:
 - `radiusSm`
 - `radiusLg`
 - `radiusPill`
+- `focusRingWidth`
+
+**Shell geometry**
+- `barThickness` (left, right and bottom bars)
+- `barThicknessTop`
+- `barIndicatorThickness` (the line an auto-hide bar leaves on screen)
 
 **Typography**
 - `font`
@@ -156,9 +162,11 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 | Component | Import | Purpose |
 |---|---|---|
 | `Surface` | `qs.components.panels` | Themed container: `surface` or `surfaceElevated` (`elevated`), optional hairline `border` (`bordered`), optional `surfaceOpacity` on the background only (`translucent`), `radius` and a `padding` inset (default `spacingMd`). Without an explicit size it wraps its children's bounding box. |
+| `ActionButton` | `qs.components.buttons` | Push button: `text`, `emphasized` (primary outline, bold label), `busy` (ignores input, shows "…" until the action is confirmed), `enabled`. Signal `clicked()` comes from a pointer click or Enter/Return/Space while focused, and Tab takes focus. States are not shown by colour alone: hover adds an outline, a press moves the label down 1 px, focus draws the `FocusRing`, and a disabled button is dimmed with `disabledOpacity`. The label always uses text colours, whose contrast is guaranteed. State logic is in `buttonLogic.js`. |
+| `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). |
 | `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
 
-Interactive primitives (buttons, inputs) are added when Phase 2 needs them.
+Further interactive primitives (inputs, toggles) are added when a feature needs them.
 
 ---
 
@@ -363,9 +371,27 @@ Prefer existing system services, D-Bus interfaces, and Quickshell capabilities.
 
 ### Module loading
 
-- `shell.qml` loads each feature module through `core/ModuleLoader.qml`, which compiles the module file at runtime. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+- **Registry:** `core/moduleRegistry.js` (`MODULES`) lists every feature module as `{ name, path, kind }`:
+  - `name`: lowercase kebab-case;
+  - `path`: relative to the shell directory, without `..`;
+  - `kind`: `global` or `screen`.
+  Only registered files are ever loaded.
+- **Configuration:**
+  - Every registered module is enabled by default. `modules.disabled` (a list of names) turns modules off and back on live.
+  - Unknown names and non-string items are logged and ignored.
+  - The configuration never supplies a file path.
+- **Loading:**
+  - Modules start only after `ConfigService` has left `initializing`, so a disabled module is never started at all.
+  - Each module is loaded through `core/ModuleLoader.qml`, which compiles the file at runtime from a `file://` URL. Quickshell's `qs:` tree only contains files reached through imports from `shell.qml`, so a module's own sibling components would not resolve there. A module that fails to compile or instantiate is logged under `mao.core.modules`, its loader reports `status: "failed"`, and the rest of the shell keeps running.
+  - `ModuleLoader.active` creates and destroys the instance. Its `status` is `loading`, `active`, `disabled` or `failed`.
+- **Kinds:**
+  - A `global` module has one instance, named after the module.
+  - A `screen` module has one instance per monitor, created inside that monitor's `ScreenScope` and named `<name>@<screen>`. It receives the scope as the initial property `screenScope`, which it must declare (`required property var screenScope` or `property var screenScope`), and binds its windows' `screen` to `screenScope.screen`. Instances follow hotplug, and each one has its own loader, so a failure stays on its monitor.
 - A module's root object is non-visual (`Scope`). Its surfaces are windows created inside it.
-- The module list is in `shell.qml` (`{ name, path }`, with the path relative to the shell directory) until the config service can provide it.
+- **Development module:**
+  - `MAO_SHELL_DEV_MODULE` (a relative `.qml` path) and `MAO_SHELL_DEV_MODULE_KIND` (`global` by default, or `screen`) add the extra module `dev`. `run-nested.sh --dev-module` and `--dev-module-kind` set them.
+  - An invalid path or kind is logged and ignored.
+- **IPC (diagnostics):** `qs ipc call modules list` returns `[{ name, kind, screen, status, error }]`.
 - **Hot reload:** Quickshell only watches files it reaches through imports. `ModuleLoader` therefore watches the module's root file with a `FileView` and calls `Quickshell.reload(false)` when it changes, following `Quickshell.watchFiles`. Other files inside a module are not watched. After editing them, save the module's root file or `shell.qml` to reload.
 
 ---
@@ -482,9 +508,92 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - A `ScreenScope` exposes `screen` (the `ShellScreen`), `name`, `x`, `y`, `width`, `height`, `devicePixelRatio` and `orientation`, all live.
   - Geometry is in logical pixels in the global layout, so it already reflects the scale: a 1920x1080 output at scale 1.5 is 1280x720.
   - `devicePixelRatio` is Qt's integer output scale (1.5 → 2). Qt applies the exact fractional scale to each window. The exact compositor scale is Hyprland-specific and is not read in `core/`.
-- Per-monitor surfaces bind their `screen` to the scope's `screen`. How feature modules attach to scopes is decided with the first per-monitor module (Phase 2).
+- Per-monitor surfaces bind their `screen` to the scope's `screen`. Modules attach to scopes as `screen` modules (§7).
+- Each scope hosts the enabled `screen` modules (§7, module loading) and exposes their loaders as `moduleLoaders`.
 - Logging category `mao.core.screens`: `info` when a monitor is added or removed, `debug` on geometry, scale and orientation changes.
 - IPC (diagnostics): `qs ipc call screens count` and `qs ipc call screens list`.
+
+### Perimeter bars (`modules/bar/`, `screen` module)
+
+- `BarFrame` draws all four bars as one full-screen layer surface:
+  - namespace `mao-shell-frame`, layer `top`;
+  - `ExclusionMode.Ignore`, no keyboard focus;
+  - one `Shape` with an odd-even fill: the screen rectangle minus the inner desktop area, whose corners are rounded with `radiusLg`.
+  - Its input `mask` is the same shape, so the desktop area inside the frame passes pointer input to the windows below.
+- Four `BarExclusion` surfaces (namespaces `mao-shell-bar-<edge>`) reserve the space: `exclusiveZone` equal to the bar thickness, transparent, with an empty input region.
+  - The frame cannot reserve space itself, because it covers the whole screen.
+- `BarEdge` gives each bar start, center and end sections: horizontal on top and bottom, vertical on left and right. They are exposed as `topEdge`, `bottomEdge`, `leftEdge` and `rightEdge`.
+- Thickness comes from `barThicknessTop` and `barThickness`. The colour is `surface` with `surfaceOpacity`.
+- **Visibility** (`bars.<edge>.visibility`, validated by `barLogic.js`; an invalid value falls back to `always` with a warning):
+  - `always`: visible and reserving its space.
+  - `autohide`: reserves no space and leaves a `barIndicatorThickness` line on screen. A `HoverHandler` on the shown strip reveals the bar. It retracts 700 ms after the pointer leaves.
+  - `hidden`: not drawn, no reserved space, no input.
+  - Transitions use `durationNormal` and `easing`, and are instant with reduced motion.
+  - The frame and its input region follow the thickness each bar shows, and widgets slide with their bar.
+  - An inner corner's radius scales with the less shown of its two bars, so it is square where a bar is missing.
+- Blur needs a Hyprland layer rule for the `mao-shell-frame` namespace (`blur = true, ignore_alpha = 0`).
+  - `run-nested.sh` adds it to the nested config.
+  - Adding it to the user's configuration is part of the authorized production switch.
+- Without Wayland (headless tests) there is no `PanelWindow` backend. The bar module fails there, and the failure is isolated.
+
+### Bar widgets (`modules/bar/widgetLogic.js`, `WidgetHost.qml`)
+
+- **Registry:** `WIDGETS` in `widgetLogic.js`. Each entry is `{ type, path, orientations, defaults }`.
+  - `orientations` is `horizontal` (top and bottom bars), `vertical` (left and right bars) or both.
+  - `defaults` also define the allowed setting keys and their types.
+  - Widget files live in `modules/bar/widgets/`.
+- **Distribution:** `bars.<edge>.widgets` in the configuration, a list of `{ type, id, section, enabled, settings }`.
+  - `id` is unique across bars, and defaults to `<edge>-<index>`.
+  - `section` is `start`, `center` or `end` (default `start`).
+  - `enabled` defaults to `true`.
+  - `normalize()` validates it. These entries are skipped with a warning: unknown types, a widget on a bar orientation it does not support, invalid or duplicate ids, invalid sections and invalid `enabled` values.
+  - Unknown or mistyped settings fall back to the defaults with a warning.
+  - Warnings are logged when the set of errors changes, not on every configuration change.
+- **Changes:**
+  - The whole list is changed through the config service, for example `qs ipc call config set bars.left.widgets ' [...]'`. That covers order, moving between bars, enabling and settings.
+  - Changes apply live on every monitor, since each bar instance reads the same configuration, and are persisted by the config service.
+  - A section is rebuilt only when its own widget list changes.
+- **Widget contract:**
+  - The root is an `Item` that declares `settings` (object), `vertical` (bool) and `screenScope`.
+  - Its size is its implicit size.
+  - It uses theme tokens and services, never its own persistence.
+- **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
+- **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
+- Edit Mode and drag-and-drop are Phase 4.
+- **Panels** (`services/panels/PanelService.qml`, `modules/bar/PanelHost.qml`):
+  - **State:** one panel is open at a time, named after the widget id that owns it.
+    - `PanelService` holds `{ name, screen, mode }`; the logic is in `panelLogic.js`.
+    - `hover` panels are contextual and information only. `pinned` panels come from a click or IPC.
+    - A hover panel never replaces a pinned one.
+    - IPC: `qs ipc call panels open|close|toggle|status`.
+  - **Opening:**
+    - A widget offers a panel by declaring `property Component panel` (and optionally `panelOnHover: false`).
+    - `WidgetHost` opens it on hover and toggles it pinned on click.
+  - **Drawing:**
+    - `PanelHost` draws the panel inside the bar frame as a tab that grows inward from its bar, centred on the widget and kept inside the desktop area.
+    - The frame draws its background as a separate `ShapePath` and adds it to the input region. A single odd-even path with the extra rectangle mis-triangulated.
+    - Growing and shrinking use `durationNormal`, instant with reduced motion.
+    - An auto-hide bar stays revealed while its panel is open.
+  - **Closing:**
+    - Hover panels close 300 ms after the pointer leaves both the trigger and the panel.
+    - While a pinned panel is open, the frame takes `WlrKeyboardFocus.Exclusive`; Escape closes the panel.
+    - A `HyprlandFocusGrab` closes it on a click outside. The grab starts 50 ms after the panel opens, because it was cleared at once when it started together with the keyboard focus change.
+  - The `BarEdgeState` strips are disabled unless their bar is `autohide`, so they do not take hover from the widgets.
+  - **Keyboard:**
+    - Inside a pinned panel, Tab moves through its focusable items in order (wrapping) and the `FocusRing` shows where focus is.
+    - On close, Hyprland returns keyboard focus to the window that had it.
+- **Hyprland service** (`services/hyprland/HyprlandService.qml`): all Hyprland-specific code goes here (AGENTS §9).
+  - It exposes `focusedScreen`, the focused monitor's name.
+  - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
+  - The user binds them. Proposed binds are in `docs/HYPRLAND_INTEGRATION.md` and are never applied automatically.
+  - Without Hyprland its status is `unavailable` and nothing is registered.
+  - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
+- **Widgets:**
+  - `clock`: `SystemClock`, no polling timer.
+  - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
+  - On vertical bars each group is shown on its own line.
+  - It is placed at the end of the top bar by default.
+  - Its panel shows the weekday, the full date and the time with seconds.
 
 ---
 
@@ -731,6 +840,7 @@ mao-shell/
 ├── services/
 │   ├── theme/
 │   ├── config/
+│   ├── panels/
 │   ├── hyprland/
 │   ├── audio/
 │   ├── network/
@@ -782,9 +892,11 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
+- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
+- `docs/HYPRLAND_INTEGRATION.md` lists proposed changes to the user's Hyprland configuration (binds, layer rules). Nothing in it is applied without authorization.
+- `services/panels/` owns shared panel state: which panel is open, on which monitor, and in which mode. It is UI state shared by every module that opens panels, so it follows the service convention (§7) instead of living in one module (decided 2026-12-01, P2-007).
 - The settings interface belongs to `modules/settings/`.
 - Wallpaper images are user data. They are not stored in the repository; the wallpaper module scans the user's configured directory.
 - `translations/` holds JSON translation files loaded through the configuration service (`COMPONENT_SPECS.md` §34.9).

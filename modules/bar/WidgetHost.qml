@@ -1,0 +1,102 @@
+import Quickshell
+import QtQuick
+import qs.services.panels
+
+// Loads one widget and isolates its failures: a widget that fails to compile
+// or instantiate is logged and takes no space, and the rest of the bar keeps
+// working. The widget's root Item receives `settings` (merged with its
+// defaults), `vertical` (left and right bars) and `screenScope`.
+//
+// A widget that declares `property Component panel` gets a panel named after
+// its id: hovering the widget opens it as a contextual "hover" panel (unless
+// the widget sets `panelOnHover: false`) and a click toggles it "pinned"
+// (PanelService).
+Item {
+    id: root
+
+    // Normalized entry from widgetLogic.normalize: { type, id, section, settings, path }.
+    required property var widget
+    required property bool vertical
+    required property var screenScope
+    // "top", "bottom", "left" or "right".
+    property string edge: "top"
+
+    // "loading", "active" or "failed".
+    readonly property string status: d.status
+    // The widget's panel content, or null.
+    readonly property var panelComponent: d.instance?.panel ?? null
+    readonly property bool panelOnHover: d.instance?.panelOnHover ?? true
+    readonly property bool hovered: hover.hovered
+
+    implicitWidth: d.instance ? d.instance.implicitWidth : 0
+    implicitHeight: d.instance ? d.instance.implicitHeight : 0
+    visible: d.instance !== null
+
+    QtObject {
+        id: d
+
+        property string status: "loading"
+        property var instance: null
+        property var component: null
+        property bool alive: true
+
+        function where(): string {
+            return `widget "${root.widget.id}" (${root.widget.type}) on "${root.screenScope?.name ?? ""}"`;
+        }
+
+        function finish() {
+            if (!d.alive || d.instance !== null || d.component === null || d.component.status === Component.Loading)
+                return;
+            if (d.component.status === Component.Error) {
+                d.status = "failed";
+                console.warn(log, `${d.where()} failed: ${d.component.errorString().trim()}`);
+                return;
+            }
+            const obj = d.component.createObject(root, {
+                settings: root.widget.settings,
+                vertical: root.vertical,
+                screenScope: root.screenScope
+            });
+            if (obj === null) {
+                d.status = "failed";
+                console.warn(log, `${d.where()} failed: createObject returned null`);
+                return;
+            }
+            d.instance = obj;
+            d.status = "active";
+            console.debug(log, `${d.where()} active`);
+        }
+    }
+
+    HoverHandler {
+        id: hover
+
+        enabled: root.panelComponent !== null
+        onHoveredChanged: {
+            if (hover.hovered && root.panelOnHover)
+                PanelService.open(root.widget.id, root.screenScope?.name ?? "", "hover");
+        }
+    }
+
+    TapHandler {
+        enabled: root.panelComponent !== null
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: PanelService.toggle(root.widget.id, root.screenScope?.name ?? "")
+    }
+
+    LoggingCategory {
+        id: log
+        name: "mao.modules.bar"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    Component.onCompleted: {
+        d.component = Qt.createComponent(`file://${Quickshell.shellPath(root.widget.path)}`, Component.Asynchronous);
+        if (d.component.status === Component.Loading)
+            d.component.statusChanged.connect(d.finish);
+        else
+            d.finish();
+    }
+
+    Component.onDestruction: d.alive = false
+}

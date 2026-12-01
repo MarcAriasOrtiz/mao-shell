@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import qs.components.buttons
 import qs.components.panels
 import qs.components.text
 import qs.services.theme
@@ -34,6 +35,32 @@ Scope {
                     TextLabel {
                         width: 260
                         text: "A long label that is wider than its width elides on the right"
+                    }
+                }
+
+                Row {
+                    id: buttons
+
+                    property int clicks: 0
+
+                    spacing: ThemeService.spacingLg
+
+                    ActionButton {
+                        id: focused
+
+                        objectName: "focusedButton"
+                        text: "focused"
+                        onClicked: buttons.clicks++
+                        Component.onCompleted: focused.forceActiveFocus()
+                    }
+                    ActionButton { text: "normal"; onClicked: buttons.clicks++ }
+                    ActionButton { text: "emphasized"; emphasized: true; onClicked: buttons.clicks++ }
+                    ActionButton { text: "disabled"; enabled: false; onClicked: buttons.clicks++ }
+                    ActionButton { text: "busy"; busy: true; onClicked: buttons.clicks++ }
+                    TextLabel {
+                        anchors.verticalCenter: parent.verticalCenter
+                        tone: "muted"
+                        text: `clicks: ${buttons.clicks}`
                     }
                 }
 

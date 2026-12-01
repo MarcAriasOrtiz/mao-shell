@@ -4,6 +4,19 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-01
+
+Phase 2 (Shell Foundation).
+
+- Milestone: Phase 2 (Shell Foundation) completed. Four-bar frame on every monitor, visibility modes, widget framework with the clock, interactive button and focus ring, bar panels, keyboard access and global shortcuts are in place and validated.
+- Keyboard access: a Hyprland service with global shortcuts (`mao-shell:panel-clock`, `mao-shell:panel-close`) acting on the focused monitor, Tab navigation inside pinned panels, and focus returned to the previous window on close. Proposed binds for the user's configuration are in `docs/HYPRLAND_INTEGRATION.md` and are not applied.
+- Panels: a shared `PanelService` (one panel open at a time, with IPC) and bar panels drawn as tabs that grow from the bar. Hovering a widget opens its contextual panel; a click pins it, and Escape or a click outside closes it. The clock shows the full date in its panel.
+- Interactive primitives: `ActionButton` (hover, pressed, focus, disabled and busy states that are not shown by colour alone, keyboard activation, Tab focus) and the shared `FocusRing` indicator.
+- Bar visibility modes: each bar can be `always` visible, `autohide` (a thin line that reveals the bar on hover and reserves no space) or `hidden`, set live through `bars.<edge>.visibility`. The frame, its corners and the reserved space follow, with animated transitions (instant with reduced motion).
+- Clock widget: the first bar widget, at the end of the top bar by default. It has a validated `format` setting (24-hour `HH:mm` by default, seconds when the format shows them), works on horizontal and vertical bars, and uses `SystemClock` instead of a polling timer.
+- Bar widget framework: widgets are assigned to any bar and section through `bars.<edge>.widgets` in the configuration. The distribution is validated, applies live on every monitor and is persisted. Each widget loads in isolation, so a broken widget is logged and the bar keeps working. `run-nested.sh --temp-config` keeps test runs away from the user's configuration.
+- Perimeter bars: the `bar` module draws the four bars of every monitor as one continuous translucent frame with rounded inner corners. Four invisible edge surfaces reserve the space (top 38 px, the rest 30 px, from theme tokens). Clicks inside the frame reach the windows below. Feature modules are now loaded from `file://` URLs so their own components resolve.
+- Module registry and per-monitor hosting: modules are registered in `core/moduleRegistry.js` as `global` or `screen`. `screen` modules run once per monitor with their `ScreenScope`. `modules.disabled` in the configuration turns modules off and on live, and `qs ipc call modules list` shows their state. `run-nested.sh --dev-module-kind screen` tests per-monitor modules under hotplug.
 ## 0.1.0 — 2026-12-01
 
 First tagged version: Phase 0 (Project Foundation) and Phase 1 (Core Architecture).

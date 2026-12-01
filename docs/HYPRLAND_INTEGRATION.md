@@ -1,0 +1,36 @@
+# Hyprland Integration — Proposed Changes
+
+This document lists the changes mao-shell needs in the user's Hyprland configuration. **None of them is applied.** Each one is applied only with the user's authorization, after a backup and after showing the exact change (`AGENTS.md` §9, `COMPONENT_SPECS.md` §41). Until then they exist only in the nested test config written by `scripts/run-nested.sh`.
+
+The user's configuration is Lua (`~/.config/hypr/hyprland.lua` and `configs/*.lua`, inspected read-only on 2026-12-01).
+
+## Global shortcuts (P2-008)
+
+mao-shell registers these global shortcuts with Hyprland under the appid `mao-shell` (`services/hyprland/shortcutLogic.js`):
+
+| Shortcut | Action |
+|---|---|
+| `mao-shell:panel-clock` | Toggle the clock panel on the focused monitor. |
+| `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
+
+Proposed binds, added to `configs/keybindings.lua`:
+
+```lua
+hl.bind(mainMod .. " + ALT + C", hl.dsp.global("mao-shell:panel-clock"))
+```
+
+- `SUPER + C` is not proposed. The user's configuration already binds it to closing the window (`keybindings.lua`, line 17). The nested test config uses it only because that config has no other binds.
+- `SUPER + ALT + C` is not bound in the user's configuration.
+- `panel-close` needs no bind: Escape and a click outside close a pinned panel.
+
+## Layer blur for the frame (P2-002)
+
+The frame's blur needs a layer rule. It is added next to the existing ones in `configs/windowrules.lua`, using the local `layerrule` helper already defined there:
+
+```lua
+layerrule("mao-shell-frame", { blur = true, ignore_alpha = 0 })
+```
+
+## Not proposed yet
+
+Replacing Waybar (`configs/auto_start.lua`) and starting mao-shell with the session are part of the production switch. That switch is decided separately, when the user chooses.

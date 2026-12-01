@@ -1,0 +1,188 @@
+.pragma library
+
+.import "../../core/moduleRegistry.js" as Modules
+
+// Widget registry and distribution logic for the bar module. Pure: no I/O and
+// no QML objects, so it can be unit tested.
+//
+// Registry entry: { type, path, orientations, defaults }
+//   type         - identifier used in the configuration;
+//   path         - widget QML file, relative to the shell directory;
+//   orientations - ["horizontal"] (top and bottom bars), ["vertical"] (left
+//                  and right bars) or both;
+//   defaults     - default settings; they also define the allowed setting
+//                  keys and their types.
+//
+// Distribution (configuration `bars.<edge>.widgets`): a list of
+//   { type, id, section, enabled, settings }
+//   type     - a registered type (required);
+//   id       - unique across all bars (default "<edge>-<index>");
+//   section  - "start", "center" or "end" (default "start");
+//   enabled  - default true;
+//   settings - overrides of the type's defaults.
+
+const WIDGETS = [
+    { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm" } }
+];
+
+const EDGES = ["top", "bottom", "left", "right"];
+const SECTIONS = ["start", "center", "end"];
+const ORIENTATIONS = ["horizontal", "vertical"];
+const DEV_TYPE = "dev";
+
+function typeOf(value) {
+    if (value === null)
+        return "null";
+    if (Array.isArray(value))
+        return "array";
+    return typeof value;
+}
+
+function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
+function edgeOrientation(edge) {
+    return edge === "left" || edge === "right" ? "vertical" : "horizontal";
+}
+
+// "" when the registry entry is valid, otherwise the reason.
+function validateType(entry) {
+    if (typeOf(entry) !== "object")
+        return "widget entry must be an object";
+    if (typeof entry.type !== "string" || !/^[a-z][a-z0-9-]*$/.test(entry.type))
+        return `invalid widget type "${entry.type}"`;
+    if (!Modules.isSafePath(entry.path))
+        return `widget "${entry.type}": invalid path "${entry.path}"`;
+    if (typeOf(entry.orientations) !== "array" || entry.orientations.length === 0
+            || !entry.orientations.every(o => ORIENTATIONS.includes(o)))
+        return `widget "${entry.type}": invalid orientations`;
+    if (typeOf(entry.defaults) !== "object")
+        return `widget "${entry.type}": defaults must be an object`;
+    return "";
+}
+
+// The development widget from MAO_SHELL_DEV_WIDGET: type "dev", both
+// orientations, no settings. Returns { entry, error }.
+function devWidget(path) {
+    if (typeof path !== "string" || path === "")
+        return { entry: null, error: "" };
+    const entry = { type: DEV_TYPE, path: path, orientations: ORIENTATIONS.slice(), defaults: {} };
+    const error = validateType(entry);
+    return error === "" ? { entry: entry, error: "" } : { entry: null, error: `ignoring development widget: ${error}` };
+}
+
+// Returns { types, errors }: types maps each valid type to its entry.
+function buildRegistry(widgets, dev) {
+    const types = {};
+    const errors = [];
+    const all = (typeOf(widgets) === "array" ? widgets : []).concat(dev && dev.entry ? [dev.entry] : []);
+    if (dev && dev.error)
+        errors.push(dev.error);
+    for (const entry of all) {
+        const error = validateType(entry);
+        if (error !== "") {
+            errors.push(error);
+            continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(types, entry.type)) {
+            errors.push(`duplicate widget type "${entry.type}"`);
+            continue;
+        }
+        types[entry.type] = clone(entry);
+    }
+    return { types: types, errors: errors };
+}
+
+// Merges user settings over the type's defaults. Unknown keys and values of
+// the wrong type are reported and left at their defaults.
+function mergeSettings(defaults, user, where, errors) {
+    const out = clone(defaults);
+    if (user === undefined)
+        return out;
+    if (typeOf(user) !== "object") {
+        errors.push(`${where}.settings: expected object, got ${typeOf(user)}`);
+        return out;
+    }
+    for (const key of Object.keys(user)) {
+        if (!Object.prototype.hasOwnProperty.call(defaults, key)) {
+            errors.push(`${where}.settings.${key}: unknown setting`);
+            continue;
+        }
+        if (typeOf(user[key]) !== typeOf(defaults[key])) {
+            errors.push(`${where}.settings.${key}: expected ${typeOf(defaults[key])}, got ${typeOf(user[key])}`);
+            continue;
+        }
+        out[key] = clone(user[key]);
+    }
+    return out;
+}
+
+// Validates the distribution against the registry.
+// Returns { edges, errors }: edges maps each edge to its enabled widgets in
+// order, as { type, id, section, settings, path }. Invalid entries are skipped.
+function normalize(bars, registry) {
+    const edges = { top: [], bottom: [], left: [], right: [] };
+    const errors = [];
+    const ids = new Set();
+    const types = registry && registry.types ? registry.types : {};
+    for (const edge of EDGES) {
+        const list = typeOf(bars) === "object" && typeOf(bars[edge]) === "object" ? bars[edge].widgets : undefined;
+        if (list === undefined)
+            continue;
+        if (typeOf(list) !== "array") {
+            errors.push(`bars.${edge}.widgets: expected array, got ${typeOf(list)}`);
+            continue;
+        }
+        list.forEach((item, index) => {
+            const where = `bars.${edge}.widgets[${index}]`;
+            if (typeOf(item) !== "object") {
+                errors.push(`${where}: expected object, got ${typeOf(item)}`);
+                return;
+            }
+            const type = types[item.type];
+            if (!type) {
+                errors.push(`${where}: unknown widget type ${JSON.stringify(item.type)}`);
+                return;
+            }
+            if (!type.orientations.includes(edgeOrientation(edge))) {
+                errors.push(`${where}: widget "${item.type}" does not support the ${edgeOrientation(edge)} ${edge} bar`);
+                return;
+            }
+            const id = item.id === undefined ? `${edge}-${index}` : item.id;
+            if (typeof id !== "string" || id === "") {
+                errors.push(`${where}: invalid id ${JSON.stringify(item.id)}`);
+                return;
+            }
+            if (ids.has(id)) {
+                errors.push(`${where}: duplicate id "${id}"`);
+                return;
+            }
+            const section = item.section === undefined ? "start" : item.section;
+            if (!SECTIONS.includes(section)) {
+                errors.push(`${where}: invalid section ${JSON.stringify(item.section)}`);
+                return;
+            }
+            if (item.enabled !== undefined && typeof item.enabled !== "boolean") {
+                errors.push(`${where}: enabled must be a boolean`);
+                return;
+            }
+            ids.add(id);
+            if (item.enabled === false)
+                return;
+            edges[edge].push({
+                type: item.type,
+                id: id,
+                section: section,
+                settings: mergeSettings(type.defaults, item.settings, where, errors),
+                path: type.path
+            });
+        });
+    }
+    return { edges: edges, errors: errors };
+}
+
+// The widgets of one section, in order.
+function sectionWidgets(edgeWidgets, section) {
+    return (edgeWidgets || []).filter(w => w.section === section);
+}
