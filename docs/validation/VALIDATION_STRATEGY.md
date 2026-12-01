@@ -22,6 +22,8 @@ Media tests use `tests/integration/lib/dbus.sh`, a private session D-Bus that ha
 
 Network tests use `start_private_system_bus` from the same file: a second private bus that the shell gets as its system bus (`DBUS_SYSTEM_BUS_ADDRESS`). `lib/fake_networkmanager.py` owns `org.freedesktop.NetworkManager` on it and implements what `Quickshell.Networking` reads: the manager, Ethernet and Wi-Fi devices, access points, active connections and profiles. Commands on its stdin connect, disconnect, add and remove devices and change signal strength. It refuses to start without `MAO_SHELL_TEST_PRIVATE_BUS=1`, or on the real system bus. The test checks that the user's NetworkManager state, read with `nmcli`, is unchanged.
 
+Address tests (`network-addresses.sh`) re-run themselves inside `unshare -rn`: a user and network namespace with only loopback, where they create `dummy` interfaces and addresses. The user's interfaces are not visible there and cannot be changed. They need unprivileged user namespaces; without them the test fails with that reason.
+
 All scripts accept `--dry-run` and `--help`. Exit status is 0 on success and non-zero on any failure.
 
 ## 2. Tools

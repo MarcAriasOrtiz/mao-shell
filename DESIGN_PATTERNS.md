@@ -455,7 +455,7 @@ Commands that modify the system or perform sensitive operations must follow the 
 
 ### Command runner (`core/CommandRunner.qml`)
 
-Services run external commands only through `CommandRunner` (`import qs.core`). Each service owns its runners; modules never run commands. Pure logic is in `core/commandLogic.js`, unit tested in `tests/core/tst_commandLogic.qml`, and the runner itself in `tests/integration/command-runner.sh`.
+Services run external commands only through `CommandRunner` (`import qs.core`), or `CommandStream` for long-running ones (below). Each service owns its runners; modules never run commands. Pure logic is in `core/commandLogic.js`, unit tested in `tests/core/tst_commandLogic.qml`, and the runner itself in `tests/integration/command-runner.sh`.
 
 - **Command:** an argument array `[program, args...]`, checked by `validateCommand` before every run. The program is a bare name looked up in `PATH`, or an absolute path. There are at most 64 arguments of at most 4096 characters each, and no NUL characters. Values never go through a shell string. `sh -c` is allowed only with a constant script that interpolates nothing. Two exist:
   - the runner's `command -v` lookup, which receives the program as a positional argument;
@@ -466,6 +466,15 @@ Services run external commands only through `CommandRunner` (`import qs.core`). 
 - **Missing program:** before its first run, the program is looked up once with `sh -c 'command -v -- "$1"' sh <program>`. If it is missing, `status` becomes `unavailable`: this is logged once at info level, and `run()` returns `false` without retrying. `recheck()` forgets the result, and so does a change of program. Quickshell's `Process` only logs a warning for a binary it cannot start and emits no signal, which is why the runner looks the program up first.
 - **Status:** `idle`, `running`, `unavailable` or `error` (an invalid command, logged as a warning), plus `errorString` and `lastOutcome`.
 - **Logging** (`mao.core.command`): a failure or timeout is a warning with a one-line stderr excerpt of at most 300 characters. It is logged only when the outcome changes, so a command that keeps failing does not flood the log. Full output is never logged.
+
+### Command stream (`core/CommandStream.qml`)
+
+Long-running commands that report events line by line, such as `ip monitor`, go through `CommandStream` (`import qs.core`). The same rules apply as for `CommandRunner`: the command is validated by `validateCommand`, and the program is looked up once and becomes `unavailable` without retries until `recheck()`. It is tested in `tests/integration/command-stream.sh`.
+
+- **Enabled:** the process runs while `enabled` is true, and stops when it becomes false.
+- **Lines:** `line(text)` for each line, cut at `maxLineChars` (default 4096). `started()` is emitted on every start, so the service re-reads the state it may have missed.
+- **Restart:** a process that exits while enabled is restarted after `nextDelay(restartDelayMs, quickExits - 1, maxRestartDelayMs)` (default 1 s, up to 5 minutes). A run that lasted `stableMs` (10 s) resets the delay. The exit is logged as a warning once per change of status; output is never logged.
+- **Status:** `stopped`, `running`, `restarting`, `unavailable` or `error`.
 
 ### Polling
 
@@ -641,13 +650,14 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` and the matching capability. They return `true` when sent; the state changes only when the player reports it.
   - Status is always `ready`: no players is a normal state.
   - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous <id or "">`.
-- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend). Read-only; connect and disconnect come with the Phase 4 controls:
+- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Read-only; connect and disconnect come with the Phase 4 controls:
   - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
   - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.
-  - **Primary connection** (`primary`): the first connected device, wired before Wi-Fi, then by interface name: `{ type, device, name, signal, linkSpeed }`. `name` is the SSID for Wi-Fi. For wired it is the profile name when the device has exactly one profile, else the interface name, because Quickshell does not say which of several profiles is active. `signal` is a percentage (Wi-Fi only) and `linkSpeed` is in Mb/s (wired only).
+  - **Primary connection** (`primary`): the first connected device, wired before Wi-Fi, then by interface name: `{ type, device, name, signal, linkSpeed }`. `name` is the SSID for Wi-Fi. For wired it is the profile name when the device has exactly one profile, else the interface name, because Quickshell does not say which of several profiles is active. `signal` is a percentage (Wi-Fi only) and `linkSpeed` is in Mb/s (wired only). `ipv4` and `ipv6` are the device's first global addresses, or `null`.
   - `wifi`: the first Wi-Fi device, `{ device, enabled, hardwareEnabled, state, connected, network, signal }`, or `null` without one.
   - Status: `ready`, or `unavailable` when NetworkManager was not running at startup. Quickshell chooses its backend once, so the shell has to restart. If NetworkManager stops later, the devices disappear and `primary` becomes `null`. Interface, profile and network names are never logged.
-  - Not provided by Quickshell 0.3.2, so not exposed: IP addresses, traffic and VPN state.
+  - **Addresses** (`interfaces`): `[{ name, state, ipv4: ["a.b.c.d/nn"], ipv6: [...] }]` for every interface except loopback, VPN and tun included, with global addresses only. Read with `ip -j address show` (`CommandRunner`) at startup and after each `ip monitor address` line (`CommandStream`, debounced 200 ms). Names and addresses are validated in `parseAddresses`. `addressStatus`: `initializing`, `ready`, `unavailable` (no `ip`) or `error` (unexpected output). It does not depend on NetworkManager.
+  - Not exposed: traffic (Phase 4, with the dashboard), and VPN state beyond the interface's addresses.
   - IPC `network`: `snapshot`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:

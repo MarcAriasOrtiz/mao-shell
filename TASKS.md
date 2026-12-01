@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 64% (7 of 11 tasks) |
+| P3 | System Integrations | IN PROGRESS | 67% (8 of 12 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1337,7 +1337,7 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 - Whether to install `pacman-contrib` (P3-010).
 - The production switch: taking the notification name and replacing Waybar.
 
-**Task order:** P3-001 and P3-002 → (P3-003, P3-004, P3-005, P3-006, P3-007, P3-008 in any order) → P3-009 → P3-010 → P3-011.
+**Task order:** P3-001 and P3-002 → (P3-003, P3-004, P3-005, P3-006, P3-007, P3-008, P3-012 in any order) → P3-009 → P3-010 → P3-011.
 
 ## P3-001 — Isolated Session Bus for Development Runs
 
@@ -1597,6 +1597,45 @@ Network state through `Quickshell.Networking`, with NetworkManager as the detect
 - Not done: toggling the user's connection, which would cut their network (it is wired only); the fake NetworkManager covers connect and disconnect. Real Wi-Fi was not tested, because this machine has no Wi-Fi hardware.
 - Limits of Quickshell 0.3.2, documented in `DESIGN_PATTERNS.md` §11: no IP address, traffic or VPN state, and after a start without NetworkManager the shell has to restart.
 
+## P3-012 — Network Addresses
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P3-007
+
+**Description:**
+
+IP addresses per interface, and on the primary connection, through iproute2 (`COMPONENT_SPECS.md` §14.2: local IP address). Quickshell.Networking 0.3.2 does not provide them. Added at the user's request after P3-007 (2026-12-01). Traffic and connection speed (§14.2) are deferred to Phase 4, together with the dashboard that shows them.
+
+**Acceptance criteria:**
+
+- [x] Every interface except loopback is listed with its global IPv4 and IPv6 addresses, including VPN and tun interfaces that Quickshell does not list.
+- [x] The primary connection carries its device's first IPv4 and IPv6 address.
+- [x] Changes are event-driven through `ip monitor address`, with no polling. A monitor that exits is restarted with backoff, and changes made meanwhile are not lost.
+- [x] Long-running commands go through a shared core component with the same safety rules as `CommandRunner`.
+- [x] Addresses are never logged.
+
+**Validation:**
+
+- Integration test in an isolated network namespace with dummy interfaces; runtime comparison with `ip` on the real system, read-only.
+
+**Evidence:**
+
+- `core/CommandStream.qml`: long-running commands, line by line, restarted with backoff. `tests/integration/command-stream.sh`: all 21 checks passed (2026-12-01).
+  - Lines are delivered in order, and a long line is cut at `maxLineChars`.
+  - Disabling stops the process, and it is not restarted afterwards.
+  - A command that exits at once is restarted 5 times in 2.2 s (200, 400, 800 ms…), with one warning.
+  - A missing program becomes `unavailable` and never starts. An empty command is an `error`.
+- `tests/integration/network-addresses.sh`: all 18 checks passed (2026-12-01). It runs inside `unshare -rn`, where only its own dummy interfaces exist, so the user's interfaces are neither seen nor changed.
+  - Addresses are read at startup, and loopback is left out.
+  - A new interface, an IPv4 address and a global IPv6 address appear; link-local is left out. A second, VPN-like interface appears.
+  - With the fake NetworkManager, the primary connection carries `10.9.0.2` and `2001:db8::2`, and its IPv4 becomes null when the address is removed.
+  - After the `ip monitor` process is killed, it is restarted, and an address added while it was down is picked up.
+  - A removed interface disappears. Addresses never appear in the log, and the monitor stops with the shell.
+- Real system, read-only: `enp6s0` with `192.168.1.46/24` (the primary connection's `ipv4`), and `tailscale0` with its IPv4 and IPv6. This matches `ip -j address`.
+- `tests/services/network/tst_networkLogic.qml`: 7 tests, including parsing and the validation of names and addresses. `scripts/check.sh`: 30 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
+- Not tested: `ip` missing from the system. The program lookup is the same as `CommandRunner`'s, which `command-runner.sh` covers, and `command-stream.sh` covers a missing program.
+
 ## P3-008 — Bluetooth Service
 
 - **Status:** PENDING
@@ -1668,7 +1707,7 @@ Official repository and AUR update counts (`COMPONENT_SPECS.md` §17), without r
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P3-001 to P3-010
+- **Dependencies:** P3-001 to P3-010, P3-012
 
 **Description:**
 

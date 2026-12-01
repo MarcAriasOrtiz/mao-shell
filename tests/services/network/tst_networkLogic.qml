@@ -60,4 +60,38 @@ TestCase {
         compare(Logic.status(true), "ready");
         compare(Logic.status(false), "unavailable");
     }
+
+    function test_parseAddresses() {
+        const text = JSON.stringify([
+            { ifname: "lo", operstate: "UNKNOWN", addr_info: [{ family: "inet", local: "127.0.0.1", prefixlen: 8, scope: "host" }] },
+            { ifname: "enp6s0", operstate: "UP", addr_info: [
+                { family: "inet", local: "192.168.1.46", prefixlen: 24, scope: "global" },
+                { family: "inet6", local: "fe80::1", prefixlen: 64, scope: "link" },
+                { family: "inet6", local: "2001:db8::2", prefixlen: 64, scope: "global" }] },
+            { ifname: "tailscale0", operstate: "UNKNOWN", addr_info: [{ family: "inet", local: "100.64.0.1", prefixlen: 32, scope: "global" }] },
+            { ifname: "wlan0", operstate: "DOWN", addr_info: [] },
+            { ifname: "bad name", addr_info: [] },
+            { ifname: "eth9", addr_info: [{ family: "inet", local: "1.2.3.4; rm", prefixlen: 24, scope: "global" }, { family: "inet", local: "10.0.0.1", prefixlen: 99, scope: "global" }] },
+            null
+        ]);
+        compare(Logic.parseAddresses(text), [
+            { name: "enp6s0", state: "up", ipv4: ["192.168.1.46/24"], ipv6: ["2001:db8::2/64"] },
+            { name: "tailscale0", state: "unknown", ipv4: ["100.64.0.1/32"], ipv6: [] },
+            { name: "wlan0", state: "down", ipv4: [], ipv6: [] },
+            { name: "eth9", state: "unknown", ipv4: [], ipv6: [] }
+        ]);
+        compare(Logic.parseAddresses("[]"), []);
+        compare(Logic.parseAddresses("not json"), null);
+        compare(Logic.parseAddresses("{}"), null);
+        compare(Logic.parseAddresses(""), null);
+    }
+
+    function test_withAddresses() {
+        const interfaces = [{ name: "eth0", state: "up", ipv4: ["10.9.0.2/24", "10.9.0.3/24"], ipv6: ["2001:db8::2/64"] }];
+        const primary = { type: "wired", device: "eth0", name: "Office LAN", signal: null, linkSpeed: 1000 };
+        compare(Logic.withAddresses(primary, interfaces), Object.assign({}, primary, { ipv4: "10.9.0.2", ipv6: "2001:db8::2" }));
+        compare(Logic.withAddresses(primary, []), Object.assign({}, primary, { ipv4: null, ipv6: null }));
+        compare(Logic.withAddresses(null, interfaces), null);
+        compare(primary.ipv4, undefined);
+    }
 }

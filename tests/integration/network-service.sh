@@ -88,7 +88,7 @@ wait_for "connectivity follows (full)" is .connectivity '"full"'
 section "wired"
 nm "wired eth0 Office LAN"
 wait_for "wired device listed" is '.devices' '[{"name":"eth0","type":"wired","state":"connected","connected":true}]'
-wait_for "primary is wired, named after its profile" is .primary '{"type":"wired","device":"eth0","name":"Office LAN","signal":null,"linkSpeed":1000}'
+wait_for "primary is wired, named after its profile" is .primary '{"type":"wired","device":"eth0","name":"Office LAN","signal":null,"linkSpeed":1000,"ipv4":null,"ipv6":null}'
 
 section "Wi-Fi"
 nm "wifi wlan0"
@@ -101,7 +101,7 @@ nm "strength HomeNet 40"
 wait_for "signal follows" is .wifi.signal 40
 nm "wired-state eth0 down"
 wait_for "wired disconnected" is '.devices[] | select(.name == "eth0") | .state' '"disconnected"'
-wait_for "primary falls back to Wi-Fi" is .primary '{"type":"wifi","device":"wlan0","name":"HomeNet","signal":40,"linkSpeed":null}'
+wait_for "primary falls back to Wi-Fi" is .primary '{"type":"wifi","device":"wlan0","name":"HomeNet","signal":40,"linkSpeed":null,"ipv4":null,"ipv6":null}'
 nm "wireless false"
 wait_for "Wi-Fi switch follows" is .wifi.enabled false
 nm "leave wlan0"
