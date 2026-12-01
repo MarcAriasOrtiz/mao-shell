@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.components.buttons
+import qs.components.controls
 import qs.components.panels
 import qs.components.text
 import qs.core

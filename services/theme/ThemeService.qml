@@ -62,6 +62,7 @@ Singleton {
     readonly property int radius: d.built.tokens.radius
     readonly property int radiusLg: d.built.tokens.radiusLg
     readonly property int radiusPill: d.built.tokens.radiusPill
+    readonly property int focusRingWidth: d.built.tokens.focusRingWidth
 
     // Shell geometry
     readonly property int barThickness: d.built.tokens.barThickness

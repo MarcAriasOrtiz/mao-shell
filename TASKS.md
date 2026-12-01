@@ -96,7 +96,7 @@ The following table provides a high-level overview of project progression.
 |---|---|---|---|
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
-| P2 | Shell Foundation | IN PROGRESS | 56% (5 of 9 tasks) |
+| P2 | Shell Foundation | IN PROGRESS | 67% (6 of 9 tasks) |
 | P3 | System Integrations | NOT PLANNED | — |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** IN PROGRESS (P2-001 to P2-005 completed).
+**Phase status:** IN PROGRESS (P2-001 to P2-006 completed).
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1084,7 +1084,7 @@ The first real widget. It needs no system service, so it proves widget settings 
 
 ## P2-006 — Interactive Primitives and Focus Indicator
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P1-006
 
@@ -1094,17 +1094,37 @@ Add the smallest set of interactive components that bars and panels need (`DESIG
 
 **Acceptance criteria:**
 
-- [ ] A button with idle, hover, pressed, focused and disabled states. States are not shown by colour alone.
-- [ ] Keyboard activation (Enter/Space) and pointer activation emit the same signal.
-- [ ] One visible focus indicator, reused by every interactive component.
-- [ ] Only theme tokens are used, and the files are documented in `DESIGN_PATTERNS.md` §2.
+- [x] A button with idle, hover, pressed, focused and disabled states. States are not shown by colour alone.
+- [x] Keyboard activation (Enter/Space) and pointer activation emit the same signal.
+- [x] One visible focus indicator, reused by every interactive component.
+- [x] Only theme tokens are used, and the files are documented in `DESIGN_PATTERNS.md` §2.
 
 **Validation:**
 
 - qmllint and unit tests where there is logic.
 - Nested preview screenshot of every state.
 
-**Evidence:** —
+**Evidence:** Run on 2026-12-01 (Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Code:**
+  - `components/buttons/ActionButton.qml` with `buttonLogic.js`.
+  - `components/controls/FocusRing.qml`.
+  - Token `focusRingWidth` (2).
+  - Both directories imported in `shell.qml` (`DESIGN_PATTERNS.md` §21.2).
+  - Documented in `DESIGN_PATTERNS.md` §2.
+  - Preview buttons added to `tests/visual/ComponentPreview.qml`.
+- **Unit tests:** `tests/components/buttons/tst_buttonLogic.qml` covers state priority, activation keys and when activation is allowed. All unit tests: 94 passed.
+- **Nested preview** (`--dev-module tests/visual/ComponentPreview.qml`). Screenshots `p2-006-buttons.png`, `p2-006-states.png` and `p2-006-tab-full.png` were reviewed:
+  - every state is visible: focus ring, normal, emphasized, disabled (dimmed) and busy ("…");
+  - hover adds the outline and the pointing-hand cursor;
+  - Space and Return on the focused button each added exactly one click (keys sent with `hl.dsp.send_shortcut` to the nested window only);
+  - Tab moved the ring to the next button and skipped the disabled one.
+- **Fix during validation:** the emphasized label used `primary`, which the theme guarantees only at 3:1 (indicators), not 4.5:1 (text). The label now keeps the text colour and is bold.
+- `scripts/check.sh --runtime 5`: 13 passed, 0 failed.
+- **Not covered:**
+  - The pressed state (1 px label shift) was not captured; it comes from `visualState`, which is unit tested.
+  - The first keyboard sample (0 → 3 clicks) was not attributable, because several dispatcher syntaxes were tried before it. The later samples were exactly +1 per key.
+
 
 ## P2-007 — Panel and Popup Infrastructure
 
