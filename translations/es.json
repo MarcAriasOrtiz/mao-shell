@@ -57,5 +57,6 @@
   "media.players": "Reproductores",
   "media.none": "No hay nada reproduciéndose",
   "media.untitled": "Sin título",
-  "media.open": "Abrir {name}"
+  "media.open": "Abrir {name}",
+  "media.position": "Posición en la canción"
 }

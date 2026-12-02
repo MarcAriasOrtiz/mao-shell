@@ -13,7 +13,7 @@ import "mediaLogic.js" as Logic
 //   - players: [{ id, identity, desktopEntry, title, artist, album, artUrl,
 //     state ("playing", "paused", "stopped"), lengthSeconds, canControl,
 //     canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious,
-//     canRaise }].
+//     canRaise, canSeek }].
 //     id is the player's D-Bus name. playerctld, which re-exports another
 //     player, is left out. artUrl is a file:// or http(s) URL, else "".
 //   - active / activeId: the player shown by default. Rule: among playing
@@ -24,6 +24,7 @@ import "mediaLogic.js" as Logic
 //     goes away or another one starts playing; select("") returns to the rule.
 //   - position(id): seconds played, or null. MPRIS does not announce it as it
 //     advances, so whoever shows it reads it again while it is visible.
+//   - seek(id, seconds): jumps inside the track, kept to its length.
 //   - Requests: play, pause, togglePlaying, next, previous and raise (shows the
 //     application), for a player id
 //     ("" means the active player). They are sent only when the player
@@ -34,7 +35,8 @@ import "mediaLogic.js" as Logic
 // normal state.
 //
 // IPC: `qs ipc call media snapshot` (JSON) and
-// `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`.
+// `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`,
+// `seek <id or ""> <seconds>`.
 Singleton {
     id: root
 
@@ -74,6 +76,20 @@ Singleton {
         const target = id === "" ? root.activeId : id;
         const player = root.sources.find(p => p.dbusName === target) ?? null;
         return player !== null && player.positionSupported ? player.position : null;
+    }
+
+    function seek(id: string, seconds: real): bool {
+        const target = id === "" ? root.activeId : id;
+        const player = root.sources.find(p => p.dbusName === target) ?? null;
+        const summary = player === null ? null : d.summary(player);
+        const at = Logic.clampPosition(seconds, summary?.lengthSeconds);
+        if (at === null || !Logic.canRequest(summary, "seek")) {
+            console.info(log, `seek: refused for ${target || "no player"}`);
+            return false;
+        }
+        player.position = at;
+        console.debug(log, `seek request to ${target}`);
+        return true;
     }
 
     function raise(id: string): bool {
@@ -132,7 +148,8 @@ Singleton {
                 canTogglePlaying: p.canTogglePlaying,
                 canGoNext: p.canGoNext,
                 canGoPrevious: p.canGoPrevious,
-                canRaise: p.canRaise
+                canRaise: p.canRaise,
+                canSeek: p.canSeek && p.positionSupported
             };
         }
 
@@ -241,6 +258,11 @@ Singleton {
 
         function position(id: string): string {
             return JSON.stringify(root.position(id));
+        }
+
+        function seek(id: string, seconds: string): string {
+            const value = /^\d+(\.\d+)?$/.test(seconds) ? Number(seconds) : NaN;
+            return root.seek(id, value) ? "ok" : "error: request refused";
         }
 
         function raise(id: string): string {

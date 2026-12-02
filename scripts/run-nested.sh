@@ -401,7 +401,7 @@ def chunk(kind, data):
 open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", n, n, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 PY
     start_player one kitty "track Una canción de prueba|Artista de prueba|file://$work_dir/cover.png" "can CanRaise true" "position 45" "state Playing"
-    start_player two mao-test-two "track Sin carátula|Otro artista|file://$work_dir/missing.png" "can CanGoNext false"
+    start_player two mao-test-two "track Sin carátula|Otro artista|file://$work_dir/missing.png" "can CanGoNext false" "can CanSeek false"
     log "fake players: one and two; send commands with: echo 'state Paused' > $work_dir/player-one.in"
 fi
 

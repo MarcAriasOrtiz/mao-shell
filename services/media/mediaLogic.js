@@ -13,7 +13,8 @@ const ACTIONS = {
     togglePlaying: "canTogglePlaying",
     next: "canGoNext",
     previous: "canGoPrevious",
-    raise: "canRaise"
+    raise: "canRaise",
+    seek: "canSeek"
 };
 
 function stateName(value) {
@@ -40,6 +41,15 @@ function safeArtUrl(url) {
 // needs canControl, except raise, which belongs to the application.
 function canRequest(player, action) {
     return !!player && isAction(action) && (action === "raise" || player.canControl === true) && player[ACTIONS[action]] === true;
+}
+
+// A seek request in seconds kept inside the track; null when it is not a
+// finite number. `length` is null when unknown.
+function clampPosition(seconds, length) {
+    if (typeof seconds !== "number" || !isFinite(seconds))
+        return null;
+    const at = Math.max(0, seconds);
+    return typeof length === "number" && length > 0 ? Math.min(at, length) : at;
 }
 
 // The active player's id: the one the user selected while it exists; else,

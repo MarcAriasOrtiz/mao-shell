@@ -5,11 +5,14 @@ import "rangeLogic.js" as Logic
 // Shared behaviour of Slider and Dial; not used directly by modules.
 //
 //   value:     the reported value, 0..1, owned by a service. Never changed here.
-//   step:      keyboard step, default 0.05; pointer values are rounded to 1 %.
+//   step:      keyboard step, default 0.05; pointer values are rounded to
+//              `precision`, default 0.01.
 //   label:     accessible name.
 //   target:    the value being asked for while the pointer drags, else `value`.
 // Signal: requested(value) - the value the user asks for; repeated while
-// dragging, only when it changes.
+// dragging, only when it changes. committed(value) - the final one: the button
+// was released (not cancelled), or a key was pressed. For actions too costly to
+// repeat during a drag.
 //
 // Keyboard: arrows (one step), Page Up/Down (four), Home and End.
 Item {
@@ -17,9 +20,11 @@ Item {
 
     property real value: 0
     property real step: 0.05
+    property real precision: 0.01
     property string label: ""
 
     signal requested(value: real)
+    signal committed(value: real)
 
     readonly property real shownValue: Logic.clamp(root.value)
     readonly property bool dragging: pointer.pressed
@@ -40,8 +45,10 @@ Item {
     Accessible.onDecreaseAction: root.request(Logic.snap(root.shownValue - root.step, root.step))
 
     function request(value) {
-        if (root.enabled && Math.abs(value - root.shownValue) > 0.0001)
+        if (root.enabled && Math.abs(value - root.shownValue) > 0.0001) {
             root.requested(value);
+            root.committed(value);
+        }
     }
 
     QtObject {
@@ -50,7 +57,7 @@ Item {
         property real dragValue: 0
 
         function drag(x, y, previous) {
-            const next = Logic.snap(root.valueAt(x, y, previous), 0.01);
+            const next = Logic.snap(root.valueAt(x, y, previous), root.precision);
             if (next === d.dragValue)
                 return;
             d.dragValue = next;
@@ -69,6 +76,10 @@ Item {
             root.forceActiveFocus();
             d.dragValue = root.shownValue;
             d.drag(mouse.x, mouse.y, -1);
+        }
+        onReleased: {
+            if (d.dragValue !== root.shownValue)
+                root.committed(d.dragValue);
         }
         onPositionChanged: mouse => {
             if (pointer.pressed)

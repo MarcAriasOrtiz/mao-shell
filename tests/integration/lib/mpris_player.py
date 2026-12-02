@@ -90,7 +90,7 @@ class Player:
             "CanGoPrevious": True,
             "CanPlay": True,
             "CanPause": True,
-            "CanSeek": False,
+            "CanSeek": True,
             "CanControl": True,
         }
         self.connection = None
@@ -176,6 +176,10 @@ class Player:
             self.skip(1)
         elif method == "Previous":
             self.skip(-1)
+        elif method == "SetPosition":
+            self.seek(_params.unpack()[1] / 1_000_000)
+        elif method == "Seek":
+            self.seek(self.position() / 1_000_000 + _params.unpack()[0] / 1_000_000)
         invocation.return_value(None)
 
     def on_get(self, _conn, _sender, _path, iface, prop):

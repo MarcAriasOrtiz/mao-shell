@@ -160,6 +160,18 @@ wait_for "advances while playing" at_least org.mpris.MediaPlayer2.beta 102
 check "not past the real time" bash -c "[[ '$(ipc media position org.mpris.MediaPlayer2.beta | cut -d. -f1)' -lt 110 ]]"
 expect "unknown player" "$(ipc media position nope)" "null"
 
+section "seek"
+expect "seek" "$(ipc media seek org.mpris.MediaPlayer2.beta 30)" "ok"
+wait_for "player moved" bash -c "qs ipc --pid $qs_pid call media position org.mpris.MediaPlayer2.beta | grep -qE '^3[0-9]'"
+check "request reached the player" grep -qE '^call (SetPosition|Seek)$' "$tmp/beta.out"
+expect "invalid position" "$(ipc media seek org.mpris.MediaPlayer2.beta abc)" "error: request refused"
+seeks="$(grep -cE '^call (SetPosition|Seek)$' "$tmp/beta.out")"
+tell beta "can CanSeek false"
+wait_for "canSeek false seen" is "$(player beta .canSeek)" false
+expect "seek refused" "$(ipc media seek org.mpris.MediaPlayer2.beta 60)" "error: request refused"
+sleep 0.3
+expect "refused seek not sent" "$(grep -cE '^call (SetPosition|Seek)$' "$tmp/beta.out")" "$seeks"
+
 section "art URL"
 tell beta "track Song|Singer|file:///tmp/cover.png"
 wait_for "file art kept" is "$(player beta .artUrl)" "file:///tmp/cover.png"

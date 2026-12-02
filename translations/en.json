@@ -57,5 +57,6 @@
   "media.players": "Players",
   "media.none": "Nothing is playing",
   "media.untitled": "Untitled",
-  "media.open": "Open {name}"
+  "media.open": "Open {name}",
+  "media.position": "Position in the track"
 }

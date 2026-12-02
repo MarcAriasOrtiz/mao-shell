@@ -4,7 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
-- Audio and media: speaker and microphone in the top bar, where a click mutes, and a dashboard with a volume dial, microphone level and device selection. The active player shows its cover, application icon, title, artist and play/pause, and a dashboard with the time played, the controls it supports and player selection. A chosen player stays active until it closes or another one starts playing. A click on the large cover shows the application, when it allows it.
+- Audio and media: speaker and microphone in the top bar, where a click mutes, and a dashboard with a volume dial, microphone level and device selection. The active player shows its cover, application icon, title, artist and play/pause, and a dashboard with the time played, seeking when the player allows it, the controls it supports and player selection. A chosen player stays active until it closes or another one starts playing. A click on the large cover shows the application, when it allows it.
 - Panels stay open while a drag that started inside them goes on.
 - Development: `run-nested.sh --fake-media` runs with a private PipeWire and fake players.
 - Performance: CPU, RAM and GPU use in the top bar, and a dashboard on hover with use per core, temperatures, memory, video memory and fans. Metrics without a sensor are hidden, and nothing is polled while the bar is hidden or retracted.

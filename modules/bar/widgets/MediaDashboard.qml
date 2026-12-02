@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.components.buttons
+import qs.components.controls
 import qs.components.indicators
 import qs.components.text
 import qs.services.config
@@ -21,6 +22,7 @@ Column {
     readonly property bool canRaise: root.player?.canRaise ?? false
 
     property var position: null
+    readonly property bool canSeek: (root.player?.canSeek ?? false) && root.player.canControl && root.progress !== null && root.progress.length !== ""
     readonly property var progress: Logic.progress(root.position, root.player?.lengthSeconds)
 
     width: root.contentWidth
@@ -126,12 +128,46 @@ Column {
         }
     }
 
+    // The answer to a seek, before the next second.
+    Timer {
+        id: afterSeek
+
+        interval: 50
+        onTriggered: root.readPosition()
+    }
+
     Column {
         visible: root.player !== null && root.progress !== null
         spacing: ThemeService.spacingSm
 
+        Slider {
+            id: seekBar
+
+            readonly property real length: root.player?.lengthSeconds ?? 0
+            // The track the drag started on; a drag that outlives it is dropped.
+            property string dragged: ""
+            readonly property string track: `${root.player?.id ?? ""}\n${Logic.trackLine(root.player)}`
+
+            visible: root.canSeek
+            width: root.contentWidth
+            label: TranslationService.tr("media.position")
+            value: root.progress?.level ?? 0
+            step: 5 / Math.max(5, seekBar.length)
+            precision: 1 / Math.max(1, seekBar.length)
+            onDraggingChanged: {
+                if (seekBar.dragging)
+                    seekBar.dragged = seekBar.track;
+            }
+            onCommitted: value => {
+                const other = seekBar.dragged !== "" && seekBar.dragged !== seekBar.track;
+                seekBar.dragged = "";
+                if (!other && MediaService.seek("", value * seekBar.length))
+                    afterSeek.restart();
+            }
+        }
+
         Meter {
-            visible: root.progress !== null && root.progress.length !== ""
+            visible: root.progress !== null && root.progress.length !== "" && !root.canSeek
             width: root.contentWidth
             highAt: 2
             animated: false
@@ -145,7 +181,7 @@ Column {
             TextLabel {
                 id: elapsed
 
-                text: root.progress?.position ?? ""
+                text: seekBar.dragging ? Logic.time(seekBar.target * seekBar.length) : root.progress?.position ?? ""
                 size: "sm"
                 tone: "muted"
                 mono: true

@@ -53,6 +53,17 @@ TestCase {
         verify(!Logic.canRequest(null, "play"));
     }
 
+    function test_seek() {
+        verify(Logic.canRequest(player({ canSeek: true }), "seek"));
+        verify(!Logic.canRequest(player({}), "seek"));
+        compare(Logic.clampPosition(30, 180), 30);
+        compare(Logic.clampPosition(-3, 180), 0);
+        compare(Logic.clampPosition(500, 180), 180);
+        compare(Logic.clampPosition(500, null), 500);
+        compare(Logic.clampPosition(NaN, 180), null);
+        compare(Logic.clampPosition("5", 180), null);
+    }
+
     function test_selectActive() {
         const a = player({ id: "a", state: "paused" });
         const b = player({ id: "b", state: "playing" });
