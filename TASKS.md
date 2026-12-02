@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | IN PROGRESS | 92% (11 of 12 tasks) |
+| P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -1298,11 +1298,11 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 ---
 
-# 10. Active Phase — P3: System Integrations
+# 10. Completed Phase — P3: System Integrations
 
 **Objective:** Reliable, independently managed services that expose real system state to the UI (`ROADMAP.md` Phase 3).
 
-**Phase status:** PLANNED (2026-12-01).
+**Phase status:** COMPLETED (2026-12-02). Not released yet. Phase 4 is not planned yet.
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1755,7 +1755,7 @@ Official repository and AUR update counts (`COMPONENT_SPECS.md` §17), without r
 
 ## P3-011 — Phase 3 Review and Completion
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P3-001 to P3-010, P3-012
 
@@ -1765,16 +1765,57 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] All P3 tasks are completed with evidence.
-- [ ] ROADMAP Phase 3 completion criteria are verified one by one.
-- [ ] `check.sh --runtime` passes on a clean tree.
-- [ ] Phase 4 prerequisites are confirmed.
+- [x] All P3 tasks are completed with evidence.
+- [x] ROADMAP Phase 3 completion criteria are verified one by one.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 4 prerequisites are confirmed.
 
 **Validation:**
 
 - Clean validation run and review of all P3 evidence.
 
-**Evidence:** —
+**Evidence:** Phase 3 completion report (2026-12-02; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P3-001 to P3-010 and P3-012 are `COMPLETED`, each with recorded evidence. Their evidence was reviewed, not re-executed beyond the runs below.
+- **Clean validation run:** the working tree was clean at `3c385a2`. `scripts/check.sh --runtime` gave 38 passed, 0 failed:
+  - qmllint (59 QML, 19 JS), `bash -n` ×20, ShellCheck;
+  - 187 unit test results in 20 files;
+  - 14 integration tests;
+  - the runtime check with three hotplug cycles.
+- **First run failed** (at `ef6db26`, 37 passed, 1 failed): `audio-service.sh`, "user's WirePlumber state untouched".
+  - Only the modification time of `stream-properties` had changed; its size was the same and no test device was in it.
+  - The time matches the start of the user's `cava` (08:44:21). The unmodified test then passed four times in a row, so the cause is most likely the user's own stream activity.
+  - The check now leaves out `stream-properties`, which WirePlumber rewrites for any application's stream, and also requires that no test device appears in any file.
+  - A Python bytecode file tracked by mistake was removed from Git.
+- **Static audit** (core, services, modules, components):
+  - External commands go through `CommandRunner` or `CommandStream` with argument arrays, except the theme service's `mkdir -p` (also an argument array). `sh -c` appears only with fixed scripts; no values are interpolated.
+  - No `sudo` or `pkexec`. The only blocking call is the configuration file load at startup.
+  - The system metrics timers run only with consumers. Other repeating work is event-driven or the three-hour update schedule.
+  - No colour literals outside `FALLBACK_PALETTE`. UI modules use system state only through services; the bar's `HyprlandFocusGrab` is a surface concern.
+  - Services write only `config.json` and the update cache, plus the palette's cache directory.
+- **ROADMAP Phase 3 completion criteria:**
+  - *Supported integrations operate correctly in the detected environment:* each service was compared with the real system in its task (`top`, `nvidia-smi`, `wpctl`, `busctl`, `nmcli`, `ip`, `bluetoothctl`, `checkupdates`, `yay`). In today's nested run, audio, media, network, Bluetooth and updates were `ready`. The notification server works on a private bus and is `disabled` in the real session, as specified.
+  - *Missing dependencies are handled gracefully:* per-service tests, plus a headless run with no session or system bus, PipeWire, Hyprland, `nvidia-smi`, `ip`, `yay` or `checkupdates` at once. The shell stayed up; audio, network, Bluetooth and updates were `unavailable`, each warning was logged once, and nothing was retried in a loop.
+  - *External processes execute asynchronously:* see the static audit; timeouts, overlap and cancellation are covered by `command-runner.sh`.
+  - *Failures in one integration do not destabilize unrelated services:* in the same run, configuration and theme stayed `ready`, and the bar (which cannot load offscreen) failed in isolation. `network-service.sh`, `audio-service.sh` and `bluetooth-service.sh` cover daemons that stop at runtime.
+  - *Resource usage remains controlled:* idle shell in the nested Hyprland with every service loaded: 0 CPU ticks over 20 s, RSS 411 MB (394 MB in Phase 2), 13 threads, one child process (`ip monitor address`). Not a baseline; budgets are set in Phase 6.
+  - *Host-system modifications require explicit authorization:* none are made. The notification name is never claimed on the user's bus, and `pacman-contrib` was installed by the user.
+- **Scope notes:**
+  - Hardware hotplug: monitors, network interfaces, Bluetooth devices, media players and PipeWire restarts are followed live. Hotplugged physical audio devices were not tested.
+  - Traffic, VPN state and pairing are Phase 4.
+- **Blockers:** none critical.
+- **Carried forward:**
+  - The production switch (notification name with D-Bus activation, Waybar, the proposed binds) needs authorization.
+  - Wi-Fi was tested only with a fake NetworkManager (no Wi-Fi hardware).
+  - `MediaService` always reports `ready`: without a session bus it shows no players instead of `unavailable`.
+  - After a start without NetworkManager, the shell must restart to see it (Quickshell 0.3.2).
+  - The age of official updates (§17.3) has no reliable source yet.
+  - `--temp-config` does not isolate the cache.
+  - Phase 2's unchecked items still stand (hover on an `autohide` bar with a panel, physical monitor hotplug and orientation, high-contrast visuals, text scale).
+- **Phase 4 prerequisites:** confirmed.
+  - The services needed by the launcher-independent interfaces (audio, media, network, Bluetooth, metrics, notifications, updates, workspaces) exist with status and IPC, and their requests are validated.
+  - Panels, widgets, buttons, focus handling and shortcuts exist from Phase 2.
+  - Still to be built in Phase 4: full-screen overlays, application listing, wallpaper management and the tray. Phase 4 must be planned in detail before implementation.
 
 ---
 

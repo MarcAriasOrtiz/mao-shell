@@ -147,7 +147,7 @@ Completion criteria:
 
 ### Phase 3 — System Integrations
 
-**Status:** PLANNED (2026-12-01). Tasks in `TASKS.md` §10.
+**Status:** COMPLETED (2026-12-02). Evidence in `TASKS.md` P3-011.
 
 **Objective:** Establish reliable communication between mao-shell and the host desktop environment.
 
