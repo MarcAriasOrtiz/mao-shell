@@ -38,19 +38,32 @@ Singleton {
     // CPU usage in percent over the last interval.
     readonly property var cpuUsage: d.cpuUsage
     readonly property string cpuStatus: d.cpuStatus
+    // [{ core, usage }]: percent per online core over the last interval.
+    readonly property var coreUsage: d.coreUsage
     // { totalKb, availableKb, usedKb, usedPercent }.
     readonly property var memory: d.memory
     readonly property string memoryStatus: d.memoryStatus
-    // [{ index, name, utilization, memoryUsedMiB, memoryTotalMiB, temperature }].
+    // [{ index, name, utilization, memoryUsedMiB, memoryTotalMiB, temperature,
+    // fanPercent }].
     readonly property var gpus: d.gpus
     readonly property string gpuStatus: d.gpuStatus
     // [{ id, kind, label, celsius }]: cpu, NVMe drives and GPU.
     readonly property var temperatures: d.sensors.map(s => ({ id: s.id, kind: s.kind, label: s.label, celsius: d.tempValues[s.id] ?? null }))
         .concat(d.gpus.filter(g => g.temperature !== null).map(g => ({ id: `gpu${g.index}`, kind: "gpu", label: d.gpus.length > 1 ? `GPU ${g.index}` : "GPU", celsius: g.temperature })))
+    // [{ id, label, rpm }]: hwmon fans. One that has never turned is left out,
+    // because an empty header also reads 0.
+    readonly property var fans: d.fanList.filter(f => (d.fanValues[f.id] ?? null) !== null && d.fanSeen[f.id])
+        .map(f => ({ id: f.id, label: f.label, rpm: d.fanValues[f.id] }))
     readonly property string temperatureStatus: d.temperatureStatus
 
     readonly property string status: [root.cpuStatus, root.memoryStatus].includes("error") ? "degraded" : "ready"
     readonly property string errorString: d.errors.join("; ")
+
+    // A unique consumer key (MetricsConsumer).
+    function newKey(): string {
+        d.lastKey += 1;
+        return `consumer${d.lastKey}`;
+    }
 
     function acquire(key: string) {
         if (d.consumers[key])
@@ -76,6 +89,12 @@ Singleton {
         property var consumers: ({})
         property var cpuSample: null
         property var cpuUsage: null
+        property var coreSample: null
+        property var coreUsage: []
+        property int lastKey: 0
+        property var fanList: []
+        property var fanValues: ({})
+        property var fanSeen: ({})
         property string cpuStatus: "idle"
         property var memory: null
         property string memoryStatus: "idle"
@@ -106,6 +125,13 @@ Singleton {
                 d.errors = d.errors.filter(e => !e.startsWith(`${metric}:`));
         }
 
+        function setFan(id: string, rpm) {
+            if (rpm > 0 && !d.fanSeen[id])
+                d.fanSeen = Object.assign({}, d.fanSeen, { [id]: true });
+            if (d.fanValues[id] !== rpm)
+                d.fanValues = Object.assign({}, d.fanValues, { [id]: rpm });
+        }
+
         function setTemp(id: string, value) {
             if (d.tempValues[id] === value)
                 return;
@@ -126,6 +152,9 @@ Singleton {
                 d.setError("cpu", "cannot parse /proc/stat");
                 return;
             }
+            const cores = Logic.parseCoreStat(stat.text());
+            d.coreUsage = Logic.coreUsage(d.coreSample, cores);
+            d.coreSample = cores;
             const usage = Logic.cpuUsage(d.cpuSample, sample);
             d.cpuSample = sample;
             if (usage !== null) {
@@ -218,6 +247,7 @@ Singleton {
             d.discovered = true;
             const sensors = result.outcome === "ok" ? Logic.selectSensors(Logic.parseHwmonListing(result.stdout)) : [];
             d.sensors = sensors;
+            d.fanList = result.outcome === "ok" ? Logic.parseFans(result.stdout) : [];
             d.temperatureStatus = sensors.length > 0 ? "ready" : "unavailable";
             console.info(log, `temperature sensors: ${sensors.length > 0 ? sensors.map(s => `${s.id} (${s.inputPath})`).join(", ") : "none"}`);
         }
@@ -238,6 +268,25 @@ Singleton {
 
             onLoaded: d.setTemp(sensorFile.modelData.id, Logic.parseMilliCelsius(sensorFile.text()))
             onLoadFailed: d.setTemp(sensorFile.modelData.id, null)
+        }
+    }
+
+    Instantiator {
+        model: d.fanList
+
+        delegate: FileView {
+            id: fanFile
+
+            required property var modelData
+
+            path: fanFile.modelData.inputPath
+            printErrors: false
+
+            Component.onCompleted: d.readSensors.connect(fanFile.reload)
+            Component.onDestruction: d.readSensors.disconnect(fanFile.reload)
+
+            onLoaded: d.setFan(fanFile.modelData.id, Logic.parseRpm(fanFile.text()))
+            onLoadFailed: d.setFan(fanFile.modelData.id, null)
         }
     }
 
@@ -269,7 +318,8 @@ Singleton {
             return JSON.stringify({
                 active: root.active,
                 polls: d.polls,
-                cpu: { status: root.cpuStatus, usage: root.cpuUsage },
+                cpu: { status: root.cpuStatus, usage: root.cpuUsage, cores: root.coreUsage },
+                fans: root.fans,
                 memory: { status: root.memoryStatus, value: root.memory },
                 gpu: { status: root.gpuStatus, gpus: root.gpus },
                 temperatures: { status: root.temperatureStatus, sensors: root.temperatures }

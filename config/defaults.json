@@ -40,6 +40,11 @@
           "section": "center"
         },
         {
+          "type": "performance",
+          "id": "performance",
+          "section": "end"
+        },
+        {
           "type": "clock",
           "id": "clock",
           "section": "end"

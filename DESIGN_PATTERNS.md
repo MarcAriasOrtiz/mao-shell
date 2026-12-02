@@ -175,6 +175,7 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 | `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG. Only the shape is used and the theme gives the colour. State variants are separate icons. |
 | `Toggle` | `qs.components.controls` | On/off switch: `checked` (reported state), `busy`, `text` or `label`. Signal `requested(value)`. |
 | `Slider`, `Dial` | `qs.components.controls` | Value 0..1 on the shared `RangeInput`: `value` (reported), `step`, `label`. Signal `requested(value)`, repeated while dragging. An outline shows the requested value during a drag. Logic in `rangeLogic.js`. |
+| `Meter` | `qs.components.indicators` | Read-only level bar: `value` 0..1, `vertical`, `label`, `highAt` (from there the fill uses `warning`), `animated`. |
 | `TextField` | `qs.components.inputs` | Single-line input: `text`, `placeholder`, `icon`, `secret`, `error`. Signals `accepted()` and `edited()`. |
 | `ScrollList` | `qs.components.layouts` | List with keyboard selection, position bar and `emptyText`. Signal `activated(index)`. |
 
@@ -669,6 +670,8 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Without Hyprland its status is `unavailable`, nothing is registered and the models are empty.
   - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
 - **System metrics** (`services/system/SystemMetricsService.qml`, logic in `metricsLogic.js`):
+  - `coreUsage` is the use per online core. `fans` are the hwmon fans that have turned at least once, since an empty header also reads 0. NVIDIA fans come from `nvidia-smi` in percent.
+  - UI uses `MetricsConsumer { active: ... }` instead of calling `acquire` itself. Bar widgets bind it to `visible`, which is false while their bar is hidden or retracted.
   - **Consumers:** `acquire(key)` and `release(key)`. Polling runs only while at least one key is held; with none, nothing is read or run.
   - **CPU:** `cpuUsage`, in percent between two `/proc/stat` samples; idle includes iowait.
   - **Memory:** `memory` `{ totalKb, availableKb, usedKb, usedPercent }`, where used is `MemTotal − MemAvailable`.

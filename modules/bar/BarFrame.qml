@@ -195,14 +195,15 @@ PanelWindow {
     }
 
     // Widgets keep the bar's full size and slide with the shown thickness;
-    // the window edge clips them. A hidden bar's widgets are not shown.
+    // the window edge clips them. Widgets of a hidden or retracted bar are not
+    // visible, so they stop what they only do while shown (polling).
     BarEdge {
         id: topEdge
 
         edge: "top"
         screenScope: root.screenScope
         widgets: root.widgets.top
-        visible: root.modes.top !== "hidden"
+        visible: root.modes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
         x: 0
         y: root.topShown - ThemeService.barThicknessTop
         width: root.width
@@ -215,7 +216,7 @@ PanelWindow {
         edge: "bottom"
         screenScope: root.screenScope
         widgets: root.widgets.bottom
-        visible: root.modes.bottom !== "hidden"
+        visible: root.modes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
         x: 0
         y: root.height - root.bottomShown
         width: root.width
@@ -228,7 +229,7 @@ PanelWindow {
         edge: "left"
         screenScope: root.screenScope
         widgets: root.widgets.left
-        visible: root.modes.left !== "hidden"
+        visible: root.modes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
         x: root.leftShown - ThemeService.barThickness
         y: root.topShown
         width: ThemeService.barThickness
@@ -241,7 +242,7 @@ PanelWindow {
         edge: "right"
         screenScope: root.screenScope
         widgets: root.widgets.right
-        visible: root.modes.right !== "hidden"
+        visible: root.modes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness
         x: root.width - root.rightShown
         y: root.topShown
         width: ThemeService.barThickness

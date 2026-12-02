@@ -2072,7 +2072,7 @@ Suspend, reboot, shutdown and log out (§18).
 
 ## P4-008 — Performance Indicators and Dashboard
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
@@ -2082,15 +2082,21 @@ CPU, RAM and GPU in the bar and the performance dashboard (§10).
 
 **Acceptance criteria:**
 
-- [ ] Bar widgets acquire metrics only while visible.
-- [ ] Per-core use and fan sensors are added to the service when available; unavailable metrics are hidden.
-- [ ] Hover opens the contextual dashboard, which never changes state.
+- [x] Bar widgets acquire metrics only while visible.
+- [x] Per-core use and fan sensors are added to the service when available; unavailable metrics are hidden.
+- [x] Hover opens the contextual dashboard, which never changes state.
 
 **Validation:**
 
 - Unit tests with captured samples; nested screenshots; polling cost measured.
 
-**Evidence:** —
+**Evidence:**
+
+- Unit tests: `tst_metricsLogic.qml` (cores, fans, GPU fan) and `tst_performanceLogic.qml`.
+- Nested run (private bus, emulated pointer): hover opens the dashboard and leaving closes it; 12 cores, CPU, GPU and NVMe temperatures; screenshot reviewed. Polling stops when the bar is retracted or hidden and resumes when it is revealed.
+- Cost of the shell process and its finished children: 22 ticks in 20 s with the bar visible (about 1.1 % of one core), 23 in 10 s with the dashboard open (2.3 %), 0 in 10 s retracted.
+- This machine has no hwmon fans, so fan RPM is covered by unit tests only.
+- Pending: look and pointer check by the user.
 
 ## P4-009 — Audio and Media Controls
 

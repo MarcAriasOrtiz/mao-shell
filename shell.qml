@@ -6,6 +6,7 @@ import QtQuick
 import qs.components.buttons
 import qs.components.controls
 import qs.components.icons
+import qs.components.indicators
 import qs.components.inputs
 import qs.components.layouts
 import qs.components.panels

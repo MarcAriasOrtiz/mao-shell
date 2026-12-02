@@ -24,5 +24,15 @@
   "session.error.inhibited": "Otra aplicación lo está impidiendo ahora mismo",
   "session.error.denied": "No tienes permiso para hacerlo",
   "session.error.timeout": "El sistema no ha respondido a tiempo",
-  "session.error.failed": "No se ha podido completar la acción"
+  "session.error.failed": "No se ha podido completar la acción",
+  "performance.cpu": "CPU",
+  "performance.memory": "Memoria",
+  "performance.gpu": "GPU",
+  "performance.core": "Núcleo {number}: {percent} %",
+  "performance.used": "En uso",
+  "performance.available": "Disponible",
+  "performance.total": "Total",
+  "performance.vram": "Memoria de vídeo",
+  "performance.fan": "Ventilador",
+  "performance.fanNumber": "Ventilador {number}"
 }
