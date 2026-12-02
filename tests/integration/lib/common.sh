@@ -2,7 +2,7 @@
 # Shared helpers for tests/integration/*.sh. Source it; do not run it.
 #
 # Provides a headless shell instance (QT_QPA_PLATFORM=offscreen, no Wayland or
-# Hyprland connection) with temporary XDG_CONFIG_HOME and XDG_CACHE_HOME,
+# Hyprland connection) with temporary XDG_CONFIG_HOME, XDG_CACHE_HOME and XDG_STATE_HOME,
 # plus assertion helpers. The shell gets an empty PIPEWIRE_RUNTIME_DIR, so it
 # never connects to the user's PipeWire (lib/pipewire.sh provides a private one),
 # and an unreachable system bus, so it never talks to the user's NetworkManager
@@ -22,7 +22,7 @@ failures=0
 test_system_bus=""
 
 # The user's own mao-shell directories must not appear because of a test.
-user_dirs=("${XDG_CONFIG_HOME:-$HOME/.config}/mao-shell" "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell")
+user_dirs=("${XDG_CONFIG_HOME:-$HOME/.config}/mao-shell" "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell" "${XDG_STATE_HOME:-$HOME/.local/state}/mao-shell")
 user_dirs_before=""
 for dir in "${user_dirs[@]}"; do [[ -e "$dir" ]] && user_dirs_before+="$dir "; done
 
@@ -41,7 +41,7 @@ trap cleanup EXIT
 # shellcheck disable=SC2120
 start_shell() {
     env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u PIPEWIRE_REMOTE \
-        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen \
+        XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" QT_QPA_PLATFORM=offscreen \
         PIPEWIRE_RUNTIME_DIR="$tmp/no-pipewire" \
         DBUS_SYSTEM_BUS_ADDRESS="${test_system_bus:-unix:path=$tmp/no-system-bus}" "$@" \
         qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &

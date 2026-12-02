@@ -14,6 +14,7 @@ const APP_ID = "mao-shell";
 
 const SHORTCUTS = [
     { name: "panel-clock", description: "Toggle the clock panel", action: "togglePanel", panel: "clock" },
+    { name: "launcher", description: "Toggle the launcher", action: "togglePanel", panel: "launcher" },
     { name: "panel-close", description: "Close the open panel", action: "closePanel", panel: "" }
 ];
 

@@ -90,7 +90,7 @@ The user's Hyprland, its configuration and any running shell are not touched.
 These lines appear in a correct run and are not failures:
 
 - Quickshell: `WARN qt.qpa.services: Failed to register with host portal ... Connection already associated with an application ID`.
-- Quickshell: `WARN qt.qpa.wayland.textinput: ... QWaylandTextInputv3::disableSurface(...) Trying to disable ... but 0x0 is focused`. Qt's Wayland text-input client logs it when keyboard focus moves between shell windows that have no text input.
+- Quickshell: `WARN qt.qpa.wayland.textinput: ... QWaylandTextInputv3::disableSurface(...) Trying to disable ... but 0x0 is focused`. Qt's Wayland text-input client logs it when keyboard focus moves between shell windows that have no text input. `enableSurface(...) Trying to enable ... but ... has focus` is the same when a text field is reopened (P4-004).
 - Quickshell, with `--private-bus` only: `WARN qt.qpa.theme.gnome: dbus reply error: ... org.freedesktop.portal.Desktop was not provided by any .service files`. The private bus has no desktop portal.
 - Quickshell, headless integration tests only: `ERROR quickshell.service.pipewire.loop: Failed to connect pipewire context. Errno: 112`. The shell is kept away from the user's PipeWire on purpose; `finish` in `lib/common.sh` ignores this line.
 - Quickshell, headless integration tests only: `CRIT quickshell.network: Network will not work. Could not find an available backend.` The shell's system bus is unreachable on purpose, or has no NetworkManager; `finish` ignores this line.

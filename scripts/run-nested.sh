@@ -30,7 +30,7 @@ Options:
                     global (default) or screen: a screen development module
                     gets one instance per monitor (MAO_SHELL_DEV_MODULE_KIND).
                     With --hotplug, its instances must follow the monitors.
-  --temp-config     Give the shell a temporary XDG_CONFIG_HOME inside the log
+  --temp-config     Give the shell temporary XDG_CONFIG_HOME and XDG_STATE_HOME inside the log
                     directory, so settings changed during the run (for example
                     through qs ipc call config set) never touch the user's
                     ~/.config/mao-shell. The real Wallust palette is still used.
@@ -190,12 +190,14 @@ hl.config({
 -- Blur behind mao-shell's frame, as a layer rule would do in the user's
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
+hl.layer_rule({ name = "mao-shell-overlay-blur", match = { namespace = "mao-shell-overlay" }, blur = true, ignore_alpha = 0.7 })
 hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-panel" }, blur = true, ignore_alpha = 0 })
 
 -- Test binds for mao-shell's global shortcuts (nested instance only). The
 -- user's own binds are a separate proposal (docs/HYPRLAND_INTEGRATION.md);
 -- SUPER + C is only used here, the user's config binds it to closing windows.
 hl.bind("SUPER + C", hl.dsp.global("mao-shell:panel-clock"))
+hl.bind("SUPER + SPACE", hl.dsp.global("mao-shell:launcher"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
@@ -279,7 +281,9 @@ if [[ $temp_config -eq 1 ]]; then
     mkdir -p "$config_home"
     log "temporary config: $config_home"
 fi
-qs_command=(env XDG_CONFIG_HOME="$config_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+[[ $temp_config -eq 1 ]] && state_home="$work_dir/config/state"
+qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
@@ -351,7 +355,7 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 
 # Any warning or error fails the check, except known noise that does not come
 # from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
-known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::disableSurface'
+known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::(disable|enable)Surface'
 # The private bus has no desktop portal, so Qt's theme lookup gets no answer.
 [[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"

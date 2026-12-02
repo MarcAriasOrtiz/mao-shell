@@ -13,6 +13,15 @@
     "intervalMs": 2000,
     "slowIntervalMs": 5000
   },
+  "usage": {
+    "enabled": true
+  },
+  "applications": {
+    "terminal": "auto"
+  },
+  "launcher": {
+    "widthPercent": 45
+  },
   "modules": {
     "disabled": []
   },

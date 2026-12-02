@@ -5,5 +5,11 @@
   "workspaces.empty": "Workspace {name}, empty",
   "window.active": "Active window: {title}",
   "dialog.cancel": "Cancel",
-  "panel.back": "Back"
+  "panel.back": "Back",
+  "launcher.placeholder": "Search applications",
+  "launcher.results": "Applications",
+  "launcher.empty": "No applications found",
+  "launcher.error.missing": "This application is no longer installed",
+  "launcher.error.terminal": "No terminal was found to open this application",
+  "launcher.error.command": "This application has no valid command"
 }

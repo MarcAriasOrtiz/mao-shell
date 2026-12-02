@@ -646,6 +646,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Focus:** each level is a `FocusScope`, so closing a level returns the focus to the item that had it below. The root of the content gets the focus and chooses its first item with `focus: true`.
   - **Confirmation:** `PanelService.confirm(request)` returns an id, and `answered(id, accepted)` follows exactly once. Requests are destructive unless they say `destructive: false`, and then the focus starts on Cancel. Tab stays inside. It is drawn by the open surface, or by `modules/dialogs` when none is open. Changing the panel or losing the monitor cancels it. IPC can cancel it but never accept it.
   - **Namespaces:** `mao-shell-panel` (blurred) and `mao-shell-overlay`, on the overlay layer.
+- **Launcher** (`modules/launcher/`, `services/applications/ApplicationService.qml`):
+  - `apps` is a plain snapshot of `DesktopEntries`, sorted by local usage, then last use, then name. `search(query)` needs every word to match and ranks name prefix, word prefix, name, keywords and description.
+  - `launch(id)` passes the parsed argument array to `Quickshell.execDetached`. It returns "" or a translation key. "" means started: a detached process reports no result.
+  - Terminal applications get the setting `applications.terminal`, or the first of `$TERMINAL` and the known terminals that exists. Each terminal's way of taking a command is in `applicationLogic.js`.
+  - Usage is in `$XDG_STATE_HOME/mao-shell/usage.json` (state, not configuration), at most 500 entries.
+  - `LauncherView` keeps the focus in the search field and forwards the list keys.
 - **Hyprland service** (`services/hyprland/HyprlandService.qml`): all Hyprland-specific code goes here (AGENTS §9).
   - It exposes `focusedScreen`, the focused monitor's name.
   - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
@@ -976,6 +982,7 @@ mao-shell/
 │   ├── layouts/
 │   └── text/
 ├── services/
+│   ├── applications/
 │   ├── theme/
 │   ├── config/
 │   ├── panels/

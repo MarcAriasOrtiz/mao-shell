@@ -13,7 +13,8 @@
 
 const MODULES = [
     { name: "bar", path: "modules/bar/Bar.qml", kind: "screen" },
-    { name: "dialogs", path: "modules/dialogs/Dialogs.qml", kind: "global" }
+    { name: "dialogs", path: "modules/dialogs/Dialogs.qml", kind: "global" },
+    { name: "launcher", path: "modules/launcher/Launcher.qml", kind: "global" }
 ];
 
 const KINDS = ["global", "screen"];

@@ -1964,7 +1964,7 @@ Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), e
 
 ## P4-004 — Launcher: Applications
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
@@ -1974,16 +1974,24 @@ Launcher window and application search (§19.1–19.2).
 
 **Acceptance criteria:**
 
-- [ ] Opens by IPC and global shortcut with the search field focused and applications shown at once.
-- [ ] Applications come from `DesktopEntries`; the list filters live and is ordered by locally persisted usage counts.
-- [ ] Icon, name and description; empty state; keyboard use; launching closes the launcher.
-- [ ] Terminal applications use the detected terminal; arguments are never joined into a shell string.
+- [x] Opens by IPC and global shortcut with the search field focused and applications shown at once.
+- [x] Applications come from `DesktopEntries`; the list filters live and is ordered by locally persisted usage counts.
+- [x] Icon, name and description; empty state; keyboard use; launching closes the launcher.
+- [x] Terminal applications use the detected terminal; arguments are never joined into a shell string.
 
 **Validation:**
 
 - Unit tests of matching and ordering; integration test with temporary desktop entries; nested run; opening time measured.
 
-**Evidence:** —
+**Evidence:**
+
+- Unit tests: `tst_applicationLogic.qml` (search, order, usage file, terminals, commands) and `tst_launcherLogic.qml`.
+- `tests/integration/application-service.sh` with temporary desktop entries only: hostile arguments stay apart, terminal, working directory, usage order and persistence, disabled collection, entries added and removed, missing terminal, broken usage file.
+- Nested run (private bus): global shortcut, 54 applications, filtering, empty state, arrows and Page Down, Escape, and Enter launching kitty in the nested session and closing the launcher.
+- Opening time, request to first frame with the list: 67 ms the first time, 42, 44, 49 and 61 ms afterwards.
+- Reopening a focused text field makes Qt log a text-input warning (`enableSurface`); typing works, and it was added to the known noise.
+- Limitation: a detached launch cannot report that the program failed afterwards.
+- Pending: pointer and look check by the user.
 
 ## P4-005 — Launcher: Calculator and File Search
 

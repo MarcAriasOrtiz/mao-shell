@@ -11,6 +11,7 @@ import qs.components.layouts
 import qs.components.panels
 import qs.components.text
 import qs.core
+import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
 import qs.services.config
@@ -55,6 +56,7 @@ ShellRoot {
     readonly property string themeStatus: ThemeService.status
     readonly property string iconsStatus: IconService.status
     readonly property string panelsStatus: PanelService.status
+    readonly property string applicationsStatus: ApplicationService.status
     readonly property string hyprlandStatus: HyprlandService.status
     readonly property string metricsStatus: SystemMetricsService.status
     readonly property string audioStatus: AudioService.status

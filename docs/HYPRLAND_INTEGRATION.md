@@ -11,13 +11,17 @@ mao-shell registers these global shortcuts with Hyprland under the appid `mao-sh
 | Shortcut | Action |
 |---|---|
 | `mao-shell:panel-clock` | Toggle the clock panel on the focused monitor. |
+| `mao-shell:launcher` | Toggle the launcher on the focused monitor (P4-004). |
 | `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
 
 Proposed binds, added to `configs/keybindings.lua`:
 
 ```lua
 hl.bind(mainMod .. " + ALT + C", hl.dsp.global("mao-shell:panel-clock"))
+hl.bind(mainMod .. " + SPACE", hl.dsp.global("mao-shell:launcher"))
 ```
+
+- `SUPER + SPACE` is not bound in the user's configuration (checked 2026-12-02); Rofi keeps its own bind.
 
 - `SUPER + C` is not proposed. The user's configuration already binds it to closing the window (`keybindings.lua`, line 17). The nested test config uses it only because that config has no other binds.
 - `SUPER + ALT + C` is not bound in the user's configuration.
@@ -29,6 +33,7 @@ The frame's blur needs a layer rule. It is added next to the existing ones in `c
 
 ```lua
 layerrule("mao-shell-frame", { blur = true, ignore_alpha = 0 })
+layerrule("mao-shell-overlay", { blur = true, ignore_alpha = 0.7 }) -- launcher box, not its dimmed background (P4-004)
 layerrule("mao-shell-panel", { blur = true, ignore_alpha = 0 }) -- lateral panels (P4-003)
 ```
 
