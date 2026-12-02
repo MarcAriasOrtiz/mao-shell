@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 24% (6 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 28% (7 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2100,7 +2100,7 @@ CPU, RAM and GPU in the bar and the performance dashboard (§10).
 
 ## P4-009 — Audio and Media Controls
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
@@ -2127,11 +2127,12 @@ Bar widgets and dashboards for audio and media (§11, §13).
 - Fixed on the way: the audio widget stayed hidden when audio arrived after it was created.
 - User feedback (2026-12-02): likes it and asked for the playback time. Added to the media dashboard (bar, elapsed and total; unknown lengths show only the elapsed time), with unit tests, `media-service.sh` (seek and advance) and a reviewed screenshot. Several panels at once is in the backlog (`ROADMAP.md` §11).
 - User feedback (2026-12-02): asked to seek too. The bar is a slider when the player allows it and sends one request on release.
-- Covers over http(s) and real players were not tested.
+- User check (2026-12-02): approved ("todo bien"), playback time and seeking included.
+- Not recorded: http(s) covers and real players were not tested by the agent.
 
 ## P4-010 — Network Controls
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
