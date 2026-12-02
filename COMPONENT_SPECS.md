@@ -417,6 +417,8 @@ When a third subpanel is opened, close the oldest one.
 
 Provide a visible back-navigation control.
 
+Escape closes the subpanel under the pointer, or the newest one when the pointer is on none. A click on an empty part of the main panel closes its subpanels.
+
 ---
 
 # 8. Visual Design System

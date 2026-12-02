@@ -1958,7 +1958,9 @@ Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), e
   - a panel with a pending dialog on a virtual output closes and cancels it when the output is removed;
   - opening one surface closes the other.
 - Screenshots of overlay, lateral panel, subpanels, dialogs and hotplug reviewed (kept in the session scratchpad only).
-- Pending: pointer check by the user.
+- Pointer check by the user (2026-12-02): everything worked as described.
+- Added at the user's request: Escape closes the subpanel under the pointer, and a click on an empty part of the main panel closes the subpanels. The same item structure passed a throwaway QtTest with simulated pointer and Escape (hover also over buttons). In the nested run, Escape closed the newest subpanel when the pointer was on none. `hyprctl` cursor moves send no pointer events there, so the real panel still needs the user's check.
+- Pending: pointer check of those two changes.
 
 ## P4-004 — Launcher: Applications
 

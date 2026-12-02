@@ -77,6 +77,10 @@ Singleton {
         d.apply(Logic.closeSubpanel(d.state, name), `close subpanel ${name}`);
     }
 
+    function closeSubpanels() {
+        d.apply(Logic.closeSubpanels(d.state), "close subpanels");
+    }
+
     // Dialog, then newest subpanel, then the panel.
     function back() {
         if (d.dialog !== null)

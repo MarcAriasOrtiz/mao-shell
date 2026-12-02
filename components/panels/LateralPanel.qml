@@ -17,6 +17,9 @@ import "lateralLogic.js" as Layout
 // Properties:
 //   views:     [{ name, icon, text, component }], in sidebar order.
 //   subpanels: { <name>: { title, component } }.
+// Escape closes the subpanel under the pointer, or the newest one. A click on
+// an empty part of the main panel closes the subpanels; its controls work as
+// usual, so they can open a second subpanel.
 // Content fills its Loader and scrolls by itself when needed. Views already
 // visited stay loaded while the panel is open, so they keep their scroll and
 // values; the last view is shown again the next time.
@@ -106,6 +109,20 @@ Scope {
 
             // The newest level takes the focus; a closed one gives it back to
             // the item that had it in the level below.
+            Keys.onEscapePressed: event => {
+                const hovered = page.hoveredSubpanel();
+                event.accepted = hovered !== "";
+                if (event.accepted && !event.isAutoRepeat)
+                    PanelService.closeSubpanel(hovered);
+            }
+
+            // The subpanel under the pointer, or "".
+            property string pointed: ""
+
+            function hoveredSubpanel(): string {
+                return page.shownSubpanels.includes(page.pointed) ? page.pointed : "";
+            }
+
             onShownSubpanelsChanged: Qt.callLater(page.focusNewest)
 
             function focusNewest() {
@@ -133,6 +150,7 @@ Scope {
                         width: main.width
                         height: main.height
                         acceptedButtons: Qt.AllButtons
+                        onClicked: PanelService.closeSubpanels()
                     }
                 }
 
@@ -225,6 +243,15 @@ Scope {
                     z: sub.index + 1
                     width: sub.rect?.width ?? 0
                     height: sub.rect?.height ?? 0
+
+                    HoverHandler {
+                        onHoveredChanged: {
+                            if (hovered)
+                                page.pointed = sub.modelData;
+                            else if (page.pointed === sub.modelData)
+                                page.pointed = "";
+                        }
+                    }
 
                     Behavior on x {
                         enabled: sub.opacity === 1

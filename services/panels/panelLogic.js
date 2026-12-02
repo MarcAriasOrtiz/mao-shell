@@ -82,6 +82,10 @@ function closeSubpanel(state, name) {
     return Object.assign({}, state, { subpanels: state.subpanels.filter(n => n !== name) });
 }
 
+function closeSubpanels(state) {
+    return state.subpanels.length === 0 ? state : Object.assign({}, state, { subpanels: [] });
+}
+
 // Back navigation (Escape, back arrow): the newest subpanel, then the panel.
 function back(state) {
     if (state.subpanels.length > 0)

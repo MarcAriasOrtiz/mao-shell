@@ -63,6 +63,8 @@ TestCase {
         s = Logic.openSubpanel(s, "c");
         compare(s.subpanels, ["b", "c"]);
         compare(Logic.closeSubpanel(s, "b").subpanels, ["c"]);
+        compare(Logic.closeSubpanels(s).subpanels, []);
+        compare(Logic.closeSubpanels(closed), closed);
         s = Logic.back(s);
         compare(s.subpanels, ["b"]);
         s = Logic.back(s);
