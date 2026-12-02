@@ -2066,6 +2066,7 @@ Suspend, reboot, shutdown and log out (§18).
 - Nested run with the dry run checked first: shortcut, arrows, Return on the focused Cancel, Tab and Return to accept (logged, not executed), suspend direct. Screenshots reviewed.
 - Not run: the real actions and the real Hyprland exit, by design. No test exercises the log out dispatch.
 - User check (2026-12-02): correct, except that the arrows sometimes jumped very fast between the first and last option. Not reproduced: simulated presses moved one step each. Arrows now move one step per press, ignore key repeat and wrap around (user request).
+- The user then found that it happens after using the pointer. With an emulated pointer and keyboard (nested compositor only), hover and keyboard focus were two separate highlights, and a held key repeated about 25 times per second; the fast jumping itself was not reproduced. Pointer and arrows now share one selection, key repeat is ignored, and arrow events and keyboard focus changes are logged at debug level.
 - Pending: arrow keys check by the user.
 
 ## P4-008 — Performance Indicators and Dashboard

@@ -13,7 +13,9 @@ import "buttonLogic.js" as Logic
 //   label:    accessible name, default `text`.
 //   selected: false (default). The current item of a group: filled background,
 //             edge mark and bold caption.
-// Signal: clicked() - pointer click, or Enter/Return/Space while focused.
+//   hoverStyle: true (default). false where the pointer moves the focus
+//             instead (pointed), so only one item is highlighted.
+// Signals: pointed() - the pointer moved over it; clicked() - pointer click, or Enter/Return/Space while focused.
 Item {
     id: root
 
@@ -22,9 +24,12 @@ Item {
     property string label: root.text
     property bool selected: false
 
+    property bool hoverStyle: true
+
+    signal pointed()
     signal clicked()
 
-    readonly property string visualState: Logic.visualState(root.enabled, false, pointer.pressed || root.keyPressed, pointer.containsMouse)
+    readonly property string visualState: Logic.visualState(root.enabled, false, pointer.pressed || root.keyPressed, root.hoverStyle && pointer.containsMouse)
     readonly property bool raised: root.visualState === "hovered" || root.visualState === "pressed"
     property bool keyPressed: false
 
@@ -101,6 +106,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.activate()
+        onPositionChanged: root.pointed()
     }
 
     Keys.onPressed: event => {

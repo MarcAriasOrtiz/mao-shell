@@ -10,15 +10,28 @@ import qs.services.session
 import qs.services.theme
 
 // The power menu's content: one button per available action, and the failure
-// of the last one. Only a click or a key acts. Left and Right move the focus and wrap around.
+// of the last one. Only a click or a key acts; the pointer only moves the
+// focus. Left and Right move the focus and wrap around.
 FocusScope {
     id: root
 
     // One step per key press: a held key would run around the menu.
     function move(from: int, step: int, event: var) {
+        console.debug(log, `arrow at ${from}, step ${step}, repeat ${event.isAutoRepeat}`);
         if (!event.isAutoRepeat)
             buttons.itemAt((from + step + buttons.count) % buttons.count)?.forceActiveFocus();
     }
+
+    LoggingCategory {
+        id: log
+        name: "mao.modules.power-menu"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    // Diagnostics: keyboard focus of the window.
+    readonly property bool windowActive: Window.active
+
+    onWindowActiveChanged: console.debug(log, `keyboard focus ${root.windowActive}`)
 
     Component.onCompleted: {
         SessionService.clearError();
@@ -71,6 +84,9 @@ FocusScope {
                         label: text
                         enabled: SessionService.busy === ""
                         focus: index === 0
+                        hoverStyle: false
+                        // Pointer and arrows share the selection.
+                        onPointed: button.forceActiveFocus()
                         onClicked: SessionService.request(modelData.name)
                         Keys.onLeftPressed: event => root.move(index, -1, event)
                         Keys.onRightPressed: event => root.move(index, 1, event)
