@@ -2065,7 +2065,8 @@ Suspend, reboot, shutdown and log out (§18).
 - Unit tests: `tst_sessionLogic.qml`. `tests/integration/session-service.sh` with a fake logind on a private system bus: availability, confirmation and cancelling, the three calls, failures (inhibited, denied, other), dry run, no logind.
 - Nested run with the dry run checked first: shortcut, arrows, Return on the focused Cancel, Tab and Return to accept (logged, not executed), suspend direct. Screenshots reviewed.
 - Not run: the real actions and the real Hyprland exit, by design. No test exercises the log out dispatch.
-- Pending: look and pointer check by the user.
+- User check (2026-12-02): correct, except that the arrows sometimes jumped very fast between the first and last option. Not reproduced: simulated presses moved one step each. Arrows now move one step per press, ignore key repeat and wrap around (user request).
+- Pending: arrow keys check by the user.
 
 ## P4-008 — Performance Indicators and Dashboard
 

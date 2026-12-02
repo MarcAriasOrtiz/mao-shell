@@ -10,9 +10,15 @@ import qs.services.session
 import qs.services.theme
 
 // The power menu's content: one button per available action, and the failure
-// of the last one. Only a click or a key acts. Left and Right move the focus.
+// of the last one. Only a click or a key acts. Left and Right move the focus and wrap around.
 FocusScope {
     id: root
+
+    // One step per key press: a held key would run around the menu.
+    function move(from: int, step: int, event: var) {
+        if (!event.isAutoRepeat)
+            buttons.itemAt((from + step + buttons.count) % buttons.count)?.forceActiveFocus();
+    }
 
     Component.onCompleted: {
         SessionService.clearError();
@@ -66,8 +72,8 @@ FocusScope {
                         enabled: SessionService.busy === ""
                         focus: index === 0
                         onClicked: SessionService.request(modelData.name)
-                        Keys.onLeftPressed: (buttons.itemAt(index - 1) ?? button).forceActiveFocus()
-                        Keys.onRightPressed: (buttons.itemAt(index + 1) ?? button).forceActiveFocus()
+                        Keys.onLeftPressed: event => root.move(index, -1, event)
+                        Keys.onRightPressed: event => root.move(index, 1, event)
                     }
                 }
             }
