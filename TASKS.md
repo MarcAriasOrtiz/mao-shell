@@ -97,7 +97,7 @@ The following table provides a high-level overview of project progression.
 | P0 | Project Foundation | COMPLETED | 100% (7 of 7 tasks) |
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
-| P3 | System Integrations | NOT PLANNED | — |
+| P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | NOT PLANNED | — |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
@@ -778,7 +778,7 @@ Verify the ROADMAP Phase 1 completion criteria and record the phase as complete.
 - the shared panel and popup system;
 - keyboard and focus handling.
 
-**Phase status:** COMPLETED (2026-12-01). Phase 3 is planned when it begins.
+**Phase status:** COMPLETED (2026-12-01). Released as `v0.2.0`. Phase 3 is planned in §10.
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1298,7 +1298,528 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 ---
 
-# 10. Future Phase Planning
+# 10. Completed Phase — P3: System Integrations
+
+**Objective:** Reliable, independently managed services that expose real system state to the UI (`ROADMAP.md` Phase 3).
+
+**Phase status:** COMPLETED (2026-12-02). Released as `v0.3.0`. Phase 4 is not planned yet.
+
+**Planning inputs** (inspected 2026-12-01, read-only):
+
+- **Quickshell 0.3.2 modules:**
+  - `Services.Pipewire`, `Services.Mpris`, `Services.Notifications`, `Services.SystemTray` and `Services.UPower`;
+  - `Networking` and `Bluetooth`;
+  - `Hyprland` (workspaces, monitors, toplevels).
+- **Running services:**
+  - PipeWire, WirePlumber and pipewire-pulse (user);
+  - NetworkManager and BlueZ (system). `iwd` and `systemd-networkd` are inactive.
+- **Session bus:**
+  - `org.freedesktop.Notifications` currently has no owner; dunst is D-Bus activatable.
+  - The tray watcher `org.kde.StatusNotifierWatcher` is owned by `kded6`.
+  - MPRIS players: Spotify and `playerctld`.
+- **Hardware:**
+  - Intel i7-8700 (`coretemp`), 32 GB RAM, NVIDIA RTX 3060 Ti (`nvidia-smi` works).
+  - hwmon devices: `acpitz`, `nvme`, `gigabyte_wmi` and `coretemp`.
+  - No battery. UPower is present, but there is nothing to show on this desktop.
+- **Tools present:** `wpctl`, `nmcli`, `bluetoothctl`, `playerctl`, `sensors`, `yay`, `cliphist` and `flameshot`.
+- **Tools missing:** `checkupdates` (`pacman-contrib`) and `iwctl`.
+
+**Principles for this phase:**
+- Services first. Each service follows `DESIGN_PATTERNS.md` §7: status, IPC and logic in `.js`.
+- Bar indicators and dashboards for these services are Phase 4 (`ROADMAP.md`). The exception is the workspaces and window-title widgets, which Phase 2 deferred to the Hyprland service.
+- No change to the user's system without authorization.
+
+**Out of scope:**
+- The system tray: its watcher is owned by `kded6`, and the tray belongs with the right bar's Phase 4 work.
+- Battery and power UI (no battery here).
+
+**Pending decisions:**
+- ~~Whether to install `pacman-contrib` (P3-010).~~ Resolved 2026-12-01: the user installed it (1.13.1).
+- The production switch: taking the notification name and replacing Waybar. dunst and Plasma notifications are D-Bus activated on demand, so the switch has to handle their activation files (P3-009).
+
+**Task order:** P3-001 and P3-002 → (P3-003, P3-004, P3-005, P3-006, P3-007, P3-008, P3-012 in any order) → P3-009 → P3-010 → P3-011.
+
+## P3-001 — Isolated Session Bus for Development Runs
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-009
+
+**Description:**
+
+Let `run-nested.sh` give the shell a private session D-Bus. Services that claim a bus name (the notification server) can then be tested without touching the user's desktop. This closes the limitation carried since Phase 0.
+
+**Acceptance criteria:**
+
+- [x] `run-nested.sh --private-bus` starts the shell under its own session bus (`dbus-run-session`). It is documented, including what that hides: MPRIS players and the tray of the real session.
+- [x] With the option, a name claimed by the shell is not visible on the user's session bus (checked with `busctl --user`).
+- [x] Without the option, behaviour is unchanged.
+
+**Validation:**
+
+- Nested run with and without the option, comparing the bus names on both buses.
+
+**Evidence:**
+
+- `scripts/run-nested.sh --check 5 --private-bus --dev-module tests/modules/BusNameProbe.qml`: PASS (2026-12-01). The shell ran under `dbus-run-session` with a minimal config (no service directories). Names of the shell on the private bus: `:1.0` and `org.freedesktop.Notifications` (claimed by the probe's `NotificationServer`). On the user's bus: none (`busctl --user list`, by PID).
+- `scripts/run-nested.sh --check 8 --dev-module tests/modules/BusNameProbe.qml` (no option): PASS. The shell had its usual connection on the user's bus, and the probe logged "not on a private bus: no bus name claimed"; `org.freedesktop.Notifications` on the user's bus stayed activatable, unowned.
+- The only new log line under the private bus is the missing desktop portal warning, added as known noise for `--private-bus` only (`docs/validation/VALIDATION_STRATEGY.md` §6).
+- `scripts/check.sh`: 14 passed, 0 failed.
+
+
+## P3-002 — Shared Process and Polling Conventions
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-009
+
+**Description:**
+
+A reusable way to run external commands safely, used by the metrics and update services (`DESIGN_PATTERNS.md` §9, AGENTS §13).
+
+**Acceptance criteria:**
+
+- [x] A small QML helper wraps `Process`:
+- [x]   - argument arrays only, with a timeout and an explicit exit-status check;
+- [x]   - no overlapping runs;
+- [x]   - stderr is captured and only a bounded excerpt is logged.
+- [x] Pure parsing and command validation live in `.js` files with unit tests.
+- [x] A missing executable is reported as `unavailable`, not as an error loop.
+- [x] `DESIGN_PATTERNS.md` §9 documents the helper, the polling intervals and the backoff rules.
+
+**Validation:**
+
+- Unit tests for the parsing and validation.
+- Headless integration test: timeout, non-zero exit, missing binary and overlap protection.
+
+**Evidence:**
+
+- `core/CommandRunner.qml` and `core/commandLogic.js`, documented in `DESIGN_PATTERNS.md` §9 (command runner, polling and backoff).
+- Before writing it, the installed `Process` was checked headless. A binary it cannot start only logs `WARN Process failed to start` and emits no signal. Stopping sends SIGTERM (exit 15, crash status). Setting `running` again during a run is ignored. So the runner looks the program up first with an argument-safe `command -v`.
+- `tests/core/tst_commandLogic.qml`: 9 passed (validation, including shell metacharacters as plain data; outcome; excerpt; bounded output; backoff; interval clamping).
+- `tests/integration/command-runner.sh` (headless, probe `tests/modules/CommandProbe.qml`): all checks passed. It covers success with stdout, exit 3 with the stderr excerpt warned once across two failures, a timeout, SIGKILL after an ignored SIGTERM (exit 9), an overlapping run rejected, cancel, and a missing binary. The missing binary was `unavailable` and never run, logged once, with no Quickshell start warning. An invalid command was rejected.
+- `scripts/check.sh --runtime`: 17 passed, 0 failed (2026-12-01).
+
+
+## P3-003 — Hyprland Workspaces and Active Window
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-008
+
+**Description:**
+
+Extend `HyprlandService` with workspaces and the active window per monitor, and add the two top-bar widgets that Phase 2 deferred (`COMPONENT_SPECS.md` §9.4, §9.5).
+
+**Acceptance criteria:**
+
+- [x] The service exposes workspaces (id, name, monitor, active, occupied, special) and the active window title for each monitor, event-driven through `Quickshell.Hyprland`.
+- [x] A workspace switch is requested through the service; the UI never dispatches directly.
+- [x] Workspaces widget:
+- [x]   - rounded segments showing active, occupied and empty states, not by colour alone;
+- [x]   - click to switch;
+- [x]   - dynamic and special workspaces;
+- [x]   - only the workspaces of its own monitor.
+- [x] Active window title widget: elided, and hidden when there is no room or no window.
+- [x] The default distribution puts both in the top bar's center section.
+
+**Validation:**
+
+- Unit tests for the workspace model logic.
+- Nested run: create, switch and empty workspaces on two outputs, then review screenshots.
+
+**Evidence:**
+
+- `HyprlandService`: `workspacesFor`, `focusWorkspace`, `windowTitle` and the IPC target `hyprland`; logic in `services/hyprland/workspaceLogic.js`. Widgets `modules/bar/widgets/Workspaces.qml` and `ActiveWindow.qml`. `WidgetHost` and `BarEdge` now give widgets the `room` along the bar (`DESIGN_PATTERNS.md` §11).
+- `tests/services/hyprland/tst_workspaceLogic.qml`: 11 passed. It covers empty slots, other monitors, special workspaces, named and out-of-range ids, `activespecial` parsing, dispatch strings in Lua and legacy syntax, and the rejection of unsafe targets (for example `special:x"); os.exit(`).
+- Nested run over IPC (2026-12-01):
+  - Opening a window marked workspace 1 occupied, and `focus 3` made workspace 3 active.
+  - Toggling `special:magic` added and removed its segment.
+  - The window title followed focus per monitor and was "" on an empty workspace.
+  - Invalid targets (`focus 0`, an injection in a special name) were rejected with a warning and nothing was dispatched.
+- Two outputs (nested window and headless `MAO-TEST-2`): each bar showed only its own monitor's workspaces. For example `1o 2_ 3*o 4_ 5_` on one and `2_ 4_ 5_ 6_ 7*o` on the other, where workspaces 1 and 3 exist on the first monitor and are not offered on the second.
+- Screenshots in `~/.local/share/mao-shell/evidence/` (`p3-003-*.png`):
+  - active, occupied, empty and special segments;
+  - a long title elided in the middle at `maxWidth`;
+  - the title hidden with `minWidth` above the room;
+  - on an 800 px output with a long clock, the title shrunk to the room without overlapping the clock.
+- `scripts/check.sh --runtime`: 17 passed, 0 failed.
+- Manual check by the user in the nested session (2026-12-01): clicking numbered and empty segments switches workspace with the animation, and clicking `magic` hides and shows the special workspace. SUPER+S cannot be tested nested: the user's own Hyprland takes it and hid the nested window, which left only the `FALLBACK` output, with the service model still correct.
+
+
+## P3-004 — System Metrics Service
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P3-002
+
+**Description:**
+
+CPU, memory, GPU and temperature readings for the bar and the performance dashboard (`COMPONENT_SPECS.md` §10), in `services/system/`.
+
+**Acceptance criteria:**
+
+- [x] CPU and memory come from `/proc` at a configurable interval, default 2 s. There is no polling while nothing consumes the values.
+- [x] GPU readings use `nvidia-smi` when it is present. The interval is longer, and the reading is reported `unavailable` otherwise.
+- [x] Temperatures come from hwmon sysfs (`coretemp` package temperature, NVMe and others), detected dynamically.
+- [x] Parsing is pure and unit tested; the service shows status per metric.
+
+**Validation:**
+
+- Unit tests with captured `/proc` and `nvidia-smi` samples.
+- Runtime: values compared with `top` and `nvidia-smi`, and idle CPU of the shell measured.
+
+**Evidence:**
+
+- `services/system/SystemMetricsService.qml` and `metricsLogic.js`; configuration `metrics.intervalMs` (2000) and `metrics.slowIntervalMs` (5000); documented in `DESIGN_PATTERNS.md` §9 and §11.
+- `tests/services/system/tst_metricsLogic.qml`: 8 passed, with `/proc/stat`, `/proc/meminfo`, `nvidia-smi` and hwmon samples captured on this machine, plus AMD, multi-drive, `[N/A]` and malformed cases.
+- `tests/integration/system-metrics.sh` (headless): all checks passed.
+  - With no consumers, nothing is read or run.
+  - Once acquired, CPU, memory, GPU and temperatures are ready, with the 1 s interval applied (4 ticks in about 3 s).
+  - After release, polling and `nvidia-smi` stop.
+  - With a `PATH` without `nvidia-smi`, only the GPU is `unavailable`. That is logged once and never retried, and the CPU stays ready.
+- Runtime comparison (2026-12-01):
+  - CPU: 16.1 and 16.7 % against `top` at 16 and 17 %.
+  - Memory: 25.7 % against `free` at 25.8 % (`MemTotal − MemAvailable`).
+  - GPU memory: 1703 MiB, the same as `nvidia-smi`. GPU utilization fluctuates (37–40 % against 26 % in a later sample).
+  - Temperatures: CPU package 37 °C against a direct sysfs read of 38 °C; NVMe Composite 33.9 °C; GPU 54.28 °C, the same as `nvidia-smi`. Repeated reads follow the sensor every 5 s.
+  - Sensors detected: coretemp "Package id 0" (hwmon3) and NVMe Composite (hwmon1). The gigabyte_wmi board sensors and acpitz are not shown.
+- Cost:
+  - The shell's own CPU was 0 ticks in 20 s without consumers and 1 tick in 20 s after release.
+  - While polling at 2 s / 5 s: 14 ticks in 30 s (CLK_TCK 100), about 0.5 % of one core.
+  - Each `nvidia-smi` run takes about 30 ms wall time and 25 ms CPU, every 5 s.
+- `qmllint` exited with status 255 and no message on an `as FileView` cast inside a loop. The sensor files reload through a signal instead.
+- `scripts/check.sh`: 18 passed, 0 failed.
+
+
+## P3-005 — Audio Service (PipeWire)
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P2-009
+
+**Description:**
+
+Default output and input devices, volume and mute, through Quickshell's native PipeWire integration (`COMPONENT_SPECS.md` §11).
+
+**Acceptance criteria:**
+
+- [x] The default sink and source are exposed with volume, mute and device name, and follow device changes live.
+- [x] Requests for volume, mute and default device go through the service; the reported state stays authoritative.
+- [x] When PipeWire is missing, the status is `unavailable`.
+
+**Validation:**
+
+- Nested run: change volume and mute with `wpctl` and through IPC, and check that both stay in sync.
+- Check behaviour when the default device changes.
+
+**Evidence:**
+
+- `tests/integration/audio-service.sh`: all 66 checks passed (2026-12-01). It runs against a private PipeWire 1.6.11 and WirePlumber 0.5.19 (`tests/integration/lib/pipewire.sh`), with two test sinks and two test sources and no hardware, instead of a nested run on the real audio stack, so volume, mute and default changes never reach the user's devices. The test confirms that the user's WirePlumber state is unchanged.
+  - `wpctl` → service: volume and mute of the sink and the source are seen live.
+  - IPC → `wpctl`: `25%`, `+10%`, `150%` (capped at 1.00), toggle mute, source mute and volume.
+  - Default device: `wpctl set-default` is followed live, with the new device's volume. `setDefault` over IPC changes the PipeWire default for the sink and for the source.
+  - Refused: an unknown kind, an invalid volume, an invalid mute value, an unknown device, and a source given as a sink. None of them changed any state.
+  - Without PipeWire the status goes from `initializing` to `unavailable` after 5 s, logged once, and requests are refused. When PipeWire stops, the status becomes `unavailable` with no sink. When it is restarted, the service is `ready` again with the default sink.
+- Real system, read-only (headless shell, no requests): the default sink "Audio Interno Estéreo analógico" at 0.998 and the source "Razer Seiren Mini Mono" at 0.792 match `wpctl get-volume` (1.00 and 0.79, rounded to 2 decimals). The service lists 2 sinks and 3 sources, as `wpctl status` does.
+- `tests/services/audio/tst_audioLogic.qml`: 8 tests.
+- `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 21 passed, 0 failed.
+- Not covered: Bluetooth and hotplugged devices, which have no test devices in the private daemon. Device changes are covered by the default-device checks.
+
+## P3-006 — Media Service (MPRIS)
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P2-009
+
+**Description:**
+
+Media players through Quickshell's MPRIS integration, without per-player code (`COMPONENT_SPECS.md` §13).
+
+**Acceptance criteria:**
+
+- [x] Players are listed with title, artist, art URL, playback state and capabilities.
+- [x] The active player is selected by a documented rule (playing first, then the most recent).
+- [x] Play, pause, next and previous are requested through the service, honouring each player's capabilities.
+
+**Validation:**
+
+- Runtime with Spotify and `playerctld`: state changes and control requests.
+
+**Evidence:**
+
+- `tests/integration/media-service.sh`: all 54 checks passed (2026-12-01). It runs on a private session D-Bus with fake MPRIS players (`lib/mpris_player.py`), instead of Spotify and `playerctld`, so the user's music is never paused or skipped.
+  - Listing: identity, desktop entry, title, artist, album, length, state and capabilities.
+  - Active rule: the newest player wins when none plays. A playing player wins over paused ones, and the most recently playing wins among several. A track change on a paused player does not take over.
+  - Requests reach the right player, checked through the calls the fake player received: pause, toggle (Quickshell sends `Play` when the state is known), next, previous and play by id.
+  - Refused, with no call reaching the player: next without `CanGoNext`, anything without `CanControl`, and an unknown player.
+  - Cover URLs: `file:///` and `https://` are kept, and `javascript:` is dropped.
+  - A fake `playerctld` is not listed. Players that quit disappear and the active player falls back.
+  - The fake players were never on the user's bus, and the fake player refuses to start without the private-bus marker.
+- Real system, read-only (headless shell, no requests sent): Spotify is listed as active, with "New World" by Lavaros, paused, an `https://i.scdn.co/...` cover URL and next allowed. This matches `PlaybackStatus` and `Metadata` read with `busctl --user`.
+- `tests/services/media/tst_mediaLogic.qml`: 5 tests.
+- `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 24 passed, 0 failed.
+- Real Spotify control, with the user's agreement (2026-12-01, headless shell on the session bus): play, pause, two togglePlaying, next and previous all returned `ok`, and after each one the service state matched `PlaybackStatus` from `busctl --user`. Next moved to another track, and previous went back to "New World". Spotify was left paused, as it was before the test.
+- Running `playerctld` is covered by the fake `playerctld` name.
+
+## P3-007 — Network Service
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P3-002
+
+**Description:**
+
+Network state through `Quickshell.Networking`, with NetworkManager as the detected backend (`COMPONENT_SPECS.md` §14).
+
+**Acceptance criteria:**
+
+- [x] Connectivity, the primary connection (type, name, signal) and the Wi-Fi device state are exposed read-only and follow changes live.
+- [x] Connect and disconnect actions are deferred to the controls in Phase 4, unless the API makes them trivial and safe.
+- [x] Without NetworkManager, the status is `unavailable`.
+
+**Validation:**
+
+- Runtime: compare with `nmcli`, and toggle a connection only with the user's agreement.
+
+**Evidence:**
+
+- `tests/integration/network-service.sh`: all 31 checks passed (2026-12-01). It runs on a private system bus with a fake NetworkManager (`lib/fake_networkmanager.py`), so the user's connections are never touched.
+  - Without NetworkManager: status `unavailable`, connectivity `unknown`, no devices or primary connection, and a warning logged.
+  - Connectivity follows changes (none, then full).
+  - Wired: the device is listed, and the primary connection takes the profile name and 1000 Mb/s.
+  - Wi-Fi: a disconnected device, then connected with SSID and signal 70. Wired stays primary while connected. The signal follows a change to 40. With the cable down, the primary falls back to Wi-Fi. The Wi-Fi switch follows. Disconnecting leaves no primary, and removing the device leaves `wifi` null. Wired comes back as primary.
+  - When NetworkManager stops, devices disappear and the primary connection is null.
+  - Interface, profile and network names never appear in the log. The fake refuses to start without the private-bus marker, and the user's `nmcli` device state is unchanged.
+- Real system, read-only (headless shell): connectivity `full`, primary `wired` on `enp6s0`, "Conexión cableada 1", 1000 Mb/s, and no Wi-Fi device. This matches `nmcli` (`full`; `enp6s0:connected:Conexión cableada 1`; Wi-Fi hardware missing). `tailscale0` and `lo` are not listed because Quickshell 0.3.2 only handles Ethernet and Wi-Fi.
+- `tests/services/network/tst_networkLogic.qml`: 5 tests.
+- `scripts/run-nested.sh --check 8 --temp-config`: PASS. `scripts/check.sh`: 26 passed, 0 failed.
+- Not done: toggling the user's connection, which would cut their network (it is wired only); the fake NetworkManager covers connect and disconnect. Real Wi-Fi was not tested, because this machine has no Wi-Fi hardware.
+- Limits of Quickshell 0.3.2, documented in `DESIGN_PATTERNS.md` §11: no IP address, traffic or VPN state, and after a start without NetworkManager the shell has to restart.
+
+## P3-012 — Network Addresses
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P3-007
+
+**Description:**
+
+IP addresses per interface, and on the primary connection, through iproute2 (`COMPONENT_SPECS.md` §14.2: local IP address). Quickshell.Networking 0.3.2 does not provide them. Added at the user's request after P3-007 (2026-12-01). Traffic and connection speed (§14.2) are deferred to Phase 4, together with the dashboard that shows them.
+
+**Acceptance criteria:**
+
+- [x] Every interface except loopback is listed with its global IPv4 and IPv6 addresses, including VPN and tun interfaces that Quickshell does not list.
+- [x] The primary connection carries its device's first IPv4 and IPv6 address.
+- [x] Changes are event-driven through `ip monitor address`, with no polling. A monitor that exits is restarted with backoff, and changes made meanwhile are not lost.
+- [x] Long-running commands go through a shared core component with the same safety rules as `CommandRunner`.
+- [x] Addresses are never logged.
+
+**Validation:**
+
+- Integration test in an isolated network namespace with dummy interfaces; runtime comparison with `ip` on the real system, read-only.
+
+**Evidence:**
+
+- `core/CommandStream.qml`: long-running commands, line by line, restarted with backoff. `tests/integration/command-stream.sh`: all 21 checks passed (2026-12-01).
+  - Lines are delivered in order, and a long line is cut at `maxLineChars`.
+  - Disabling stops the process, and it is not restarted afterwards.
+  - A command that exits at once is restarted 5 times in 2.2 s (200, 400, 800 ms…), with one warning.
+  - A missing program becomes `unavailable` and never starts. An empty command is an `error`.
+- `tests/integration/network-addresses.sh`: all 18 checks passed (2026-12-01). It runs inside `unshare -rn`, where only its own dummy interfaces exist, so the user's interfaces are neither seen nor changed.
+  - Addresses are read at startup, and loopback is left out.
+  - A new interface, an IPv4 address and a global IPv6 address appear; link-local is left out. A second, VPN-like interface appears.
+  - With the fake NetworkManager, the primary connection carries `10.9.0.2` and `2001:db8::2`, and its IPv4 becomes null when the address is removed.
+  - After the `ip monitor` process is killed, it is restarted, and an address added while it was down is picked up.
+  - A removed interface disappears. Addresses never appear in the log, and the monitor stops with the shell.
+- Real system, read-only: `enp6s0` with `192.168.1.46/24` (the primary connection's `ipv4`), and `tailscale0` with its IPv4 and IPv6. This matches `ip -j address`.
+- `tests/services/network/tst_networkLogic.qml`: 7 tests, including parsing and the validation of names and addresses. `scripts/check.sh`: 30 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
+- Not tested: `ip` missing from the system. The program lookup is the same as `CommandRunner`'s, which `command-runner.sh` covers, and `command-stream.sh` covers a missing program.
+
+## P3-008 — Bluetooth Service
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P2-009
+
+**Description:**
+
+Adapter and device state through `Quickshell.Bluetooth` (BlueZ) (`COMPONENT_SPECS.md` §15).
+
+**Acceptance criteria:**
+
+- [x] Adapter power and discovery state, and paired and connected devices with battery where reported, follow changes live.
+- [x] Power, connect and disconnect requests go through the service. Pairing uses the system's agent workflow and is deferred to Phase 4.
+- [x] Without BlueZ, the status is `unavailable`.
+
+**Validation:**
+
+- Runtime: compare with `bluetoothctl`, and power-cycle the adapter only with the user's agreement.
+
+**Evidence:**
+
+- `tests/integration/bluetooth-service.sh`: all 46 checks passed (2026-12-01). It runs on a private system bus with a fake BlueZ (`lib/fake_bluez.py`), so the user's adapter and devices are never touched.
+  - Without BlueZ: `initializing`, then `unavailable` after 3 s, with no adapter and no devices. The power request is refused, and a warning is logged.
+  - Adapter: name, power, state and discovery flags. A power-off made from outside is followed.
+  - Devices: paired devices are listed and an unpaired one is left out. Type comes from the icon. A connected device is listed first. Battery appears, follows a change and disappears with `Battery1`.
+  - Requests: power on reaches BlueZ as `Powered=true`. Connect and disconnect reach the right device, and lower-case addresses are accepted.
+  - Refused, with no call reaching BlueZ: connect while off, connect when already connected, disconnect when not connected, an unpaired device, an unknown or malformed address, a bad power value, and power on under rfkill.
+  - Power-off disconnects the devices. A removed device disappears. When BlueZ stops, the adapter goes and the status becomes `unavailable`.
+  - Names and addresses never appear in the log. The fake refuses to start without the private-bus marker, and the user's `bluetoothctl show` state is unchanged.
+- Real system, read-only (headless shell): adapter `hci0` "mao-pc-arch", on, not discovering. The paired "Xbox Wireless Controller" is listed as a disconnected `gamepad` without battery. This matches `bluetoothctl show` and `bluetoothctl devices Paired`.
+- `tests/services/bluetooth/tst_bluetoothLogic.qml`: 7 tests.
+- `scripts/check.sh`: 33 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
+- Real adapter and controller, with the user's agreement (2026-12-01, headless shell on the system bus). After every step, the service agreed with `bluetoothctl`:
+  - The Xbox controller was connected with battery 70 %. Powering the adapter off disconnected it. Powering it on brought it back connected.
+  - Disconnecting from the shell disconnected it.
+  - Connecting from the shell went to `connecting`. After about 25 s BlueZ timed out, because an Xbox controller turns itself off on disconnect, and the state went back to `disconnected`. Quickshell logged the failure as a warning.
+  - When the user pressed the Xbox button, the controller reconnected and showed as connected with battery 70 %.
+- Note for Phase 4: a failed connect is visible only as `connecting` → `disconnected`, so the UI has to report it from that change.
+
+## P3-009 — Notification Server
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P3-001
+
+**Description:**
+
+mao-shell as the notification server, through Quickshell's `NotificationServer` (`COMPONENT_SPECS.md` §22, §41: replaces dunst).
+
+**Acceptance criteria:**
+
+- [x] The service keeps notifications with app, summary, body, urgency, actions and expiry, in a bounded history. Bodies are never logged.
+- [x] It is developed and tested only under `--private-bus` (P3-001). Taking the name in the real session is part of the authorized production switch.
+- [x] When the name is already owned, this is detected and reported instead of fighting over it.
+
+**Validation:**
+
+- Integration test on the private bus with `notify-send`: actions, expiry and replacement.
+
+**Evidence:**
+
+- `tests/integration/notification-service.sh`: all 48 checks passed (2026-12-01). It runs on a private session bus with `notify-send` and `gdbus` as clients.
+  - Disabled without the private-bus flags, and disabled when the bus given is the user's own; the name is not claimed in either case.
+  - With another owner (`lib/name_holder.py`): `busy`, the owner is reported as "python3", a warning is logged, and nothing is claimed.
+  - Serving: the name is owned by the shell's process.
+  - Fields: app, summary, body and urgency. The image comes from `notify-send -i`, and `appIcon` from a raw `Notify` call.
+  - Critical notifications default to 10 s.
+  - Replacement keeps the id, updates the content and does not duplicate the history entry.
+  - Dismissal is recorded as `dismissed`; an unknown id is refused. A persistent notification (`-t 0`) never expires. `CloseNotification` from the application is recorded as `closed`.
+  - Expiry: an application timeout of 0.8 s is honoured. A normal notification is still there after 4 s and expires at 5 s.
+  - Actions are listed, an unknown action is refused, and invoking one reaches `notify-send -A`, which then closes the notification.
+  - History: mark all read; bounded to 100 after 105 notifications, newest first; cleared on request.
+  - Bodies and summaries never appear in the log. The name holder refuses to start outside the private bus. The owner of the name on the user's bus is unchanged, and the name is released when the shell stops.
+- `scripts/run-nested.sh --check 8 --temp-config --private-bus`: PASS. The shell owns `org.freedesktop.Notifications` on the private bus only, with no names on the user's bus.
+- `scripts/run-nested.sh --check 6 --temp-config` (real session bus): PASS, and the log shows "notification server disabled".
+- `tests/services/notifications/tst_notificationLogic.qml`: 6 tests. `scripts/check.sh`: 35 passed, 0 failed.
+- Finding for the production switch: on the user's bus the name usually has no owner, because dunst (`/usr/share/dbus-1/services/org.knopwob.dunst.service`) and Plasma (`org.kde.plasma.Notifications.service`) are D-Bus activated on demand. The switch has to account for activation, and not only for a running dunst.
+
+## P3-010 — Update Checks
+
+- **Status:** COMPLETED
+- **Priority:** MEDIUM
+- **Dependencies:** P3-002
+
+**Description:**
+
+Official repository and AUR update counts (`COMPONENT_SPECS.md` §17), without root.
+
+**Acceptance criteria:**
+
+- [x] AUR updates come from `yay -Qua` through the process helper, every 3 hours, with a timeout and a cached last result.
+- [x] Official updates need `checkupdates` (package `pacman-contrib`). Its installation was a user decision: the user installed it on 2026-12-01. Without it, that source is `unavailable`.
+- [x] The mao-shell version check (`COMPONENT_SPECS.md` §35.8) is out of scope here.
+
+**Validation:**
+
+- Unit tests for output parsing.
+- Runtime check of `yay -Qua` with no network and with updates available.
+
+**Evidence:**
+
+- `services/updates/UpdateService.qml` and `updatesLogic.js`.
+- `tests/integration/update-service.sh`: all 46 checks passed (2026-12-01). The shell runs with a PATH that holds only `qs`, `sh` and fake `checkupdates` and `yay` (`lib/fake-update-tool`), so the real tools are never run by the test.
+  - First check: it runs after the 5 s startup delay. Official updates are parsed and a garbage line is ignored. AUR updates are parsed with their ages. A package in both lists is counted once (4, not 5). Official packages get no age. The next check is due in 3 h. `yay` is called with `-Qua --color never` only. The cache is written.
+  - Restart: the result comes back from the cache, and no new check runs before it is due.
+  - Failed check: the last valid official result is kept. AUR stays ok, and `checkFailed` is set. Retries come after 15 and then 30 minutes. The failure is logged and cached.
+  - No updates (`checkupdates` exit 2, a silent `yay` exit 1): both sources are ok, with 0 pending and the 3 h interval again.
+  - A second check while one is running is refused.
+  - Missing `yay`: AUR is `unavailable`, which is not a failure. `yay` is found again once installed. Without both tools the status is `unavailable`.
+  - An invalid cache is reported, a fresh check runs and the cache is rewritten.
+  - The user's update cache is untouched, and the fake refuses to run outside the test.
+- Real system, read-only (headless shell, temporary cache): 148 official and 6 AUR updates, 154 in total, the next check in 3 h. This matches `checkupdates | wc -l` (148), `yay -Qua | wc -l` (6) and no package in both.
+- `tests/services/updates/tst_updatesLogic.qml`: 6 tests, including the parsing of real output lines and the validation of package names. `scripts/check.sh`: 37 passed, 0 failed. `scripts/run-nested.sh --check 8 --temp-config`: PASS.
+- `--temp-config` does not isolate the cache, so dev runs share `~/.cache/mao-shell/updates.json`, the shell's own cache, with the production shell. The nested check created it on 2026-12-01.
+- Not done: the update age of official packages (§17.3). It needs the sync databases' build dates, and until a reliable source is in place none is shown rather than a guessed one. A run with no network was simulated by the fake's failure mode, not by cutting the user's network.
+
+## P3-011 — Phase 3 Review and Completion
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P3-001 to P3-010, P3-012
+
+**Description:**
+
+Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
+
+**Acceptance criteria:**
+
+- [x] All P3 tasks are completed with evidence.
+- [x] ROADMAP Phase 3 completion criteria are verified one by one.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 4 prerequisites are confirmed.
+
+**Validation:**
+
+- Clean validation run and review of all P3 evidence.
+
+**Evidence:** Phase 3 completion report (2026-12-02; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P3-001 to P3-010 and P3-012 are `COMPLETED`, each with recorded evidence. Their evidence was reviewed, not re-executed beyond the runs below.
+- **Clean validation run:** the working tree was clean at `3c385a2`. `scripts/check.sh --runtime` gave 38 passed, 0 failed:
+  - qmllint (59 QML, 19 JS), `bash -n` ×20, ShellCheck;
+  - 187 unit test results in 20 files;
+  - 14 integration tests;
+  - the runtime check with three hotplug cycles.
+- **First run failed** (at `ef6db26`, 37 passed, 1 failed): `audio-service.sh`, "user's WirePlumber state untouched".
+  - Only the modification time of `stream-properties` had changed; its size was the same and no test device was in it.
+  - The time matches the start of the user's `cava` (08:44:21). The unmodified test then passed four times in a row, so the cause is most likely the user's own stream activity.
+  - The check now leaves out `stream-properties`, which WirePlumber rewrites for any application's stream, and also requires that no test device appears in any file.
+  - A Python bytecode file tracked by mistake was removed from Git.
+- **Static audit** (core, services, modules, components):
+  - External commands go through `CommandRunner` or `CommandStream` with argument arrays, except the theme service's `mkdir -p` (also an argument array). `sh -c` appears only with fixed scripts; no values are interpolated.
+  - No `sudo` or `pkexec`. The only blocking call is the configuration file load at startup.
+  - The system metrics timers run only with consumers. Other repeating work is event-driven or the three-hour update schedule.
+  - No colour literals outside `FALLBACK_PALETTE`. UI modules use system state only through services; the bar's `HyprlandFocusGrab` is a surface concern.
+  - Services write only `config.json` and the update cache, plus the palette's cache directory.
+- **ROADMAP Phase 3 completion criteria:**
+  - *Supported integrations operate correctly in the detected environment:* each service was compared with the real system in its task (`top`, `nvidia-smi`, `wpctl`, `busctl`, `nmcli`, `ip`, `bluetoothctl`, `checkupdates`, `yay`). In today's nested run, audio, media, network, Bluetooth and updates were `ready`. The notification server works on a private bus and is `disabled` in the real session, as specified.
+  - *Missing dependencies are handled gracefully:* per-service tests, plus a headless run with no session or system bus, PipeWire, Hyprland, `nvidia-smi`, `ip`, `yay` or `checkupdates` at once. The shell stayed up; audio, network, Bluetooth and updates were `unavailable`, each warning was logged once, and nothing was retried in a loop.
+  - *External processes execute asynchronously:* see the static audit; timeouts, overlap and cancellation are covered by `command-runner.sh`.
+  - *Failures in one integration do not destabilize unrelated services:* in the same run, configuration and theme stayed `ready`, and the bar (which cannot load offscreen) failed in isolation. `network-service.sh`, `audio-service.sh` and `bluetooth-service.sh` cover daemons that stop at runtime.
+  - *Resource usage remains controlled:* idle shell in the nested Hyprland with every service loaded: 0 CPU ticks over 20 s, RSS 411 MB (394 MB in Phase 2), 13 threads, one child process (`ip monitor address`). Not a baseline; budgets are set in Phase 6.
+  - *Host-system modifications require explicit authorization:* none are made. The notification name is never claimed on the user's bus, and `pacman-contrib` was installed by the user.
+- **Scope notes:**
+  - Hardware hotplug: monitors, network interfaces, Bluetooth devices, media players and PipeWire restarts are followed live. Hotplugged physical audio devices were not tested.
+  - Traffic, VPN state and pairing are Phase 4.
+- **Blockers:** none critical.
+- **Carried forward:**
+  - The production switch (notification name with D-Bus activation, Waybar, the proposed binds) needs authorization.
+  - Wi-Fi was tested only with a fake NetworkManager (no Wi-Fi hardware).
+  - `MediaService` always reports `ready`: without a session bus it shows no players instead of `unavailable`.
+  - After a start without NetworkManager, the shell must restart to see it (Quickshell 0.3.2).
+  - The age of official updates (§17.3) has no reliable source yet.
+  - `--temp-config` does not isolate the cache.
+  - Phase 2's unchecked items still stand (hover on an `autohide` bar with a panel, physical monitor hotplug and orientation, high-contrast visuals, text scale).
+- **Phase 4 prerequisites:** confirmed.
+  - The services needed by the launcher-independent interfaces (audio, media, network, Bluetooth, metrics, notifications, updates, workspaces) exist with status and IPC, and their requests are validated.
+  - Panels, widgets, buttons, focus handling and shortcuts exist from Phase 2.
+  - Still to be built in Phase 4: full-screen overlays, application listing, wallpaper management and the tray. Phase 4 must be planned in detail before implementation.
+
+---
+
+# 11. Future Phase Planning
 
 Future phases are intentionally not broken down into implementation tasks.
 
@@ -1306,7 +1827,6 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P3 | System Integrations | NOT PLANNED |
 | P4 | Core User Experience | NOT PLANNED |
 | P5 | Visual Refinement | NOT PLANNED |
 | P6 | Reliability and Optimization | NOT PLANNED |
@@ -1323,7 +1843,7 @@ Before starting a future phase:
 
 ---
 
-# 11. Task Lifecycle and Agent Responsibilities
+# 12. Task Lifecycle and Agent Responsibilities
 
 The development agent must maintain this document as work progresses.
 
@@ -1366,7 +1886,7 @@ The development agent must maintain this document as work progresses.
 - Identify the required decision, dependency or corrective action.
 - Do not claim completion while the blocker remains unresolved.
 
-## 12. Progress Reporting
+## 13. Progress Reporting
 
 At meaningful checkpoints, provide a concise progress report containing:
 
@@ -1381,7 +1901,7 @@ At meaningful checkpoints, provide a concise progress report containing:
 
 Progress reports must reflect repository evidence rather than assumptions.
 
-## 13. Change Management
+## 14. Change Management
 
 Tasks may be added, modified, split, merged or cancelled when implementation experience justifies it.
 
@@ -1396,7 +1916,7 @@ Changes must:
 
 A cancelled task must remain identifiable in project history rather than having its identifier silently reused.
 
-## 14. Definition of Done
+## 15. Definition of Done
 
 A task is complete only when:
 
@@ -1411,7 +1931,7 @@ A phase is complete only when all required tasks and the corresponding milestone
 
 ---
 
-## 15. Guiding Principle
+## 16. Guiding Principle
 
 **Plan the next phase in detail, execute in small verifiable steps, and keep the project state synchronized with reality.**
 

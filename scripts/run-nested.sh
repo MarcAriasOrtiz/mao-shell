@@ -5,9 +5,9 @@
 # gets its own Wayland socket and Hyprland instance. Quickshell is started on
 # that socket only, so the user's desktop and any running shell are untouched.
 #
-# Limitation: the nested instance shares the user's session D-Bus. Services that
-# claim a bus name (notification server, system tray watcher) would conflict
-# with the user's desktop and must not be enabled in dev runs until isolated.
+# By default the shell shares the user's session D-Bus. With --private-bus it
+# gets its own bus, so services that claim a bus name (notification server,
+# tray watcher) can be tested without touching the user's desktop.
 
 set -euo pipefail
 
@@ -34,6 +34,13 @@ Options:
                     directory, so settings changed during the run (for example
                     through qs ipc call config set) never touch the user's
                     ~/.config/mao-shell. The real Wallust palette is still used.
+  --private-bus     Run the shell on its own session D-Bus (dbus-run-session with
+                    a minimal config in the log directory, no activatable
+                    services). Names the shell claims stay off the user's bus.
+                    It also hides the real session: MPRIS players, the tray and
+                    the user's notification daemon are not visible to the shell.
+                    With --check, the shell must have no connection on the
+                    user's bus and every name it owns must be on the private bus.
   --hotplug         With --check: add a virtual output to the nested Hyprland,
                     change its scale, remove it, and check that the shell's
                     per-monitor scopes follow (qs ipc call screens ...).
@@ -55,6 +62,7 @@ dev_module_kind="global"
 screenshot=""
 hotplug=0
 temp_config=0
+private_bus=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -66,6 +74,7 @@ while [[ $# -gt 0 ]]; do
         --keep-logs) keep_logs=1; shift ;;
         --hotplug) hotplug=1; shift ;;
         --temp-config) temp_config=1; shift ;;
+        --private-bus) private_bus=1; shift ;;
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
             dev_module="$2"
@@ -113,6 +122,12 @@ if [[ -n "$dev_module" ]]; then
     [[ -f "$repo_root/$dev_module" ]] || fail "--dev-module file not found: $repo_root/$dev_module"
 fi
 [[ $hotplug -eq 0 || -n "$check_seconds" ]] || fail "--hotplug needs --check"
+if [[ $private_bus -eq 1 ]]; then
+    for tool in dbus-run-session busctl; do
+        command -v "$tool" >/dev/null 2>&1 || fail "--private-bus needs $tool (install it manually; this script never installs packages)"
+    done
+fi
+user_bus="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 if [[ -n "$screenshot" ]]; then
     [[ -n "$check_seconds" ]] || fail "--screenshot needs --check"
     command -v grim >/dev/null 2>&1 || fail "--screenshot needs grim (install it manually; this script never installs packages)"
@@ -127,6 +142,7 @@ if [[ $dry_run -eq 1 ]]; then
     log "would start: qs -n -p $repo_root  (on the nested socket only)"
     [[ -n "$dev_module" ]] && log "would load the development module $dev_module as a $dev_module_kind module (MAO_SHELL_DEV_MODULE)"
     [[ $temp_config -eq 1 ]] && log "would use a temporary XDG_CONFIG_HOME in the log directory"
+    [[ $private_bus -eq 1 ]] && log "would start qs under dbus-run-session with a private bus config in the log directory"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
@@ -145,6 +161,8 @@ hypr_log="$work_dir/hyprland.log"
 qs_log="$work_dir/quickshell.log"
 hypr_pid=""
 qs_pid=""
+bus_pid=""
+bus_config="$work_dir/session-bus.conf"
 success=0
 
 cat >"$hypr_config" <<'EOF'
@@ -199,9 +217,10 @@ cleanup() {
     local status=$?
     trap - EXIT INT TERM
     [[ -n "$qs_pid" ]] && stop_pid "$qs_pid" "quickshell" || true
+    [[ -n "$bus_pid" ]] && stop_pid "$bus_pid" "dbus-run-session" || true
     [[ -n "$hypr_pid" ]] && stop_pid "$hypr_pid" "nested Hyprland" || true
     if [[ $success -eq 1 && -n "$check_seconds" && $keep_logs -eq 0 ]]; then
-        rm -f "$hypr_config" "$hypr_log" "$qs_log"
+        rm -f "$hypr_config" "$hypr_log" "$qs_log" "$bus_config"
         [[ $temp_config -eq 1 ]] && rm -rf "${work_dir:?}/config"
         rmdir "$work_dir" 2>/dev/null || true
     else
@@ -259,10 +278,45 @@ if [[ $temp_config -eq 1 ]]; then
     mkdir -p "$config_home"
     log "temporary config: $config_home"
 fi
-env XDG_CONFIG_HOME="$config_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig" \
-    MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind" \
-    qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root" >"$qs_log" 2>&1 &
-qs_pid=$!
+qs_command=(env XDG_CONFIG_HOME="$config_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
+    MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
+    MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
+    qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
+if [[ $private_bus -eq 1 ]]; then
+    # Minimal session bus: no service directories, so nothing can be
+    # bus-activated on it (no second notification daemon, for example). The
+    # socket lives in the log directory, which is short enough for a socket path.
+    cat >"$bus_config" <<EOF
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:dir=$work_dir</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+EOF
+    dbus-run-session --config-file="$bus_config" -- "${qs_command[@]}" >"$qs_log" 2>&1 &
+    bus_pid=$!
+    for ((i = 0; i < startup_timeout * 10; i++)); do
+        qs_pid="$(pgrep -x -P "$bus_pid" qs || true)"
+        [[ -n "$qs_pid" ]] && break
+        kill -0 "$bus_pid" 2>/dev/null || break
+        sleep 0.1
+    done
+    [[ -n "$qs_pid" ]] || fail "quickshell did not start under dbus-run-session (see $qs_log)"
+    private_bus_address="$(tr '\0' '\n' <"/proc/$qs_pid/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')"
+    [[ -n "$private_bus_address" && "$private_bus_address" != "$user_bus" ]] \
+        || fail "private bus: quickshell is not on a separate bus (address '${private_bus_address}')"
+    log "private session bus: $private_bus_address"
+else
+    "${qs_command[@]}" >"$qs_log" 2>&1 &
+    qs_pid=$!
+fi
 
 loaded=0
 for ((i = 0; i < startup_timeout; i++)); do
@@ -297,6 +351,8 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 # Any warning or error fails the check, except known noise that does not come
 # from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
 known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::disableSurface'
+# The private bus has no desktop portal, so Qt's theme lookup gets no answer.
+[[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
 if [[ -n "$problems" ]]; then
     printf '%s\n' "$problems" >&2
@@ -339,6 +395,22 @@ wait_screens() {
     done
     fail "hotplug: $description did not happen within ${hotplug_timeout}s (screens: ${list:-no answer})"
 }
+
+# Private bus: the shell has no connection on the user's bus, and every name
+# it owns is on the private bus only.
+if [[ $private_bus -eq 1 ]]; then
+    on_user="$(busctl --user list --json=short --no-pager | jq -c --argjson pid "$qs_pid" '[.[] | select(.pid == $pid) | .name]')"
+    [[ "$on_user" == "[]" ]] || fail "private bus: quickshell has connections on the user's bus: $on_user"
+    on_private="$(busctl --address="$private_bus_address" list --json=short --no-pager | jq -c --argjson pid "$qs_pid" '[.[] | select(.pid == $pid) | .name]')"
+    [[ "$on_private" != "[]" ]] || fail "private bus: quickshell has no connection on the private bus"
+    owned="$(jq -c '[.[] | select(startswith(":") | not)]' <<<"$on_private")"
+    log "private bus: quickshell names on the private bus $on_private, on the user's bus $on_user"
+    for name in $(jq -r '.[]' <<<"$owned"); do
+        owner_pid="$(busctl --user list --json=short --no-pager | jq -r --arg n "$name" '.[] | select(.name == $n) | .pid // empty')"
+        [[ "$owner_pid" != "$qs_pid" ]] || fail "private bus: $name is owned by quickshell on the user's bus"
+        log "private bus: $name owned by quickshell on the private bus only (user's bus owner pid: ${owner_pid:-none})"
+    done
+fi
 
 if [[ $hotplug -eq 1 ]]; then
     initial="$(screens_ipc count)" || fail "hotplug: qs ipc call screens count failed"
@@ -393,6 +465,11 @@ done
 kill -0 "$qs_pid" 2>/dev/null && fail "quickshell did not exit after qs kill"
 wait "$qs_pid" 2>/dev/null || true
 qs_pid=""
+if [[ -n "$bus_pid" ]]; then
+    stop_pid "$bus_pid" "dbus-run-session" || fail "dbus-run-session did not stop"
+    wait "$bus_pid" 2>/dev/null || true
+    bus_pid=""
+fi
 grep -q "Exiting due to IPC request" "$qs_log" || fail "quickshell did not report a clean IPC shutdown (see $qs_log)"
 log "quickshell stopped cleanly"
 

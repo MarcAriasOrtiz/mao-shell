@@ -22,7 +22,9 @@
 //   settings - overrides of the type's defaults.
 
 const WIDGETS = [
-    { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm" } }
+    { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm" } },
+    { type: "workspaces", path: "modules/bar/widgets/Workspaces.qml", orientations: ["horizontal", "vertical"], defaults: { minimum: 5 } },
+    { type: "window-title", path: "modules/bar/widgets/ActiveWindow.qml", orientations: ["horizontal"], defaults: { maxWidth: 360, minWidth: 80 } }
 ];
 
 const EDGES = ["top", "bottom", "left", "right"];

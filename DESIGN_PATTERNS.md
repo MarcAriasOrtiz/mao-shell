@@ -202,7 +202,7 @@ The project follows a clear separation between presentation, business logic, sys
 
 | Layer | Responsibility | Location |
 |---|---|---|
-| Shell infrastructure | Module loading and failure isolation | `core/` |
+| Shell infrastructure | Module loading and failure isolation, shared command runner | `core/` |
 | UI presentation | QML views, layouts, animations | `modules/`, `components/` |
 | Feature logic | Feature-specific state and rules | `modules/` |
 | Shared services | Reusable application and system state | `services/` |
@@ -453,6 +453,38 @@ Process output must be handled according to its purpose and must not be allowed 
 
 Commands that modify the system or perform sensitive operations must follow the project's authorization and safety rules.
 
+### Command runner (`core/CommandRunner.qml`)
+
+Services run external commands only through `CommandRunner` (`import qs.core`), or `CommandStream` for long-running ones (below). Each service owns its runners; modules never run commands. Pure logic is in `core/commandLogic.js`, unit tested in `tests/core/tst_commandLogic.qml`, and the runner itself in `tests/integration/command-runner.sh`.
+
+- **Command:** an argument array `[program, args...]`, checked by `validateCommand` before every run. The program is a bare name looked up in `PATH`, or an absolute path. There are at most 64 arguments of at most 4096 characters each, and no NUL characters. Values never go through a shell string. `sh -c` is allowed only with a constant script that interpolates nothing. Two exist:
+  - the runner's `command -v` lookup, which receives the program as a positional argument;
+  - the hwmon discovery in `services/system/metricsLogic.js` (`HWMON_SCRIPT`), where the shell expands fixed sysfs globs. `find` cannot walk sysfs reliably because of symlink loops.
+- **One run at a time:** `run()` returns `false` while a run, or its lookup, is in progress. A service that polls skips that tick.
+- **Timeout:** `timeoutMs` (default 10 s). The runner sends SIGTERM, then SIGKILL after `killGraceMs` (default 2 s). `cancel()` stops a run the same way.
+- **Result:** `finished(result)` carries `{ outcome, exitCode, stdout, stderr, truncated }`. The outcome is `ok` (exit status 0), `failed` (another status, or a crash), `timeout` or `cancelled`. Each stream is kept up to `maxOutputChars` (default 1 MiB). Success is never reported before the process has exited with status 0.
+- **Missing program:** before its first run, the program is looked up once with `sh -c 'command -v -- "$1"' sh <program>`. If it is missing, `status` becomes `unavailable`: this is logged once at info level, and `run()` returns `false` without retrying. `recheck()` forgets the result, and so does a change of program. Quickshell's `Process` only logs a warning for a binary it cannot start and emits no signal, which is why the runner looks the program up first.
+- **Status:** `idle`, `running`, `unavailable` or `error` (an invalid command, logged as a warning), plus `errorString` and `lastOutcome`.
+- **Logging** (`mao.core.command`): a failure or timeout is a warning with a one-line stderr excerpt of at most 300 characters. It is logged only when the outcome changes, so a command that keeps failing does not flood the log. Full output is never logged.
+
+### Command stream (`core/CommandStream.qml`)
+
+Long-running commands that report events line by line, such as `ip monitor`, go through `CommandStream` (`import qs.core`). The same rules apply as for `CommandRunner`: the command is validated by `validateCommand`, and the program is looked up once and becomes `unavailable` without retries until `recheck()`. It is tested in `tests/integration/command-stream.sh`.
+
+- **Enabled:** the process runs while `enabled` is true, and stops when it becomes false.
+- **Lines:** `line(text)` for each line, cut at `maxLineChars` (default 4096). `started()` is emitted on every start, so the service re-reads the state it may have missed.
+- **Restart:** a process that exits while enabled is restarted after `nextDelay(restartDelayMs, quickExits - 1, maxRestartDelayMs)` (default 1 s, up to 5 minutes). A run that lasted `stableMs` (10 s) resets the delay. The exit is logged as a warning once per change of status; output is never logged.
+- **Status:** `stopped`, `running`, `restarting`, `unavailable` or `error`.
+
+### Polling
+
+- Prefer events: Quickshell APIs, D-Bus signals and file watches. Poll only when no event source exists.
+- Poll only while something consumes the value, such as a visible widget or an open panel or dashboard. Stop the timer otherwise.
+- Intervals are configurable and clamped with `clampInterval`. The defaults are: CPU and memory from `/proc` 2 s (`metrics.intervalMs`, range 1–60 s); GPU (`nvidia-smi`) and temperatures 5 s (`metrics.slowIntervalMs`, range 2–60 s). Update checks are not polled at these rates; P3-010 defines their schedule.
+- Files under `/proc` and `/sys` are read with `FileView.reload()`, not with a process.
+- **Backoff:** after consecutive failures or timeouts, the next poll waits `nextDelay(interval, failures, maxMs)`. The delay doubles with each failure and is capped at `maxMs` (default 5 minutes). One success resets it to the base interval.
+- `unavailable` stops polling. Only an explicit `recheck()` resumes it (for example from a settings action), so there is no retry loop.
+
 ---
 
 ## 10. Performance and Resource Management
@@ -555,7 +587,8 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - A section is rebuilt only when its own widget list changes.
 - **Widget contract:**
   - The root is an `Item` that declares `settings` (object), `vertical` (bool) and `screenScope`.
-  - Its size is its implicit size.
+  - Its size is its `width` and `height` (by default its implicit size). A widget with width or height 0 takes no space and no spacing.
+  - Optionally it declares `property real room`: `WidgetHost` binds it to the length its section can give it. That is the section's free length minus the other visible widgets in the section. The center section gets what the longer of start and end leaves on both sides, so it stays centred; start and end share what the center leaves. A widget uses `room` to shrink or hide. Only one widget per section should depend on `room`, or the two would form a binding loop.
   - It uses theme tokens and services, never its own persistence.
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
@@ -586,9 +619,83 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - It exposes `focusedScreen`, the focused monitor's name.
   - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
   - The user binds them. Proposed binds are in `docs/HYPRLAND_INTEGRATION.md` and are never applied automatically.
-  - Without Hyprland its status is `unavailable` and nothing is registered.
+  - **Workspaces:** `workspaceSnapshot` is a plain copy of `Hyprland.workspaces` (id, name, monitor, active, focused, urgent, window count), rebuilt by a binding from Quickshell.Hyprland's events; nothing is polled.
+    - `workspacesFor(screen, minimum)` returns one monitor's model (`workspaceLogic.js`, unit tested). It lists that monitor's numbered workspaces and empty slots for ids that exist on no monitor. The slots cover 1..`minimum`, plus the gaps below its highest id up to 20. Its special workspaces come last. Each entry is `{ key, id, name, label, special, active, focused, occupied, urgent, exists }`.
+    - The open special workspace of each monitor comes from the `activespecial` event, and at startup from the monitors' last IPC objects.
+    - `focusWorkspace(entry)` is the only way to switch. It validates the id (1..100) or special name (`[A-Za-z0-9_-]{1,32}`) before building the dispatch, because with the Lua configuration (`Hyprland.usingLua`) the dispatch is Lua code: `hl.dsp.focus({ workspace = N })` or `hl.dsp.workspace.toggle_special("name")`.
+  - **Active window:** `windowTitle(screen)` is the title of the window last focused on that monitor. It is shown only while the window is on the monitor's visible workspace or its open special workspace; otherwise it is "".
+  - IPC `hyprland`: `workspaces <screen>`, `focus <id>`, `toggleSpecial <name>`, `title <screen>`.
+  - Without Hyprland its status is `unavailable`, nothing is registered and the models are empty.
   - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
+- **System metrics** (`services/system/SystemMetricsService.qml`, logic in `metricsLogic.js`):
+  - **Consumers:** `acquire(key)` and `release(key)`. Polling runs only while at least one key is held; with none, nothing is read or run.
+  - **CPU:** `cpuUsage`, in percent between two `/proc/stat` samples; idle includes iowait.
+  - **Memory:** `memory` `{ totalKb, availableKb, usedKb, usedPercent }`, where used is `MemTotal − MemAvailable`.
+  - **GPU:** `gpus` from `nvidia-smi --query-gpu=…` through `CommandRunner`, with backoff after failures; `[N/A]` fields are null.
+  - **Temperatures:** `temperatures` `[{ id, kind, label, celsius }]`.
+    - The CPU reading is coretemp "Package id 0", else k10temp Tctl/Tdie, else zenpower, else acpitz.
+    - Each NVMe drive shows its "Composite" sensor; amdgpu shows "edge"; NVIDIA comes from `nvidia-smi`.
+    - Sensors are discovered once and then read per file. Board and chipset sensors are not shown by default.
+  - Each metric has its own status: `idle`, `ready`, `unavailable` or `error`. A missing `nvidia-smi` makes only the GPU `unavailable`.
+  - IPC `metrics`: `snapshot`, `acquire <key>`, `release <key>`.
+- **Audio** (`services/audio/AudioService.qml`, logic in `audioLogic.js`), through `Quickshell.Services.Pipewire`. Event-driven, nothing is polled; WirePlumber stays the authority:
+  - `sink` and `source`: the default output and input as `{ id, name, description, volume, muted }`, or null. Volume and mute are null until the node is bound (`PwObjectTracker` on both defaults). A volume set louder than 100 % by another tool is reported as it is.
+  - `sinks` and `sources`: every device (application streams excluded) as `{ id, name, description, isDefault }`.
+  - Requests: `setVolume(kind, 0..1)` (clamped, never above 100 %), `setMuted`, `toggleMute` and `setDefault(kind, nodeName)` (only a device of the same kind, written as the preferred default). They return `true` when sent; the state changes only when PipeWire reports it.
+  - Status: `initializing`, `ready`, or `unavailable` when no daemon answers within 5 s or the connection is lost. Quickshell reconnects by itself when PipeWire returns. Without a daemon Quickshell logs its own `ERROR ... Failed to connect pipewire context`.
+  - IPC `audio`: `snapshot`, `setVolume <sink|source> <0.4|40%|+5%|-5%>`, `setMuted <kind> <true|false>`, `toggleMute <kind>`, `setDefault <kind> <node name>`.
+- **Media** (`services/media/MediaService.qml`, logic in `mediaLogic.js`), through `Quickshell.Services.Mpris`, with no per-player code:
+  - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
+  - **Active player** (`activeId`, `active`): among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
+  - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` and the matching capability. They return `true` when sent; the state changes only when the player reports it.
+  - Status is always `ready`: no players is a normal state.
+  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous <id or "">`.
+- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Read-only; connect and disconnect come with the Phase 4 controls:
+  - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
+  - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.
+  - **Primary connection** (`primary`): the first connected device, wired before Wi-Fi, then by interface name: `{ type, device, name, signal, linkSpeed }`. `name` is the SSID for Wi-Fi. For wired it is the profile name when the device has exactly one profile, else the interface name, because Quickshell does not say which of several profiles is active. `signal` is a percentage (Wi-Fi only) and `linkSpeed` is in Mb/s (wired only). `ipv4` and `ipv6` are the device's first global addresses, or `null`.
+  - `wifi`: the first Wi-Fi device, `{ device, enabled, hardwareEnabled, state, connected, network, signal }`, or `null` without one.
+  - Status: `ready`, or `unavailable` when NetworkManager was not running at startup. Quickshell chooses its backend once, so the shell has to restart. If NetworkManager stops later, the devices disappear and `primary` becomes `null`. Interface, profile and network names are never logged.
+  - **Addresses** (`interfaces`): `[{ name, state, ipv4: ["a.b.c.d/nn"], ipv6: [...] }]` for every interface except loopback, VPN and tun included, with global addresses only. Read with `ip -j address show` (`CommandRunner`) at startup and after each `ip monitor address` line (`CommandStream`, debounced 200 ms). Names and addresses are validated in `parseAddresses`. `addressStatus`: `initializing`, `ready`, `unavailable` (no `ip`) or `error` (unexpected output). It does not depend on NetworkManager.
+  - Not exposed: traffic (Phase 4, with the dashboard), and VPN state beyond the interface's addresses.
+  - IPC `network`: `snapshot`.
+- **Bluetooth** (`services/bluetooth/BluetoothService.qml`, logic in `bluetoothLogic.js`), through `Quickshell.Bluetooth` (BlueZ on the system bus):
+  - `adapter`: the default adapter, `{ id, name, enabled, state, discovering, discoverable, pairable }` or `null`. `state` is `disabled`, `enabled`, `enabling`, `disabling` or `blocked` (rfkill).
+  - `devices`: paired or connected devices only, `[{ address, name, type, icon, state, connected, paired, trusted, battery }]`. Discovered but unpaired devices wait for the Phase 4 pairing flow. `type` is mapped from BlueZ's icon (`headset`, `headphones`, `speaker`, `gamepad`, `keyboard`, `mouse`, `phone`, …, else `other`). `battery` is a percentage, or `null` without `Battery1`. Connected devices come first, then by name. `connectedCount` counts them.
+  - **Requests:** `setEnabled(bool)`, `connectDevice(address)`, `disconnectDevice(address)`. Refused with a logged reason (`refusal`) when there is no adapter, power-on is blocked by rfkill, Bluetooth is off, the address is malformed or unknown, the device is not paired, or it is already in the requested state. They return `true` when sent; the state changes only when BlueZ reports it.
+  - Status: `initializing` for up to 3 s, then `ready` with an adapter, else `unavailable`. Quickshell connects to BlueZ once at startup, so after a start without BlueZ the shell has to restart. When BlueZ stops cleanly, its adapter is removed and the status becomes `unavailable`. Device names and addresses are never logged.
+  - IPC `bluetooth`: `snapshot`, `setEnabled <true|false>`, `connect <address>`, `disconnect <address>`.
+- **Updates** (`services/updates/UpdateService.qml`, logic in `updatesLogic.js`): `checkupdates --nocolor` for the official repositories (pacman-contrib, which syncs a temporary copy of the databases) and `yay -Qua --color never` for AUR. Neither needs root, and nothing is ever installed:
+  - `official` and `aur`: `{ status, count, packages: [{ name, from, to, ageHours }], checkedAt }`.
+    - `status` is `unknown`, `ok`, `failed` (the packages keep the last valid result) or `unavailable` (the tool is missing).
+    - `ageHours` is yay's age of the AUR package; official packages get none (§17.3).
+    - `checkupdates` exit 2 and a silent `yay` exit 1 mean no updates.
+  - `count` counts distinct names across both sources. `checkFailed` is the indicator's red state. `lastCheck`, `nextCheck` and `checking` describe the schedule.
+  - **Schedule:** every 3 h, with a 2-minute timeout per tool. After a failure the check is retried after 15 minutes, doubling up to 3 h. A due check waits 5 s after startup. `check()` checks now, and is refused while a check is running. The tools are looked up again before every check, so an installed or removed tool is noticed.
+  - **Cache:** `$XDG_CACHE_HOME/mao-shell/updates.json` (version 1) holds the last result, the statuses, `lastCheck` and the failure count, so a restart does not check again before it is due. Cached package entries are validated again on load.
+  - IPC `updates`: `snapshot`, `check`.
+- **Notifications** (`services/notifications/NotificationService.qml`, logic in `notificationLogic.js`), through Quickshell's `NotificationServer`:
+  - **Safety gate:** Quickshell's server claims `org.freedesktop.Notifications` as soon as it exists, and claims it again whenever the name becomes free. So the server is created only when both conditions hold:
+    - the shell is on a private session bus: `MAO_SHELL_PRIVATE_BUS=1`, and a bus address different from `MAO_SHELL_USER_BUS`, which `run-nested.sh --private-bus` sets;
+    - `NameHasOwner` (through `busctl`) says the name is free.
+
+    Otherwise the status is `disabled`, `busy` (with the owner's process name, never fought over) or `unavailable` (no `busctl`). Serving the user's real session is the production switch, which needs authorization (`COMPONENT_SPECS.md` §22.1).
+  - `notifications`: the active ones, `[{ id, appName, appIcon, summary, body, urgency, actions: [{ id, text }], expireTimeout, expiresInMs, resident, transient, desktopEntry, image, time }]`.
+  - **Expiry** (§22.4): a timeout the application sets above 0 is honoured. `0` means never. Otherwise normal and low notifications last 5 s and critical ones 10 s. One timer per notification is restarted when the notification is replaced (same id). Pausing on hover comes with the Phase 4 UI.
+  - `history`: the last 100 notifications, newest first, `{ id, appName, summary, body, urgency, time, read, closed }`. `closed` is `null`, `expired`, `dismissed` or `closed` (by the application). `unreadCount` counts the unread ones.
+  - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `markAllRead()`, `clearHistory()`.
+  - Summaries and bodies are never logged; only ids, application names, urgency and close reasons.
+  - IPC `notifications`: `snapshot`, `dismiss <id>`, `invokeAction <id> <action>`, `markAllRead`, `clearHistory`.
 - **Widgets:**
+  - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
+    - active: twice as long, with a 2 px primary outline and a bold label;
+    - occupied: filled;
+    - empty: smaller, outline only, with a muted label;
+    - special: square corners, labelled with its name (the first letter on vertical bars);
+    - urgent: an error-coloured outline.
+    - Segments are keyed by workspace (`ScriptModel` of keys), so a change animates in place with `durationFast`. A click calls `HyprlandService.focusWorkspace`.
+  - `window-title` (`ActiveWindow.qml`, horizontal only, settings `maxWidth` 360 and `minWidth` 80): elided in the middle to `min(maxWidth, room)`. It is hidden, with width 0, when there is no window or less than `minWidth` of room.
+  - Both are in the top bar's center section by default.
   - `clock`: `SystemClock`, no polling timer.
   - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
   - On vertical bars each group is shown on its own line.
@@ -892,7 +999,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`) and per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11). It contains no feature logic, no visual components and no system integration.
+- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`), per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11) and the command runner that services use for external commands (`CommandRunner.qml`, `commandLogic.js`, §9). It contains no feature logic, no visual components and no integration with a specific system service.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - `docs/HYPRLAND_INTEGRATION.md` lists proposed changes to the user's Hyprland configuration (binds, layer rules). Nothing in it is applied without authorization.

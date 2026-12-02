@@ -8,10 +8,17 @@ import qs.components.controls
 import qs.components.panels
 import qs.components.text
 import qs.core
+import qs.services.audio
+import qs.services.bluetooth
 import qs.services.config
 import qs.services.hyprland
+import qs.services.media
+import qs.services.network
+import qs.services.notifications
 import qs.services.panels
+import qs.services.system
 import qs.services.theme
+import qs.services.updates
 import "core/moduleRegistry.js" as Registry
 
 // mao-shell entry point.
@@ -44,6 +51,13 @@ ShellRoot {
     readonly property string themeStatus: ThemeService.status
     readonly property string panelsStatus: PanelService.status
     readonly property string hyprlandStatus: HyprlandService.status
+    readonly property string metricsStatus: SystemMetricsService.status
+    readonly property string audioStatus: AudioService.status
+    readonly property string mediaStatus: MediaService.status
+    readonly property string networkStatus: NetworkService.status
+    readonly property string bluetoothStatus: BluetoothService.status
+    readonly property string notificationsStatus: NotificationService.status
+    readonly property string updatesStatus: UpdateService.status
 
     LoggingCategory {
         id: log

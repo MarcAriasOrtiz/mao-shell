@@ -4,17 +4,23 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import qs.services.panels
+import Quickshell.Io
 import "shortcutLogic.js" as Shortcuts
+import "workspaceLogic.js" as Workspaces
 
 // Quickshell.Hyprland's type information references a base type it does not
 // ship (PostReloadHook); the linter's import warning for it is suppressed in
 // this file only.
 // qmllint disable import
 
-// Hyprland-specific integration, kept in one service (AGENTS.md §9). For now:
+// Hyprland-specific integration, kept in one service (AGENTS.md §9):
 //   - focusedScreen: name of the focused monitor, "" when unknown;
+//   - workspaces per monitor (workspacesFor, workspaceLogic.js) and switching
+//     (focusWorkspace); the UI never dispatches to Hyprland itself;
+//   - the active window title per monitor (windowTitle);
 //   - global shortcuts (shortcutLogic.js), registered with Hyprland's global
 //     shortcuts protocol under appid "mao-shell" and bound by the user.
+// Everything is event-driven through Quickshell.Hyprland; nothing is polled.
 // Without Hyprland (HYPRLAND_INSTANCE_SIGNATURE unset, for example headless
 // tests) the status is "unavailable" and nothing is registered.
 Singleton {
@@ -34,12 +40,110 @@ Singleton {
         return error === "";
     })
 
+    // Plain snapshot of every workspace. Reading the properties here makes the
+    // binding follow Hyprland's workspace, window and monitor events.
+    readonly property var workspaceSnapshot: root.available ? Hyprland.workspaces.values.map(ws => ({
+        id: ws.id,
+        name: ws.name,
+        monitor: ws.monitor?.name ?? "",
+        active: ws.active,
+        focused: ws.focused,
+        urgent: ws.urgent,
+        windows: ws.toplevels.values.length
+    })) : []
+
+    // Monitor name -> full name of the special workspace open on it.
+    readonly property var activeSpecial: d.activeSpecial
+
+    // The workspace model of one monitor (workspaceLogic.forMonitor).
+    function workspacesFor(screen: string, minimum: int): var {
+        return Workspaces.forMonitor(root.workspaceSnapshot, screen, root.activeSpecial[screen] ?? "", minimum);
+    }
+
+    // Switches to a workspace entry from workspacesFor, or toggles a special
+    // workspace. Returns false when the target is invalid.
+    function focusWorkspace(target): bool {
+        if (!root.available)
+            return false;
+        const command = Workspaces.focusDispatch(target, Hyprland.usingLua);
+        if (command === "") {
+            console.warn(log, `invalid workspace target ${JSON.stringify(target)}`);
+            return false;
+        }
+        console.debug(log, `focus workspace: ${command}`);
+        Hyprland.dispatch(command);
+        return true;
+    }
+
+    // Title of the window last focused on a monitor, while it is on that
+    // monitor's visible workspace (or its open special workspace); "" otherwise.
+    function windowTitle(screen: string): string {
+        const window = d.lastWindows[screen] ?? null;
+        const monitor = window?.monitor ?? null;
+        const workspace = window?.workspace ?? null;
+        if (!window || !monitor || !workspace || monitor.name !== screen)
+            return "";
+        const visible = workspace === monitor.activeWorkspace || workspace.name === (root.activeSpecial[screen] ?? "");
+        return visible ? (window.title ?? "") : "";
+    }
+
     function run(entry) {
         console.debug(log, `shortcut ${Shortcuts.qualifiedName(entry)} on "${root.focusedScreen}"`);
         if (entry.action === "togglePanel")
             PanelService.toggle(entry.panel, root.focusedScreen);
         else if (entry.action === "closePanel")
             PanelService.close("");
+    }
+
+    QtObject {
+        id: d
+
+        property var activeSpecial: ({})
+        // Monitor name -> HyprlandToplevel last focused on it.
+        property var lastWindows: ({})
+
+        function rememberActiveWindow() {
+            const window = Hyprland.activeToplevel;
+            const screen = window?.monitor?.name ?? "";
+            if (screen === "" || d.lastWindows[screen] === window)
+                return;
+            const next = Object.assign({}, d.lastWindows);
+            next[screen] = window;
+            d.lastWindows = next;
+        }
+
+        function setSpecial(screen: string, name: string) {
+            if ((d.activeSpecial[screen] ?? "") === name)
+                return;
+            const next = Object.assign({}, d.activeSpecial);
+            if (name === "")
+                delete next[screen];
+            else
+                next[screen] = name;
+            d.activeSpecial = next;
+        }
+
+        // Initial special workspaces, from the monitors' last IPC objects.
+        function readSpecials() {
+            for (const monitor of Hyprland.monitors.values)
+                d.setSpecial(monitor.name, monitor.lastIpcObject?.specialWorkspace?.name ?? "");
+        }
+    }
+
+    Connections {
+        target: root.available ? Hyprland : null
+
+        function onActiveToplevelChanged() {
+            d.rememberActiveWindow();
+        }
+
+        function onRawEvent(event) {
+            if (event.name !== "activespecial")
+                return;
+            const parsed = Workspaces.parseActiveSpecial(event.data);
+            if (parsed)
+                d.setSpecial(parsed.monitor, parsed.name);
+        }
     }
 
     LoggingCategory {
@@ -65,5 +169,33 @@ Singleton {
     }
     // qmllint enable unresolved-type required
 
-    Component.onCompleted: console.info(log, root.available ? `ready, ${root.shortcuts.length} global shortcut(s)` : "unavailable (not running under Hyprland)")
+    // IPC: `qs ipc call hyprland workspaces <screen>` (JSON model with at
+    // least 5 slots), `focus <id>`, `toggleSpecial <name>` and `title <screen>`.
+    IpcHandler {
+        target: "hyprland"
+
+        function workspaces(screen: string): string {
+            return JSON.stringify(root.workspacesFor(screen, 5));
+        }
+
+        function focus(id: int): string {
+            return root.focusWorkspace({ id: id, special: false }) ? "ok" : "error: invalid or unavailable";
+        }
+
+        function toggleSpecial(name: string): string {
+            return root.focusWorkspace({ name: `special:${name}`, special: true }) ? "ok" : "error: invalid or unavailable";
+        }
+
+        function title(screen: string): string {
+            return root.windowTitle(screen);
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.available) {
+            d.readSpecials();
+            d.rememberActiveWindow();
+        }
+        console.info(log, root.available ? `ready, ${root.shortcuts.length} global shortcut(s)` : "unavailable (not running under Hyprland)");
+    }
 }
