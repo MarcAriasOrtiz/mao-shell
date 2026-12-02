@@ -1847,10 +1847,11 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 - Custom launcher actions (§19.9), clipboard (§26), files and trash (§25), audio visualizer (§12), lock screen (§30), assistant (§27), automations (§28), diagnostics (§32) and usage statistics (§33). No ROADMAP phase lists them; the user decides where they go.
 
 **Pending decisions:**
-- **Icon source** (P4-002).
-- **Wallpaper apply mechanism** (P4-018). §20.3 expects the existing script, which cannot be reused as it is. Options: a non-interactive entry point added to the user's script with authorization, or a command run by mao-shell for `awww` and `wallust_colors.sh` only.
-- **Command-mode allow-list** (P4-006).
-- **Geolocation provider and refresh interval** (P4-015).
+- ~~Icon source (P4-002).~~ Resolved 2026-12-02: a small SVG set of our own in `assets/icons/`, coloured by the theme.
+- ~~Wallpaper apply mechanism (P4-018).~~ Resolved 2026-12-02: mao-shell runs `awww` for all monitors and then the Wallust script; rEFInd and SDDM are not updated for now. The user's script is not modified. `wallust_colors.sh` reads the wallpaper path from `~/.config/hypr/scripts/.current_wallpaper_path` and restarts Waybar, so the exact steps are shown for authorization before they first run on the real session.
+- **rEFInd and SDDM backgrounds** (requested 2026-12-02): a settings section to edit them. It needs root for system files, so it is designed and authorized separately and is not part of P4-018 or P4-019 yet.
+- **Command mode** (P4-006): decided 2026-12-02 that almost everything that is no danger to the system is allowed. It is read as a broad allow-list (§19.5), without a shell, privilege escalation or destructive commands. The concrete list is shown to the user before implementation.
+- ~~Geolocation and weather providers (P4-015).~~ Resolved 2026-12-02: ip-api.com for geolocation (about 45 requests per minute, non-commercial; its free endpoint is plain HTTP, to be verified and stated in the settings). Weather uses a free provider, Open-Meteo by default (§16.3), and the user can switch to another provider. The refresh interval is recorded in P4-015.
 - **Placement of the unassigned sections** listed above.
 
 **Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-005, P4-006, P4-018, P4-020, P4-022) → P4-021 → P4-023.
@@ -1890,7 +1891,7 @@ The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATT
 
 **Acceptance criteria:**
 
-- [ ] The icon source is decided with the user before implementation, and its licence is recorded.
+- [ ] Our own SVG set in `assets/icons/`, under the project licence, coloured by theme tokens.
 - [ ] An icon component with accessible labels and theme colours; state is not shown by colour alone.
 - [ ] Toggle, slider, circular dial, text field and scrollable list, with keyboard use, visible focus, disabled state and reduced motion.
 - [ ] Requested values and reported state stay separate, so a control never claims an unconfirmed change.
@@ -2185,7 +2186,7 @@ Clock dashboard with calendar, and the weather service (§16).
 
 **Acceptance criteria:**
 
-- [ ] Open-Meteo behind a replaceable service; geolocation provider and refresh interval recorded before implementation.
+- [ ] Open-Meteo by default behind a replaceable service, with a provider setting; ip-api.com for geolocation; refresh interval recorded before implementation.
 - [ ] IP geolocation can be disabled; the location is cached and never logged; manual city or coordinates are supported.
 - [ ] Cached results with loading, error, offline and stale states; no request per opening.
 
@@ -2251,7 +2252,7 @@ Wallpaper service and selector (§20).
 
 **Acceptance criteria:**
 
-- [ ] The apply mechanism is decided with the user before implementation (see Pending decisions).
+- [ ] Wallpapers are applied with `awww` and the Wallust script, without touching rEFInd or SDDM (see Pending decisions).
 - [ ] Recursive scan of one configurable root, with search and hover preview; invalid images are skipped.
 - [ ] Persistent thumbnails, refreshed when the original changes; generation is bounded and asynchronous, checked with about 1,900 images.
 - [ ] One click applies to all monitors and the palette follows.

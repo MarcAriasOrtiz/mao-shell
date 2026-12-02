@@ -2263,7 +2263,6 @@ They should not block the initial architectural work. Decisions already taken ar
 ## Weather
 - Exact dashboard layout.
 - Refresh interval.
-- IP geolocation provider.
 - Cache lifetime and storage.
 
 ## Updates
@@ -2584,6 +2583,9 @@ Advanced functionality should be added progressively without compromising the sh
 | Version source | The GitHub repository `git@github.com:MarcAriasOrtiz/mao-shell.git`, using release tags `vX.Y.Z` on `main`. The 24-hour check reads the latest tag (§35.8). Development happens on `develop` (DESIGN_PATTERNS §21.4). |
 | AUR helper and updates | yay. The check runs without root; applying updates requires root and is started by the user in a terminal (§17). |
 | Update check interval | Every 24 hours for mao-shell versions (§35.8). OS checks remain every 3 hours (§17.4). |
+| Weather providers | ip-api.com for IP geolocation. Open-Meteo by default for weather, and the user can switch to another provider (2026-12-02; §16.3–16.4). |
+| Icons | Our own SVG set in `assets/icons/`, coloured by the theme (2026-12-02; §8.7). |
+| Wallpaper apply | `awww` and the Wallust script, without updating rEFInd or SDDM for now (2026-12-02; §20.3). |
 | Weather geolocation | Automatic IP geolocation enabled by default, and the user can disable it (§16.4). |
 | Lock screen | Built in mao-shell with `WlSessionLock` and `PamContext`. Chosen over hyprlock because it shares the theme, weather and config services and keeps the design inside the repository instead of in `~/.config/hypr/`. hyprlock remains as a fallback (§30). |
 | Translations | JSON files loaded through the configuration service (§34.9). |
