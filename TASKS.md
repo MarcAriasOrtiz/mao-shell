@@ -2125,7 +2125,8 @@ Bar widgets and dashboards for audio and media (§11, §13).
 - `run-nested.sh --fake-media`: private PipeWire and two fake players; the user's volume was unchanged after the run.
 - Nested runs with an emulated pointer: hover opens each dashboard without changing state; a click on the speaker, microphone or play/pause acts and does not pin; a click on the percentage or the track pins; a dial drag outside the panel keeps it open until release; changes made with `wpctl` and by the players are shown live; a 1200x1200 cover and a missing one (fallback); long title elided; vertical bar. Screenshots reviewed.
 - Fixed on the way: the audio widget stayed hidden when audio arrived after it was created.
-- Pending: user check. Covers over http(s) and real players were not tested.
+- User feedback (2026-12-02): likes it and asked for the playback time. Added to the media dashboard (bar, elapsed and total; unknown lengths show only the elapsed time), with unit tests, `media-service.sh` (seek and advance) and a reviewed screenshot. Several panels at once is in the backlog (`ROADMAP.md` §11).
+- Covers over http(s) and real players were not tested.
 
 ## P4-010 — Network Controls
 

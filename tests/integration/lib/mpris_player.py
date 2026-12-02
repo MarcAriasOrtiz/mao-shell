@@ -13,11 +13,13 @@ its state, as another application would:
     state Playing|Paused|Stopped
     track <title>|<artist>|<art url>
     can <Property> true|false        e.g. "can CanGoNext false"
+    position <seconds>
     quit
 """
 
 import os
 import sys
+import time
 
 import gi
 
@@ -79,6 +81,8 @@ class Player:
         self.status = "Stopped"
         self.entry = sys.argv[2] if len(sys.argv) > 2 else f"mao-test-{name}"
         self.raisable = False
+        self.base = 0.0
+        self.since = time.monotonic()
         self.track = ("Track 1", "Artist 1", "")
         self.number = 1
         self.can = {
@@ -90,6 +94,16 @@ class Player:
             "CanControl": True,
         }
         self.connection = None
+
+    def position(self):
+        played = time.monotonic() - self.since if self.status == "Playing" else 0
+        return int((self.base + played) * 1_000_000)
+
+    def seek(self, seconds):
+        self.base = seconds
+        self.since = time.monotonic()
+        self.connection.emit_signal(
+            None, PATH, PLAYER, "Seeked", GLib.Variant("(x)", (int(seconds * 1_000_000),)))
 
     def metadata(self):
         title, artist, art = self.track
@@ -110,7 +124,7 @@ class Player:
             "Rate": GLib.Variant("d", 1.0),
             "Metadata": GLib.Variant("a{sv}", self.metadata()),
             "Volume": GLib.Variant("d", 1.0),
-            "Position": GLib.Variant("x", 0),
+            "Position": GLib.Variant("x", self.position()),
             "MinimumRate": GLib.Variant("d", 1.0),
             "MaximumRate": GLib.Variant("d", 1.0),
         }
@@ -138,6 +152,8 @@ class Player:
 
     def set_status(self, status):
         if status != self.status:
+            self.base = self.position() / 1_000_000
+            self.since = time.monotonic()
             self.status = status
             self.changed(["PlaybackStatus"])
 
@@ -190,6 +206,8 @@ class Player:
                 return True
             self.can[key] = value == "true"
             self.changed([key])
+        elif command == "position":
+            self.seek(float(rest))
         elif command == "quit":
             loop.quit()
             return False

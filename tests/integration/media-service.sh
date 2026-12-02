@@ -152,6 +152,14 @@ tell beta "state Playing"
 wait_for "another player starting ends the selection" is .activeId org.mpris.MediaPlayer2.beta
 expect "unknown player not selected" "$(ipc media select nope)" "error: request refused"
 
+section "position"
+at_least() { [[ "$(ipc media position "$1" | cut -d. -f1)" -ge "$2" ]]; }
+tell beta "position 100"
+wait_for "seek seen" at_least org.mpris.MediaPlayer2.beta 100
+wait_for "advances while playing" at_least org.mpris.MediaPlayer2.beta 102
+check "not past the real time" bash -c "[[ '$(ipc media position org.mpris.MediaPlayer2.beta | cut -d. -f1)' -lt 110 ]]"
+expect "unknown player" "$(ipc media position nope)" "null"
+
 section "art URL"
 tell beta "track Song|Singer|file:///tmp/cover.png"
 wait_for "file art kept" is "$(player beta .artUrl)" "file:///tmp/cover.png"

@@ -694,8 +694,9 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious, canRaise }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
   - **Active player** (`activeId`, `active`): the one chosen with `select(id)`, until it goes away or another starts playing; else, among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
   - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous`, `raise` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` (not needed by `raise`) and the matching capability. They return `true` when sent; the state changes only when the player reports it.
+  - `position(id)`: seconds played, or null. MPRIS does not announce it as it advances, so the media dashboard reads it once per second while open.
   - Status is always `ready`: no players is a normal state.
-  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous|raise|select <id or "">`.
+  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`.
 - **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Read-only; connect and disconnect come with the Phase 4 controls:
   - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
   - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.

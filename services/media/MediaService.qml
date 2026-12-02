@@ -22,6 +22,8 @@ import "mediaLogic.js" as Logic
 //     playback state or changes track.
 //   - select(id): the user's choice of active player. It holds until that player
 //     goes away or another one starts playing; select("") returns to the rule.
+//   - position(id): seconds played, or null. MPRIS does not announce it as it
+//     advances, so whoever shows it reads it again while it is visible.
 //   - Requests: play, pause, togglePlaying, next, previous and raise (shows the
 //     application), for a player id
 //     ("" means the active player). They are sent only when the player
@@ -32,7 +34,7 @@ import "mediaLogic.js" as Logic
 // normal state.
 //
 // IPC: `qs ipc call media snapshot` (JSON) and
-// `play|pause|togglePlaying|next|previous|raise|select <id or "">`.
+// `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`.
 Singleton {
     id: root
 
@@ -66,6 +68,12 @@ Singleton {
 
     function previous(id: string): bool {
         return d.request("previous", id);
+    }
+
+    function position(id: string): var {
+        const target = id === "" ? root.activeId : id;
+        const player = root.sources.find(p => p.dbusName === target) ?? null;
+        return player !== null && player.positionSupported ? player.position : null;
     }
 
     function raise(id: string): bool {
@@ -229,6 +237,10 @@ Singleton {
 
         function previous(id: string): string {
             return root.previous(id) ? "ok" : "error: request refused";
+        }
+
+        function position(id: string): string {
+            return JSON.stringify(root.position(id));
         }
 
         function raise(id: string): string {

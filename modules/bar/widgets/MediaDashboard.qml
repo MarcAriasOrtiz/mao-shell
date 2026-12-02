@@ -2,13 +2,14 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.components.buttons
+import qs.components.indicators
 import qs.components.text
 import qs.services.config
 import qs.services.media
 import qs.services.theme
 import "mediaWidgetLogic.js" as Logic
 
-// Media dashboard (COMPONENT_SPECS.md §13.4): cover, track, controls the player
+// Media dashboard (COMPONENT_SPECS.md §13.4): cover, track, time played, controls the player
 // supports and, with several players, which one is active. A click on the
 // cover shows the application when the player allows it.
 Column {
@@ -19,8 +20,27 @@ Column {
     readonly property var button: Logic.playButton(root.player)
     readonly property bool canRaise: root.player?.canRaise ?? false
 
+    property var position: null
+    readonly property var progress: Logic.progress(root.position, root.player?.lengthSeconds)
+
     width: root.contentWidth
     spacing: ThemeService.spacingLg
+
+    function readPosition() {
+        root.position = MediaService.position("");
+    }
+
+    // Also while paused: another application may seek. Local read, and only while the dashboard is open.
+    Timer {
+        interval: 1000
+        running: root.player !== null
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.readPosition()
+    }
+
+    // Later: `progress` may be the binding that evaluated `player`.
+    onPlayerChanged: Qt.callLater(root.readPosition)
 
     TextLabel {
         visible: root.player === null
@@ -102,6 +122,41 @@ Column {
                     label: TranslationService.tr("media.next")
                     onClicked: MediaService.next("")
                 }
+            }
+        }
+    }
+
+    Column {
+        visible: root.player !== null && root.progress !== null
+        spacing: ThemeService.spacingSm
+
+        Meter {
+            visible: root.progress !== null && root.progress.length !== ""
+            width: root.contentWidth
+            highAt: 2
+            animated: false
+            value: root.progress?.level ?? 0
+        }
+
+        Item {
+            width: root.contentWidth
+            height: elapsed.height
+
+            TextLabel {
+                id: elapsed
+
+                text: root.progress?.position ?? ""
+                size: "sm"
+                tone: "muted"
+                mono: true
+            }
+
+            TextLabel {
+                anchors.right: parent.right
+                text: root.progress?.length ?? ""
+                size: "sm"
+                tone: "muted"
+                mono: true
             }
         }
     }

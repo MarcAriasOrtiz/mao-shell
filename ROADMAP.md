@@ -459,6 +459,7 @@ Features from `COMPONENT_SPECS.md` that are not yet assigned to a phase. Each it
 - Global shortcut manager: editing shortcuts (Phase 4 only lists them).
 - First-run setup assistant.
 - rEFInd and SDDM background editing from the settings (needs root; requested 2026-12-02).
+- Several bar panels open at once, for example audio and media pinned together (suggested by the user 2026-12-02, to decide after daily use; today only one panel is open at a time).
 
 ## 12. Guiding Principle
 
