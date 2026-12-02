@@ -53,6 +53,7 @@ ShellRoot {
     readonly property string configStatus: ConfigService.status
     readonly property string translationStatus: TranslationService.status
     readonly property string themeStatus: ThemeService.status
+    readonly property string iconsStatus: IconService.status
     readonly property string panelsStatus: PanelService.status
     readonly property string hyprlandStatus: HyprlandService.status
     readonly property string metricsStatus: SystemMetricsService.status

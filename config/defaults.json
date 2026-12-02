@@ -5,6 +5,10 @@
     "reducedMotion": false,
     "highContrast": false
   },
+  "icons": {
+    "custom": true,
+    "base": []
+  },
   "metrics": {
     "intervalMs": 2000,
     "slowIntervalMs": 5000

@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 4% (1 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 8% (2 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1895,7 +1895,7 @@ User-visible text separate from QML, before Phase 4 adds most of it (`COMPONENT_
 
 ## P4-002 — Icons and Control Primitives
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P3-011
 
@@ -1908,6 +1908,7 @@ The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATT
 - [x] Our own SVG set in `assets/icons/`, under the project licence, coloured by theme tokens.
 - [x] An icon component with accessible labels and theme colours; state is not shown by colour alone.
 - [x] Toggle, slider, circular dial, text field and scrollable list, with keyboard use, visible focus, disabled state and reduced motion.
+- [x] The user can replace icons and always return to the base ones (added 2026-12-02).
 - [x] Requested values and reported state stay separate, so a control never claims an unconfirmed change.
 
 **Validation:**
@@ -1921,7 +1922,9 @@ The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATT
 - Nested run, screenshots reviewed (2026-12-02): every icon and tone, and each control normal, disabled, busy and with an error. Not saved to the evidence directory.
 - Keyboard in the nested session (`hl.dsp.send_shortcut`): Space on the toggle; Right, Home and Page Up on the slider; End and the focus ring on the dial; typing and Return in the field; Down, Page Down, Return, End and Up in the list; Tab order, skipping a disabled toggle. The values read over IPC matched.
 - A toggle confirmed one second later followed its reported state.
-- Pending: pointer check (drags) and approval of the style by the user.
+- The user checked the pointer in the nested session and approved the style (2026-12-02).
+- Icon replacement and return to the base icons, added at the user's request: `IconService`. `tests/integration/icon-service.sh`: 33 checks passed. `tst_iconOverrideLogic.qml`: 3 tests. Screenshot: a black and a blue replacement take the theme colours. The settings page for it is part of P4-019.
+- `scripts/check.sh --runtime`: 42 passed, 0 failed.
 
 ## P4-003 — Overlays, Lateral Panels and Subpanels
 
@@ -2296,7 +2299,7 @@ User-facing configuration (§34.2, §34.4).
 
 **Acceptance criteria:**
 
-- [ ] Sections for what exists: bars and widgets, notifications, weather, wallpaper, language, accessibility and shortcuts (read-only, with conflicts).
+- [ ] Sections for what exists: icons (replaced icons, return to the base ones), bars and widgets, notifications, weather, wallpaper, language, accessibility and shortcuts (read-only, with conflicts).
 - [ ] Every change is validated and saved by the configuration service; invalid input is explained.
 - [ ] Sections can be opened directly by IPC and launcher search.
 

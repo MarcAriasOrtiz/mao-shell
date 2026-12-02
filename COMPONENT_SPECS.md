@@ -501,6 +501,7 @@ The initial release uses a consistent custom icon style.
 - Warning and error variants.
 - Wallust-compatible accent colours.
 - No icon-pack selector in the initial release.
+- The user can replace individual icons, and can always return to the base icons, one by one or all at once (decided 2026-12-02).
 
 Future customization may be added.
 

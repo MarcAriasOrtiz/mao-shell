@@ -106,6 +106,11 @@ If a visual value becomes shared or repeated, promote it to the theme system.
   - `accessibility.highContrast` makes muted text and borders equal to `text`, sets surfaces opaque and disables blur.
 - **Values:** the non-colour values are initial values, refined in Phase 5.
 - **IPC:** `qs ipc call theme get <token>|status`.
+- **Icons** (`IconService.qml`, logic in `iconOverrideLogic.js`):
+  - The base icons in `assets/icons/` are never changed. `$XDG_CONFIG_HOME/mao-shell/icons/<name>.svg` replaces a base icon, live.
+  - A file that is not a plain drawing (not an SVG, with scripts, or with references to other files) is ignored with a warning.
+  - Going back never deletes the user's files: `icons.custom` `false` uses the base icons everywhere, and `icons.base` lists names that keep the base icon.
+  - IPC: `qs ipc call icons list|source|reset <name>|restore <name>|resetAll <bool>|reload`. `reload` is needed when the directory is created while the shell runs.
 
 ---
 
@@ -165,7 +170,7 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 | `ActionButton` | `qs.components.buttons` | Push button: `text`, `emphasized` (primary outline, bold label), `busy` (ignores input, shows "…" until the action is confirmed), `enabled`. Signal `clicked()` comes from a pointer click or Enter/Return/Space while focused, and Tab takes focus. States are not shown by colour alone: hover adds an outline, a press moves the label down 1 px, focus draws the `FocusRing`, and a disabled button is dimmed with `disabledOpacity`. The label always uses text colours, whose contrast is guaranteed. State logic is in `buttonLogic.js`. |
 | `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). |
 | `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
-| `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG of white 1.8 strokes. State variants are separate icons. |
+| `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG. Only the shape is used and the theme gives the colour. State variants are separate icons. |
 | `Toggle` | `qs.components.controls` | On/off switch: `checked` (reported state), `busy`, `text` or `label`. Signal `requested(value)`. |
 | `Slider`, `Dial` | `qs.components.controls` | Value 0..1 on the shared `RangeInput`: `value` (reported), `step`, `label`. Signal `requested(value)`, repeated while dragging. An outline shows the requested value during a drag. Logic in `rangeLogic.js`. |
 | `TextField` | `qs.components.inputs` | Single-line input: `text`, `placeholder`, `icon`, `secret`, `error`. Signals `accepted()` and `edited()`. |

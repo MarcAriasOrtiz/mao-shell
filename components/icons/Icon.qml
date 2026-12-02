@@ -1,10 +1,9 @@
 import QtQuick
 import QtQuick.Effects
-import Quickshell
 import qs.services.theme
 import "iconLogic.js" as Logic
 
-// Themed icon from assets/icons/.
+// Themed icon from assets/icons/, or the user's replacement (IconService).
 //
 // Properties:
 //   name:  icon name (iconLogic.js). An unknown one shows "unknown" and logs a
@@ -38,18 +37,31 @@ Item {
         id: image
 
         anchors.fill: parent
-        source: root.shownName === "" ? "" : `file://${Quickshell.shellPath("assets/icons")}/${root.shownName}.svg`
+        source: root.shownName === "" ? "" : IconService.source(root.shownName)
         sourceSize: Qt.size(root.pixelSize, root.pixelSize)
         fillMode: Image.PreserveAspectFit
         visible: false
+        layer.enabled: true
     }
 
+    Rectangle {
+        id: fill
+
+        anchors.fill: parent
+        color: ThemeService[Logic.toneToken(root.tone)]
+        visible: false
+        layer.enabled: true
+    }
+
+    // Only the shape of the drawing is used, so its own colours do not matter.
     MultiEffect {
         anchors.fill: parent
-        source: image
+        source: fill
         visible: root.shownName !== ""
-        colorization: 1
-        colorizationColor: ThemeService[Logic.toneToken(root.tone)]
+        maskEnabled: true
+        maskSource: image
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1
     }
 
     LoggingCategory {
