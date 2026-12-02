@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 16% (4 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 20% (5 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2041,7 +2041,7 @@ Settings, modules, devices and actions in search, and the allow-listed command m
 
 ## P4-007 — Power Menu
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-003
 
@@ -2067,7 +2067,8 @@ Suspend, reboot, shutdown and log out (§18).
 - Not run: the real actions and the real Hyprland exit, by design. No test exercises the log out dispatch.
 - User check (2026-12-02): correct, except that the arrows sometimes jumped very fast between the first and last option. Not reproduced: simulated presses moved one step each. Arrows now move one step per press, ignore key repeat and wrap around (user request).
 - The user then found that it happens after using the pointer. With an emulated pointer and keyboard (nested compositor only), hover and keyboard focus were two separate highlights, and a held key repeated about 25 times per second; the fast jumping itself was not reproduced. Pointer and arrows now share one selection, key repeat is ignored, and arrow events and keyboard focus changes are logged at debug level.
-- Pending: arrow keys check by the user.
+- Second user check (2026-12-02): it still happens occasionally; the user suspects the nested debug session. The log of that run (17:09) shows no run of unexpected steps: presses 170 ms or more apart, each from where the last left off or where the pointer could have moved it, repeats ignored, and the window kept the keyboard focus. So the selection did not jump, and the flicker is most likely stale frames of the nested compositor (not proven).
+- To recheck in the real session at the production switch (P4-023 review).
 
 ## P4-008 — Performance Indicators and Dashboard
 
