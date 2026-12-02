@@ -178,7 +178,7 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 | `Slider`, `Dial` | `qs.components.controls` | Value 0..1 on the shared `RangeInput`: `value` (reported), `step`, `precision`, `label`. Signal `requested(value)`, repeated while dragging, and `committed(value)`, once at the end. An outline shows the requested value during a drag. Logic in `rangeLogic.js`. |
 | `Meter` | `qs.components.indicators` | Read-only level bar: `value` 0..1, `vertical`, `label`, `highAt` (from there the fill uses `warning`), `animated`. |
 | `TextField` | `qs.components.inputs` | Single-line input: `text`, `placeholder`, `icon`, `secret`, `error`. Signals `accepted()` and `edited()`. |
-| `ScrollList` | `qs.components.layouts` | List with keyboard selection, position bar and `emptyText`. Signal `activated(index)`. |
+| `ScrollList` | `qs.components.layouts` | List with keyboard selection, position bar and `emptyText`, `showCurrent`. Signal `activated(index)`. |
 
 Controls never change the state they show: they emit `requested` and follow the value the owning service reports.
 
@@ -698,7 +698,11 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - `position(id)`: seconds played, or null. MPRIS does not announce it as it advances, so the media dashboard reads it once per second while open.
   - Status is always `ready`: no players is a normal state.
   - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`.
-- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Read-only; connect and disconnect come with the Phase 4 controls:
+- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Controls and traffic:
+  - **Wi-Fi:** `wifiNetworks`, `sortedWifi`; `setWifiEnabled`, `connectWifi(name, password)`, `disconnectWifi`, `forgetWifi`. They return `""` when sent, else the reason. One `request` at a time; it settles on the reported state, and the last `failure` keeps its reason. Quickshell lists unknown networks only while scanning.
+  - **Passwords** are never logged, stored or accepted by IPC. Tests use `tests/modules/NetworkProbe.qml`.
+  - **Consumers:** `NetworkConsumer { traffic; scan }`. Traffic comes from `/proc/net/dev` every `metrics.intervalMs`, only while consumed.
+  - **VPN:** `vpns`, from the link kind (`ip -d`). State only.
   - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
   - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.
   - **Primary connection** (`primary`): the first connected device, wired before Wi-Fi, then by interface name: `{ type, device, name, signal, linkSpeed }`. `name` is the SSID for Wi-Fi. For wired it is the profile name when the device has exactly one profile, else the interface name, because Quickshell does not say which of several profiles is active. `signal` is a percentage (Wi-Fi only) and `linkSpeed` is in Mb/s (wired only). `ipv4` and `ipv6` are the device's first global addresses, or `null`.

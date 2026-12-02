@@ -74,7 +74,7 @@ function status(hasBackend) {
 // is not the expected JSON: [{ name, state, ipv4: [cidr], ipv6: [cidr] }].
 // The loopback interface, link-local and host-scope addresses are left out;
 // interfaces without addresses are kept (a link without an IP is useful to
-// show). Names and addresses are validated before use.
+// show). VPN interfaces also have `vpn`, their kind (`ip -d` gives it). Names and addresses are validated before use.
 function parseAddresses(text) {
     let data;
     try {
@@ -95,6 +95,9 @@ function parseAddresses(text) {
             if (cidr !== "")
                 (a.family === "inet" ? entry.ipv4 : entry.ipv6).push(cidr);
         }
+        const vpn = vpnKind(link.linkinfo);
+        if (vpn !== "")
+            entry.vpn = vpn;
         result.push(entry);
     }
     return result;
@@ -120,4 +123,102 @@ function withAddresses(primary, interfaces) {
     const iface = (Array.isArray(interfaces) ? interfaces : []).find(i => i.name === primary.device);
     const first = list => list?.length > 0 ? list[0].split("/")[0] : null;
     return Object.assign({}, primary, { ipv4: first(iface?.ipv4), ipv6: first(iface?.ipv6) });
+}
+
+// The kind of a VPN interface from `ip -d` linkinfo, "" for any other. A tap
+// device is a virtual machine's or a bridge's, not a VPN.
+function vpnKind(info) {
+    const kind = info?.info_kind;
+    if (kind === "tun")
+        return info.info_data?.type === "tun" ? "tun" : "";
+    return ["wireguard", "ppp", "xfrm", "vti"].includes(kind) ? kind : "";
+}
+
+// VPN interfaces as [{ name, kind, connected, ipv4 }]; connected means it has an
+// address.
+function vpns(interfaces) {
+    return (Array.isArray(interfaces) ? interfaces : []).filter(i => !!i.vpn).map(i => ({
+        name: i.name,
+        kind: i.vpn,
+        connected: i.ipv4.length + i.ipv6.length > 0,
+        ipv4: i.ipv4.length > 0 ? i.ipv4[0].split("/")[0] : null
+    }));
+}
+
+// Byte counters from /proc/net/dev: { name: { rx, tx } }, or null.
+function parseCounters(text) {
+    const out = {};
+    let found = false;
+    for (const line of String(text ?? "").split("\n")) {
+        const match = /^\s*([^\s:]{1,15}):\s*(.+)$/.exec(line);
+        if (!match)
+            continue;
+        const fields = match[2].trim().split(/\s+/).map(Number);
+        if (fields.length < 16 || !fields.every(Number.isFinite))
+            continue;
+        out[match[1]] = { rx: fields[0], tx: fields[8] };
+        found = true;
+    }
+    return found ? out : null;
+}
+
+// Bytes per second per interface between two samples. An interface that is new,
+// or whose counters went back, has no rate yet.
+function rates(before, after, seconds) {
+    const out = {};
+    if (!before || !after || !(seconds > 0))
+        return out;
+    for (const name of Object.keys(after)) {
+        const a = before[name];
+        const b = after[name];
+        if (a && b.rx >= a.rx && b.tx >= a.tx)
+            out[name] = { rx: (b.rx - a.rx) / seconds, tx: (b.tx - a.tx) / seconds };
+    }
+    return out;
+}
+
+// Quickshell's WifiSecurityType by value, reduced to what the user must give:
+// "open", "password" or "unsupported" (enterprise, WEP, unknown).
+function securityName(value) {
+    const names = ["unsupported", "password", "unsupported", "password", "unsupported", "password",
+        "unsupported", "unsupported", "unsupported", "open", "open", "unsupported"];
+    return names[value] ?? "unsupported";
+}
+
+// Connected first, then known, then by signal and name. Hidden networks have
+// no name and are left out.
+function sortNetworks(networks) {
+    return networks.filter(n => n.name !== "").sort((a, b) => (b.connected - a.connected) || (b.known - a.known)
+        || ((b.signal ?? 0) - (a.signal ?? 0)) || a.name.localeCompare(b.name));
+}
+
+// "" when the password can be used with WPA: 8 to 63 printable ASCII
+// characters, or 64 hexadecimal digits. Otherwise "invalid".
+function passwordProblem(password) {
+    const text = String(password ?? "");
+    return /^[\x20-\x7e]{8,63}$/.test(text) || /^[0-9a-f]{64}$/i.test(text) ? "" : "invalid";
+}
+
+// Reason for a connection failure (ConnectionFailReason by value).
+function failure(reason) {
+    return ["failed", "password", "failed", "failed", "password", "lost"][reason] ?? "failed";
+}
+
+// What became of a request { action, network, value } after `seconds`:
+// "" (still waiting), "done", "failed" or "timeout". `net` is the network now, or null.
+function outcome(request, net, wifiEnabled, seconds) {
+    let done = false;
+    if (request.action === "connect")
+        done = net?.connected === true;
+    else if (request.action === "disconnect")
+        done = !net || net.state === "disconnected";
+    else if (request.action === "forget")
+        done = !net || !net.known;
+    else
+        done = wifiEnabled === request.value;
+    if (done)
+        return "done";
+    if (request.action === "connect")
+        return seconds >= 60 ? "timeout" : seconds >= 10 && (!net || net.state === "disconnected") ? "failed" : "";
+    return seconds >= 10 ? "timeout" : "";
 }

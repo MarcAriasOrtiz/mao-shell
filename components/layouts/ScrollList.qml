@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.components.controls
 import qs.components.text
@@ -8,6 +10,8 @@ import qs.services.theme
 // Properties: ListView's model, delegate and spacing, plus
 //   emptyText: shown when the model is empty.
 //   label:     accessible name.
+//   showCurrent: true (default). false hides the current row's mark, for lists
+//              where it only matters while the keyboard is in them.
 // The delegate sets its own height, takes `ListView.view.width` and uses
 // `ListView.isCurrentItem` for its content. The current row has a filled
 // background and an edge mark, so it is not shown by colour alone.
@@ -25,6 +29,7 @@ FocusScope {
     property alias contentY: view.contentY
     readonly property alias count: view.count
     property string emptyText: ""
+    property bool showCurrent: true
     property string label: ""
 
     signal activated(index: int)
@@ -49,6 +54,7 @@ FocusScope {
         Accessible.name: root.label
 
         highlight: Rectangle {
+            visible: root.showCurrent
             radius: ThemeService.radiusSm
             color: ThemeService.surfaceHovered
 

@@ -2132,7 +2132,7 @@ Bar widgets and dashboards for audio and media (§11, §13).
 
 ## P4-010 — Network Controls
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
@@ -2142,16 +2142,24 @@ Network indicator, dashboard and Wi-Fi and VPN controls (§14).
 
 **Acceptance criteria:**
 
-- [ ] Indicator and dashboard with type, name, address and traffic; traffic is read only while shown.
-- [ ] Wi-Fi list, switch, connect, disconnect and forget through `Quickshell.Networking`; passwords are never logged, persisted or passed on a command line.
-- [ ] VPN state; controls only where a safe interface is verified.
-- [ ] Failures are reported; Wi-Fi controls are hidden without Wi-Fi hardware.
+- [x] Indicator and dashboard with type, name, address and traffic; traffic is read only while shown.
+- [x] Wi-Fi list, switch, connect, disconnect and forget through `Quickshell.Networking`; passwords are never logged, persisted or passed on a command line.
+- [x] VPN state; controls only where a safe interface is verified.
+- [x] Failures are reported; Wi-Fi controls are hidden without Wi-Fi hardware.
 
 **Validation:**
 
 - Extended fake NetworkManager; the user's connection is never toggled. Real Wi-Fi cannot be tested here.
 
-**Evidence:** —
+**Evidence:**
+
+- Unit tests: `tst_networkLogic.qml` (VPN, traffic, security, sorting, password, request outcome) and `tst_networkWidgetLogic.qml`.
+- `network-service.sh` on the extended fake NetworkManager: list, wrong and right password, saved and open networks, disconnect, forget, switch, a refused request, scanning and traffic only while consumed. Names and passwords are not in the log, and the user's NetworkManager state is unchanged.
+- `run-nested.sh --fake-network`, with an emulated pointer and keyboard: hover, list, wrong password (reported) and right one (connected), Wi-Fi off, cable unplugged. Screenshots reviewed.
+- Passwords: sent only to NetworkManager over D-Bus (it stores them, as with any other client). IPC cannot give one. The field is cleared when it is sent.
+- VPN: state only. No control interface could be verified here (Tailscale needs operator rights, and there are no NetworkManager VPN profiles), so there are no VPN controls.
+- Not tested: real Wi-Fi (no hardware). Enterprise and WEP networks are shown as not supported.
+- Pending: user check.
 
 ## P4-011 — Bluetooth Controls
 

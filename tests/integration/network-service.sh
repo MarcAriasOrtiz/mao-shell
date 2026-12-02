@@ -82,13 +82,68 @@ wait_for "Wi-Fi device removed" is .wifi "null"
 fake nm "wired-state eth0 up"
 wait_for "wired back as primary" is '.primary | [.type, .name]' '["wired","Wired connection 1"]'
 
+section "Wi-Fi requests"
+stop_shell
+start_shell MAO_SHELL_DEV_MODULE=tests/modules/NetworkProbe.qml
+wait_for "ready again" is .status '"ready"'
+net() { printf '.wifiNetworks[] | select(.name == "%s") | %s' "$1" "$2"; }
+expect "no request without Wi-Fi hardware" "$(ipc network setWifiEnabled true)" "no Wi-Fi device"
+wait_for "probe ready" test "$(ipc probe consume false true)" = ok
+fake nm "wireless true"
+fake nm "wifi wlan1"
+fake nm "ap wlan1 CafeNet 30 open"
+fake nm "ap wlan1 HomeNet 70"
+wait_for "networks listed, strongest first" is '[.wifiNetworks[] | [.name, .security, .known]]' '[["HomeNet","password",false],["CafeNet","open",false]]'
+expect "short password refused" "$(ipc probe connectWifi HomeNet short)" "invalid password"
+expect "unknown network refused" "$(ipc probe connectWifi Nope 12345678)" "no such network"
+expect "nothing sent" "$(calls nm '.*ActivateConnection')" "0"
+expect "wrong password sent" "$(ipc probe connectWifi HomeNet wrong-password-1)" "ok"
+expect "second request refused meanwhile" "$(ipc probe connectWifi CafeNet '')" "another request is in progress"
+wait_for "wrong password reported" is .failure '{"action":"connect","network":"HomeNet","reason":"password"}'
+expect "not connected" "$(snap .wifi.connected)" "false"
+expect "right password sent" "$(ipc probe connectWifi HomeNet correct-password)" "ok"
+wait_for "connected" is '.wifi | [.connected, .network]' '[true,"HomeNet"]'
+wait_for "request settled, failure cleared" is '[.request, .failure]' '[null,null]'
+expect "disconnect" "$(ipc network disconnectWifi HomeNet)" "ok"
+wait_for "disconnected, still saved" is "$(net HomeNet '[.connected, .known]')" '[false,true]'
+wait_for "settled" is .request null
+expect "saved network needs no password" "$(ipc probe connectWifi HomeNet '')" "ok"
+wait_for "connected again" is .wifi.connected true
+wait_for "settled" is .request null
+expect "open network" "$(ipc probe connectWifi CafeNet '')" "ok"
+wait_for "connected to the open network" is .wifi.network '"CafeNet"'
+wait_for "settled" is .request null
+expect "forget" "$(ipc probe forgetWifi HomeNet)" "ok"
+wait_for "forgotten" is "$(net HomeNet .known)" false
+wait_for "settled" is .request null
+expect "Wi-Fi off" "$(ipc network setWifiEnabled false)" "ok"
+wait_for "Wi-Fi is off" is '[.wifi.enabled, .request]' '[false,null]'
+expect "Wi-Fi on" "$(ipc network setWifiEnabled true)" "ok"
+wait_for "Wi-Fi is on" is '[.wifi.enabled, .request]' '[true,null]'
+fake nm "refuse true"
+expect "request NetworkManager refuses" "$(ipc probe connectWifi HomeNet correct-password)" "ok"
+wait_long() { for _ in $(seq 1 130); do "$@" >/dev/null 2>&1 && return 0; sleep 0.1; done; return 1; }
+check "reported as failed" wait_long is .failure '{"action":"connect","network":"HomeNet","reason":"failed"}'
+expect "unknown failures leave no request" "$(snap .request)" "null"
+
+section "scanning and traffic"
+check "scans while consumed" grep -q "^call RequestScan$" "$tmp/nm.out"
+ipc probe consume false false >/dev/null
+expect "not scanning" "$(snap '[.scanning, .trafficActive]')" "[false,false]"
+fake nm "refuse false"
+ipc probe consume true true >/dev/null
+wait_for "traffic read" is '.traffic | length > 0' true
+ipc probe consume false false >/dev/null
+wait_for "both stop" is '[.scanning, .trafficActive, (.traffic | length)]' '[false,false,0]'
+
 section "NetworkManager stops"
 stop_fake nm
 wait_for "devices disappear" is .devices "[]"
 expect "no primary connection" "$(snap .primary)" "null"
 
 section "isolation"
-check "names are not logged" bash -c "! grep -qE 'Office LAN|HomeNet|Wired connection|eth0|wlan0' '$log'"
+check "names are not logged" bash -c "! grep -qE 'Office LAN|HomeNet|CafeNet|Wired connection|eth0|wlan0|wlan1' '$log'"
+check "passwords are not logged" bash -c "! grep -qE 'correct-password|wrong-password|short$' '$log'"
 check "fake NetworkManager refuses to run without the private-bus marker" bash -c "! env -u MAO_SHELL_TEST_PRIVATE_BUS python3 '$repo_root/tests/integration/lib/fake_networkmanager.py' </dev/null"
 expect "the user's NetworkManager state is unchanged" "$(user_nm)" "$user_nm_before"
 

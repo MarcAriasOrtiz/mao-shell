@@ -55,6 +55,11 @@
           "section": "end"
         },
         {
+          "type": "network",
+          "id": "network",
+          "section": "end"
+        },
+        {
           "type": "clock",
           "id": "clock",
           "section": "end"
