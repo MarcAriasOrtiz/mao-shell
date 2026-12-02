@@ -2579,7 +2579,7 @@ Advanced functionality should be added progressively without compromising the sh
 | Notification daemon | mao-shell replaces dunst, using Quickshell's `NotificationServer`. Stopping dunst requires authorization when it happens (§22.1). |
 | Screenshot tool | flameshot (§24.1). |
 | Clipboard manager | cliphist, installed, with `wl-clipboard` (installed, TASKS P0-001) (§26.2). |
-| Versioning | SemVer (`MAJOR.MINOR.PATCH`). Development versions are `0.x.y`. `1.0.0` is the first stable release after Phase 6. The version lives in a single `VERSION` file (§35.8). |
+| Versioning | SemVer (`MAJOR.MINOR.PATCH`). Development versions are `0.x.y`. `1.0.0` is the first stable release after Phase 7 (Reliability). The version lives in a single `VERSION` file (§35.8). |
 | Version source | The GitHub repository `git@github.com:MarcAriasOrtiz/mao-shell.git`, using release tags `vX.Y.Z` on `main`. The 24-hour check reads the latest tag (§35.8). Development happens on `develop` (DESIGN_PATTERNS §21.4). |
 | AUR helper and updates | yay. The check runs without root; applying updates requires root and is started by the user in a terminal (§17). |
 | Update check interval | Every 24 hours for mao-shell versions (§35.8). OS checks remain every 3 hours (§17.4). |
@@ -2598,4 +2598,29 @@ Advanced functionality should be added progressively without compromising the sh
 | Quickshell | 0.3.2 installed. APIs are verified against this version (AGENTS §6). |
 | Licence | MIT (`LICENSE`). |
 
-Still pending: performance budgets, which are set by measurement in Phase 6 and not invented in advance (project-validation §12.2).
+Still pending: performance budgets, which are set by measurement in Phase 7 and not invented in advance (project-validation §12.2).
+
+---
+
+# 42. Disk Cleanup
+
+Requested by the user on 2026-12-02. Planned in detail with Phase 7.
+
+Find and free disk space, visually and safely:
+
+- Application caches, logs, temporary files, trash and thumbnails.
+- pacman and yay caches, and orphaned packages.
+- Large files in the home directory.
+
+Presentation:
+
+- A map of small squares, coloured by file type or location, showing what uses the disk.
+- Each category shows its size and content before anything is removed.
+
+Safety:
+
+- Nothing is removed without an explicit selection and confirmation.
+- Personal files go to the trash instead of being deleted.
+- Files in use, configuration and user data are never selected automatically.
+- Operations that need root run only in a terminal that the user opens.
+- The freed space is measured, not estimated, once the cleanup ends.

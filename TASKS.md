@@ -98,10 +98,11 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | PLANNED | 0% (0 of 23 tasks) |
+| P4 | Core User Experience | PLANNED | 0% (0 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
-| P6 | Reliability and Optimization | NOT PLANNED | — |
-| P7 | Installation and Release | NOT PLANNED | — |
+| P6 | mao Assistant | NOT PLANNED | — |
+| P7 | Reliability and Optimization | NOT PLANNED | — |
+| P8 | Installation and Release | NOT PLANNED | — |
 
 Progress percentages must reflect completed tasks in the relevant phase, not estimated effort or elapsed time.
 
@@ -1825,6 +1826,8 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 
 **Phase status:** PLANNED (2026-12-02).
 
+**Phase numbering:** on 2026-12-02 the mao Assistant phase was inserted as Phase 6. Completed tasks written before that date call Reliability "Phase 6" and Installation "Phase 7"; they are now Phases 7 and 8.
+
 **Planning inputs** (inspected 2026-12-02, read-only):
 
 - **Present:** `awww` 0.12.1, `waypaper`, `rofi`, `flameshot`, `cliphist`, `grim`, `qalc`, `pavucontrol`, `nm-connection-editor`, `kitty`, `dolphin`, ImageMagick.
@@ -1844,7 +1847,7 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 
 **Out of scope:**
 - The production switch (an authorized step, still pending).
-- Custom launcher actions (§19.9), clipboard (§26), files and trash (§25), audio visualizer (§12), lock screen (§30), assistant (§27), automations (§28), diagnostics (§32) and usage statistics (§33). No ROADMAP phase lists them; the user decides where they go.
+- Assigned to later phases on 2026-12-02 (user decision): audio visualizer (§12), lock screen (§30), automations (§28), custom launcher actions (§19.9) and usage statistics (§33) in Phase 5; mao Assistant (§27) in Phase 6; diagnostics (§32) and disk cleanup (§42) in Phase 7.
 
 **Pending decisions:**
 - ~~Icon source (P4-002).~~ Resolved 2026-12-02: a small SVG set of our own in `assets/icons/`, coloured by the theme.
@@ -1852,9 +1855,9 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 - **rEFInd and SDDM backgrounds** (requested 2026-12-02): a settings section to edit them. It needs root for system files, so it is designed and authorized separately and is not part of P4-018 or P4-019 yet.
 - **Command mode** (P4-006): decided 2026-12-02 that almost everything that is no danger to the system is allowed. It is read as a broad allow-list (§19.5), without a shell, privilege escalation or destructive commands. The concrete list is shown to the user before implementation.
 - ~~Geolocation and weather providers (P4-015).~~ Resolved 2026-12-02: ip-api.com for geolocation (about 45 requests per minute, non-commercial; its free endpoint is plain HTTP, to be verified and stated in the settings). Weather uses a free provider, Open-Meteo by default (§16.3), and the user can switch to another provider. The refresh interval is recorded in P4-015.
-- **Placement of the unassigned sections** listed above.
+- ~~Placement of the unassigned sections.~~ Resolved 2026-12-02 (see Out of scope; clipboard and files are P4-024 and P4-025).
 
-**Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-005, P4-006, P4-018, P4-020, P4-022) → P4-021 → P4-023.
+**Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-005, P4-006, P4-018, P4-020, P4-022, P4-024, P4-025) → P4-021 → P4-023.
 
 ## P4-001 — Translations
 
@@ -2350,11 +2353,56 @@ flameshot from the dashboard and a shortcut (§24).
 
 **Evidence:** —
 
+## P4-024 — Clipboard History
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P4-003, P4-019
+
+**Description:**
+
+Clipboard interface on the installed cliphist (§26). Added 2026-12-02 (user decision).
+
+**Acceptance criteria:**
+
+- [ ] Text and images with preview and search; copy again, delete one, clear with confirmation; available in launcher search.
+- [ ] Configurable limit and pause, as far as cliphist allows; the existing `wl-paste` watchers are not duplicated or changed without authorization.
+- [ ] Contents are never logged and are passed through standard input, not command lines.
+- [ ] Without cliphist the section is unavailable.
+
+**Validation:**
+
+- Integration test with a temporary cliphist database; the user's history is never read or changed by a test.
+
+**Evidence:** —
+
+## P4-025 — Files and Trash
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P4-016
+
+**Description:**
+
+Files section in the dashboard (§25). Added 2026-12-02 (user decision).
+
+**Acceptance criteria:**
+
+- [ ] Recent files when a reliable source exists; open a file, its location and the default file manager.
+- [ ] Trash list and restore following the freedesktop trash specification; permanent deletion needs confirmation and never leaves the trash directory.
+- [ ] File names are data and are not logged.
+
+**Validation:**
+
+- Integration test on a temporary home and trash; the user's trash is never changed.
+
+**Evidence:** —
+
 ## P4-023 — Phase 4 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P4-001 to P4-022
+- **Dependencies:** P4-001 to P4-022, P4-024, P4-025
 
 **Description:**
 
@@ -2384,8 +2432,9 @@ Their planning status will be updated when the project is ready to begin them.
 | Phase | Name | Planning status |
 |---|---|---|
 | P5 | Visual Refinement | NOT PLANNED |
-| P6 | Reliability and Optimization | NOT PLANNED |
-| P7 | Installation and Release | NOT PLANNED |
+| P6 | mao Assistant | NOT PLANNED |
+| P7 | Reliability and Optimization | NOT PLANNED |
+| P8 | Installation and Release | NOT PLANNED |
 
 Before starting a future phase:
 

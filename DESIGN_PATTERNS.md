@@ -1066,9 +1066,9 @@ These conventions apply to all code and documentation.
   - Feature branches are optional and branch from `develop`.
 - Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.1.0`, following SemVer (`COMPONENT_SPECS.md` §41). A release is made only when the user decides the state is worth releasing.
 - Versions before `1.0.0` (user decision, 2026-12-01):
-  - A completed ROADMAP phase raises the minor version. `v0.1.0` is Phases 0 and 1; Phase 2 gives `0.2.0`, and so on up to Phase 5.
+  - A completed ROADMAP phase raises the minor version. `v0.1.0` is Phases 0 and 1; Phase 2 gives `0.2.0`, and so on up to Phase 6.
   - Fixes released between phases raise the patch version (`0.1.1`).
-  - `1.0.0` is the first stable release after Phase 6 (`COMPONENT_SPECS.md` §41).
+  - `1.0.0` is the first stable release after Phase 7 (`COMPONENT_SPECS.md` §41).
 - Release steps:
   1. On `develop`, set `VERSION` and turn the changelog's `Unreleased` section into `X.Y.Z — YYYY-MM-DD`. Commit as `Add: release X.Y.Z`.
   2. Merge `develop` into `main` with `--no-ff`.
