@@ -20,6 +20,7 @@ import qs.services.media
 import qs.services.network
 import qs.services.notifications
 import qs.services.panels
+import qs.services.session
 import qs.services.system
 import qs.services.theme
 import qs.services.updates
@@ -64,6 +65,7 @@ ShellRoot {
     readonly property string networkStatus: NetworkService.status
     readonly property string bluetoothStatus: BluetoothService.status
     readonly property string notificationsStatus: NotificationService.status
+    readonly property string sessionStatus: SessionService.status
     readonly property string updatesStatus: UpdateService.status
 
     LoggingCategory {

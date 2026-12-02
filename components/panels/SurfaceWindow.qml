@@ -168,7 +168,7 @@ PanelWindow {
 
             sourceComponent: ConfirmDialog {
                 dialog: root.shownDialog
-                scrim: !root.scrim
+                scrim: !root.scrim || (root.host?.content ?? null) !== null
             }
         }
     }

@@ -1013,7 +1013,7 @@ Behaviour:
 - Suspend executes directly.
 - Reboot requires a shell-native confirmation dialog.
 - Shutdown requires a shell-native confirmation dialog.
-- Logout is available as an action.
+- Log out requires a shell-native confirmation dialog, because it closes every application (user decision, 2026-12-02).
 - Lock screen is a separate quick action.
 
 Hover must never execute destructive actions.

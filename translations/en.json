@@ -11,5 +11,18 @@
   "launcher.empty": "No applications found",
   "launcher.error.missing": "This application is no longer installed",
   "launcher.error.terminal": "No terminal was found to open this application",
-  "launcher.error.command": "This application has no valid command"
+  "launcher.error.command": "This application has no valid command",
+  "session.suspend": "Suspend",
+  "session.logout": "Log out",
+  "session.reboot": "Restart",
+  "session.shutdown": "Shut down",
+  "session.logout.title": "Log out?",
+  "session.reboot.title": "Restart the computer?",
+  "session.shutdown.title": "Shut down the computer?",
+  "session.unsaved": "All applications will close. Save your work first.",
+  "session.none": "No action is available",
+  "session.error.inhibited": "Another application is preventing it right now",
+  "session.error.denied": "You do not have permission to do it",
+  "session.error.timeout": "The system did not answer in time",
+  "session.error.failed": "The action could not be completed"
 }

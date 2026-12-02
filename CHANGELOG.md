@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Power menu: suspend, log out, restart and shut down, through logind and Hyprland. All but suspend ask for confirmation. Only the actions the system allows are offered, and a refusal is explained in the menu. The nested development session never executes them.
 - Launcher: opens on the focused monitor with the applications at once, most used first, and filters as you type by name, description and keywords, ignoring accents. Arrows, Page Up/Down, Enter, Escape and the mouse work. Terminal applications use the detected terminal or `applications.terminal`. Usage counts stay in `~/.local/state/mao-shell/usage.json` and can be turned off with `usage.enabled`. The width is `launcher.widthPercent`.
 - Surfaces: full-screen overlays, a lateral panel with sidebar and up to two subpanels, and a confirmation dialog whose focus starts on Cancel for destructive actions. Escape, clicks outside and focus return work the same in all of them, one is open at a time, and they close when their monitor is removed. Panels opened without a monitor now use the focused one.
 - Icons and controls: our own set of 69 SVG icons coloured by the theme, and toggle, slider, circular dial, text field and scrollable list components, with keyboard use and visible focus. Controls show the reported state and only request changes. Icons can be replaced with files in `~/.config/mao-shell/icons/`, and the base icons can always be restored without deleting them.

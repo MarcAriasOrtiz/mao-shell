@@ -81,6 +81,15 @@ Singleton {
         return true;
     }
 
+    // Ends the Hyprland session. Only SessionService calls it, after the user
+    // has confirmed. False without Hyprland.
+    function exitSession(): bool {
+        if (!root.available)
+            return false;
+        Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit");
+        return true;
+    }
+
     // Title of the window last focused on a monitor, while it is on that
     // monitor's visible workspace (or its open special workspace); "" otherwise.
     function windowTitle(screen: string): string {

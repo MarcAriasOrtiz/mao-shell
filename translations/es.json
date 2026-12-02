@@ -11,5 +11,18 @@
   "launcher.empty": "No se ha encontrado ninguna aplicación",
   "launcher.error.missing": "Esta aplicación ya no está instalada",
   "launcher.error.terminal": "No se ha encontrado ningún terminal para abrir esta aplicación",
-  "launcher.error.command": "Esta aplicación no indica un comando válido"
+  "launcher.error.command": "Esta aplicación no indica un comando válido",
+  "session.suspend": "Suspender",
+  "session.logout": "Cerrar sesión",
+  "session.reboot": "Reiniciar",
+  "session.shutdown": "Apagar",
+  "session.logout.title": "¿Cerrar la sesión?",
+  "session.reboot.title": "¿Reiniciar el equipo?",
+  "session.shutdown.title": "¿Apagar el equipo?",
+  "session.unsaved": "Se cerrarán todas las aplicaciones. Guarda antes tu trabajo.",
+  "session.none": "No hay ninguna acción disponible",
+  "session.error.inhibited": "Otra aplicación lo está impidiendo ahora mismo",
+  "session.error.denied": "No tienes permiso para hacerlo",
+  "session.error.timeout": "El sistema no ha respondido a tiempo",
+  "session.error.failed": "No se ha podido completar la acción"
 }

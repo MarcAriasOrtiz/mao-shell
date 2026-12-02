@@ -652,6 +652,10 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Terminal applications get the setting `applications.terminal`, or the first of `$TERMINAL` and the known terminals that exists. Each terminal's way of taking a command is in `applicationLogic.js`.
   - Usage is in `$XDG_STATE_HOME/mao-shell/usage.json` (state, not configuration), at most 500 entries.
   - `LauncherView` keeps the focus in the search field and forwards the list keys.
+- **Session** (`services/session/SessionService.qml`, `modules/power-menu/`):
+  - `request(name)` is the only way to act: suspend runs directly, and log out, reboot and shutdown go through `PanelService.confirm`.
+  - logind is called with `busctl --system` through `CommandRunner`; `CanSuspend` and the like decide what is offered. Log out uses `HyprlandService.exitSession()`.
+  - `MAO_SHELL_SESSION_DRY_RUN=1` only logs the actions. `run-nested.sh` always sets it, because logind is the real one there. Tests use `lib/fake_logind.py` on a private system bus.
 - **Hyprland service** (`services/hyprland/HyprlandService.qml`): all Hyprland-specific code goes here (AGENTS §9).
   - It exposes `focusedScreen`, the focused monitor's name.
   - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
@@ -995,6 +999,7 @@ mao-shell/
 │   ├── clipboard/
 │   ├── weather/
 │   ├── updates/
+│   ├── session/
 │   ├── system/
 │   └── assistant/
 ├── config/

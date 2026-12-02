@@ -5,6 +5,9 @@
 # gets its own Wayland socket and Hyprland instance. Quickshell is started on
 # that socket only, so the user's desktop and any running shell are untouched.
 #
+# Power actions (suspend, reboot...) are never executed: logind is the real one,
+# so the shell runs with MAO_SHELL_SESSION_DRY_RUN=1.
+#
 # By default the shell shares the user's session D-Bus. With --private-bus it
 # gets its own bus, so services that claim a bus name (notification server,
 # tray watcher) can be tested without touching the user's desktop.
@@ -202,6 +205,7 @@ hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-
 -- SUPER + C is only used here, the user's config binds it to closing windows.
 hl.bind("SUPER + C", hl.dsp.global("mao-shell:panel-clock"))
 hl.bind("SUPER + SPACE", hl.dsp.global("mao-shell:launcher"))
+hl.bind("SUPER + P", hl.dsp.global("mao-shell:power-menu"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
@@ -289,6 +293,7 @@ state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 [[ $temp_config -eq 1 ]] && state_home="$work_dir/config/state"
 qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
+    MAO_SHELL_SESSION_DRY_RUN=1
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $private_bus -eq 1 ]]; then

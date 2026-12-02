@@ -2041,7 +2041,7 @@ Settings, modules, devices and actions in search, and the allow-listed command m
 
 ## P4-007 — Power Menu
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-003
 
@@ -2051,15 +2051,21 @@ Suspend, reboot, shutdown and log out (§18).
 
 **Acceptance criteria:**
 
-- [ ] A session service owns the actions, through logind and Hyprland, and reports failures.
-- [ ] Reboot and shutdown need confirmation; suspend and log out follow §18; hover never acts.
-- [ ] The lock screen action is hidden until a lock screen integration exists.
+- [x] A session service owns the actions, through logind and Hyprland, and reports failures.
+- [x] Reboot and shutdown need confirmation; suspend and log out follow §18; hover never acts.
+- [x] The lock screen action is hidden until a lock screen integration exists.
 
 **Validation:**
 
 - Integration test against fakes only: the user's session is never suspended, ended or rebooted by a test.
 
-**Evidence:** —
+**Evidence:**
+
+- Log out asks for confirmation (user decision, 2026-12-02; §18 updated).
+- Unit tests: `tst_sessionLogic.qml`. `tests/integration/session-service.sh` with a fake logind on a private system bus: availability, confirmation and cancelling, the three calls, failures (inhibited, denied, other), dry run, no logind.
+- Nested run with the dry run checked first: shortcut, arrows, Return on the focused Cancel, Tab and Return to accept (logged, not executed), suspend direct. Screenshots reviewed.
+- Not run: the real actions and the real Hyprland exit, by design. No test exercises the log out dispatch.
+- Pending: look and pointer check by the user.
 
 ## P4-008 — Performance Indicators and Dashboard
 
