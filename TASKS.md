@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 8% (2 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 12% (3 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1928,7 +1928,7 @@ The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATT
 
 ## P4-003 — Overlays, Lateral Panels and Subpanels
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-002
 
@@ -1938,11 +1938,11 @@ Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), e
 
 **Acceptance criteria:**
 
-- [ ] Full-screen overlay host with scrim, on the focused monitor, created only while open.
-- [ ] Lateral panel with fixed navigation sidebar and stable dimensions; at most two subpanels, the oldest closing when a third opens, with back navigation.
-- [ ] Confirmation dialog for destructive actions; its default focus is never the destructive choice.
-- [ ] Escape, click outside and focus return behave the same everywhere; one main surface is open at a time.
-- [ ] Closes cleanly when its monitor is removed.
+- [x] Full-screen overlay host with scrim, on the focused monitor, created only while open.
+- [x] Lateral panel with fixed navigation sidebar and stable dimensions; at most two subpanels, the oldest closing when a third opens, with back navigation.
+- [x] Confirmation dialog for destructive actions; its default focus is never the destructive choice.
+- [x] Escape, click outside and focus return behave the same everywhere; one main surface is open at a time.
+- [x] Closes cleanly when its monitor is removed.
 
 **Validation:**
 
@@ -1959,12 +1959,12 @@ Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), e
   - opening one surface closes the other.
 - Screenshots of overlay, lateral panel, subpanels, dialogs and hotplug reviewed (kept in the session scratchpad only).
 - Pointer check by the user (2026-12-02): everything worked as described.
-- Added at the user's request: Escape closes the subpanel under the pointer, and a click on an empty part of the main panel closes the subpanels. The same item structure passed a throwaway QtTest with simulated pointer and Escape (hover also over buttons). In the nested run, Escape closed the newest subpanel when the pointer was on none. `hyprctl` cursor moves send no pointer events there, so the real panel still needs the user's check.
-- Pending: pointer check of those two changes.
+- Added at the user's request: Escape closes the subpanel under the pointer, and a click on an empty part of the main panel closes the subpanels. The same item structure passed a throwaway QtTest with simulated pointer and Escape (hover also over buttons). In the nested run, Escape closed the newest subpanel when the pointer was on none. `hyprctl` cursor moves send no pointer events there, so the real panel was left to the user's check.
+- Pointer check of those two changes by the user (2026-12-02): correct.
 
 ## P4-004 — Launcher: Applications
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
