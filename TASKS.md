@@ -1302,7 +1302,7 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 **Objective:** Reliable, independently managed services that expose real system state to the UI (`ROADMAP.md` Phase 3).
 
-**Phase status:** COMPLETED (2026-12-02). Not released yet. Phase 4 is not planned yet.
+**Phase status:** COMPLETED (2026-12-02). Released as `v0.3.0`. Phase 4 is not planned yet.
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 

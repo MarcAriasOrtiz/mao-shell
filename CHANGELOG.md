@@ -2,7 +2,9 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
-## Unreleased
+## 0.3.0 — 2026-12-02
+
+Phase 3 (System Integrations).
 
 - Milestone: Phase 3 (System Integrations) completed. Process execution, workspaces and window title, system metrics, audio, media, network, Bluetooth, notifications and update checks are in place and validated. The notification server stays disabled in the real session until the production switch.
 - Update checks: official repository updates through `checkupdates` and AUR updates through `yay -Qua`, without root, every three hours. A package in both lists is counted once. AUR packages show yay's age. The last result is cached, so a restart does not check again early. A failed check keeps the last valid result, is flagged and is retried after 15 minutes, with backoff. Missing tools are reported as unavailable, not as failures. Tests use fake tools in a closed `PATH`.
