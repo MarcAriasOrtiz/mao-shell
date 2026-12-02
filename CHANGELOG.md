@@ -4,7 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
-- Network: connection and VPN in the top bar, and a dashboard with type, name, addresses, link speed, traffic and VPN state. With Wi-Fi hardware it lists the networks and can connect (with a password), disconnect, forget and switch Wi-Fi, reporting failures. Traffic and scanning run only while shown. Passwords go only to NetworkManager. Connections can be given another name with the pencil (`network.aliases`); only mao-shell shows it.
+- Network: connection and VPN in the top bar, and a dashboard with type, name, addresses, link speed, traffic and VPN state. With Wi-Fi hardware it lists the networks and can connect (with a password), disconnect, forget and switch Wi-Fi, reporting failures. Traffic and scanning run only while shown. Passwords go only to NetworkManager. Connections can be given another name by clicking theirs (`network.aliases`); only mao-shell shows it.
 - Audio and media: speaker and microphone in the top bar, where a click mutes, and a dashboard with a volume dial, microphone level and device selection. The active player shows its cover, application icon, title, artist and play/pause, and a dashboard with the time played, seeking when the player allows it, the controls it supports and player selection. A chosen player stays active until it closes or another one starts playing. A click on the large cover shows the application, when it allows it.
 - Panels stay open while a drag that started inside them goes on.
 - Development: `run-nested.sh --fake-media` runs with a private PipeWire and fake players, and `--fake-network` with a fake NetworkManager.

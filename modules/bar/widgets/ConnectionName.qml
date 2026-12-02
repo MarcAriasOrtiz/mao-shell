@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components.buttons
+import qs.components.controls
 import qs.components.inputs
 import qs.components.text
 import qs.services.config
@@ -7,8 +8,8 @@ import qs.services.network
 import qs.services.panels
 import qs.services.theme
 
-// A connection's name with a pencil to give it another one (an alias of
-// mao-shell; the connection itself is not changed).
+// A connection's name. Hovering shows that it can be changed, and a click (or
+// Enter) edits it: an alias of mao-shell; the connection itself is not changed.
 //
 // Properties: aliasId, original (the real name), label (muted text beside it),
 // nameFirst: false (default) puts the label first, true the name.
@@ -50,10 +51,50 @@ Item {
         id: texts
 
         visible: !root.editing
-        anchors.left: parent.left
-        anchors.right: pencil.left
-        anchors.rightMargin: ThemeService.spacingSm
-        height: Math.max(first.height, pencil.height)
+        width: parent.width
+        height: first.height + ThemeService.spacingSm
+
+        readonly property TextLabel nameText: root.nameFirst ? first : last
+
+        Rectangle {
+            id: target
+
+            // Around the name, which stays aligned with the other rows.
+            x: texts.nameText.x - ThemeService.spacingSm
+            width: texts.nameText.width + 2 * ThemeService.spacingSm
+            height: parent.height
+            radius: ThemeService.radiusSm
+            color: pointer.containsMouse ? ThemeService.surfaceHovered : "transparent"
+            border.width: pointer.containsMouse ? 1 : 0
+            border.color: ThemeService.border
+            activeFocusOnTab: !root.editing
+
+            Accessible.role: Accessible.Button
+            Accessible.name: root.shown
+            Accessible.description: TranslationService.tr("network.rename")
+            Accessible.onPressAction: root.edit()
+
+            Keys.onPressed: event => {
+                if (!event.isAutoRepeat && [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+                    event.accepted = true;
+                    root.edit();
+                }
+            }
+
+            FocusRing {
+                shown: target.activeFocus
+                radius: target.radius
+            }
+
+            MouseArea {
+                id: pointer
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.edit()
+            }
+        }
 
         TextLabel {
             id: first
@@ -65,27 +106,15 @@ Item {
         }
 
         TextLabel {
-            anchors.left: first.right
-            anchors.leftMargin: ThemeService.spacing
-            anchors.right: parent.right
+            id: last
+
+            x: parent.width - width
             anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignRight
+            width: Math.min(implicitWidth, parent.width - first.width - ThemeService.spacing)
             elide: Text.ElideMiddle
             text: root.nameFirst ? root.label : root.shown
             tone: root.nameFirst ? "muted" : "normal"
         }
-    }
-
-    IconButton {
-        id: pencil
-
-        anchors.right: parent.right
-        anchors.verticalCenter: texts.verticalCenter
-        visible: !root.editing
-        icon: "edit"
-        iconSize: "sm"
-        label: TranslationService.tr("network.rename")
-        onClicked: root.edit()
     }
 
     TextField {

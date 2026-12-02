@@ -2159,7 +2159,7 @@ Network indicator, dashboard and Wi-Fi and VPN controls (§14).
 - Passwords: sent only to NetworkManager over D-Bus (it stores them, as with any other client). IPC cannot give one. The field is cleared when it is sent.
 - VPN: state only. No control interface could be verified here (Tailscale needs operator rights, and there are no NetworkManager VPN profiles), so there are no VPN controls.
 - Not tested: real Wi-Fi (no hardware). Enterprise and WEP networks are shown as not supported.
-- User check (2026-12-02): all works; asked for names of their own for the connections. Added as aliases in the settings (`network.aliases`), with unit tests and a nested run.
+- User check (2026-12-02): all works; asked for names of their own for the connections. Added as aliases in the settings (`network.aliases`), with unit tests and a nested run. At their request the name itself is the control (hover, click or Enter), without a pencil.
 
 ## P4-011 — Bluetooth Controls
 
