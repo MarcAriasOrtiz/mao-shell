@@ -30,6 +30,11 @@
       "visibility": "always",
       "widgets": [
         {
+          "type": "media",
+          "id": "media",
+          "section": "start"
+        },
+        {
           "type": "workspaces",
           "id": "workspaces",
           "section": "center"
@@ -42,6 +47,11 @@
         {
           "type": "performance",
           "id": "performance",
+          "section": "end"
+        },
+        {
+          "type": "audio",
+          "id": "audio",
           "section": "end"
         },
         {

@@ -14,6 +14,8 @@ import "applicationLogic.js" as Logic
 //   - apps: [{ id, name, description, icon, terminal }], most used first.
 //   - search(query): the matching ones, best match first.
 //   - iconSource(icon): image URL, "" when there is none.
+//   - applicationIcon(name): image URL of the application whose desktop entry best
+//     matches a name, "" when there is none.
 //   - launch(id): "" or a translation key explaining why not. The process
 //     is detached, so "" means it was started, not that it succeeded.
 //
@@ -46,6 +48,13 @@ Singleton {
         if (icon === "")
             return "";
         return icon.startsWith("/") ? `file://${encodeURI(icon).replace(/[?#]/g, encodeURIComponent)}` : Quickshell.iconPath(icon, true);
+    }
+
+    function applicationIcon(name: string): string {
+        // Reading the list makes bindings follow installed applications.
+        if (name === "" || d.entries.length === 0)
+            return "";
+        return root.iconSource(DesktopEntries.heuristicLookup(name)?.icon ?? "");
     }
 
     function launch(id: string): string {

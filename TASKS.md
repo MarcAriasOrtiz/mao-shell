@@ -2100,7 +2100,7 @@ CPU, RAM and GPU in the bar and the performance dashboard (§10).
 
 ## P4-009 — Audio and Media Controls
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
@@ -2110,16 +2110,22 @@ Bar widgets and dashboards for audio and media (§11, §13).
 
 **Acceptance criteria:**
 
-- [ ] Speaker and microphone indicators; click toggles mute; dashboard with volume dial and device selection.
-- [ ] Media widget with title, artist, cover and state; dashboard with controls and player selection, honouring capabilities.
-- [ ] Covers load asynchronously at bounded size; missing covers have a fallback.
-- [ ] State follows external changes live.
+- [x] Speaker and microphone indicators; click toggles mute; dashboard with volume dial and device selection.
+- [x] Media widget with title, artist, cover and state; dashboard with controls and player selection, honouring capabilities.
+- [x] Covers load asynchronously at bounded size; missing covers have a fallback.
+- [x] State follows external changes live.
 
 **Validation:**
 
 - Nested or headless runs with the private PipeWire and fake players; real audio and players only with the user's agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- Unit tests: `tst_audioWidgetLogic.qml`, `tst_mediaWidgetLogic.qml` and `tst_mediaLogic.qml` (selection, raise). `media-service.sh`: raise and player selection.
+- `run-nested.sh --fake-media`: private PipeWire and two fake players; the user's volume was unchanged after the run.
+- Nested runs with an emulated pointer: hover opens each dashboard without changing state; a click on the speaker, microphone or play/pause acts and does not pin; a click on the percentage or the track pins; a dial drag outside the panel keeps it open until release; changes made with `wpctl` and by the players are shown live; a 1200x1200 cover and a missing one (fallback); long title elided; vertical bar. Screenshots reviewed.
+- Fixed on the way: the audio widget stayed hidden when audio arrived after it was created.
+- Pending: user check. Covers over http(s) and real players were not tested.
 
 ## P4-010 — Network Controls
 

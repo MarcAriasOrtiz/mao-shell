@@ -168,7 +168,8 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 |---|---|---|
 | `Surface` | `qs.components.panels` | Themed container: `surface` or `surfaceElevated` (`elevated`), optional hairline `border` (`bordered`), optional `surfaceOpacity` on the background only (`translucent`), `radius` and a `padding` inset (default `spacingMd`). Without an explicit size it wraps its children's bounding box. |
 | `ActionButton` | `qs.components.buttons` | Push button: `text`, `emphasized` (primary outline, bold label), `busy` (ignores input, shows "…" until the action is confirmed), `enabled`. Signal `clicked()` comes from a pointer click or Enter/Return/Space while focused, and Tab takes focus. States are not shown by colour alone: hover adds an outline, a press moves the label down 1 px, focus draws the `FocusRing`, and a disabled button is dimmed with `disabledOpacity`. The label always uses text colours, whose contrast is guaranteed. State logic is in `buttonLogic.js`. |
-| `IconButton` | `qs.components.buttons` | Icon button with optional caption: `icon`, `text`, `label`, `selected` (filled, edge mark and bold caption). `hoverStyle: false` with `pointed()` lets the pointer move the focus instead of adding a second highlight. Signals `clicked()`, `pointed()`. |
+| `OptionRow` | `qs.components.buttons` | One choice of a short exclusive list: `text`, `detail`, `selected` (check mark and bold). Signal `clicked()`; the owner changes `selected`. |
+| `IconButton` | `qs.components.buttons` | Icon button with optional caption: `icon`, `iconSize`, `text`, `label`, `selected` (filled, edge mark and bold caption). `hoverStyle: false` with `pointed()` lets the pointer move the focus instead of adding a second highlight. Signals `clicked()`, `pointed()`. |
 | `OverlayHost`, `LateralPanel` | `qs.components.panels` | Main surfaces opened through `PanelService`; see "Surfaces" in §21. |
 | `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). |
 | `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
@@ -617,19 +618,20 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - **Panels** (`services/panels/PanelService.qml`, `modules/bar/PanelHost.qml`):
   - **State:** one panel is open at a time, named after the widget id that owns it.
     - `PanelService` holds `{ name, screen, mode }`; the logic is in `panelLogic.js`.
-    - `hover` panels are contextual and information only. `pinned` panels come from a click or IPC.
+    - `hover` panels are contextual: opening one never changes state, but its controls work. `pinned` panels come from a click or IPC.
     - A hover panel never replaces a pinned one.
     - IPC: `qs ipc call panels open|close|toggle|status`.
   - **Opening:**
     - A widget offers a panel by declaring `property Component panel` (and optionally `panelOnHover: false`).
-    - `WidgetHost` opens it on hover and toggles it pinned on click.
+    - `WidgetHost` opens it on hover and toggles it pinned on click. A control inside the widget takes its own clicks (`MouseArea`), so they do not pin.
+    - A widget that starts empty must not depend only on its children's `visible`: below a hidden host they get no visibility change, so also set their size to 0.
   - **Drawing:**
     - `PanelHost` draws the panel inside the bar frame as a tab that grows inward from its bar, centred on the widget and kept inside the desktop area.
     - The frame draws its background as a separate `ShapePath` and adds it to the input region. A single odd-even path with the extra rectangle mis-triangulated.
     - Growing and shrinking use `durationNormal`, instant with reduced motion.
     - An auto-hide bar stays revealed while its panel is open.
   - **Closing:**
-    - Hover panels close 300 ms after the pointer leaves both the trigger and the panel.
+    - Hover panels close 300 ms after the pointer leaves both the trigger and the panel. While a button pressed inside is held, the panel stays and the frame takes input everywhere, because the compositor ends a drag that leaves the input region.
     - While a pinned panel is open, the frame takes `WlrKeyboardFocus.Exclusive`; Escape closes the panel.
     - A `HyprlandFocusGrab` closes it on a click outside. The grab starts 50 ms after the panel opens, because it was cleared at once when it started together with the keyboard focus change.
   - The `BarEdgeState` strips are disabled unless their bar is `autohide`, so they do not take hover from the widgets.
@@ -689,11 +691,11 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Status: `initializing`, `ready`, or `unavailable` when no daemon answers within 5 s or the connection is lost. Quickshell reconnects by itself when PipeWire returns. Without a daemon Quickshell logs its own `ERROR ... Failed to connect pipewire context`.
   - IPC `audio`: `snapshot`, `setVolume <sink|source> <0.4|40%|+5%|-5%>`, `setMuted <kind> <true|false>`, `toggleMute <kind>`, `setDefault <kind> <node name>`.
 - **Media** (`services/media/MediaService.qml`, logic in `mediaLogic.js`), through `Quickshell.Services.Mpris`, with no per-player code:
-  - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
-  - **Active player** (`activeId`, `active`): among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
-  - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` and the matching capability. They return `true` when sent; the state changes only when the player reports it.
+  - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious, canRaise }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
+  - **Active player** (`activeId`, `active`): the one chosen with `select(id)`, until it goes away or another starts playing; else, among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
+  - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous`, `raise` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` (not needed by `raise`) and the matching capability. They return `true` when sent; the state changes only when the player reports it.
   - Status is always `ready`: no players is a normal state.
-  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous <id or "">`.
+  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous|raise|select <id or "">`.
 - **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Read-only; connect and disconnect come with the Phase 4 controls:
   - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
   - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.

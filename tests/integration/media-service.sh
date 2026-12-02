@@ -137,6 +137,21 @@ sleep 0.5
 expect "no refused call reached alpha" "$(calls alpha Next)/$(calls alpha Pause)" "1/1"
 expect "unknown player" "$(ipc media play org.mpris.MediaPlayer2.nope)" "error: request refused"
 
+section "raise and selection"
+expect "raise refused" "$(ipc media raise org.mpris.MediaPlayer2.beta)" "error: request refused"
+tell beta "can CanRaise true"
+wait_for "canRaise seen" is "$(player beta .canRaise)" true
+expect "raise" "$(ipc media raise org.mpris.MediaPlayer2.beta)" "ok"
+wait_for "beta got Raise" test "$(calls beta Raise)" = 1
+expect "select alpha" "$(ipc media select org.mpris.MediaPlayer2.alpha)" "ok"
+expect "alpha active although beta plays" "$(snap .activeId)" "org.mpris.MediaPlayer2.alpha"
+tell beta "state Paused"
+sleep 0.3
+expect "selection kept" "$(snap .activeId)" "org.mpris.MediaPlayer2.alpha"
+tell beta "state Playing"
+wait_for "another player starting ends the selection" is .activeId org.mpris.MediaPlayer2.beta
+expect "unknown player not selected" "$(ipc media select nope)" "error: request refused"
+
 section "art URL"
 tell beta "track Song|Singer|file:///tmp/cover.png"
 wait_for "file art kept" is "$(player beta .artUrl)" "file:///tmp/cover.png"

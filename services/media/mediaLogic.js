@@ -12,7 +12,8 @@ const ACTIONS = {
     pause: "canPause",
     togglePlaying: "canTogglePlaying",
     next: "canGoNext",
-    previous: "canGoPrevious"
+    previous: "canGoPrevious",
+    raise: "canRaise"
 };
 
 function stateName(value) {
@@ -36,17 +37,20 @@ function safeArtUrl(url) {
 }
 
 // Whether a player (plain object) supports a control action. Everything
-// needs canControl.
+// needs canControl, except raise, which belongs to the application.
 function canRequest(player, action) {
-    return !!player && isAction(action) && player.canControl === true && player[ACTIONS[action]] === true;
+    return !!player && isAction(action) && (action === "raise" || player.canControl === true) && player[ACTIONS[action]] === true;
 }
 
-// The active player's id: among playing players the most recently active,
-// else the most recently active of all; "" with no players.
+// The active player's id: the one the user selected while it exists; else,
+// among playing players the most recently active, else the most recently
+// active of all; "" with no players.
 // `activity` maps id -> a counter that grows each time a player appears,
 // changes playback state or changes track.
-function selectActive(players, activity) {
+function selectActive(players, activity, selected) {
     const list = Array.isArray(players) ? players : [];
+    if (selected && list.some(p => p.id === selected))
+        return selected;
     const recent = (a, b) => (activity?.[b.id] ?? 0) - (activity?.[a.id] ?? 0);
     const playing = list.filter(p => p.state === "playing").sort(recent);
     if (playing.length > 0)

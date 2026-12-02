@@ -105,10 +105,12 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            x: root.panelRect.x
-            y: root.panelRect.y
-            width: root.panelRect.width
-            height: root.panelRect.height
+            // Everything while a drag that started in the panel goes on: the
+            // compositor ends it when the pointer leaves the input region.
+            x: panel.held ? 0 : root.panelRect.x
+            y: panel.held ? 0 : root.panelRect.y
+            width: panel.held ? root.width : root.panelRect.width
+            height: panel.held ? root.height : root.panelRect.height
         }
     }
 

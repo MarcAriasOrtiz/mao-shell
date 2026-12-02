@@ -10,7 +10,8 @@ import "barLogic.js" as Logic
 // it (`durationNormal`, instant with reduced motion) and hosts its content.
 //
 // Hover panels close `PANEL_CLOSE_DELAY_MS` after the pointer has left both
-// the trigger and the panel. Pinned panels take keyboard focus here; Escape
+// the trigger and the panel, and never while a button pressed inside is held (a
+// drag may leave the panel). Pinned panels take keyboard focus here; Escape
 // closes them (click-outside is handled by the frame's focus grab).
 FocusScope {
     id: root
@@ -115,7 +116,20 @@ FocusScope {
         id: hover
     }
 
-    readonly property bool pointerInside: hover.hovered || (root.shownHost?.hovered ?? false)
+    // A button pressed inside the panel is still down.
+    readonly property alias held: press.active
+
+    // Above the content, so it sees every press; it never takes one.
+    Item {
+        anchors.fill: parent
+        z: 1
+
+        PointHandler {
+            id: press
+        }
+    }
+
+    readonly property bool pointerInside: hover.hovered || root.held || (root.shownHost?.hovered ?? false)
 
     function updateCloseDelay() {
         if (root.open && PanelService.mode === "hover" && !root.pointerInside)

@@ -11,6 +11,7 @@ import "buttonLogic.js" as Logic
 //   icon:     icon name.
 //   text:     caption; "" shows only the icon.
 //   label:    accessible name, default `text`.
+//   iconSize: "lg" (default) or another Icon size.
 //   selected: false (default). The current item of a group: filled background,
 //             edge mark and bold caption.
 //   hoverStyle: true (default). false where the pointer moves the focus
@@ -23,6 +24,7 @@ Item {
     property string text: ""
     property string label: root.text
     property bool selected: false
+    property string iconSize: "lg"
 
     property bool hoverStyle: true
 
@@ -33,7 +35,7 @@ Item {
     readonly property bool raised: root.visualState === "hovered" || root.visualState === "pressed"
     property bool keyPressed: false
 
-    implicitWidth: Math.max(content.implicitWidth, ThemeService.textSizeXl) + 2 * ThemeService.spacingSm
+    implicitWidth: content.implicitWidth + 2 * ThemeService.spacingSm
     implicitHeight: content.implicitHeight + 2 * ThemeService.spacingSm
     activeFocusOnTab: root.enabled
     opacity: root.enabled ? 1 : ThemeService.disabledOpacity
@@ -79,7 +81,7 @@ Item {
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             name: root.icon
-            size: "lg"
+            size: root.iconSize
             tone: root.enabled ? "normal" : "disabled"
         }
 

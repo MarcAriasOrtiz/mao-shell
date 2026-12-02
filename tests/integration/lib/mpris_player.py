@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A fake MPRIS player for integration tests (tests/integration/media-service.sh).
 
-Run only on a private session bus. It owns org.mpris.MediaPlayer2.<name> and
+Usage: mpris_player.py <name> [desktop entry]. Run only on a private session
+bus. It owns org.mpris.MediaPlayer2.<name> and
 implements the MediaPlayer2 and MediaPlayer2.Player interfaces as far as the
 shell uses them.
 
@@ -76,6 +77,8 @@ class Player:
     def __init__(self, name):
         self.name = name
         self.status = "Stopped"
+        self.entry = sys.argv[2] if len(sys.argv) > 2 else f"mao-test-{name}"
+        self.raisable = False
         self.track = ("Track 1", "Artist 1", "")
         self.number = 1
         self.can = {
@@ -118,10 +121,10 @@ class Player:
     def root_props(self):
         return {
             "CanQuit": GLib.Variant("b", False),
-            "CanRaise": GLib.Variant("b", False),
+            "CanRaise": GLib.Variant("b", self.raisable),
             "HasTrackList": GLib.Variant("b", False),
             "Identity": GLib.Variant("s", f"Test Player {self.name}"),
-            "DesktopEntry": GLib.Variant("s", f"mao-test-{self.name}"),
+            "DesktopEntry": GLib.Variant("s", self.entry),
             "SupportedUriSchemes": GLib.Variant("as", []),
             "SupportedMimeTypes": GLib.Variant("as", []),
         }
@@ -178,6 +181,13 @@ class Player:
             self.changed(["Metadata"])
         elif command == "can":
             key, _, value = rest.partition(" ")
+            if key == "CanRaise":
+                self.raisable = value == "true"
+                self.connection.emit_signal(
+                    None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                    GLib.Variant("(sa{sv}as)", (ROOT, {key: GLib.Variant("b", self.raisable)}, [])))
+                print("done can", flush=True)
+                return True
             self.can[key] = value == "true"
             self.changed([key])
         elif command == "quit":
