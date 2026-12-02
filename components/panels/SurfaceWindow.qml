@@ -158,7 +158,7 @@ PanelWindow {
                 focus: true
                 sourceComponent: root.host?.content ?? null
                 // The content is the focused item, so its own focus applies.
-                onLoaded: item.focus = true
+                onLoaded: (item as Item).focus = true
             }
         }
 
