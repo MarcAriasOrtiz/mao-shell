@@ -205,7 +205,9 @@ hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-
 -- SUPER + C is only used here, the user's config binds it to closing windows.
 hl.bind("SUPER + C", hl.dsp.global("mao-shell:panel-clock"))
 hl.bind("SUPER + SPACE", hl.dsp.global("mao-shell:launcher"))
-hl.bind("SUPER + P", hl.dsp.global("mao-shell:power-menu"))
+-- Plain keys: the outer session takes its own SUPER binds first.
+hl.bind("F1", hl.dsp.global("mao-shell:launcher"))
+hl.bind("F2", hl.dsp.global("mao-shell:power-menu"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
@@ -349,6 +351,8 @@ log "quickshell pid $qs_pid: configuration loaded"
 if [[ -z "$check_seconds" ]]; then
     log "running; close the nested Hyprland window or press Ctrl+C to stop"
     log "follow the shell log with: tail -f $qs_log"
+    log "keys in the window: F1 launcher, F2 power menu"
+    log "IPC from another terminal: qs ipc --pid $qs_pid call panels toggle power-menu \"\""
     log "virtual outputs (nested only): hyprctl -i $instance_sig output create headless NAME | output remove NAME"
     wait "$hypr_pid" || true
     hypr_pid=""
