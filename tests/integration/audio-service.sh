@@ -39,9 +39,13 @@ for tool in pipewire wireplumber wpctl pw-dump jq; do
     fi
 done
 
-# The user's own WirePlumber state (defaults, volumes) must not change.
+# The user's own WirePlumber state (defaults, device volumes) must not change.
+# stream-properties is left out: the user's WirePlumber rewrites it whenever any
+# of their applications opens a stream, and this test opens no streams. The test
+# devices must not appear in any file.
 user_wp_state="${XDG_STATE_HOME:-$HOME/.local/state}/wireplumber"
-user_wp_before="$(ls -l --time-style=full-iso "$user_wp_state" 2>/dev/null || true)"
+user_wp_files() { (cd "$user_wp_state" 2>/dev/null && find . -type f ! -name stream-properties -printf '%f %s %t\n' | sort) || true; }
+user_wp_before="$(user_wp_files)"
 
 section "without PipeWire"
 start_shell
@@ -129,6 +133,7 @@ stop_shell
 
 # The private WirePlumber kept its state in the test directory only.
 check "WirePlumber state stayed private" test -d "$pw_dir/state/wireplumber"
-expect "user's WirePlumber state untouched" "$(ls -l --time-style=full-iso "$user_wp_state" 2>/dev/null || true)" "$user_wp_before"
+expect "user's WirePlumber state untouched" "$(user_wp_files)" "$user_wp_before"
+expect "no test device in the user's WirePlumber state" "$(grep -rl mao_test_ "$user_wp_state" 2>/dev/null || true)" ""
 
 finish

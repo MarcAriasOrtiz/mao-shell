@@ -22,3 +22,6 @@ CLAUDE.local.md
 
 # QML tooling caches
 .qmlls.ini
+
+# Python bytecode (test helpers)
+__pycache__/
