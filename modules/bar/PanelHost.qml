@@ -20,7 +20,7 @@ FocusScope {
     required property var screenScope
 
     readonly property bool open: PanelService.activeName !== "" && PanelService.activeScreen === (root.screenScope?.name ?? "")
-    readonly property var host: root.open ? root.frame.findHost(PanelService.activeName) : null
+    readonly property var host: root.open && !PanelService.isSurface(PanelService.activeName) ? root.frame.findHost(PanelService.activeName) : null
     readonly property bool pinned: root.host !== null && PanelService.mode === "pinned"
     // The last host shown, kept while the panel animates closed.
     property var shownHost: null
@@ -82,7 +82,10 @@ FocusScope {
         if (root.pinned)
             root.forceActiveFocus();
     }
-    Keys.onEscapePressed: PanelService.close("")
+    Keys.onEscapePressed: event => {
+        if (!event.isAutoRepeat)
+            PanelService.back();
+    }
 
     // Content stays at the bar's far side of the panel, so it slides in with
     // the panel instead of being squeezed.

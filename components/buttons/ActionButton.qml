@@ -12,6 +12,8 @@ import "buttonLogic.js" as Logic
 //               `primary` outline is always drawn and the label is bold. The
 //               label keeps the text colour, whose contrast is guaranteed
 //               (`primary` is only guaranteed for indicators).
+//   destructive: false (default). true draws an `error` outline; the label must
+//               name the action.
 //   busy:       false (default). true while the action it started has not
 //               been confirmed; the button ignores input and shows "…".
 //   enabled:    Item's own; a disabled button is dimmed with
@@ -28,6 +30,7 @@ Item {
 
     property string text: ""
     property bool emphasized: false
+    property bool destructive: false
     property bool busy: false
 
     signal clicked()
@@ -55,8 +58,8 @@ Item {
         anchors.fill: parent
         radius: ThemeService.radius
         color: root.visualState === "hovered" || root.visualState === "pressed" ? ThemeService.surfaceHovered : ThemeService.surfaceElevated
-        border.width: root.emphasized || root.visualState === "hovered" || root.visualState === "pressed" ? 1 : 0
-        border.color: root.emphasized ? ThemeService.primary : ThemeService.border
+        border.width: root.emphasized || root.destructive || root.visualState === "hovered" || root.visualState === "pressed" ? 1 : 0
+        border.color: root.destructive ? ThemeService.error : root.emphasized ? ThemeService.primary : ThemeService.border
 
         Behavior on color {
             ColorAnimation {

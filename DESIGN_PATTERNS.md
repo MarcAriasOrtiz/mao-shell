@@ -168,6 +168,8 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 |---|---|---|
 | `Surface` | `qs.components.panels` | Themed container: `surface` or `surfaceElevated` (`elevated`), optional hairline `border` (`bordered`), optional `surfaceOpacity` on the background only (`translucent`), `radius` and a `padding` inset (default `spacingMd`). Without an explicit size it wraps its children's bounding box. |
 | `ActionButton` | `qs.components.buttons` | Push button: `text`, `emphasized` (primary outline, bold label), `busy` (ignores input, shows "…" until the action is confirmed), `enabled`. Signal `clicked()` comes from a pointer click or Enter/Return/Space while focused, and Tab takes focus. States are not shown by colour alone: hover adds an outline, a press moves the label down 1 px, focus draws the `FocusRing`, and a disabled button is dimmed with `disabledOpacity`. The label always uses text colours, whose contrast is guaranteed. State logic is in `buttonLogic.js`. |
+| `IconButton` | `qs.components.buttons` | Icon button with optional caption: `icon`, `text`, `label`, `selected` (filled, edge mark and bold caption). Signal `clicked()`. |
+| `OverlayHost`, `LateralPanel` | `qs.components.panels` | Main surfaces opened through `PanelService`; see "Surfaces" in §21. |
 | `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). |
 | `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
 | `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG. Only the shape is used and the theme gives the colour. State variants are separate icons. |
@@ -633,6 +635,17 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Keyboard:**
     - Inside a pinned panel, Tab moves through its focusable items in order (wrapping) and the `FocusRing` shows where focus is.
     - On close, Hyprland returns keyboard focus to the window that had it.
+- **Surfaces** (`components/panels/`, state in `PanelService`):
+  - **Types:**
+    - `OverlayHost` (`name`, content) is a full-screen overlay with a dimmed background.
+    - `LateralPanel` (`name`, `views`, `subpanels`) has a fixed sidebar. Its size depends only on the monitor (`lateralLogic.js`).
+    - Both register their name with `PanelService` and open on the focused monitor.
+  - **Window:** `SurfaceLoader` creates `SurfaceWindow` only while the surface is open, plus its closing animation. It loads it by URL, so modules also load headless. When the monitor is removed, `PanelService` closes the panel and the window goes at once.
+  - **State:** `view` and `subpanels` (oldest first) live in `PanelService`. A third subpanel closes the oldest; a view change closes them all. Visited views stay loaded while the panel is open, and the last view is remembered.
+  - **Closing:** `back()` (Escape, back arrow) closes the dialog, then the newest subpanel, then the panel. A click outside, or on another monitor (`HyprlandFocusGrab`), closes the surface. Escape auto-repeat is ignored. Content must accept clicks on what it draws.
+  - **Focus:** each level is a `FocusScope`, so closing a level returns the focus to the item that had it below. The root of the content gets the focus and chooses its first item with `focus: true`.
+  - **Confirmation:** `PanelService.confirm(request)` returns an id, and `answered(id, accepted)` follows exactly once. Requests are destructive unless they say `destructive: false`, and then the focus starts on Cancel. Tab stays inside. It is drawn by the open surface, or by `modules/dialogs` when none is open. Changing the panel or losing the monitor cancels it. IPC can cancel it but never accept it.
+  - **Namespaces:** `mao-shell-panel` (blurred) and `mao-shell-overlay`, on the overlay layer.
 - **Hyprland service** (`services/hyprland/HyprlandService.qml`): all Hyprland-specific code goes here (AGENTS §9).
   - It exposes `focusedScreen`, the focused monitor's name.
   - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.

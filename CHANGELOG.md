@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Surfaces: full-screen overlays, a lateral panel with sidebar and up to two subpanels, and a confirmation dialog whose focus starts on Cancel for destructive actions. Escape, clicks outside and focus return work the same in all of them, one is open at a time, and they close when their monitor is removed. Panels opened without a monitor now use the focused one.
 - Icons and controls: our own set of 69 SVG icons coloured by the theme, and toggle, slider, circular dial, text field and scrollable list components, with keyboard use and visible focus. Controls show the reported state and only request changes. Icons can be replaced with files in `~/.config/mao-shell/icons/`, and the base icons can always be restored without deleting them.
 - Translations: Spanish and English texts in `translations/`, following the system language with Spanish as fallback, or the new `language` setting, live. Dates use the matching locale. Missing texts fall back and are logged once.
 

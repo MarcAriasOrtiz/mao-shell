@@ -124,7 +124,10 @@ PanelWindow {
 
         active: root.panelPinned && grabDelay.ready
         windows: [root]
-        onCleared: PanelService.close("")
+        onCleared: {
+            if (root.panelPinned)
+                PanelService.close(panel.host?.widget?.id ?? "");
+        }
     }
 
     Timer {

@@ -29,6 +29,7 @@ The frame's blur needs a layer rule. It is added next to the existing ones in `c
 
 ```lua
 layerrule("mao-shell-frame", { blur = true, ignore_alpha = 0 })
+layerrule("mao-shell-panel", { blur = true, ignore_alpha = 0 }) -- lateral panels (P4-003)
 ```
 
 ## Not proposed yet

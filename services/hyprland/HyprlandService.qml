@@ -32,6 +32,12 @@ Singleton {
 
     readonly property string focusedScreen: root.available ? (Hyprland.focusedMonitor?.name ?? "") : ""
 
+    Binding {
+        target: PanelService
+        property: "preferredScreen"
+        value: root.focusedScreen
+    }
+
     // Valid shortcuts; invalid entries are logged and skipped.
     readonly property var shortcuts: Shortcuts.SHORTCUTS.filter(entry => {
         const error = Shortcuts.validate(entry);

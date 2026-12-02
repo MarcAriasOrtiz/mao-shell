@@ -190,6 +190,7 @@ hl.config({
 -- Blur behind mao-shell's frame, as a layer rule would do in the user's
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
+hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-panel" }, blur = true, ignore_alpha = 0 })
 
 -- Test binds for mao-shell's global shortcuts (nested instance only). The
 -- user's own binds are a separate proposal (docs/HYPRLAND_INTEGRATION.md);

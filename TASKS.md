@@ -1928,7 +1928,7 @@ The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATT
 
 ## P4-003 — Overlays, Lateral Panels and Subpanels
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-002
 
@@ -1948,7 +1948,17 @@ Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), e
 
 - Unit tests of the panel logic; headless IPC test; nested run with hotplug and screenshots; manual pointer check by the user.
 
-**Evidence:** —
+**Evidence:**
+
+- Unit tests: `tst_panelLogic.qml` (subpanels, views, monitor removal, dialog defaults) and `tst_lateralLogic.qml`. Headless: `tests/integration/panels.sh` with `tests/visual/SurfacesPreview.qml`.
+- Nested run with a private bus (58 s, PASS, no warnings):
+  - the surface windows exist only while open (`hyprctl layers`), and an overlay without a monitor opens on the focused one;
+  - Escape closes one level at a time, and focus returns to the window;
+  - Return on the destructive dialog answers `false`, and Tab then Return answers `true`;
+  - a panel with a pending dialog on a virtual output closes and cancels it when the output is removed;
+  - opening one surface closes the other.
+- Screenshots of overlay, lateral panel, subpanels, dialogs and hotplug reviewed (kept in the session scratchpad only).
+- Pending: pointer check by the user.
 
 ## P4-004 — Launcher: Applications
 

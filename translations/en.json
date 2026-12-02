@@ -3,5 +3,7 @@
   "workspaces.active": "Workspace {name}, active",
   "workspaces.occupied": "Workspace {name}, occupied",
   "workspaces.empty": "Workspace {name}, empty",
-  "window.active": "Active window: {title}"
+  "window.active": "Active window: {title}",
+  "dialog.cancel": "Cancel",
+  "panel.back": "Back"
 }
