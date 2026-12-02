@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 12% (3 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 16% (4 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1964,7 +1964,7 @@ Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), e
 
 ## P4-004 — Launcher: Applications
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
@@ -1991,7 +1991,8 @@ Launcher window and application search (§19.1–19.2).
 - Opening time, request to first frame with the list: 67 ms the first time, 42, 44, 49 and 61 ms afterwards.
 - Reopening a focused text field makes Qt log a text-input warning (`enableSurface`); typing works, and it was added to the known noise.
 - Limitation: a detached launch cannot report that the program failed afterwards.
-- Pending: pointer and look check by the user.
+- Pointer and look check by the user (2026-12-02): correct.
+- The user saw windows covering each other in the nested session. It also happens there without mao-shell: the nested config did not suppress maximize requests, unlike the user's. The rule was added to `run-nested.sh`.
 
 ## P4-005 — Launcher: Calculator and File Search
 

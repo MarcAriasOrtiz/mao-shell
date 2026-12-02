@@ -187,6 +187,10 @@ hl.config({
     },
 })
 
+-- Keep windows tiled, as the user's configuration does: some applications ask
+-- to be maximized and would cover the others.
+hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+
 -- Blur behind mao-shell's frame, as a layer rule would do in the user's
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
