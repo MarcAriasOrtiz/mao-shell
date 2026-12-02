@@ -99,5 +99,7 @@
   "network.error.invalid": "La contraseña debe tener entre 8 y 63 caracteres",
   "network.error.lost": "Se ha perdido la red",
   "network.error.timeout": "La red no ha respondido a tiempo",
-  "network.error.failed": "No se ha podido completar la acción"
+  "network.error.failed": "No se ha podido completar la acción",
+  "network.rename": "Cambiar el nombre que se muestra",
+  "network.renameHint": "Vacío: nombre original"
 }

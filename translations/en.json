@@ -99,5 +99,7 @@
   "network.error.invalid": "The password must have 8 to 63 characters",
   "network.error.lost": "The network was lost",
   "network.error.timeout": "The network did not answer in time",
-  "network.error.failed": "The action could not be completed"
+  "network.error.failed": "The action could not be completed",
+  "network.rename": "Change the name shown",
+  "network.renameHint": "Empty: original name"
 }

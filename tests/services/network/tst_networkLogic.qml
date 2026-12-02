@@ -97,6 +97,24 @@ TestCase {
         compare(Logic.failure(77), "failed");
     }
 
+    function test_aliases() {
+        const one = Logic.withAlias([], "wired:eth0", "  Casa   fibra ", "Wired connection 1");
+        compare(one, [{ id: "wired:eth0", name: "Casa fibra" }]);
+        compare(Logic.aliasOf(one, "wired:eth0"), "Casa fibra");
+        compare(Logic.aliasOf(one, "wifi:eth0"), "");
+        compare(Logic.aliasOf("junk", "x"), "");
+        compare(Logic.withAlias(one, "wired:eth0", "Otra", "").length, 1);
+        compare(Logic.withAlias(one, "wired:eth0", "", "x"), []);
+        compare(Logic.withAlias(one, "wired:eth0", "original", "original"), []);
+        compare(Logic.withAlias([null, 3, { id: "vpn:a", name: 1 }], "vpn:t", "T", "t"), [{ id: "vpn:t", name: "T" }]);
+        compare(Logic.withAlias([], "other:x", "T", ""), null);
+        compare(Logic.withAlias([], "wifi:", "T", ""), null);
+        compare(Logic.withAlias([], "wifi:x", "a".repeat(65), ""), null);
+        compare(Logic.primaryId({ type: "wifi", name: "Net", device: "wlan0" }), "wifi:Net");
+        compare(Logic.primaryId({ type: "wired", name: "Net", device: "eth0" }), "wired:eth0");
+        compare(Logic.primaryId(null), "");
+    }
+
     function test_outcome() {
         const off = { connected: false, known: true, state: "disconnected" };
         const going = { connected: false, known: true, state: "connecting" };

@@ -222,3 +222,29 @@ function outcome(request, net, wifiEnabled, seconds) {
         return seconds >= 60 ? "timeout" : seconds >= 10 && (!net || net.state === "disconnected") ? "failed" : "";
     return seconds >= 10 ? "timeout" : "";
 }
+
+// The user's names for connections: [{ id, name }], with id "wired:<interface>",
+// "wifi:<SSID>" or "vpn:<interface>".
+const MAX_ALIASES = 200;
+
+function aliasOf(aliases, id) {
+    const hit = (Array.isArray(aliases) ? aliases : []).find(a => a && a.id === id && typeof a.name === "string");
+    return hit ? hit.name : "";
+}
+
+// The list with one name changed; an empty name, or the original one, removes
+// it. Null when the id or the name is not valid.
+function withAlias(aliases, id, name, original) {
+    const text = String(name ?? "").replace(/\s+/g, " ").trim();
+    if (!/^(wired|wifi|vpn):./.test(id) || text.length > 64)
+        return null;
+    const rest = (Array.isArray(aliases) ? aliases : []).filter(a => a && typeof a.id === "string" && typeof a.name === "string" && a.id !== id);
+    return text === "" || text === original ? rest : rest.concat([{ id: id, name: text }]).slice(-MAX_ALIASES);
+}
+
+// The alias id of the primary connection, "" without one.
+function primaryId(primary) {
+    if (!primary)
+        return "";
+    return primary.type === "wifi" ? `wifi:${primary.name}` : `wired:${primary.device}`;
+}

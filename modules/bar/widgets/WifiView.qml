@@ -144,7 +144,7 @@ Column {
 
                     TextLabel {
                         width: parent.width
-                        text: row.net?.name ?? ""
+                        text: row.net === null ? "" : NetworkService.displayName(`wifi:${row.net.name}`, row.net.name)
                         font.bold: row.net?.connected ?? false
                     }
 
@@ -219,11 +219,14 @@ Column {
                     onClicked: root.chosen = ""
                 }
 
-                TextLabel {
+                ConnectionName {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, root.width - backButton.width - ThemeService.spacing)
-                    text: root.chosen
-                    font.bold: true
+                    width: root.width - backButton.width - ThemeService.spacing
+                    nameFirst: true
+                    aliasId: `wifi:${root.chosen}`
+                    original: root.chosen
+                    // The real name stays visible next to an alias.
+                    label: NetworkService.displayName(aliasId, root.chosen) === root.chosen ? "" : root.chosen
                 }
             }
 

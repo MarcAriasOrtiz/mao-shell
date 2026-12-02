@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 28% (7 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 32% (8 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2132,7 +2132,7 @@ Bar widgets and dashboards for audio and media (§11, §13).
 
 ## P4-010 — Network Controls
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
@@ -2159,7 +2159,7 @@ Network indicator, dashboard and Wi-Fi and VPN controls (§14).
 - Passwords: sent only to NetworkManager over D-Bus (it stores them, as with any other client). IPC cannot give one. The field is cleared when it is sent.
 - VPN: state only. No control interface could be verified here (Tailscale needs operator rights, and there are no NetworkManager VPN profiles), so there are no VPN controls.
 - Not tested: real Wi-Fi (no hardware). Enterprise and WEP networks are shown as not supported.
-- Pending: user check.
+- User check (2026-12-02): all works; asked for names of their own for the connections. Added as aliases in the settings (`network.aliases`), with unit tests and a nested run.
 
 ## P4-011 — Bluetooth Controls
 

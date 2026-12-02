@@ -67,9 +67,12 @@ Column {
             value: root.primary === null ? "" : TranslationService.tr(root.primary.type === "wifi" ? "network.wifi" : "network.ethernet")
         }
 
-        Fact {
+        ConnectionName {
+            visible: root.primary !== null
+            width: root.contentWidth
             label: TranslationService.tr("network.name")
-            value: root.primary?.name ?? ""
+            aliasId: NetworkService.primaryId
+            original: root.primary?.name ?? ""
         }
 
         Fact {
@@ -120,12 +123,15 @@ Column {
         Repeater {
             model: NetworkService.vpns.length
 
-            delegate: Fact {
+            delegate: ConnectionName {
                 required property int index
                 readonly property var vpn: NetworkService.vpns[index] ?? null
 
-                label: vpn?.name ?? ""
-                value: vpn === null ? "" : [TranslationService.tr(vpn.connected ? "network.vpn.on" : "network.vpn.off"), vpn.ipv4 ?? ""].filter(t => t !== "").join(" · ")
+                width: root.contentWidth
+                nameFirst: true
+                aliasId: vpn === null ? "" : `vpn:${vpn.name}`
+                original: vpn?.name ?? ""
+                label: vpn === null ? "" : [TranslationService.tr(vpn.connected ? "network.vpn.on" : "network.vpn.off"), vpn.ipv4 ?? ""].filter(t => t !== "").join(" · ")
             }
         }
     }

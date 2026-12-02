@@ -702,6 +702,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Wi-Fi:** `wifiNetworks`, `sortedWifi`; `setWifiEnabled`, `connectWifi(name, password)`, `disconnectWifi`, `forgetWifi`. They return `""` when sent, else the reason. One `request` at a time; it settles on the reported state, and the last `failure` keeps its reason. Quickshell lists unknown networks only while scanning.
   - **Passwords** are never logged, stored or accepted by IPC. Tests use `tests/modules/NetworkProbe.qml`.
   - **Consumers:** `NetworkConsumer { traffic; scan }`. Traffic comes from `/proc/net/dev` every `metrics.intervalMs`, only while consumed.
+  - **Aliases:** `network.aliases` (`[{ id, name }]`), through `displayName` and `setAlias`. NetworkManager is never changed.
   - **VPN:** `vpns`, from the link kind (`ip -d`). State only.
   - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
   - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.

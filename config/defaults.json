@@ -13,6 +13,9 @@
     "intervalMs": 2000,
     "slowIntervalMs": 5000
   },
+  "network": {
+    "aliases": []
+  },
   "usage": {
     "enabled": true
   },

@@ -44,6 +44,9 @@ import "networkLogic.js" as Logic
 //     failed ({ action, network, reason }: "password", "lost", "failed" or
 //     "timeout"). A password goes only to NetworkManager, over D-Bus: it is
 //     never logged or stored here, and IPC has no way to give one.
+//   - aliases (setting `network.aliases`): the user's names, which only change
+//     what mao-shell shows. displayName(id, original), setAlias(id, name,
+//     original) and primaryId.
 //   - Consumers (NetworkConsumer): consume(key, traffic, scan).
 //
 // Status: "ready" with NetworkManager, or "unavailable" when it was not
@@ -78,6 +81,19 @@ Singleton {
     readonly property bool trafficActive: Object.values(d.consumers).some(c => c.traffic)
     readonly property bool scanning: Object.values(d.consumers).some(c => c.scan)
     readonly property int trafficInterval: Commands.clampInterval(ConfigService.values.metrics?.intervalMs, 1000, 60000, 2000)
+
+    readonly property var aliases: ConfigService.values.network?.aliases ?? []
+    readonly property string primaryId: Logic.primaryId(root.primary)
+
+    function displayName(id: string, original: string): string {
+        return Logic.aliasOf(root.aliases, id) || original;
+    }
+
+    // Returns "" or the reason it was refused.
+    function setAlias(id: string, name: string, original: string): string {
+        const next = Logic.withAlias(root.aliases, id, name, original);
+        return next === null ? "invalid name" : ConfigService.set("network.aliases", next);
+    }
 
     function newKey(): string {
         d.lastKey += 1;
