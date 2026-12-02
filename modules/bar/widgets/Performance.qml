@@ -67,15 +67,13 @@ Item {
 
                 Icon {
                     name: indicator.entry?.icon ?? ""
-                    size: "sm"
-                    tone: "muted"
+                    size: "md"
                 }
 
                 TextLabel {
                     // The width of the longest value, so the bar does not move.
                     width: widest.advanceWidth
-                    horizontalAlignment: Text.AlignRight
-                    size: "sm"
+                    horizontalAlignment: root.vertical ? Text.AlignHCenter : Text.AlignLeft
                     mono: true
                     text: `${indicator.entry?.percent ?? 0}${root.vertical ? "" : "%"}`
                 }
@@ -87,7 +85,7 @@ Item {
         id: widest
 
         font.family: ThemeService.fontMono
-        font.pixelSize: ThemeService.textSizeSm
+        font.pixelSize: ThemeService.textSize
         text: root.vertical ? "100" : "100%"
     }
 }

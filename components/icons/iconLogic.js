@@ -32,7 +32,7 @@ const TONES = {
 };
 
 // Pixel size, relative to the text size so icons follow text scaling.
-const SIZES = { sm: 1.15, normal: 1.4, lg: 2, xl: 3 };
+const SIZES = { sm: 1.15, normal: 1.4, md: 1.7, lg: 2, xl: 3 };
 
 function isName(name) {
     return NAMES.includes(name);

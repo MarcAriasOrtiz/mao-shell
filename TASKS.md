@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 20% (5 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 24% (6 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2072,7 +2072,7 @@ Suspend, reboot, shutdown and log out (§18).
 
 ## P4-008 — Performance Indicators and Dashboard
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-002
 
@@ -2096,7 +2096,7 @@ CPU, RAM and GPU in the bar and the performance dashboard (§10).
 - Nested run (private bus, emulated pointer): hover opens the dashboard and leaving closes it; 12 cores, CPU, GPU and NVMe temperatures; screenshot reviewed. Polling stops when the bar is retracted or hidden and resumes when it is revealed.
 - Cost of the shell process and its finished children: 22 ticks in 20 s with the bar visible (about 1.1 % of one core), 23 in 10 s with the dashboard open (2.3 %), 0 in 10 s retracted.
 - This machine has no hwmon fans, so fan RPM is covered by unit tests only.
-- Pending: look and pointer check by the user.
+- User check (2026-12-02): works well; the bar icons were too small. They are now 22 px instead of 15 and use the text colour, with the value next to the icon and in normal text size (new icon size `md`). Screenshot reviewed.
 
 ## P4-009 — Audio and Media Controls
 

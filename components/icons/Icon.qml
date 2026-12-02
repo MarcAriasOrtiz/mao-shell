@@ -8,7 +8,7 @@ import "iconLogic.js" as Logic
 // Properties:
 //   name:  icon name (iconLogic.js). An unknown one shows "unknown" and logs a
 //          warning; "" shows nothing.
-//   size:  "sm" | "normal" (default) | "lg" | "xl", relative to the text size.
+//   size:  "sm" | "normal" (default) | "md" (bar) | "lg" | "xl", relative to the text size.
 //   tone:  "normal" (default) | "muted" | "disabled" | "primary" | "accent" |
 //          "success" | "warning" | "error".
 //   label: accessible name. Empty (default) for a decorative icon, which
