@@ -165,8 +165,15 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 | `ActionButton` | `qs.components.buttons` | Push button: `text`, `emphasized` (primary outline, bold label), `busy` (ignores input, shows "…" until the action is confirmed), `enabled`. Signal `clicked()` comes from a pointer click or Enter/Return/Space while focused, and Tab takes focus. States are not shown by colour alone: hover adds an outline, a press moves the label down 1 px, focus draws the `FocusRing`, and a disabled button is dimmed with `disabledOpacity`. The label always uses text colours, whose contrast is guaranteed. State logic is in `buttonLogic.js`. |
 | `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). |
 | `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
+| `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG of white 1.8 strokes. State variants are separate icons. |
+| `Toggle` | `qs.components.controls` | On/off switch: `checked` (reported state), `busy`, `text` or `label`. Signal `requested(value)`. |
+| `Slider`, `Dial` | `qs.components.controls` | Value 0..1 on the shared `RangeInput`: `value` (reported), `step`, `label`. Signal `requested(value)`, repeated while dragging. An outline shows the requested value during a drag. Logic in `rangeLogic.js`. |
+| `TextField` | `qs.components.inputs` | Single-line input: `text`, `placeholder`, `icon`, `secret`, `error`. Signals `accepted()` and `edited()`. |
+| `ScrollList` | `qs.components.layouts` | List with keyboard selection, position bar and `emptyText`. Signal `activated(index)`. |
 
-Further interactive primitives (inputs, toggles) are added when a feature needs them.
+Controls never change the state they show: they emit `requested` and follow the value the owning service reports.
+
+Further interactive primitives are added when a feature needs them.
 
 ---
 

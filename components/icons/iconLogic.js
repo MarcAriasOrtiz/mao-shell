@@ -1,0 +1,48 @@
+.pragma library
+
+// Icon names, sizes and tones. Pure, so it can be unit tested. Every name has a
+// file assets/icons/<name>.svg (24x24, white strokes, coloured at runtime).
+
+const FALLBACK = "unknown";
+
+const NAMES = [
+    "app", "back", "bell", "bell-off", "bell-unread", "bluetooth", "bluetooth-connected",
+    "bluetooth-off", "calculator", "calendar", "camera", "check", "chevron-down", "chevron-left",
+    "chevron-right", "chevron-up", "clipboard", "close", "cpu", "dashboard", "device", "edit",
+    "error", "ethernet", "fan", "file", "folder", "gamepad", "gpu", "headphones", "image", "info",
+    "keyboard", "lock", "logout", "memory", "mic", "mic-muted", "minus", "mouse", "music",
+    "network-off", "next", "pause", "phone", "play", "plus", "power", "previous", "reboot",
+    "refresh", "search", "settings", "speaker", "suspend", "temperature", "terminal", "trash",
+    "unknown", "updates", "updates-available", "updates-failed", "volume", "volume-low",
+    "volume-muted", "vpn", "warning", "wifi", "wifi-off"
+];
+
+// Theme token of each tone. All of them but `surface` and `disabled` have guaranteed contrast on `surface`.
+const TONES = {
+    normal: "text",
+    muted: "textMuted",
+    // Only on top of a `primary` fill.
+    surface: "surface",
+    disabled: "textDisabled",
+    primary: "primary",
+    accent: "accent",
+    success: "success",
+    warning: "warning",
+    error: "error"
+};
+
+// Pixel size, relative to the text size so icons follow text scaling.
+const SIZES = { sm: 1.15, normal: 1.4, lg: 2, xl: 3 };
+
+function isName(name) {
+    return NAMES.includes(name);
+}
+
+function toneToken(tone) {
+    return Object.prototype.hasOwnProperty.call(TONES, tone) ? TONES[tone] : TONES.normal;
+}
+
+function pixelSize(size, textSize) {
+    const factor = Object.prototype.hasOwnProperty.call(SIZES, size) ? SIZES[size] : SIZES.normal;
+    return Math.round(textSize * factor);
+}

@@ -1895,7 +1895,7 @@ User-visible text separate from QML, before Phase 4 adds most of it (`COMPONENT_
 
 ## P4-002 — Icons and Control Primitives
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P3-011
 
@@ -1905,16 +1905,23 @@ The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATT
 
 **Acceptance criteria:**
 
-- [ ] Our own SVG set in `assets/icons/`, under the project licence, coloured by theme tokens.
-- [ ] An icon component with accessible labels and theme colours; state is not shown by colour alone.
-- [ ] Toggle, slider, circular dial, text field and scrollable list, with keyboard use, visible focus, disabled state and reduced motion.
-- [ ] Requested values and reported state stay separate, so a control never claims an unconfirmed change.
+- [x] Our own SVG set in `assets/icons/`, under the project licence, coloured by theme tokens.
+- [x] An icon component with accessible labels and theme colours; state is not shown by colour alone.
+- [x] Toggle, slider, circular dial, text field and scrollable list, with keyboard use, visible focus, disabled state and reduced motion.
+- [x] Requested values and reported state stay separate, so a control never claims an unconfirmed change.
 
 **Validation:**
 
 - Unit tests of the logic; `ComponentPreview` screenshots; keyboard check in the nested session.
 
-**Evidence:** —
+**Evidence:**
+
+- `assets/icons/`, `Icon`, `Toggle`, `Slider`, `Dial` (on `RangeInput`), `TextField` and `ScrollList`; documented in `DESIGN_PATTERNS.md` §2. Preview: `tests/visual/ControlsPreview.qml`.
+- Unit tests: `tst_rangeLogic.qml` (6) and `tst_iconLogic.qml` (2, including that every icon name loads).
+- Nested run, screenshots reviewed (2026-12-02): every icon and tone, and each control normal, disabled, busy and with an error. Not saved to the evidence directory.
+- Keyboard in the nested session (`hl.dsp.send_shortcut`): Space on the toggle; Right, Home and Page Up on the slider; End and the focus ring on the dial; typing and Return in the field; Down, Page Down, Return, End and Up in the list; Tab order, skipping a disabled toggle. The values read over IPC matched.
+- A toggle confirmed one second later followed its reported state.
+- Pending: pointer check (drags) and approval of the style by the user.
 
 ## P4-003 — Overlays, Lateral Panels and Subpanels
 
