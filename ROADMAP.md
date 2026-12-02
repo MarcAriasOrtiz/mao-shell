@@ -179,6 +179,8 @@ Completion criteria:
 
 ### Phase 4 — Core User Experience
 
+**Status:** PLANNED (2026-12-02). Tasks in `TASKS.md` §11.
+
 **Objective:** Deliver the main user-facing functionality of mao-shell.
 
 Scope:

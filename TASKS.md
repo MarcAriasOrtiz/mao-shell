@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | NOT PLANNED | — |
+| P4 | Core User Experience | PLANNED | 0% (0 of 23 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | Reliability and Optimization | NOT PLANNED | — |
 | P7 | Installation and Release | NOT PLANNED | — |
@@ -1302,7 +1302,7 @@ Verify the ROADMAP Phase 2 completion criteria and record the phase as complete.
 
 **Objective:** Reliable, independently managed services that expose real system state to the UI (`ROADMAP.md` Phase 3).
 
-**Phase status:** COMPLETED (2026-12-02). Released as `v0.3.0`. Phase 4 is not planned yet.
+**Phase status:** COMPLETED (2026-12-02). Released as `v0.3.0`. Phase 4 is planned in §11.
 
 **Planning inputs** (inspected 2026-12-01, read-only):
 
@@ -1819,7 +1819,562 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 
 ---
 
-# 11. Future Phase Planning
+# 11. Active Phase — P4: Core User Experience
+
+**Objective:** The main user-facing functionality of mao-shell, on the services of Phase 3 (`ROADMAP.md` Phase 4).
+
+**Phase status:** PLANNED (2026-12-02).
+
+**Planning inputs** (inspected 2026-12-02, read-only):
+
+- **Present:** `awww` 0.12.1, `waypaper`, `rofi`, `flameshot`, `cliphist`, `grim`, `qalc`, `pavucontrol`, `nm-connection-editor`, `kitty`, `dolphin`, ImageMagick.
+- **Missing:** `fd`, `ddcutil`, `brightnessctl`, `powerprofilesctl`, `blueman-manager`, `qt6-imageformats`. No Wi-Fi hardware and no battery.
+- **Quickshell 0.3.2 provides** (type information): `DesktopEntries`, `SystemTray`, DBus menus, networking `connectWithPsk` and `scannerEnabled`, Bluetooth `pair`. No Bluetooth agent was found.
+- **Wallpaper:** 1,891 images in `~/wallpaper-downloader/pics`. The existing script (`~/.config/hypr/scripts/main_select_walpapper.sh`, `SUPER + D`):
+  - is interactive (rofi) and takes no image argument;
+  - sets only the focused monitor;
+  - uses `sudo` for the rEFInd and SDDM themes, and runs `wallust_colors.sh`, which restarts Waybar.
+- **Binds in use** that conflict with §29.3: `SUPER + C` (close window). `SUPER + Space`, `A`, `W`, `X` and `SUPER + SHIFT + E` are not in `keybindings.lua`. The final binds are proposed in `docs/HYPRLAND_INTEGRATION.md`, not applied.
+
+**Principles for this phase:**
+- Modules use services only, never commands or daemons directly.
+- All work runs in the nested Hyprland, with fakes and private buses. Waybar, rofi, dunst and the user's configuration are untouched.
+- Each surface ships with keyboard use, focus, missing-dependency and error states.
+- Visual refinement is Phase 5.
+
+**Out of scope:**
+- The production switch (an authorized step, still pending).
+- Custom launcher actions (§19.9), clipboard (§26), files and trash (§25), audio visualizer (§12), lock screen (§30), assistant (§27), automations (§28), diagnostics (§32) and usage statistics (§33). No ROADMAP phase lists them; the user decides where they go.
+
+**Pending decisions:**
+- **Icon source** (P4-002).
+- **Wallpaper apply mechanism** (P4-018). §20.3 expects the existing script, which cannot be reused as it is. Options: a non-interactive entry point added to the user's script with authorization, or a command run by mao-shell for `awww` and `wallust_colors.sh` only.
+- **Command-mode allow-list** (P4-006).
+- **Geolocation provider and refresh interval** (P4-015).
+- **Placement of the unassigned sections** listed above.
+
+**Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-005, P4-006, P4-018, P4-020, P4-022) → P4-021 → P4-023.
+
+## P4-001 — Translations
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P3-011
+
+**Description:**
+
+User-visible text separate from QML, before Phase 4 adds most of it (`COMPONENT_SPECS.md` §34.9).
+
+**Acceptance criteria:**
+
+- [ ] JSON files for Spanish and English in `translations/`, loaded through the configuration service.
+- [ ] The language follows the system, falls back to Spanish, and can be set and persisted in the configuration; changes apply live.
+- [ ] Missing keys fall back predictably and are logged once; parsing and lookup are unit tested.
+- [ ] Existing user-visible text uses it, and dates and numbers are locale-aware.
+
+**Validation:**
+
+- Unit tests; headless integration test of detection, override, missing key and invalid file.
+
+**Evidence:** —
+
+## P4-002 — Icons and Control Primitives
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P3-011
+
+**Description:**
+
+The icon style (§8.7) and the shared controls the next tasks need (`DESIGN_PATTERNS.md` §2).
+
+**Acceptance criteria:**
+
+- [ ] The icon source is decided with the user before implementation, and its licence is recorded.
+- [ ] An icon component with accessible labels and theme colours; state is not shown by colour alone.
+- [ ] Toggle, slider, circular dial, text field and scrollable list, with keyboard use, visible focus, disabled state and reduced motion.
+- [ ] Requested values and reported state stay separate, so a control never claims an unconfirmed change.
+
+**Validation:**
+
+- Unit tests of the logic; `ComponentPreview` screenshots; keyboard check in the nested session.
+
+**Evidence:** —
+
+## P4-003 — Overlays, Lateral Panels and Subpanels
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-002
+
+**Description:**
+
+Shared surfaces for the launcher, dashboards and dialogs (§7, §21.2–21.3), extending `PanelService`.
+
+**Acceptance criteria:**
+
+- [ ] Full-screen overlay host with scrim, on the focused monitor, created only while open.
+- [ ] Lateral panel with fixed navigation sidebar and stable dimensions; at most two subpanels, the oldest closing when a third opens, with back navigation.
+- [ ] Confirmation dialog for destructive actions; its default focus is never the destructive choice.
+- [ ] Escape, click outside and focus return behave the same everywhere; one main surface is open at a time.
+- [ ] Closes cleanly when its monitor is removed.
+
+**Validation:**
+
+- Unit tests of the panel logic; headless IPC test; nested run with hotplug and screenshots; manual pointer check by the user.
+
+**Evidence:** —
+
+## P4-004 — Launcher: Applications
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001, P4-003
+
+**Description:**
+
+Launcher window and application search (§19.1–19.2).
+
+**Acceptance criteria:**
+
+- [ ] Opens by IPC and global shortcut with the search field focused and applications shown at once.
+- [ ] Applications come from `DesktopEntries`; the list filters live and is ordered by locally persisted usage counts.
+- [ ] Icon, name and description; empty state; keyboard use; launching closes the launcher.
+- [ ] Terminal applications use the detected terminal; arguments are never joined into a shell string.
+
+**Validation:**
+
+- Unit tests of matching and ordering; integration test with temporary desktop entries; nested run; opening time measured.
+
+**Evidence:** —
+
+## P4-005 — Launcher: Calculator and File Search
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-004
+
+**Description:**
+
+Prefix modes `c` and `f` (§19.3–19.4).
+
+**Acceptance criteria:**
+
+- [ ] The calculator handles arithmetic, parentheses, percentages and powers with its own parser (no `eval`); errors do not close the launcher and results are not copied.
+- [ ] File search covers the home directory with hidden files, substring and fuzzy matching, bounded results and cancellation of stale searches, through `CommandRunner`.
+- [ ] Files open with their default application; file names are data, never shell text, and are not logged.
+
+**Validation:**
+
+- Unit tests with hostile names and expressions; integration test on a temporary home; search cost measured.
+
+**Evidence:** —
+
+## P4-006 — Launcher: Global Search, Quick Actions and Command Mode
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-004, P4-007
+
+**Description:**
+
+Settings, modules, devices and actions in search, and the allow-listed command mode (§19.5–19.8).
+
+**Acceptance criteria:**
+
+- [ ] The allow-list is agreed with the user before implementation; anything else is rejected with an explanation.
+- [ ] Commands run without a shell, with stdout, stderr, exit code, timeout, cancellation and per-session history.
+- [ ] Quick actions go through services; destructive ones use the confirmation dialog.
+- [ ] No web results.
+
+**Validation:**
+
+- Unit tests of the allow-list and argument handling; integration test with fake commands.
+
+**Evidence:** —
+
+## P4-007 — Power Menu
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-003
+
+**Description:**
+
+Suspend, reboot, shutdown and log out (§18).
+
+**Acceptance criteria:**
+
+- [ ] A session service owns the actions, through logind and Hyprland, and reports failures.
+- [ ] Reboot and shutdown need confirmation; suspend and log out follow §18; hover never acts.
+- [ ] The lock screen action is hidden until a lock screen integration exists.
+
+**Validation:**
+
+- Integration test against fakes only: the user's session is never suspended, ended or rebooted by a test.
+
+**Evidence:** —
+
+## P4-008 — Performance Indicators and Dashboard
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001, P4-002
+
+**Description:**
+
+CPU, RAM and GPU in the bar and the performance dashboard (§10).
+
+**Acceptance criteria:**
+
+- [ ] Bar widgets acquire metrics only while visible.
+- [ ] Per-core use and fan sensors are added to the service when available; unavailable metrics are hidden.
+- [ ] Hover opens the contextual dashboard, which never changes state.
+
+**Validation:**
+
+- Unit tests with captured samples; nested screenshots; polling cost measured.
+
+**Evidence:** —
+
+## P4-009 — Audio and Media Controls
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001, P4-002
+
+**Description:**
+
+Bar widgets and dashboards for audio and media (§11, §13).
+
+**Acceptance criteria:**
+
+- [ ] Speaker and microphone indicators; click toggles mute; dashboard with volume dial and device selection.
+- [ ] Media widget with title, artist, cover and state; dashboard with controls and player selection, honouring capabilities.
+- [ ] Covers load asynchronously at bounded size; missing covers have a fallback.
+- [ ] State follows external changes live.
+
+**Validation:**
+
+- Nested or headless runs with the private PipeWire and fake players; real audio and players only with the user's agreement.
+
+**Evidence:** —
+
+## P4-010 — Network Controls
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001, P4-002
+
+**Description:**
+
+Network indicator, dashboard and Wi-Fi and VPN controls (§14).
+
+**Acceptance criteria:**
+
+- [ ] Indicator and dashboard with type, name, address and traffic; traffic is read only while shown.
+- [ ] Wi-Fi list, switch, connect, disconnect and forget through `Quickshell.Networking`; passwords are never logged, persisted or passed on a command line.
+- [ ] VPN state; controls only where a safe interface is verified.
+- [ ] Failures are reported; Wi-Fi controls are hidden without Wi-Fi hardware.
+
+**Validation:**
+
+- Extended fake NetworkManager; the user's connection is never toggled. Real Wi-Fi cannot be tested here.
+
+**Evidence:** —
+
+## P4-011 — Bluetooth Controls
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-001, P4-002
+
+**Description:**
+
+Indicator, dashboard, device management and pairing (§15).
+
+**Acceptance criteria:**
+
+- [ ] Devices by category with state and battery; the indicator never toggles Bluetooth.
+- [ ] Power, connect, disconnect, remove and discovery, with a failed connect reported (P3-008 note).
+- [ ] Pairing: Quickshell 0.3.2 exposes `pair` but no agent in its type information, so the agent workflow is investigated first and its limits are shown to the user.
+- [ ] Discovery stops when the view closes.
+
+**Validation:**
+
+- Extended fake BlueZ; real devices only with the user's agreement.
+
+**Evidence:** —
+
+## P4-012 — Update Indicator
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P4-001, P4-002
+
+**Description:**
+
+Update widget (§17.2–17.4).
+
+**Acceptance criteria:**
+
+- [ ] Icon always shown, with count and the three states distinguishable without colour.
+- [ ] Hover shows details; age is shown only when reliable.
+- [ ] Click opens the detected terminal for a manual update; nothing is installed automatically.
+
+**Validation:**
+
+- Fake tools; nested screenshots of every state.
+
+**Evidence:** —
+
+## P4-013 — Notifications UI and Do Not Disturb
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001, P4-003
+
+**Description:**
+
+Notification cards, indicator, history panel and DND (§22, §31.2).
+
+**Acceptance criteria:**
+
+- [ ] Cards from the bottom of the right bar, grouped by application, expandable, with actions; hover pauses expiry.
+- [ ] Indicator with unread count; panel with grouped history.
+- [ ] History kept seven days, with private file permissions; bodies are never logged.
+- [ ] DND: manual, temporary and scheduled, with exceptions, persisted.
+- [ ] Text and images from applications are treated as untrusted.
+
+**Validation:**
+
+- Private bus only: grouping, expiry pause, actions, restart persistence and DND. The real name is not claimed.
+
+**Evidence:** —
+
+## P4-014 — System Tray
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-002
+
+**Description:**
+
+Tray widget (§23).
+
+**Acceptance criteria:**
+
+- [ ] Items with icons, states and menus through `Quickshell.Services.SystemTray`; configurable visibility and bar.
+- [ ] Behaviour with the existing watcher (`kded6` owned it at the Phase 3 inspection) is verified before implementation; mao-shell does not compete with it.
+
+**Validation:**
+
+- Private bus with a fake item; read-only run on the real session with the user's agreement.
+
+**Evidence:** —
+
+## P4-015 — Calendar and Weather
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-001, P4-002
+
+**Description:**
+
+Clock dashboard with calendar, and the weather service (§16).
+
+**Acceptance criteria:**
+
+- [ ] Open-Meteo behind a replaceable service; geolocation provider and refresh interval recorded before implementation.
+- [ ] IP geolocation can be disabled; the location is cached and never logged; manual city or coordinates are supported.
+- [ ] Cached results with loading, error, offline and stale states; no request per opening.
+
+**Validation:**
+
+- Unit tests; integration test against a local fake server; one real request with the user's agreement.
+
+**Evidence:** —
+
+## P4-016 — General Dashboard
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-003, P4-008, P4-010, P4-011, P4-015
+
+**Description:**
+
+General Dashboard (§21.1–21.4).
+
+**Acceptance criteria:**
+
+- [ ] Opened from the right bar button, IPC and shortcut.
+- [ ] Clock, calendar, weather, performance, network, devices, workspaces and active window, from existing services.
+- [ ] Quick actions; unsupported ones are hidden.
+
+**Validation:**
+
+- Nested run on two outputs; screenshots; idle cost after closing.
+
+**Evidence:** —
+
+## P4-017 — Control Center
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-009, P4-010, P4-011, P4-016
+
+**Description:**
+
+Quick settings (§21.5–21.8).
+
+**Acceptance criteria:**
+
+- [ ] Network, audio, Bluetooth and system blocks with subpanels, in the General Dashboard's panel.
+- [ ] Brightness and battery appear only with supported hardware.
+- [ ] System settings open installed applications, detected at runtime.
+
+**Validation:**
+
+- Nested run with fakes; keyboard-only walk through every block.
+
+**Evidence:** —
+
+## P4-018 — Wallpaper Selector
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-003
+
+**Description:**
+
+Wallpaper service and selector (§20).
+
+**Acceptance criteria:**
+
+- [ ] The apply mechanism is decided with the user before implementation (see Pending decisions).
+- [ ] Recursive scan of one configurable root, with search and hover preview; invalid images are skipped.
+- [ ] Persistent thumbnails, refreshed when the original changes; generation is bounded and asynchronous, checked with about 1,900 images.
+- [ ] One click applies to all monitors and the palette follows.
+
+**Validation:**
+
+- Integration test with a temporary directory and a fake apply command; the user's wallpaper changes only with agreement.
+
+**Evidence:** —
+
+## P4-019 — Settings Interface
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001, P4-003
+
+**Description:**
+
+User-facing configuration (§34.2, §34.4).
+
+**Acceptance criteria:**
+
+- [ ] Sections for what exists: bars and widgets, notifications, weather, wallpaper, language, accessibility and shortcuts (read-only, with conflicts).
+- [ ] Every change is validated and saved by the configuration service; invalid input is explained.
+- [ ] Sections can be opened directly by IPC and launcher search.
+
+**Validation:**
+
+- Headless test of each setting; persistence across restart; keyboard check.
+
+**Evidence:** —
+
+## P4-020 — Desktop Edit Mode
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-003, P4-019
+
+**Description:**
+
+Visual widget editing (§6.3).
+
+**Acceptance criteria:**
+
+- [ ] Entering and leaving is explicit; controls appear only in this mode.
+- [ ] Add, remove, enable, reorder, resize within limits and move widgets between bars, with drag-and-drop and a keyboard alternative.
+- [ ] Bars can be shown or hidden; widget settings are reachable.
+- [ ] Changes persist through the configuration service; an incompatible drop is refused.
+
+**Validation:**
+
+- Unit tests of the list operations; nested run on two outputs; manual drag check by the user.
+
+**Evidence:** —
+
+## P4-021 — Layout Profiles
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P4-020
+
+**Description:**
+
+Saved widget distributions (§6.4).
+
+**Acceptance criteria:**
+
+- [ ] Save, rename, duplicate, delete, switch and restore the default.
+- [ ] Names are validated; an invalid profile is never applied; deleting asks for confirmation.
+
+**Validation:**
+
+- Unit and headless integration tests, including corrupt profiles.
+
+**Evidence:** —
+
+## P4-022 — Screenshot Integration
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P4-016, P4-019
+
+**Description:**
+
+flameshot from the dashboard and a shortcut (§24).
+
+**Acceptance criteria:**
+
+- [ ] Dashboard action, configurable destination folder and open-folder shortcut.
+- [ ] Hidden when flameshot is missing; the user's flameshot configuration is not modified.
+
+**Validation:**
+
+- Integration test with a fake flameshot; manual check by the user.
+
+**Evidence:** —
+
+## P4-023 — Phase 4 Review and Completion
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P4-001 to P4-022
+
+**Description:**
+
+Verify the ROADMAP Phase 4 completion criteria and record the phase as complete.
+
+**Acceptance criteria:**
+
+- [ ] All P4 tasks are completed with evidence.
+- [ ] ROADMAP Phase 4 completion criteria are verified one by one.
+- [ ] `check.sh --runtime` passes on a clean tree.
+- [ ] Phase 5 prerequisites are confirmed.
+
+**Validation:**
+
+- Clean validation run and review of all P4 evidence.
+
+**Evidence:** —
+
+---
+
+# 12. Future Phase Planning
 
 Future phases are intentionally not broken down into implementation tasks.
 
@@ -1827,7 +2382,6 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P4 | Core User Experience | NOT PLANNED |
 | P5 | Visual Refinement | NOT PLANNED |
 | P6 | Reliability and Optimization | NOT PLANNED |
 | P7 | Installation and Release | NOT PLANNED |
@@ -1843,7 +2397,7 @@ Before starting a future phase:
 
 ---
 
-# 12. Task Lifecycle and Agent Responsibilities
+# 13. Task Lifecycle and Agent Responsibilities
 
 The development agent must maintain this document as work progresses.
 
