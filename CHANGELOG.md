@@ -2,6 +2,10 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
+## Unreleased
+
+- Translations: Spanish and English texts in `translations/`, following the system language with Spanish as fallback, or the new `language` setting, live. Dates use the matching locale. Missing texts fall back and are logged once.
+
 ## 0.3.0 — 2026-12-02
 
 Phase 3 (System Integrations).

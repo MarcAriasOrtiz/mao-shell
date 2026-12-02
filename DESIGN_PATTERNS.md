@@ -280,6 +280,12 @@ Configuration changes should propagate to affected modules without requiring a f
   - Migrations map version `n` to `n+1` (`ConfigService.migrations`).
   - A migrated file is first backed up as `config.json.v<old>.bak`, then rewritten on the next save.
 - **IPC:** `qs ipc call config get|set|status` (`set <path> <json value>`), for scripts and diagnostics.
+- **Translations** (`TranslationService.qml`, logic in `translationLogic.js`):
+  - Every user-visible text, including accessible names, is a key in `translations/es.json` and `translations/en.json` (flat key → text, `{name}` placeholders). QML shows it with `TranslationService.tr(key, params)` inside a binding. Both files must have the same keys and placeholders.
+  - The setting `language` is `auto` (default), `es` or `en`. `auto` takes the first supported system language, and Spanish otherwise. Changes apply live.
+  - A missing key falls back to Spanish and then to the key, and is logged once. A missing or invalid file makes the service `degraded`.
+  - Dates and numbers use `TranslationService.locale`; `dateFormat` is its long date without the weekday. Log messages stay in English.
+  - IPC: `qs ipc call translation status|tr|date`. `MAO_SHELL_DEV_TRANSLATIONS_DIR` replaces the directory in tests.
 - **Limitation:** if `~/.config/mao-shell/` does not exist when the shell starts, a `config.json` created there by hand is not noticed until the next reload. Files written by the service, and edits to an existing file, are picked up.
 
 ---

@@ -1,0 +1,7 @@
+{
+  "workspaces.label": "Workspaces",
+  "workspaces.active": "Workspace {name}, active",
+  "workspaces.occupied": "Workspace {name}, occupied",
+  "workspaces.empty": "Workspace {name}, empty",
+  "window.active": "Active window: {title}"
+}

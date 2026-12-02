@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | PLANNED | 0% (0 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 4% (1 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1824,7 +1824,7 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 
 **Objective:** The main user-facing functionality of mao-shell, on the services of Phase 3 (`ROADMAP.md` Phase 4).
 
-**Phase status:** PLANNED (2026-12-02).
+**Phase status:** IN PROGRESS (planned 2026-12-02).
 
 **Phase numbering:** on 2026-12-02 the mao Assistant phase was inserted as Phase 6. Completed tasks written before that date call Reliability "Phase 6" and Installation "Phase 7"; they are now Phases 7 and 8.
 
@@ -1861,7 +1861,7 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 
 ## P4-001 — Translations
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P3-011
 
@@ -1871,16 +1871,27 @@ User-visible text separate from QML, before Phase 4 adds most of it (`COMPONENT_
 
 **Acceptance criteria:**
 
-- [ ] JSON files for Spanish and English in `translations/`, loaded through the configuration service.
-- [ ] The language follows the system, falls back to Spanish, and can be set and persisted in the configuration; changes apply live.
-- [ ] Missing keys fall back predictably and are logged once; parsing and lookup are unit tested.
-- [ ] Existing user-visible text uses it, and dates and numbers are locale-aware.
+- [x] JSON files for Spanish and English in `translations/`, loaded through the configuration service.
+- [x] The language follows the system, falls back to Spanish, and can be set and persisted in the configuration; changes apply live.
+- [x] Missing keys fall back predictably and are logged once; parsing and lookup are unit tested.
+- [x] Existing user-visible text uses it, and dates and numbers are locale-aware.
 
 **Validation:**
 
 - Unit tests; headless integration test of detection, override, missing key and invalid file.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/config/TranslationService.qml` and `translationLogic.js`, `translations/es.json` and `en.json`, setting `language`; documented in `DESIGN_PATTERNS.md` §5. The workspaces, window title and clock widgets use it.
+- `tests/services/config/tst_translationLogic.qml`: 6 tests.
+- `tests/integration/translation-service.sh`: all 34 checks passed (2026-12-02). They cover:
+  - both languages having the same keys and placeholders, and every key used in the code existing;
+  - `es_ES`, `en_GB`, `fr_FR` and `C` system languages, with their dates;
+  - live override, persistence and an unsupported language;
+  - missing keys logged once, non-text entries, and invalid, repaired and missing files.
+- Nested run with a screenshot: the clock panel shows "2 de diciembre de 2026".
+- `scripts/check.sh --runtime`: 40 passed, 0 failed.
+- Not covered: plural forms, which come with the first text that needs them.
 
 ## P4-002 — Icons and Control Primitives
 

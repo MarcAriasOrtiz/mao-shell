@@ -1,0 +1,7 @@
+{
+  "workspaces.label": "Espacios de trabajo",
+  "workspaces.active": "Espacio de trabajo {name}, activo",
+  "workspaces.occupied": "Espacio de trabajo {name}, ocupado",
+  "workspaces.empty": "Espacio de trabajo {name}, vacío",
+  "window.active": "Ventana activa: {title}"
+}

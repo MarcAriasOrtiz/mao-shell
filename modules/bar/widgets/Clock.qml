@@ -1,6 +1,7 @@
 import Quickshell
 import QtQuick
 import qs.components.text
+import qs.services.config
 import qs.services.theme
 import "clockLogic.js" as Logic
 
@@ -35,29 +36,29 @@ TextLabel {
 
             TextLabel {
                 size: "xl"
-                text: Qt.formatDateTime(panelClock.date, "dddd")
+                text: panelClock.date.toLocaleString(TranslationService.locale, "dddd")
             }
 
             TextLabel {
                 size: "lg"
-                text: Qt.formatDateTime(panelClock.date, "d MMMM yyyy")
+                text: panelClock.date.toLocaleString(TranslationService.locale, TranslationService.dateFormat)
             }
 
             TextLabel {
                 tone: "muted"
                 mono: true
-                text: Qt.formatDateTime(panelClock.date, "HH:mm:ss")
+                text: panelClock.date.toLocaleString(TranslationService.locale, "HH:mm:ss")
             }
         }
     }
 
     readonly property var checked: Logic.validateFormat(root.settings?.format)
-    readonly property string formatted: Qt.formatDateTime(clock.date, root.checked.format)
+    readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
 
     text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
     mono: true
     horizontalAlignment: Text.AlignHCenter
-    Accessible.name: Qt.formatDateTime(clock.date, "dddd d MMMM, HH:mm")
+    Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
 
     SystemClock {
         id: clock

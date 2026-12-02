@@ -48,6 +48,7 @@ ShellRoot {
 
     // Referencing the services here creates them before any module is loaded.
     readonly property string configStatus: ConfigService.status
+    readonly property string translationStatus: TranslationService.status
     readonly property string themeStatus: ThemeService.status
     readonly property string panelsStatus: PanelService.status
     readonly property string hyprlandStatus: HyprlandService.status
