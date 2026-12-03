@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 36% (9 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 40% (10 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2194,7 +2194,7 @@ Indicator, dashboard, device management and pairing (§15).
 
 ## P4-012 — Update Indicator
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-001, P4-002
 
@@ -2220,7 +2220,7 @@ Update widget (§17.2–17.4).
 - `run-nested.sh --fake-updates`: screenshots of pending, failed and up to date; a click opened kitty with the (fake) update. The real tools were never run.
 - Not tested: a real update from the indicator; other terminals.
 - User check (2026-12-03): it was at the end of the top bar; moved to its start, first, as §9.1 says. Bluetooth now comes before the network, also as §9.1. The real tools give 208 official and 6 AUR updates; the user's Waybar counts AUR only. The user chose the total for the bar; the panel was checked with the real count (208 + 6 = 214).
-- Pending: user check.
+- User check (2026-12-03): approved. The media player moved to the center of the bottom bar at their request (§9.2); the visualizer stays in Phase 5.
 
 ## P4-013 — Notifications UI and Do Not Disturb
 

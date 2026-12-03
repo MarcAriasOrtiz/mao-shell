@@ -556,8 +556,8 @@ mao Assistant may also be placed on a bar.
 
 Suggested widgets:
 
-- Media player.
-- Audio visualizer.
+- Media player, in the center.
+- Audio visualizer, as moving bars on both sides of the media player (§12).
 - Additional configurable widgets.
 
 ## 9.3 Left and Right Bars
@@ -701,6 +701,7 @@ Default:
 - Asymmetric layout.
 - Fluid wave-like movement.
 - Subtle appearance.
+- CAVA-style bars on both sides of the media player (user decision, 2026-12-03).
 - Wallust-compatible colours.
 
 Configurable:

@@ -229,7 +229,7 @@ Scope:
 - Responsive layout improvements.
 - Accessibility and reduced-motion behavior.
 - High-contrast and scaling options.
-- Audio visualizer (`COMPONENT_SPECS.md` §12).
+- Audio visualizer on both sides of the media player in the bottom bar (`COMPONENT_SPECS.md` §12).
 - Lock screen (`COMPONENT_SPECS.md` §30).
 - Activity profiles and automations (`COMPONENT_SPECS.md` §28).
 - Custom launcher actions (`COMPONENT_SPECS.md` §19.9).

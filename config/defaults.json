@@ -38,11 +38,6 @@
           "section": "start"
         },
         {
-          "type": "media",
-          "id": "media",
-          "section": "start"
-        },
-        {
           "type": "workspaces",
           "id": "workspaces",
           "section": "center"
@@ -81,7 +76,13 @@
     },
     "bottom": {
       "visibility": "always",
-      "widgets": []
+      "widgets": [
+        {
+          "type": "media",
+          "id": "media",
+          "section": "center"
+        }
+      ]
     },
     "left": {
       "visibility": "always",
