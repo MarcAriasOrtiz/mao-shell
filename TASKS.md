@@ -2163,7 +2163,7 @@ Network indicator, dashboard and Wi-Fi and VPN controls (§14).
 
 ## P4-011 — Bluetooth Controls
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-001, P4-002
 
@@ -2173,16 +2173,23 @@ Indicator, dashboard, device management and pairing (§15).
 
 **Acceptance criteria:**
 
-- [ ] Devices by category with state and battery; the indicator never toggles Bluetooth.
-- [ ] Power, connect, disconnect, remove and discovery, with a failed connect reported (P3-008 note).
-- [ ] Pairing: Quickshell 0.3.2 exposes `pair` but no agent in its type information, so the agent workflow is investigated first and its limits are shown to the user.
-- [ ] Discovery stops when the view closes.
+- [x] Devices by category with state and battery; the indicator never toggles Bluetooth.
+- [x] Power, connect, disconnect, remove and discovery, with a failed connect reported (P3-008 note).
+- [x] Pairing: Quickshell 0.3.2 exposes `pair` but no agent in its type information, so the agent workflow is investigated first and its limits are shown to the user.
+- [x] Discovery stops when the view closes.
 
 **Validation:**
 
 - Extended fake BlueZ; real devices only with the user's agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- Agent investigation: neither the qmltypes nor the binary of Quickshell 0.3.2 has a BlueZ agent. `bluetoothctl --agent` on a pipe (5.88, already installed) answers all the questions of §15.5. Limits are in `DESIGN_PATTERNS.md` (Bluetooth).
+- `bluetooth-service.sh` on the extended fake BlueZ: discovery only while consumed, every kind of question with right and wrong answers, cancel, power off during a pairing, failed connect, remove. Codes, names and addresses are not in the log, bluetoothctl leaves no history, and the user's adapter is unchanged.
+- Unit tests: `tst_bluetoothLogic.qml`, `tst_pairingLogic.qml`, `tst_bluetoothWidgetLogic.qml`.
+- `run-nested.sh --fake-bluetooth` with an emulated pointer and keyboard: hover, list, search, wrong and right PIN, code to type, failed connect, remove, power off. Closing the panel during a pairing left discovery on; fixed and rechecked. Screenshots reviewed.
+- Not tested: real devices (only with the user's agreement), several adapters, real discovery range.
+- Pending: user check.
 
 ## P4-012 — Update Indicator
 

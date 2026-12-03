@@ -63,6 +63,11 @@
           "section": "end"
         },
         {
+          "type": "bluetooth",
+          "id": "bluetooth",
+          "section": "end"
+        },
+        {
           "type": "clock",
           "id": "clock",
           "section": "end"

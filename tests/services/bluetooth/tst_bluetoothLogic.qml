@@ -76,7 +76,47 @@ TestCase {
         compare(Logic.refusal("connect", on, device({ state: "connecting" })), "already connected or connecting");
         compare(Logic.refusal("disconnect", on, device({ connected: true })), "");
         compare(Logic.refusal("disconnect", on, device()), "not connected");
-        compare(Logic.refusal("pair", on, device()), "unknown action \"pair\"");
+        compare(Logic.refusal("pair", on, device()), "already paired");
+        compare(Logic.refusal("pair", on, device({ paired: false })), "");
+        compare(Logic.refusal("remove", on, device()), "");
+        compare(Logic.refusal("remove", on, device({ paired: false })), "the device is not paired");
+        compare(Logic.refusal("dance", on, device()), "unknown action \"dance\"");
+    }
+
+    function test_categories() {
+        compare(Logic.category("headset"), "audio");
+        compare(Logic.category("gamepad"), "input");
+        compare(Logic.category("phone"), "other");
+        compare(Logic.category("new-thing"), "other");
+        const list = [{ id: 1, category: "other" }, { id: 2, category: "input" }, { id: 3, category: "audio" }, { id: 4, category: "input" }];
+        compare(Logic.byCategory(list).map(d => d.id), [3, 2, 4, 1]);
+    }
+
+    function test_nearby() {
+        const make = (name, extra) => Object.assign({ address: "02:00:00:00:00:0A", name: name, paired: false, connected: false, state: "disconnected" }, extra);
+        compare(Logic.nearbyDevices([make("Zeta"), make("02-00-00-00-00-0A"), make("Alfa"), make("Mine", { paired: true }), make("")]).map(d => d.name), ["Alfa", "Zeta"]);
+        compare(Logic.nearbyDevices(undefined), []);
+    }
+
+    function test_outcome() {
+        const on = { enabled: true, state: "enabled" };
+        const off = { enabled: false, state: "disabled" };
+        const dev = (state, paired) => ({ state: state, connected: state === "connected", paired: paired ?? true });
+        const connect = { action: "connect", tried: true };
+        compare(Logic.outcome(connect, on, dev("connecting"), 1), "");
+        compare(Logic.outcome(connect, on, dev("connected"), 1), "done");
+        compare(Logic.outcome(connect, on, dev("disconnected"), 1), "unreachable");
+        compare(Logic.outcome({ action: "connect", tried: false }, on, dev("disconnected"), 1), "");
+        compare(Logic.outcome(connect, on, dev("connecting"), 41), "timeout");
+        compare(Logic.outcome(connect, off, dev("disconnected"), 1), "failed");
+        compare(Logic.outcome(connect, on, null, 1), "failed");
+        compare(Logic.outcome(connect, null, null, 1), "failed");
+        compare(Logic.outcome({ action: "disconnect" }, on, dev("disconnected"), 1), "done");
+        compare(Logic.outcome({ action: "remove" }, on, dev("disconnected"), 1), "");
+        compare(Logic.outcome({ action: "remove" }, on, null, 1), "done");
+        compare(Logic.outcome({ action: "enable" }, on, null, 1), "done");
+        compare(Logic.outcome({ action: "enable" }, { enabled: false, state: "blocked" }, null, 1), "blocked");
+        compare(Logic.outcome({ action: "disable" }, on, null, 11), "timeout");
     }
 
     function test_status() {

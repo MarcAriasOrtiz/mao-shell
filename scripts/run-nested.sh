@@ -50,6 +50,9 @@ Options:
   --fake-network    Private system bus with a fake NetworkManager (Ethernet, Wi-Fi and
                     networks), so network controls never reach the real one. Other
                     system services (Bluetooth, power) are not visible either.
+  --fake-bluetooth  The same with a fake BlueZ (devices to pair with every kind of
+                    question), so Bluetooth controls never reach the real one. Can be
+                    combined with --fake-network; without it, there is no network.
   --hotplug         With --check: add a virtual output to the nested Hyprland,
                     change its scale, remove it, and check that the shell's
                     per-monitor scopes follow (qs ipc call screens ...).
@@ -74,6 +77,7 @@ temp_config=0
 private_bus=0
 fake_media=0
 fake_network=0
+fake_bluetooth=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -87,6 +91,7 @@ while [[ $# -gt 0 ]]; do
         --temp-config) temp_config=1; shift ;;
         --private-bus) private_bus=1; shift ;;
         --fake-network) fake_network=1; shift ;;
+        --fake-bluetooth) fake_bluetooth=1; shift ;;
         --fake-media) fake_media=1; private_bus=1; shift ;;
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
@@ -145,9 +150,9 @@ if [[ $fake_media -eq 1 ]]; then
         command -v "$tool" >/dev/null 2>&1 || fail "--fake-media needs $tool (install it manually; this script never installs packages)"
     done
 fi
-if [[ $fake_network -eq 1 ]]; then
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
     for tool in dbus-daemon python3; do
-        command -v "$tool" >/dev/null 2>&1 || fail "--fake-network needs $tool (install it manually; this script never installs packages)"
+        command -v "$tool" >/dev/null 2>&1 || fail "--fake-network and --fake-bluetooth need $tool (install it manually; this script never installs packages)"
     done
 fi
 user_bus="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
@@ -168,6 +173,7 @@ if [[ $dry_run -eq 1 ]]; then
     [[ $private_bus -eq 1 ]] && log "would start qs under dbus-run-session with a private bus config in the log directory"
     [[ $fake_media -eq 1 ]] && log "would start a private PipeWire and two fake MPRIS players on the private bus"
     [[ $fake_network -eq 1 ]] && log "would start a private system bus with a fake NetworkManager"
+    [[ $fake_bluetooth -eq 1 ]] && log "would start a private system bus with a fake BlueZ"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
@@ -255,7 +261,7 @@ cleanup() {
     [[ -n "$qs_pid" ]] && stop_pid "$qs_pid" "quickshell" || true
     for pid in "${player_pids[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
     [[ $fake_media -eq 1 ]] && stop_pipewire || true
-    [[ $fake_network -eq 1 ]] && { stop_fakes; stop_private_bus; } || true
+    [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]] && { stop_fakes; stop_private_bus; } || true
     [[ -n "$bus_pid" ]] && stop_pid "$bus_pid" "dbus-run-session" || true
     [[ -n "$hypr_pid" ]] && stop_pid "$hypr_pid" "nested Hyprland" || true
     if [[ $success -eq 1 && -n "$check_seconds" && $keep_logs -eq 0 ]]; then
@@ -268,7 +274,7 @@ cleanup() {
     fi
     exit "$status"
 }
-if [[ $fake_media -eq 1 || $fake_network -eq 1 ]]; then
+if [[ $fake_media -eq 1 || $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
     # What the files in tests/integration/lib expect from their caller.
     tmp="$work_dir"
     wait_for() {
@@ -281,7 +287,7 @@ if [[ $fake_media -eq 1 ]]; then
     # shellcheck source=tests/integration/lib/pipewire.sh
     source "$repo_root/tests/integration/lib/pipewire.sh"
 fi
-if [[ $fake_network -eq 1 ]]; then
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
     # shellcheck source=tests/integration/lib/dbus.sh
     source "$repo_root/tests/integration/lib/dbus.sh"
     # shellcheck source=tests/integration/lib/fakes.sh
@@ -349,17 +355,34 @@ if [[ $fake_media -eq 1 ]]; then
     qs_command=(env -u PIPEWIRE_REMOTE "${pw_shell_env[@]}" "${qs_command[@]:1}")
     log "private PipeWire: $pw_dir (wpctl: PIPEWIRE_RUNTIME_DIR=$pw_dir wpctl status)"
 fi
-if [[ $fake_network -eq 1 ]]; then
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
     launch_bus system
     system_bus="$launched_address"
+    qs_command=(env DBUS_SYSTEM_BUS_ADDRESS="$system_bus" "${qs_command[@]:1}")
+fi
+if [[ $fake_network -eq 1 ]]; then
     DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 \
         start_fake nm fake_networkmanager.py org.freedesktop.NetworkManager
     for command in "connectivity 4" "wired eth-test Red de prueba" "wifi wlan-test" "ap wlan-test Casa 82" \
         "ap wlan-test Vecino 45" "ap wlan-test Cafeteria 30 open"; do
         fake nm "$command"
     done
-    qs_command=(env DBUS_SYSTEM_BUS_ADDRESS="$system_bus" "${qs_command[@]:1}")
     log "fake NetworkManager: the Wi-Fi password is correct-password; commands: echo 'wired-state eth-test down' > $work_dir/nm.in"
+fi
+if [[ $fake_bluetooth -eq 1 ]]; then
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 start_fake bluez fake_bluez.py org.bluez
+    for command in "adapter hci0" "device hci0 02:00:00:00:00:01 audio-headset true Cascos de prueba" \
+        "device hci0 02:00:00:00:00:02 input-gaming true Mando de prueba" "battery 02:00:00:00:00:02 70" \
+        "connected 02:00:00:00:00:02 true" "device hci0 02:00:00:00:00:03 input-mouse true Ratón apagado" \
+        "connecting 02:00:00:00:00:03 fail" \
+        "nearby 02:00:00:00:00:11 audio-headphones Sin código" "nearby 02:00:00:00:00:12 phone Teléfono (comparar)" \
+        "pairing 02:00:00:00:00:12 confirm" "nearby 02:00:00:00:00:13 input-keyboard Teclado (código en pantalla)" \
+        "pairing 02:00:00:00:00:13 show-passkey" "nearby 02:00:00:00:00:14 audio-card Altavoz (PIN 0000)" \
+        "pairing 02:00:00:00:00:14 pin" "nearby 02:00:00:00:00:15 computer Ordenador (número 654321)" \
+        "pairing 02:00:00:00:00:15 passkey"; do
+        fake bluez "$command"
+    done
+    log "fake BlueZ: the keyboard's code is accepted with: echo 'typed 02:00:00:00:00:13' > $work_dir/bluez.in"
 fi
 if [[ $private_bus -eq 1 ]]; then
     # Minimal session bus: no service directories, so nothing can be
@@ -462,8 +485,10 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::(disable|enable)Surface|WARN scene: QML Image at \S+/CoverArt\.qml'
 # The private bus has no desktop portal, so Qt's theme lookup gets no answer.
 [[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
-# The fake system bus has no BlueZ and no logind.
-[[ $fake_network -eq 1 ]] && known_noise+='|WARN quickshell\.dbus\.objectmanager: .*org\.bluez|WARN mao\.services\.bluetooth: |WARN mao\.core\.command: can '
+# The fake system bus has no logind, and only the fakes asked for.
+[[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]] && known_noise+='|WARN mao\.core\.command: can '
+[[ $fake_network -eq 1 && $fake_bluetooth -eq 0 ]] && known_noise+='|WARN quickshell\.dbus\.objectmanager: .*org\.bluez|WARN mao\.services\.bluetooth: '
+[[ $fake_bluetooth -eq 1 && $fake_network -eq 0 ]] && known_noise+='|quickshell\.network: Network will not work|WARN mao\.services\.network: NetworkManager is not available'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
 if [[ -n "$problems" ]]; then
     printf '%s\n' "$problems" >&2
