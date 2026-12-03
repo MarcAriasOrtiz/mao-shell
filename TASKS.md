@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 32% (8 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 36% (9 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2163,7 +2163,7 @@ Network indicator, dashboard and Wi-Fi and VPN controls (§14).
 
 ## P4-011 — Bluetooth Controls
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-001, P4-002
 
@@ -2190,7 +2190,7 @@ Indicator, dashboard, device management and pairing (§15).
 - `run-nested.sh --fake-bluetooth` with an emulated pointer and keyboard: hover, list, search, wrong and right PIN, code to type, failed connect, remove, power off. Closing the panel during a pairing left discovery on; fixed and rechecked. Screenshots reviewed.
 - Real headset with the user's agreement (Nothing Ear, 2026-12-03): found, number comparison asked and accepted, paired, bonded and trusted. It then had no audio and dropped, because pairing opens only the link, which already counts as connected, and the profile connection was skipped. A manual connect gave the audio output and battery (80 %). Fixed: the agent always connects after pairing; covered on the fake. Removed and paired again with the fix: connected with audio and battery by itself, and no address in the service log lines.
 - Not tested: several adapters, other real devices.
-- Pending: user check.
+- User check with the real headset (2026-12-03): the panel is approved.
 
 ## P4-012 — Update Indicator
 
