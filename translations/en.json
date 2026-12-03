@@ -150,7 +150,7 @@
   "bluetooth.removeQuestion": "It will have to be paired again to be used.",
   "bluetooth.cancel": "Cancel",
   "bluetooth.pairing": "Pairing…",
-  "bluetooth.prompt.confirm": "Does the device show this same number?",
+  "bluetooth.prompt.confirm": "Does the device show this same number? If it has no screen, accept only if you are pairing it yourself.",
   "bluetooth.prompt.authorize": "The device asks to pair with this computer.",
   "bluetooth.prompt.service": "The device asks to use a service of this computer.",
   "bluetooth.prompt.passkey": "Type the number shown on the device.",

@@ -150,7 +150,7 @@
   "bluetooth.removeQuestion": "Habrá que emparejarlo otra vez para usarlo.",
   "bluetooth.cancel": "Cancelar",
   "bluetooth.pairing": "Emparejando…",
-  "bluetooth.prompt.confirm": "¿Aparece este mismo número en el dispositivo?",
+  "bluetooth.prompt.confirm": "¿Aparece este mismo número en el dispositivo? Si no tiene pantalla, acepta solo si lo estás emparejando tú.",
   "bluetooth.prompt.authorize": "El dispositivo pide emparejarse con este equipo.",
   "bluetooth.prompt.service": "El dispositivo pide usar un servicio de este equipo.",
   "bluetooth.prompt.passkey": "Escribe el número que muestra el dispositivo.",
