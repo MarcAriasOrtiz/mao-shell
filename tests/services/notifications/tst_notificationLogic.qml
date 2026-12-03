@@ -64,4 +64,41 @@ TestCase {
         compare(h.map(e => e.closed), [null, "expired", null]);
         compare(Logic.close(undefined, 1, "x"), []);
     }
+
+    function test_untrusted() {
+        compare(Logic.text("a\u0007b\u202ec\nd", 100, false), "a b c d");
+        compare(Logic.text("a\nb", 100, true), "a\nb");
+        compare(Logic.text("x".repeat(300), 10, false).length, 10);
+        compare(Logic.text(undefined, 10, false), "");
+        compare(Logic.safeImage("http://x/y.png"), "");
+        compare(Logic.safeImage("image://icon/a"), "image://icon/a");
+        compare(Logic.safeImage("/tmp/a b#.png"), "file:///tmp/a%20b%23.png");
+        compare(Logic.safeImage("file://host/x"), "");
+        compare(Logic.actions([{ identifier: "a", text: "A" }, 2, 3, 4, 5, 6, 7, 8].map(x => x)).length, 6);
+    }
+
+    function test_groups_rows() {
+        const list = [{ appName: "a", n: 1 }, { appName: "b", n: 2 }, { appName: "a", n: 3 }];
+        compare(Logic.groups(list).map(g => [g.app, g.items.map(i => i.n)]), [["a", [1, 3]], ["b", [2]]]);
+        compare(Logic.rows(list, []).map(r => r.header ? r.app + r.count : r.entry.n), ["a2", 1, "b1", 2]);
+        compare(Logic.rows(list, ["a"]).map(r => r.header ? r.app + r.count : r.entry.n), ["a2", 1, 3, "b1", 2]);
+        compare(Logic.groups([{ appName: "__proto__" }, { appName: "constructor" }]).length, 2);
+    }
+
+    function test_disk() {
+        const day = 86400000;
+        const now = 100 * day;
+        const list = [{ id: 4, appName: "a", summary: "s", body: "b", urgency: "low", time: now - day, read: true, closed: null },
+            { id: 5, appName: "a", summary: "old", body: "", urgency: "low", time: now - 8 * day, read: true, closed: "expired" }];
+        compare(Logic.prune(list, now).length, 1);
+        compare(Logic.deserialize(Logic.serialize(list), now), [{ id: 0, appName: "a", summary: "s", body: "b", urgency: "low", time: now - day, read: true, closed: "closed" }]);
+        compare(Logic.deserialize("", now), []);
+        compare(Logic.deserialize("{", now), null);
+        compare(Logic.deserialize('{"version":9,"entries":[]}', now), null);
+        compare(Logic.deserialize('{"version":1,"entries":[null,{"time":"x"}]}', now), []);
+        let h = [];
+        for (let i = 1; i <= 505; i++)
+            h = Logic.record(h, { id: i, time: i }, Logic.HISTORY_SIZE);
+        compare(h.length, 500);
+    }
 }

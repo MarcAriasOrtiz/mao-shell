@@ -739,9 +739,13 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 
     Otherwise the status is `disabled`, `busy` (with the owner's process name, never fought over) or `unavailable` (no `busctl`). Serving the user's real session is the production switch, which needs authorization (`COMPONENT_SPECS.md` §22.1).
   - `notifications`: the active ones, `[{ id, appName, appIcon, summary, body, urgency, actions: [{ id, text }], expireTimeout, expiresInMs, resident, transient, desktopEntry, image, time }]`.
-  - **Expiry** (§22.4): a timeout the application sets above 0 is honoured. `0` means never. Otherwise normal and low notifications last 5 s and critical ones 10 s. One timer per notification is restarted when the notification is replaced (same id). Pausing on hover comes with the Phase 4 UI.
-  - `history`: the last 100 notifications, newest first, `{ id, appName, summary, body, urgency, time, read, closed }`. `closed` is `null`, `expired`, `dismissed` or `closed` (by the application). `unreadCount` counts the unread ones.
-  - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `markAllRead()`, `clearHistory()`.
+  - **Expiry** (§22.4): a timeout the application sets above 0 is honoured. `0` means never. Otherwise normal and low notifications last 5 s and critical ones 10 s. One timer per notification is restarted when the notification is replaced (same id). While `held` (the pointer is over the cards) nothing expires, and the timers start again afterwards.
+  - `popups`: the active ones that show a card; the others were silenced by Do Not Disturb or `notifications.popups` when they arrived. `NotificationCards` (in the bar frame, on the focused monitor) shows one card per application, at most `notifications.maxCards`.
+  - **Untrusted content:** texts are bounded, without control or bidirectional characters, and shown as plain text. Images come only from Quickshell's providers or local files, decoded at a bounded size.
+  - **On disk:** `$XDG_STATE_HOME/mao-shell/notifications.json`, mode 600, seven days, bodies included, only while the server runs. Transient notifications are not kept. Entries of an earlier session have id 0.
+  - **Do Not Disturb** (`DoNotDisturbService.qml`, `dndLogic.js`; settings `notifications.dnd`): `turnOn`, `turnOnFor(minutes)`, `turnOnUntilTomorrow`, `turnOff` (also skips the rest of a scheduled period), `setScheduled`, `toggleException`. Critical notifications (`allowCritical`) and excepted applications still show a card. IPC `doNotDisturb`: `status`, `set <on|off|minutes>`.
+  - `history`: the last 500 notifications, newest first, `{ id, appName, summary, body, urgency, time, read, closed }`. `closed` is `null`, `expired`, `dismissed` or `closed` (by the application). `unreadCount` counts the unread ones.
+  - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `dismissApp(appName)`, `markAllRead()`, `clearHistory()`, `removeEntry(entry)`, `removeApp(appName)`.
   - Summaries and bodies are never logged; only ids, application names, urgency and close reasons.
   - IPC `notifications`: `snapshot`, `dismiss <id>`, `invokeAction <id> <action>`, `markAllRead`, `clearHistory`.
 - **Widgets:**

@@ -16,6 +16,20 @@
   "network": {
     "aliases": []
   },
+  "notifications": {
+    "popups": true,
+    "maxCards": 3,
+    "dnd": {
+      "enabled": false,
+      "until": 0,
+      "allowCritical": true,
+      "exceptions": [],
+      "scheduled": false,
+      "from": "23:00",
+      "to": "08:00",
+      "skipUntil": 0
+    }
+  },
   "usage": {
     "enabled": true
   },
@@ -90,7 +104,13 @@
     },
     "right": {
       "visibility": "always",
-      "widgets": []
+      "widgets": [
+        {
+          "type": "notifications",
+          "id": "notifications",
+          "section": "end"
+        }
+      ]
     }
   }
 }

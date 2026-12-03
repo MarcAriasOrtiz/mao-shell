@@ -2224,7 +2224,7 @@ Update widget (§17.2–17.4).
 
 ## P4-013 — Notifications UI and Do Not Disturb
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
@@ -2234,17 +2234,25 @@ Notification cards, indicator, history panel and DND (§22, §31.2).
 
 **Acceptance criteria:**
 
-- [ ] Cards from the bottom of the right bar, grouped by application, expandable, with actions; hover pauses expiry.
-- [ ] Indicator with unread count; panel with grouped history.
-- [ ] History kept seven days, with private file permissions; bodies are never logged.
-- [ ] DND: manual, temporary and scheduled, with exceptions, persisted.
-- [ ] Text and images from applications are treated as untrusted.
+- [x] Cards from the bottom of the right bar, grouped by application, expandable, with actions; hover pauses expiry.
+- [x] Indicator with unread count; panel with grouped history.
+- [x] History kept seven days, with private file permissions; bodies are never logged.
+- [x] DND: manual, temporary and scheduled, with exceptions, persisted.
+- [x] Text and images from applications are treated as untrusted.
 
 **Validation:**
 
 - Private bus only: grouping, expiry pause, actions, restart persistence and DND. The real name is not claimed.
 
-**Evidence:** —
+**Evidence:**
+
+- Decisions (user, 2026-12-03): urgency from the application; one card per application with "+N", expanded by a click, three at most, on the focused monitor; Do Not Disturb lets critical ones and excepted applications through, for 30 min, 1 h, 2 h, until tomorrow or daily; history on disk with texts.
+- `notification-service.sh` on a private bus: persistence and mode 600, seven days, transient left out, untrusted content, expiry pause, Do Not Disturb (manual, temporary, kept after a restart, scheduled and skipped, exceptions, critical). The user's daemon is unchanged.
+- Unit tests: `tst_notificationLogic.qml`, `tst_dndLogic.qml`.
+- Nested run: screenshots of cards, critical card, actions and panel; an emulated pointer over the cards pauses expiry and leaving resumes it.
+- Not verified on screen: an expanded card and the bell in Do Not Disturb. Not covered here: notification sound (§31.1) and turning Do Not Disturb on from the dashboard (P4-016) and the Launcher; schedule times and card settings are edited in P4-019.
+- The frame is below fullscreen windows, so cards are not seen over them.
+- Pending: user check.
 
 ## P4-014 — System Tray
 

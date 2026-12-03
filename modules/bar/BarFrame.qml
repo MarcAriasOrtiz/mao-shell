@@ -112,6 +112,14 @@ PanelWindow {
             width: panel.held ? root.width : root.panelRect.width
             height: panel.held ? root.height : root.panelRect.height
         }
+
+        Region {
+            intersection: Intersection.Combine
+            x: cards.x
+            y: cards.y
+            width: cards.visible ? cards.width : 0
+            height: cards.visible ? cards.height : 0
+        }
     }
 
     WlrLayershell.namespace: "mao-shell-frame"
@@ -299,6 +307,16 @@ PanelWindow {
         y: root.topShown
         width: rightState.shown
         height: root.inner.height
+    }
+
+    // Hidden while a panel is open on this monitor: it could cover them.
+    NotificationCards {
+        id: cards
+
+        visible: cards.count > 0 && !panel.visible && PanelService.resolveScreen("") === (root.screenScope?.name ?? "")
+        x: root.width - root.rightShown - cards.width
+        y: root.height - root.bottomShown - root.innerRadius - cards.height
+        maxHeight: root.inner.height - 2 * root.innerRadius
     }
 
     PanelHost {

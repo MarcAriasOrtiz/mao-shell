@@ -16,7 +16,98 @@ const DEFAULT_MS = { low: 5000, normal: 5000, critical: 10000 };
 // NotificationCloseReason values: Expired = 1, Dismissed = 2, CloseRequested = 3.
 const CLOSE_REASONS = { 1: "expired", 2: "dismissed", 3: "closed" };
 
-const HISTORY_SIZE = 100;
+const HISTORY_SIZE = 500;
+const HISTORY_MS = 7 * 24 * 60 * 60 * 1000;  // §22.6: seven days
+const HISTORY_VERSION = 1;
+const MAX_APP = 100;
+const MAX_SUMMARY = 200;
+const MAX_BODY = 2000;
+const MAX_ACTIONS = 6;
+
+// Text from an application: untrusted, so bounded and without control
+// characters (line breaks stay when asked). It is always shown as plain text.
+function text(value, max, lines) {
+    const t = String(value ?? "").replace(lines ? /[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g : /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim();
+    return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+// An image only from Quickshell's own providers or a local file, else "".
+function safeImage(url) {
+    const u = String(url ?? "");
+    if (u.startsWith("/"))
+        return `file://${encodeURI(u).replace(/[?#]/g, encodeURIComponent)}`;
+    return /^image:\/\/[a-z]+\//.test(u) || /^file:\/\/\//.test(u) ? u : "";
+}
+
+function actions(list) {
+    return Array.from(list ?? []).slice(0, MAX_ACTIONS).map(a => ({ id: String(a.identifier), text: text(a.text, 60, false) }));
+}
+
+// Entries of one application together, newest first:
+// [{ app, items }]. The order of the list is kept inside each one.
+function groups(list) {
+    const found = {};
+    const out = [];
+    for (const item of list ?? []) {
+        const app = `app:${item.appName}`;
+        if (!found[app]) {
+            found[app] = { app: item.appName, items: [] };
+            out.push(found[app]);
+        }
+        found[app].items.push(item);
+    }
+    return out;
+}
+
+// Rows of the history list: a header per application and, when it is expanded,
+// its entries; collapsed, only the newest one.
+function rows(history, expanded) {
+    const out = [];
+    for (const group of groups(history)) {
+        const open = (expanded ?? []).includes(group.app);
+        out.push({ header: true, app: group.app, count: group.items.length, open: open, entry: null });
+        for (const entry of open ? group.items : group.items.slice(0, 1))
+            out.push({ header: false, app: group.app, count: 0, open: open, entry: entry });
+    }
+    return out;
+}
+
+// Without the entries older than seven days (active ones stay).
+function prune(history, now) {
+    return (history ?? []).filter(e => e.closed === null || now - e.time < HISTORY_MS);
+}
+
+function serialize(history) {
+    return JSON.stringify({ version: HISTORY_VERSION, entries: history.map(e => ({
+        appName: e.appName, summary: e.summary, body: e.body, urgency: e.urgency, time: e.time, read: e.read, closed: e.closed
+    })) });
+}
+
+// The entries of the file, or null when it is not valid. They belong to an
+// earlier session: id 0 and never active.
+function deserialize(content, now) {
+    if (String(content ?? "").trim() === "")
+        return [];
+    let data;
+    try {
+        data = JSON.parse(content);
+    } catch (e) {
+        return null;
+    }
+    if (data === null || typeof data !== "object" || data.version !== HISTORY_VERSION || !Array.isArray(data.entries))
+        return null;
+    const entries = data.entries.filter(e => e !== null && typeof e === "object" && typeof e.time === "number" && isFinite(e.time) && e.time <= now).map(e => ({
+        id: 0,
+        appName: text(e.appName, MAX_APP, false),
+        summary: text(e.summary, MAX_SUMMARY, false),
+        body: text(e.body, MAX_BODY, true),
+        urgency: URGENCIES.includes(e.urgency) ? e.urgency : "normal",
+        time: e.time,
+        read: e.read === true,
+        closed: Object.values(CLOSE_REASONS).includes(e.closed) ? e.closed : "closed"
+    }));
+    return prune(entries, now).slice(0, HISTORY_SIZE);
+}
 
 function urgencyName(value) {
     return URGENCIES[value] ?? "normal";
