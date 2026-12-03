@@ -4,7 +4,8 @@
 //
 // Events: { type: "ready" } (its agent is registered),
 // { type: "prompt", prompt: { kind, code } or null } and
-// { type: "end", reason }. Prompt kinds:
+// { type: "end", reason } (of the pairing) and { type: "connected", reason } (of
+// the connection that follows). Prompt kinds:
 //   "confirm"      compare `code` with the one on the device, yes or no;
 //   "authorize"    allow the pairing, yes or no;
 //   "service"      allow the device to use a service, yes or no;
@@ -51,6 +52,10 @@ function line(text) {
         return { type: "ready" };
     if (text === "Pairing successful")
         return { type: "end", reason: "" };
+    if (text === "Connection successful")
+        return { type: "connected", reason: "" };
+    if (text.startsWith("Failed to connect:"))
+        return { type: "connected", reason: "unreachable" };
     const shown = /^\[agent\] (?:Passkey|PIN code): ([0-9A-Za-z]{1,16})$/.exec(text);
     if (shown)
         return { type: "prompt", prompt: { kind: "show", code: shown[1] } };

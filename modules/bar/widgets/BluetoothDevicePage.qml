@@ -148,7 +148,7 @@ Column {
                 return TranslationService.tr("bluetooth.removeQuestion");
             if (root.pairing === null)
                 return "";
-            return TranslationService.tr(root.kind === "" ? "bluetooth.pairing" : `bluetooth.prompt.${root.kind}`);
+            return TranslationService.tr(root.kind === "" ? (root.pairing.paired ? "bluetooth.device.connecting" : "bluetooth.pairing") : `bluetooth.prompt.${root.kind}`);
         }
     }
 

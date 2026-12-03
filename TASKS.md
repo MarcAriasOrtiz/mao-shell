@@ -2188,7 +2188,8 @@ Indicator, dashboard, device management and pairing (§15).
 - `bluetooth-service.sh` on the extended fake BlueZ: discovery only while consumed, every kind of question with right and wrong answers, cancel, power off during a pairing, failed connect, remove. Codes, names and addresses are not in the log, bluetoothctl leaves no history, and the user's adapter is unchanged.
 - Unit tests: `tst_bluetoothLogic.qml`, `tst_pairingLogic.qml`, `tst_bluetoothWidgetLogic.qml`.
 - `run-nested.sh --fake-bluetooth` with an emulated pointer and keyboard: hover, list, search, wrong and right PIN, code to type, failed connect, remove, power off. Closing the panel during a pairing left discovery on; fixed and rechecked. Screenshots reviewed.
-- Not tested: real devices (only with the user's agreement), several adapters, real discovery range.
+- Real headset with the user's agreement (Nothing Ear, 2026-12-03): found, number comparison asked and accepted, paired, bonded and trusted. It then had no audio and dropped, because pairing opens only the link, which already counts as connected, and the profile connection was skipped. A manual connect gave the audio output and battery (80 %). Fixed: the agent always connects after pairing; covered on the fake. Pairing the real headset again with the fix is pending.
+- Not tested: several adapters, other real devices.
 - Pending: user check.
 
 ## P4-012 — Update Indicator

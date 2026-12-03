@@ -20,6 +20,8 @@ TestCase {
         compare(events("Device 02:00:00:00:00:03 not available\n"), [{ type: "end", reason: "failed" }]);
         compare(events(`\r${esc}[0;91m[agent]${esc}[0m Passkey: ${esc}[1;30m${esc}[1;37m012345\n`), [{ type: "prompt", prompt: { kind: "show", code: "012345" } }]);
         compare(events(`\r${esc}[0;91m[agent]${esc}[0m PIN code: 4321\n`), [{ type: "prompt", prompt: { kind: "show", code: "4321" } }]);
+        compare(events("Connection successful\n"), [{ type: "connected", reason: "" }]);
+        compare(events("Failed to connect: org.bluez.Error.Failed br-connection-page-timeout\n"), [{ type: "connected", reason: "unreachable" }]);
         compare(events("Request canceled\n"), [{ type: "prompt", prompt: null }]);
         compare(events("[CHG] Device 02:00:00:00:00:03 Paired: yes\n"), []);
     }

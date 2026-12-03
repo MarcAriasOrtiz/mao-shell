@@ -29,8 +29,9 @@ import "pairingLogic.js" as Pairing
 //     null) and `failure` the last one that failed ({ action, address, reason }).
 //     Reasons: "unreachable", "timeout", "blocked", "failed", and for "pair" those
 //     of pairingLogic.js.
-//   - Pairing: pairDevice(address), then `pairing` is { address, prompt } until it
-//     ends; prompt is null or { kind, code } (pairingLogic.js). answerPairing(text)
+//   - Pairing: pairDevice(address), then `pairing` is { address, prompt, paired }
+//     until its connection ends; paired is true while connecting, and prompt is
+//     null or { kind, code } (pairingLogic.js). answerPairing(text)
 //     ("yes", "no", a passkey or a PIN) returns false when it is not valid;
 //     cancelPairing(). A paired device is trusted and then connected. Needs
 //     bluetoothctl (pairingAvailable). Answers are never logged or stored, and IPC
@@ -132,7 +133,7 @@ Singleton {
         const reply = Pairing.reply(d.pairing?.prompt, text);
         if (reply === null)
             return false;
-        d.pairing = { address: d.pairing.address, prompt: null };
+        d.pairing = { address: d.pairing.address, prompt: null, paired: d.pairing.paired };
         agent.answer(reply);
         return true;
     }
@@ -199,23 +200,22 @@ Singleton {
                 root.source.discovering = wanted;
         }
 
-        function paired(reason: string) {
-            const address = d.pairing.address;
-            d.pairing = null;
-            if (reason !== "") {
-                d.fail("pair", address, reason);
-                return;
-            }
+        function paired() {
+            d.pairing = { address: d.pairing.address, prompt: null, paired: true };
             console.info(log, "device paired");
-            const dev = d.find(address);
-            if (!dev)
-                return;
             // The user chose this device: let it reconnect by itself.
-            dev.trusted = true;
-            if (!dev.connected) {
-                d.start("connect", address);
-                dev.connect();
-            }
+            const dev = d.find(d.pairing.address);
+            if (dev)
+                dev.trusted = true;
+        }
+
+        function endPairing(reason: string) {
+            const pairing = d.pairing;
+            d.pairing = null;
+            if (reason !== "")
+                d.fail(pairing.paired ? "connect" : "pair", pairing.address, reason);
+            else
+                console.info(log, "paired device connected");
         }
 
         property bool graceOver: false
@@ -259,7 +259,7 @@ Singleton {
             }
             if (action === "pair") {
                 d.failure = null;
-                d.pairing = { address: dev.address, prompt: null };
+                d.pairing = { address: dev.address, prompt: null, paired: false };
                 agent.start(dev.address);
             } else {
                 d.start(action, dev.address);
@@ -281,11 +281,15 @@ Singleton {
 
         onPrompted: prompt => {
             if (d.pairing !== null)
-                d.pairing = { address: d.pairing.address, prompt: prompt };
+                d.pairing = { address: d.pairing.address, prompt: prompt, paired: d.pairing.paired };
+        }
+        onPaired: {
+            if (d.pairing !== null)
+                d.paired();
         }
         onFinished: reason => {
             if (d.pairing !== null)
-                d.paired(reason);
+                d.endPairing(reason);
         }
     }
 
@@ -296,7 +300,7 @@ Singleton {
         running: d.pairing !== null
         onTriggered: {
             agent.stop();
-            d.paired("timeout");
+            d.endPairing("timeout");
         }
     }
 
@@ -320,7 +324,7 @@ Singleton {
     onAdapterChanged: {
         if (d.pairing !== null && !(root.adapter?.enabled ?? false)) {
             agent.stop();
-            d.paired("failed");
+            d.endPairing("failed");
         }
         Qt.callLater(d.check);
         Qt.callLater(d.updateDiscovery);

@@ -143,6 +143,7 @@ expect "a paired device is refused" "$(ipc probe pair $PAD)" "refused"
 again simple
 expect "second request refused meanwhile" "$(ipc probe pair $NEW)/$(ipc bluetooth connect $PAD)" "refused/error: request refused"
 wait_for "paired, connected and trusted" paired
+wait_for "its profiles are connected too, not only the link" grep -q "^call Connect $FAR" "$tmp/bluez.out"
 check "through the shell's own agent" bash -c "[[ \$(grep '^agent' '$tmp/bluez.out' | tail -1) == 'agent own' ]]"
 again confirm
 wait_for "code to compare" asked '{"code":"123456","kind":"confirm"}'
@@ -195,9 +196,13 @@ section "failed connection"
 fake bluez "connecting $PAD fail"
 expect "connect" "$(ipc bluetooth connect $PAD)" "ok"
 wait_for "reported" is .failure "{\"action\":\"connect\",\"address\":\"$PAD\",\"reason\":\"unreachable\"}"
+fake bluez "connecting $FAR fail"
+again simple
+wait_for "a paired device that does not connect is reported" is .failure "{\"action\":\"connect\",\"address\":\"$FAR\",\"reason\":\"unreachable\"}"
 expect "no history of bluetoothctl" "$(find "$tmp" -name '*bluetoothctl*')" ""
 
 section "removal"
+fake bluez "remove $FAR"
 fake bluez "remove $MOUSE"
 wait_for "removed device disappears" is '[.devices[].name]' '["Test Headset"]'
 stop_fake bluez stop
