@@ -54,6 +54,14 @@ function sourceResult(source, run) {
     return { ok: false, reason: `exit ${run.exitCode}` };
 }
 
+// What the terminal runs: yay, which also updates the official packages, or
+// pacman without it. Both ask before installing. `message` is shown at the end,
+// so the result can be read before the window closes.
+function terminalCommand(message) {
+    const script = "if command -v yay >/dev/null 2>&1; then yay -Syu; else sudo pacman -Syu; fi; printf '\\n%s' \"$1\"; read -r _";
+    return ["sh", "-c", script, "sh", String(message)];
+}
+
 // Distinct package names across both sources (§17.2: no double counting).
 function total(official, aur) {
     const names = new Set();

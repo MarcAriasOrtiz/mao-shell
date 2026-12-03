@@ -2194,7 +2194,7 @@ Indicator, dashboard, device management and pairing (§15).
 
 ## P4-012 — Update Indicator
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P4-001, P4-002
 
@@ -2204,15 +2204,22 @@ Update widget (§17.2–17.4).
 
 **Acceptance criteria:**
 
-- [ ] Icon always shown, with count and the three states distinguishable without colour.
-- [ ] Hover shows details; age is shown only when reliable.
-- [ ] Click opens the detected terminal for a manual update; nothing is installed automatically.
+- [x] Icon always shown, with count and the three states distinguishable without colour.
+- [x] Hover shows details; age is shown only when reliable.
+- [x] Click opens the detected terminal for a manual update; nothing is installed automatically.
 
 **Validation:**
 
 - Fake tools; nested screenshots of every state.
 
-**Evidence:** —
+**Evidence:**
+
+- Each state has its own icon: up to date, pending, failed (with the last valid count). Unknown and unavailable use the neutral icon in the muted tone and a text. The age comes only from yay, and only while its last check is valid; official packages have none.
+- A click on the indicator opens the terminal; hovering opens the details, which also have the button.
+- `update-service.sh` (fake tools, closed `PATH`): yay, pacman without it, a missing terminal, and a check by itself after pacman's log changes. Unit tests: `tst_updatesWidgetLogic.qml`.
+- `run-nested.sh --fake-updates`: screenshots of pending, failed and up to date; a click opened kitty with the (fake) update. The real tools were never run.
+- Not tested: a real update from the indicator; other terminals.
+- Pending: user check.
 
 ## P4-013 — Notifications UI and Do Not Disturb
 

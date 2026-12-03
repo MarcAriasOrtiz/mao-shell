@@ -53,6 +53,9 @@ Options:
   --fake-bluetooth  The same with a fake BlueZ (devices to pair with every kind of
                     question), so Bluetooth controls never reach the real one. Can be
                     combined with --fake-network; without it, there is no network.
+  --fake-updates    Fake checkupdates and yay (a few pending packages) and a temporary
+                    cache, so no real check or update runs. Change their result with
+                    the files in <log directory>/updates (see fake-update-tool).
   --hotplug         With --check: add a virtual output to the nested Hyprland,
                     change its scale, remove it, and check that the shell's
                     per-monitor scopes follow (qs ipc call screens ...).
@@ -78,6 +81,7 @@ private_bus=0
 fake_media=0
 fake_network=0
 fake_bluetooth=0
+fake_updates=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -91,6 +95,7 @@ while [[ $# -gt 0 ]]; do
         --temp-config) temp_config=1; shift ;;
         --private-bus) private_bus=1; shift ;;
         --fake-network) fake_network=1; shift ;;
+        --fake-updates) fake_updates=1; shift ;;
         --fake-bluetooth) fake_bluetooth=1; shift ;;
         --fake-media) fake_media=1; private_bus=1; shift ;;
         --dev-module)
@@ -174,6 +179,7 @@ if [[ $dry_run -eq 1 ]]; then
     [[ $fake_media -eq 1 ]] && log "would start a private PipeWire and two fake MPRIS players on the private bus"
     [[ $fake_network -eq 1 ]] && log "would start a private system bus with a fake NetworkManager"
     [[ $fake_bluetooth -eq 1 ]] && log "would start a private system bus with a fake BlueZ"
+    [[ $fake_updates -eq 1 ]] && log "would use fake update tools and a temporary cache"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
@@ -268,6 +274,7 @@ cleanup() {
         rm -f "$hypr_config" "$hypr_log" "$qs_log" "$bus_config"
         [[ $temp_config -eq 1 ]] && rm -rf "${work_dir:?}/config"
         [[ $fake_media -eq 1 ]] && rm -rf "${work_dir:?}/pw" "${work_dir:?}"/player-* "${work_dir:?}/cover.png"
+        [[ $fake_updates -eq 1 ]] && rm -rf "${work_dir:?}/updates"
         rmdir "$work_dir" 2>/dev/null || true
     else
         log "logs: $work_dir"
@@ -368,6 +375,19 @@ if [[ $fake_network -eq 1 ]]; then
         fake nm "$command"
     done
     log "fake NetworkManager: the Wi-Fi password is correct-password; commands: echo 'wired-state eth-test down' > $work_dir/nm.in"
+fi
+if [[ $fake_updates -eq 1 ]]; then
+    updates_dir="$work_dir/updates"
+    mkdir -p "$updates_dir/bin" "$updates_dir/cache/mao-shell"
+    for tool in checkupdates yay sudo; do ln -s "$repo_root/tests/integration/lib/fake-update-tool" "$updates_dir/bin/$tool"; done
+    cp "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell/wallust.json" "$updates_dir/cache/mao-shell/" 2>/dev/null || true
+    printf '%s\n' "linux 6.1-1 -> 6.2-1" "mesa 1:25.0-1 -> 1:25.1-1" "a-package-with-a-rather-long-name 1.0.0.r120.gabcdef-1 -> 1.0.0.r124.g123456-1" >"$updates_dir/checkupdates.list"
+    printf '%s\n' "brave-bin 1:1.0-1 -> 1:1.1-1 [7d4h]" "yay 12.0-1 -> 12.1-1 [5h]" >"$updates_dir/yay.list"
+    echo updates | tee "$updates_dir/checkupdates.mode" >"$updates_dir/yay.mode"
+    : >"$updates_dir/pacman.log"
+    qs_command=(env PATH="$updates_dir/bin:$PATH" XDG_CACHE_HOME="$updates_dir/cache" MAO_SHELL_PACMAN_LOG="$updates_dir/pacman.log"
+        MAO_SHELL_TEST_FAKE_DIR="$updates_dir" "${qs_command[@]:1}")
+    log "fake update tools: $updates_dir"
 fi
 if [[ $fake_bluetooth -eq 1 ]]; then
     DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 start_fake bluez fake_bluez.py org.bluez

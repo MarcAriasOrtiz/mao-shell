@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.core
+import qs.services.applications
+import qs.services.config
 import "updatesLogic.js" as Logic
 
 // Pending package updates (COMPONENT_SPECS.md §17), without root and never
@@ -24,6 +26,13 @@ import "updatesLogic.js" as Logic
 //   - lastCheck, nextCheck: ms since the epoch (0 when unknown). checking.
 //   - check(): checks now; false while a check is running.
 //
+//   - openTerminal(): opens the detected terminal for a manual update (yay, or
+//     pacman without it). openError: "" or the translation key of why it could
+//     not. The process is detached, so a shell restart never stops an update.
+//
+// pacman's log is watched, so an update made anywhere is followed by a check
+// once it has been quiet for settleMs.
+//
 // The last result is cached in $XDG_CACHE_HOME/mao-shell/updates.json, so a
 // restart does not check again before it is due. A failed check is retried
 // after 15 minutes, doubling up to three hours.
@@ -31,7 +40,7 @@ import "updatesLogic.js" as Logic
 // Status: "initializing" until the cache is read, "ready", or "unavailable"
 // when neither tool is installed.
 //
-// IPC: `qs ipc call updates snapshot` (JSON), `check`.
+// IPC: `qs ipc call updates snapshot` (JSON), `check`, `openTerminal`.
 Singleton {
     id: root
 
@@ -46,6 +55,17 @@ Singleton {
     readonly property bool checking: d.pending > 0
     readonly property real lastCheck: d.lastCheck
     readonly property real nextCheck: d.lastCheck > 0 ? Logic.nextDue(d.lastCheck, d.failures) : 0
+
+    readonly property string openError: d.openError
+    readonly property string pacmanLog: Quickshell.env("MAO_SHELL_PACMAN_LOG") || "/var/log/pacman.log"
+    readonly property int settleMs: 15000
+
+    function openTerminal(): string {
+        d.openError = ApplicationService.runInTerminal(Logic.terminalCommand(TranslationService.tr("updates.close")));
+        if (d.openError !== "")
+            console.warn(log, "terminal not opened");
+        return d.openError;
+    }
 
     function check(): bool {
         if (root.checking) {
@@ -68,6 +88,7 @@ Singleton {
         id: d
 
         property bool cacheRead: false
+        property string openError: ""
         property int pending: 0
         property bool anyFailed: false
         property real lastCheck: 0
@@ -184,6 +205,26 @@ Singleton {
         onTriggered: root.check()
     }
 
+    // Only watched, never read.
+    FileView {
+        path: root.pacmanLog
+        preload: false
+        printErrors: false
+        watchChanges: true
+        onFileChanged: settle.restart()
+    }
+
+    Timer {
+        id: settle
+
+        interval: root.settleMs
+        onTriggered: {
+            // The running check may have read the old state.
+            if (!root.check())
+                settle.restart();
+        }
+    }
+
     FileView {
         id: cacheFile
 
@@ -228,6 +269,11 @@ Singleton {
                 official: root.official,
                 aur: root.aur
             });
+        }
+
+        function openTerminal(): string {
+            const error = root.openTerminal();
+            return error === "" ? "ok" : `error: ${error}`;
         }
 
         function check(): string {

@@ -729,7 +729,9 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - `count` counts distinct names across both sources. `checkFailed` is the indicator's red state. `lastCheck`, `nextCheck` and `checking` describe the schedule.
   - **Schedule:** every 3 h, with a 2-minute timeout per tool. After a failure the check is retried after 15 minutes, doubling up to 3 h. A due check waits 5 s after startup. `check()` checks now, and is refused while a check is running. The tools are looked up again before every check, so an installed or removed tool is noticed.
   - **Cache:** `$XDG_CACHE_HOME/mao-shell/updates.json` (version 1) holds the last result, the statuses, `lastCheck` and the failure count, so a restart does not check again before it is due. Cached package entries are validated again on load.
-  - IPC `updates`: `snapshot`, `check`.
+  - **Manual update:** `openTerminal()` opens the detected terminal (`ApplicationService.runInTerminal`) with `yay -Syu`, or `sudo pacman -Syu` without yay. Both ask before installing. The process is detached, so a shell restart never stops an update. `openError` is the translation key of why it could not open.
+  - pacman's log is watched (never read): 15 s after its last change the updates are checked again, so an update made anywhere is noticed.
+  - IPC `updates`: `snapshot`, `check`, `openTerminal`.
 - **Notifications** (`services/notifications/NotificationService.qml`, logic in `notificationLogic.js`), through Quickshell's `NotificationServer`:
   - **Safety gate:** Quickshell's server claims `org.freedesktop.Notifications` as soon as it exists, and claims it again whenever the name becomes free. So the server is created only when both conditions hold:
     - the shell is on a private session bus: `MAO_SHELL_PRIVATE_BUS=1`, and a bus address different from `MAO_SHELL_USER_BUS`, which `run-nested.sh --private-bus` sets;

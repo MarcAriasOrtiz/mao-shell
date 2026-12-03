@@ -53,6 +53,11 @@
           "section": "end"
         },
         {
+          "type": "updates",
+          "id": "updates",
+          "section": "end"
+        },
+        {
           "type": "audio",
           "id": "audio",
           "section": "end"

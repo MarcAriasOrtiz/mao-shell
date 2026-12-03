@@ -26,6 +26,7 @@ const WIDGETS = [
     { type: "workspaces", path: "modules/bar/widgets/Workspaces.qml", orientations: ["horizontal", "vertical"], defaults: { minimum: 5 } },
     { type: "window-title", path: "modules/bar/widgets/ActiveWindow.qml", orientations: ["horizontal"], defaults: { maxWidth: 360, minWidth: 80 } },
     { type: "performance", path: "modules/bar/widgets/Performance.qml", orientations: ["horizontal", "vertical"], defaults: { cpu: true, memory: true, gpu: true } },
+    { type: "updates", path: "modules/bar/widgets/Updates.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "audio", path: "modules/bar/widgets/Audio.qml", orientations: ["horizontal", "vertical"], defaults: { output: true, input: true, percent: true } },
     { type: "network", path: "modules/bar/widgets/Network.qml", orientations: ["horizontal", "vertical"], defaults: { vpn: true } },
     { type: "bluetooth", path: "modules/bar/widgets/Bluetooth.qml", orientations: ["horizontal", "vertical"], defaults: { count: true } },

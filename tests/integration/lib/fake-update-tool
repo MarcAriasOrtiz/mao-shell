@@ -6,12 +6,14 @@
 #   none     checkupdates: exit 2; yay: exit 1 with no output
 #   fail     an error on stderr, exit 1
 #   slow     sleep 2, then as "updates"
+# "yay -Syu" and "sudo pacman -Syu" (the terminal's update) only print a line.
 # Every run appends its arguments to <tool>.calls.
 # The shell under test has a closed PATH; this script uses the system one.
 PATH=/usr/bin:/bin
 tool="${0##*/}"
 dir="${MAO_SHELL_TEST_FAKE_DIR:?fake-update-tool: refusing to run outside the update test}"
 echo "$*" >>"$dir/$tool.calls"
+case "$*" in *-Syu*) echo "fake update: $tool $*"; exit 0 ;; esac
 mode="$(cat "$dir/$tool.mode" 2>/dev/null || echo none)"
 case "$mode" in
     slow) sleep 2; cat "$dir/$tool.list"; exit 0 ;;

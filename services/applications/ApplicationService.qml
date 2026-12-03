@@ -19,6 +19,8 @@ import "applicationLogic.js" as Logic
 //   - launch(id): "" or a translation key explaining why not. The process
 //     is detached, so "" means it was started, not that it succeeded.
 //
+//   - runInTerminal(command): the same for an argument array, in the terminal.
+//
 // Arguments are the array Quickshell parses from the desktop entry; nothing
 // is joined into a shell string. Terminal applications run in the setting
 // `applications.terminal`, or with "auto" in $TERMINAL or the first known
@@ -78,6 +80,20 @@ Singleton {
             d.usage = Logic.recordUse(d.usage, id, Date.now());
             d.save();
         }
+        return "";
+    }
+
+    function runInTerminal(command: var): string {
+        const built = Logic.launchCommand(command, true, root.terminal);
+        if (built.error !== "")
+            return built.error;
+        const invalid = Commands.validateCommand(built.command);
+        if (invalid !== "") {
+            console.warn(log, `terminal command not started: ${invalid}`);
+            return "launcher.error.command";
+        }
+        Quickshell.execDetached({ command: built.command, workingDirectory: Quickshell.env("HOME") || "/" });
+        console.debug(log, "terminal command started");
         return "";
     }
 
