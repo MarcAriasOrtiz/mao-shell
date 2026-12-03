@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 40% (10 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 44% (11 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2224,7 +2224,7 @@ Update widget (§17.2–17.4).
 
 ## P4-013 — Notifications UI and Do Not Disturb
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
@@ -2253,7 +2253,7 @@ Notification cards, indicator, history panel and DND (§22, §31.2).
 - Not verified on screen: an expanded card and the bell in Do Not Disturb. Not covered here: notification sound (§31.1) and turning Do Not Disturb on from the dashboard (P4-016) and the Launcher; schedule times and card settings are edited in P4-019.
 - The frame is below fullscreen windows, so cards are not seen over them.
 - User check (2026-12-04): looks good; asked how errors and critical ones are told apart. Added kind, importance and rules by application (§22.4), with unit and integration tests. Their editor is part of P4-019.
-- Pending: user check.
+- User check (2026-12-04): approved.
 
 ## P4-014 — System Tray
 
