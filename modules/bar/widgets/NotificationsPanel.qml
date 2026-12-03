@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.components.buttons
 import qs.components.controls
+import qs.components.icons
 import qs.components.layouts
 import qs.components.text
 import qs.services.config
@@ -237,10 +238,25 @@ Column {
                     width: parent.width
                     height: summary.height
 
+                    Icon {
+                        id: kindIcon
+
+                        readonly property string kind: row.entry?.kind ?? "info"
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: kind !== "info"
+                        width: visible ? implicitWidth : 0
+                        name: kind === "error" ? "error" : "warning"
+                        tone: kind === "error" ? "error" : "warning"
+                        size: "sm"
+                        label: visible ? TranslationService.tr(`notifications.kind.${kind}`) : ""
+                    }
+
                     TextLabel {
                         id: summary
 
-                        anchors.left: parent.left
+                        anchors.left: kindIcon.right
+                        anchors.leftMargin: kindIcon.visible ? ThemeService.spacingSm : 0
                         anchors.right: when.left
                         anchors.rightMargin: ThemeService.spacing
                         text: row.entry?.summary ?? ""

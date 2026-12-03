@@ -2252,6 +2252,7 @@ Notification cards, indicator, history panel and DND (§22, §31.2).
 - Nested run: screenshots of cards, critical card, actions and panel; an emulated pointer over the cards pauses expiry and leaving resumes it.
 - Not verified on screen: an expanded card and the bell in Do Not Disturb. Not covered here: notification sound (§31.1) and turning Do Not Disturb on from the dashboard (P4-016) and the Launcher; schedule times and card settings are edited in P4-019.
 - The frame is below fullscreen windows, so cards are not seen over them.
+- User check (2026-12-04): looks good; asked how errors and critical ones are told apart. Added kind, importance and rules by application (§22.4), with unit and integration tests. Their editor is part of P4-019.
 - Pending: user check.
 
 ## P4-014 — System Tray
@@ -2376,6 +2377,7 @@ User-facing configuration (§34.2, §34.4).
 
 **Acceptance criteria:**
 
+- [ ] Notifications: cards, Do Not Disturb hours and exceptions, and rules by application (P4-013).
 - [ ] Sections for what exists: icons (replaced icons, return to the base ones), bars and widgets, notifications, weather, wallpaper, language, accessibility and shortcuts (read-only, with conflicts).
 - [ ] Every change is validated and saved by the configuration service; invalid input is explained.
 - [ ] Sections can be opened directly by IPC and launcher search.

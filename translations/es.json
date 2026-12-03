@@ -213,5 +213,8 @@
   "dnd.60": "1 h",
   "dnd.120": "2 h",
   "dnd.tomorrow": "Hasta mañana",
-  "dnd.schedule": "Cada día de {from} a {to}"
+  "dnd.schedule": "Cada día de {from} a {to}",
+  "notifications.kind.warning": "Aviso",
+  "notifications.kind.error": "Error",
+  "notifications.important": "Importante"
 }

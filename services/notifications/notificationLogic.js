@@ -24,6 +24,57 @@ const MAX_SUMMARY = 200;
 const MAX_BODY = 2000;
 const MAX_ACTIONS = 6;
 
+const KINDS = ["info", "warning", "error"];
+const ERROR_MS = 10000;
+const MAX_RULES = 100;
+
+// What a notification is, from its metadata only, never from its text: its
+// category, else the name of its icon. It decides the looks, not the importance.
+function kind(category, icons) {
+    if (/\.error$/.test(String(category ?? "")) || category === "email.bounced")
+        return "error";
+    let found = "info";
+    for (const icon of icons ?? []) {
+        const name = String(icon ?? "").split(/[?#]/)[0].split("/").pop().replace(/\.(png|svg|xpm)$/, "").replace(/-symbolic$/, "");
+        if (/(^|-)error$/.test(name))
+            return "error";
+        if (/(^|-)warning$/.test(name))
+            found = "warning";
+    }
+    return found;
+}
+
+// The user's rule for an application ({ app, urgency, kind }), or null.
+function rule(rules, appName) {
+    const app = String(appName ?? "").toLowerCase();
+    return (Array.isArray(rules) ? rules : []).find(r => r !== null && typeof r === "object" && typeof r.app === "string" && r.app.toLowerCase() === app) ?? null;
+}
+
+// { urgency, kind } with the user's rule over what the application says.
+function classify(urgency, kindName, found) {
+    return {
+        urgency: URGENCIES.includes(found?.urgency) ? found.urgency : urgency,
+        kind: KINDS.includes(found?.kind) ? found.kind : kindName
+    };
+}
+
+// The rules with this one set; without urgency and kind ("") it is removed.
+// null when a value is not valid.
+function withRule(rules, appName, urgency, kindName) {
+    const app = text(appName, MAX_APP, false);
+    if (app === "" || (urgency !== "" && !URGENCIES.includes(urgency)) || (kindName !== "" && !KINDS.includes(kindName)))
+        return null;
+    const others = (Array.isArray(rules) ? rules : []).filter(r => rule([r], app) === null);
+    if (urgency === "" && kindName === "")
+        return others;
+    const added = { app: app };
+    if (urgency !== "")
+        added.urgency = urgency;
+    if (kindName !== "")
+        added.kind = kindName;
+    return others.concat([added]).slice(-MAX_RULES);
+}
+
 // Text from an application: untrusted, so bounded and without control
 // characters (line breaks stay when asked). It is always shown as plain text.
 function text(value, max, lines) {
@@ -79,7 +130,7 @@ function prune(history, now) {
 
 function serialize(history) {
     return JSON.stringify({ version: HISTORY_VERSION, entries: history.map(e => ({
-        appName: e.appName, summary: e.summary, body: e.body, urgency: e.urgency, time: e.time, read: e.read, closed: e.closed
+        appName: e.appName, summary: e.summary, body: e.body, urgency: e.urgency, kind: e.kind, time: e.time, read: e.read, closed: e.closed
     })) });
 }
 
@@ -102,6 +153,7 @@ function deserialize(content, now) {
         summary: text(e.summary, MAX_SUMMARY, false),
         body: text(e.body, MAX_BODY, true),
         urgency: URGENCIES.includes(e.urgency) ? e.urgency : "normal",
+        kind: KINDS.includes(e.kind) ? e.kind : "info",
         time: e.time,
         read: e.read === true,
         closed: Object.values(CLOSE_REASONS).includes(e.closed) ? e.closed : "closed"
@@ -120,10 +172,10 @@ function closeReasonName(value) {
 // How long a notification stays before it expires, in ms, or 0 for never.
 // expireTimeout is the application's request: -1 (or any negative) means the
 // server default, 0 means never (persistent), anything else is honoured.
-function expiryMs(expireTimeout, urgency) {
+function expiryMs(expireTimeout, urgency, kindName) {
     const t = Number(expireTimeout);
     if (!Number.isFinite(t) || t < 0)
-        return DEFAULT_MS[urgency] ?? DEFAULT_MS.normal;
+        return Math.max(DEFAULT_MS[urgency] ?? DEFAULT_MS.normal, kindName === "error" ? ERROR_MS : 0);
     return Math.round(t);
 }
 

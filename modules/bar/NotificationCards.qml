@@ -60,6 +60,8 @@ Item {
                 readonly property var items: card.group?.items ?? []
                 readonly property bool expanded: card.group !== null && root.expandedApp === card.group.app
                 readonly property bool critical: card.items.some(n => n.urgency === "critical")
+                // The most serious of its notifications.
+                readonly property string kind: card.items.some(n => n.kind === "error") ? "error" : card.items.some(n => n.kind === "warning") ? "warning" : "info"
                 readonly property string appName: card.group?.app || TranslationService.tr("notifications.unknownApp")
 
                 width: root.width
@@ -109,7 +111,7 @@ Item {
                             anchors.left: appIcon.right
                             anchors.leftMargin: appIcon.visible ? ThemeService.spacingSm : 0
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, parent.width * 0.6)
+                            width: Math.min(implicitWidth, parent.width * 0.4)
                             text: card.appName
                             size: "sm"
                             tone: "muted"
@@ -121,15 +123,30 @@ Item {
                             anchors.left: appLabel.right
                             anchors.leftMargin: ThemeService.spacingSm
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: card.kind !== "info"
+                            width: visible ? implicitWidth : 0
+                            name: card.kind === "error" ? "error" : "warning"
+                            tone: card.kind === "error" ? "error" : "warning"
+                            size: "sm"
+                            label: card.kind === "info" ? "" : TranslationService.tr(`notifications.kind.${card.kind}`)
+                        }
+
+                        // Importance has its own word, apart from what it is.
+                        TextLabel {
+                            id: important
+
+                            anchors.left: warn.right
+                            anchors.leftMargin: visible ? ThemeService.spacingSm : 0
+                            anchors.verticalCenter: parent.verticalCenter
                             visible: card.critical
                             width: visible ? implicitWidth : 0
-                            name: "warning"
-                            tone: "error"
+                            text: TranslationService.tr("notifications.important")
                             size: "sm"
+                            font.bold: true
                         }
 
                         TextLabel {
-                            anchors.left: warn.right
+                            anchors.left: important.right
                             anchors.leftMargin: ThemeService.spacingSm
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !card.expanded && card.items.length > 1

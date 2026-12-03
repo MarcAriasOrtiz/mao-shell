@@ -24,12 +24,16 @@ import "notificationLogic.js" as Logic
 // needs the user's authorization (§22.1); it is not implemented here.
 //
 //   - notifications: the active ones, oldest first: [{ id, appName, appIcon,
-//     summary, body, urgency ("low", "normal", "critical"), actions:
+//     summary, body, kind, urgency ("low", "normal", "critical"), actions:
 //     [{ id, text }], expireTimeout, expiresInMs, resident, transient,
 //     desktopEntry, image, time }]. image is Quickshell's image URL (from
 //     the image hints, for example notify-send -i), or "". expireTimeout is the application's request in
 //     ms (-1 default, 0 never); expiresInMs is what the server applies
 //     (0: never): normal and low 5 s, critical 10 s by default.
+//     kind ("info", "warning" or "error") comes from the category or the icon,
+//     never from the text, and decides the looks; urgency is the importance
+//     (time and Do Not Disturb). An error lasts 10 s by default. The user's rules
+//     by application (notifications.rules, setRule) win over both.
 //   - popups: the active ones that show a card, newest first: not those that
 //     arrived while Do Not Disturb silenced them or cards were off
 //     (notifications.popups).
@@ -54,7 +58,8 @@ import "notificationLogic.js" as Logic
 // urgency.
 //
 // IPC: `qs ipc call notifications snapshot` (JSON), `dismiss <id>`,
-// `invokeAction <id> <action>`, `markAllRead`, `clearHistory`.
+// `invokeAction <id> <action>`, `markAllRead`, `clearHistory`,
+// `setRule <app> <low|normal|critical|-> <info|warning|error|->`.
 Singleton {
     id: root
 
@@ -68,6 +73,7 @@ Singleton {
     readonly property var popups: root.notifications.filter(n => !d.silent[n.id]).reverse()
     readonly property var history: d.history
     property bool held: false
+    readonly property var rules: ConfigService.values.notifications?.rules ?? []
     readonly property string statePath: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mao-shell`
     readonly property string historyPath: `${root.statePath}/notifications.json`
     readonly property int unreadCount: d.history.filter(e => !e.read).length
@@ -100,6 +106,13 @@ Singleton {
 
     function clearHistory() {
         d.history = [];
+    }
+
+    // "" keeps what the application says; both "" remove the rule. Returns "" or
+    // why it was refused.
+    function setRule(appName: string, urgency: string, kind: string): string {
+        const next = Logic.withRule(root.rules, appName, urgency, kind);
+        return next === null ? "invalid rule" : ConfigService.set("notifications.rules", next);
     }
 
     function dismissApp(appName: string) {
@@ -149,18 +162,25 @@ Singleton {
             return d.server ? d.server.trackedNotifications.values.find(n => n.id === id) ?? null : null;
         }
 
+        // The importance and what it is, with the user's rules applied.
+        function classify(n: Notification): var {
+            const hints = n.hints ?? {};
+            return Logic.classify(Logic.urgencyName(n.urgency), Logic.kind(hints["category"], [n.appIcon, hints["image-path"], n.image]), Logic.rule(root.rules, n.appName));
+        }
+
         function plain(n: Notification): var {
-            const urgency = Logic.urgencyName(n.urgency);
+            const info = d.classify(n);
             return {
                 id: n.id,
                 appName: Logic.text(n.appName, Logic.MAX_APP, false),
                 appIcon: n.appIcon,
                 summary: Logic.text(n.summary, Logic.MAX_SUMMARY, false),
                 body: Logic.text(n.body, Logic.MAX_BODY, true),
-                urgency: urgency,
+                urgency: info.urgency,
+                kind: info.kind,
                 actions: Logic.actions(n.actions),
                 expireTimeout: n.expireTimeout,
-                expiresInMs: Logic.expiryMs(n.expireTimeout, urgency),
+                expiresInMs: Logic.expiryMs(n.expireTimeout, info.urgency, info.kind),
                 resident: n.resident,
                 transient: n.transient,
                 desktopEntry: n.desktopEntry,
@@ -183,6 +203,7 @@ Singleton {
                 summary: p.summary,
                 body: p.body,
                 urgency: p.urgency,
+                kind: p.kind,
                 time: p.time
             }, Logic.HISTORY_SIZE);
         }
@@ -300,7 +321,7 @@ Singleton {
                 d.times = times;
                 const silent = Object.assign({}, d.silent);
                 if (!(ConfigService.values.notifications?.popups ?? true)
-                        || DoNotDisturbService.silences(Logic.urgencyName(notification.urgency), notification.appName))
+                        || DoNotDisturbService.silences(d.classify(notification).urgency, notification.appName))
                     silent[notification.id] = true;
                 else
                     delete silent[notification.id];
@@ -328,8 +349,11 @@ Singleton {
             required property Notification modelData
             readonly property int notificationId: expiry.modelData.id
 
-            interval: Math.max(1, Logic.expiryMs(expiry.modelData.expireTimeout, Logic.urgencyName(expiry.modelData.urgency)))
-            running: !root.held && Logic.expiryMs(expiry.modelData.expireTimeout, Logic.urgencyName(expiry.modelData.urgency)) > 0
+            readonly property var info: d.classify(expiry.modelData)
+            readonly property int length: Logic.expiryMs(expiry.modelData.expireTimeout, expiry.info.urgency, expiry.info.kind)
+
+            interval: Math.max(1, expiry.length)
+            running: !root.held && expiry.length > 0
             onTriggered: expiry.modelData.expire()
 
             property Connections updates: Connections {
@@ -403,6 +427,12 @@ Singleton {
         function markAllRead(): string {
             root.markAllRead();
             return "ok";
+        }
+
+        // "-" keeps what the application says.
+        function setRule(app: string, urgency: string, kind: string): string {
+            const error = root.setRule(app, urgency === "-" ? "" : urgency, kind === "-" ? "" : kind);
+            return error === "" ? "ok" : `error: ${error}`;
         }
 
         function clearHistory(): string {

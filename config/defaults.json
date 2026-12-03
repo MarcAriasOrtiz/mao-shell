@@ -28,7 +28,8 @@
       "from": "23:00",
       "to": "08:00",
       "skipUntil": 0
-    }
+    },
+    "rules": []
   },
   "usage": {
     "enabled": true

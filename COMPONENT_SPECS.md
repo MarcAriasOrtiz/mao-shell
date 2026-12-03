@@ -1464,6 +1464,8 @@ Hover pauses the timer.
 
 Priority classification must be based on reliable notification metadata.
 
+What a notification is (information, warning or error) comes from its category or icon and decides its looks. Its importance is the urgency the application declares, and decides its time and whether it passes Do Not Disturb. The user's rules by application win over both. The text is never used (user decision, 2026-12-04).
+
 ## 22.5 Notification Indicator
 
 Keep a permanent notification indicator in the right bar.

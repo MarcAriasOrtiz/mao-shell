@@ -185,6 +185,28 @@ expect "scheduled" "$(dnd .reason)" '"schedule"'
 ipc doNotDisturb set off >/dev/null
 expect "turned off for the rest of the period" "$(dnd .active)" "false"
 
+section "kind and rules"
+one() { snap ".notifications[] | select(.id == $1) | [.urgency, .kind, .expiresInMs]"; }
+now_is() { [[ "$(one "$1")" == "$2" ]]; }
+ide="$(notify -a disk -c device.error "Error by category" "x")"
+wait_for "category" now_is "$ide" '["normal","error",10000]'
+idw="$(notify -a disk -i dialog-warning "Warning by icon" "x")"
+wait_for "icon" now_is "$idw" '["normal","warning",5000]'
+idt="$(notify -a chat -t 0 "error failed critical" "error")"
+wait_for "never the text" now_is "$idt" '["normal","info",0]'
+ipc doNotDisturb set on >/dev/null
+idd="$(notify -a disk -c device.error -t 0 "Silenced error" "x")"
+wait_for "listed" now_is "$idd" '["normal","error",0]'
+expect "an error does not get through Do Not Disturb" "$(snap ".popups | index($idd)")" "null"
+expect "rule" "$(ipc notifications setRule Backup critical -)" "ok"
+idr="$(notify -a backup -t 0 "Ruled" "x")"
+wait_for "the rule makes it important" now_is "$idr" '["critical","info",0]'
+expect "so it gets through" "$(snap ".popups | index($idr) != null")" "true"
+expect "bad rule" "$(ipc notifications setRule backup huge -)" "error: invalid rule"
+expect "rule removed" "$(ipc notifications setRule backup - -)" "ok"
+wait_for "as the application says again" now_is "$idr" '["normal","info",0]'
+ipc doNotDisturb set off >/dev/null
+
 section "isolation"
 check "bodies and summaries are not logged" bash -c "! grep -qE 'SECRET-BODY|Summary one|Persistent|Silenced|Kept summary' '$log'"
 check "name holder refuses to run without the private-bus marker" bash -c "! env -u MAO_SHELL_TEST_PRIVATE_BUS python3 '$repo_root/tests/integration/lib/name_holder.py' $NAME </dev/null"

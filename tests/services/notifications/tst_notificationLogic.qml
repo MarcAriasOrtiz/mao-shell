@@ -91,7 +91,7 @@ TestCase {
         const list = [{ id: 4, appName: "a", summary: "s", body: "b", urgency: "low", time: now - day, read: true, closed: null },
             { id: 5, appName: "a", summary: "old", body: "", urgency: "low", time: now - 8 * day, read: true, closed: "expired" }];
         compare(Logic.prune(list, now).length, 1);
-        compare(Logic.deserialize(Logic.serialize(list), now), [{ id: 0, appName: "a", summary: "s", body: "b", urgency: "low", time: now - day, read: true, closed: "closed" }]);
+        compare(Logic.deserialize(Logic.serialize(list), now), [{ id: 0, appName: "a", summary: "s", body: "b", urgency: "low", kind: "info", time: now - day, read: true, closed: "closed" }]);
         compare(Logic.deserialize("", now), []);
         compare(Logic.deserialize("{", now), null);
         compare(Logic.deserialize('{"version":9,"entries":[]}', now), null);
@@ -100,5 +100,30 @@ TestCase {
         for (let i = 1; i <= 505; i++)
             h = Logic.record(h, { id: i, time: i }, Logic.HISTORY_SIZE);
         compare(h.length, 500);
+    }
+
+    function test_kind() {
+        compare(Logic.kind("network.error", []), "error");
+        compare(Logic.kind("email.bounced", []), "error");
+        compare(Logic.kind("im.received", ["dialog-warning"]), "warning");
+        compare(Logic.kind(undefined, ["", "image://icon/dialog-error"]), "error");
+        compare(Logic.kind("", ["dialog-warning-symbolic", "/usr/share/x/network-error.svg"]), "error");
+        compare(Logic.kind("", ["terror", "error-prone", null]), "info");
+    }
+
+    function test_rules() {
+        const rules = [{ app: "Discord", urgency: "normal" }, null, "x"];
+        compare(Logic.rule(rules, "discord"), rules[0]);
+        compare(Logic.rule(rules, "other"), null);
+        compare(Logic.classify("critical", "error", rules[0]), { urgency: "normal", kind: "error" });
+        compare(Logic.classify("low", "info", { urgency: "bad", kind: "error" }), { urgency: "low", kind: "error" });
+        compare(Logic.withRule([], "backup", "critical", ""), [{ app: "backup", urgency: "critical" }]);
+        compare(Logic.withRule([{ app: "Backup" }, { app: "b" }], "backup", "", "error"), [{ app: "b" }, { app: "backup", kind: "error" }]);
+        compare(Logic.withRule([{ app: "backup" }], "backup", "", ""), []);
+        compare(Logic.withRule([], "", "low", ""), null);
+        compare(Logic.withRule([], "a", "huge", ""), null);
+        compare(Logic.expiryMs(-1, "normal", "error"), 10000);
+        compare(Logic.expiryMs(-1, "normal", "warning"), 5000);
+        compare(Logic.expiryMs(3000, "normal", "error"), 3000);
     }
 }
