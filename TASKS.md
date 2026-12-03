@@ -2219,6 +2219,7 @@ Update widget (§17.2–17.4).
 - `update-service.sh` (fake tools, closed `PATH`): yay, pacman without it, a missing terminal, and a check by itself after pacman's log changes. Unit tests: `tst_updatesWidgetLogic.qml`.
 - `run-nested.sh --fake-updates`: screenshots of pending, failed and up to date; a click opened kitty with the (fake) update. The real tools were never run.
 - Not tested: a real update from the indicator; other terminals.
+- User check (2026-12-03): it was at the end of the top bar; moved to its start, first, as §9.1 says. Bluetooth now comes before the network, also as §9.1. The real tools give 208 official and 6 AUR updates; the user's Waybar counts AUR only.
 - Pending: user check.
 
 ## P4-013 — Notifications UI and Do Not Disturb

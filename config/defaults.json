@@ -33,6 +33,11 @@
       "visibility": "always",
       "widgets": [
         {
+          "type": "updates",
+          "id": "updates",
+          "section": "start"
+        },
+        {
           "type": "media",
           "id": "media",
           "section": "start"
@@ -53,23 +58,18 @@
           "section": "end"
         },
         {
-          "type": "updates",
-          "id": "updates",
-          "section": "end"
-        },
-        {
           "type": "audio",
           "id": "audio",
           "section": "end"
         },
         {
-          "type": "network",
-          "id": "network",
+          "type": "bluetooth",
+          "id": "bluetooth",
           "section": "end"
         },
         {
-          "type": "bluetooth",
-          "id": "bluetooth",
+          "type": "network",
+          "id": "network",
           "section": "end"
         },
         {
