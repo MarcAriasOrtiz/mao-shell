@@ -45,6 +45,21 @@ TestCase {
         compare(ids(Actions.actions(null)).length, 4);
     }
 
+    function test_clipboard() {
+        const s = JSON.parse(JSON.stringify(sample));
+        s.clipboard = { available: true, recorder: "mao-shell" };
+        let list = ids(Actions.actions(s));
+        verify(list.includes("clipboard:open") && list.includes("clipboard:pause") && list.includes("clipboard:clear"));
+        s.clipboard.recorder = "paused";
+        verify(ids(Actions.actions(s)).includes("clipboard:resume"));
+        // Recording by the user's own watchers cannot be paused from here.
+        s.clipboard.recorder = "external";
+        list = ids(Actions.actions(s));
+        verify(!list.includes("clipboard:pause") && !list.includes("clipboard:resume") && list.includes("clipboard:clear"));
+        s.clipboard.available = false;
+        verify(!ids(Actions.actions(s)).some(id => id.startsWith("clipboard:")));
+    }
+
     function test_parse() {
         compare(Actions.parse("session:reboot"), { kind: "session", target: "reboot" });
         compare(Actions.parse("bt-connect:AA:BB:CC"), { kind: "bt-connect", target: "AA:BB:CC" });

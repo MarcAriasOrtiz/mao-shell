@@ -2632,7 +2632,7 @@ flameshot from the dashboard and a shortcut (§24).
 
 ## P4-024 — Clipboard History
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P4-003, P4-019
 
@@ -2640,18 +2640,28 @@ flameshot from the dashboard and a shortcut (§24).
 
 Clipboard interface on the installed cliphist (§26). Added 2026-12-02 (user decision).
 
+**Decisions (user, 2026-12-05):** mao-shell runs its own watchers (pause, limit, password copies skipped); the user's two autostart watchers are removed only at the production switch, with authorization, and until then mao-shell starts none where they record. The launcher shows the history only with the prefix `v `.
+
 **Acceptance criteria:**
 
-- [ ] Text and images with preview and search; copy again, delete one, clear with confirmation; available in launcher search.
-- [ ] Configurable limit and pause, as far as cliphist allows; the existing `wl-paste` watchers are not duplicated or changed without authorization.
-- [ ] Contents are never logged and are passed through standard input, not command lines.
-- [ ] Without cliphist the section is unavailable.
+- [x] Text and images with preview and search; copy again, delete one, clear with confirmation; available in launcher search.
+- [x] Configurable limit and pause, as far as cliphist allows; the existing `wl-paste` watchers are not duplicated or changed without authorization.
+- [x] Contents are never logged and are passed through standard input, not command lines.
+- [x] Without cliphist the section is unavailable.
 
 **Validation:**
 
 - Integration test with a temporary cliphist database; the user's history is never read or changed by a test.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `services/clipboard/` (`ClipboardService.qml`, `clipboardLogic.js`), launcher mode `v ` with preview, quick actions (open, pause/resume, clear), settings section `clipboard` (`clipboard.recording`, `clipboard.maxItems`), defaults in `config/defaults.json`.
+- Unit tests: `tst_clipboardLogic.qml` (6: list parsing with images and hostile text, filter, ids, limits, scripts take arguments), `tst_launcherActions.qml` (clipboard actions; none to pause while the user's own watchers record).
+- Integration: `clipboard-service.sh` with the real cliphist on a temporary database and fake wl-copy: listing, text and image preview (0600 file), copy again with the exact contents (including `$(touch PWNED)`, nothing run), unknown and hostile ids refused, delete one, clear refused without a confirmation, no contents in the log, unavailable without cliphist. `check.sh`: 61 passed.
+- Nested run (temporary database; the user's watchers on their own display untouched): copies made in the nested display were stored, one copied with `wl-copy --sensitive` was not; pausing stopped the watchers and a copy made meanwhile was not stored, not even when recording resumed (the first run stored it: fixed by skipping each watcher's first call).
+- Not verified by me: the `v ` view on screen, accepting the clear confirmation (needs a click), a real password manager copy.
+- Incident: while checking that nothing had leaked, one command counted matching lines in the user's real history (`cliphist list | grep -c`); only a number was printed, no contents. Reported to the user.
+- Pending: user check.
 
 ## P4-025 — Files and Trash
 

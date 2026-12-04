@@ -9,7 +9,8 @@
 //   dnd:       { available, active },
 //   bluetooth: { available, enabled, devices: [{ address, name, connected, paired }] },
 //   wifi:      { present, enabled },
-//   sinks, sources: [{ name, description, isDefault }]
+//   sinks, sources: [{ name, description, isDefault }],
+//   clipboard: { available, recorder }   (ClipboardService)
 // }
 // An action is { id, key, params, icon }: id names what to do
 // ("session:reboot", "dnd:on", "sink:<node name>", "bt-connect:<address>",
@@ -56,6 +57,15 @@ function actions(state) {
     for (const s of state?.sources ?? []) {
         if (!s?.isDefault && typeof s?.name === "string")
             out.push({ id: `source:${s.name}`, key: "source", params: { device: s.description || s.name }, icon: "mic" });
+    }
+    const clip = state?.clipboard;
+    if (clip?.available) {
+        out.push({ id: "clipboard:open", key: "clipboard", params: {}, icon: "clipboard" });
+        if (clip.recorder === "mao-shell")
+            out.push({ id: "clipboard:pause", key: "clipboardPause", params: {}, icon: "pause" });
+        else if (clip.recorder === "paused")
+            out.push({ id: "clipboard:resume", key: "clipboardResume", params: {}, icon: "play" });
+        out.push({ id: "clipboard:clear", key: "clipboardClear", params: {}, icon: "trash" });
     }
     return out.concat(OPEN.map(o => ({ id: o.id, key: o.key, params: {}, icon: o.icon })));
 }

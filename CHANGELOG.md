@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Clipboard history on cliphist: `v ` in the launcher lists and searches it, with a preview of the selected text or image; Enter copies an item again and Shift+Delete removes it, and quick actions pause or resume recording and clear the history after a confirmation. mao-shell records with its own watchers, with a configurable limit, skipping copies marked as passwords and anything copied while paused; it starts none where another cliphist watcher already records. Settings: a Clipboard section.
+- Launcher: action rows now show their own icons instead of the generic application one.
 - Launcher: quick actions in the search (suspend, log out, restart, shut down, Do Not Disturb, Bluetooth and its devices, Wi-Fi, audio output and microphone, the dashboard, Control Center, power menu and settings), each done through its service, with confirmation for the session ones. `!` runs an allowed system or network information command (uptime, date, cal, df, free, lsblk, uname, whoami, sensors, nvidia-smi, fastfetch, ip, ping) without a shell and shows its output, errors and exit code in the launcher; anything else is refused with the reason. Commands get no input, stop after 15 s or with Esc, and Up/Down bring back earlier ones.
 - Development: `run-nested.sh` sessions use the keyboard layout of the user's session (read with `hyprctl getoption`), instead of the US default.
 - Weather: a failed geolocation without earlier data no longer retries every second; it waits five minutes, then longer after each failure.

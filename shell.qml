@@ -15,6 +15,7 @@ import qs.core
 import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
+import qs.services.clipboard
 import qs.services.config
 import qs.services.files
 import qs.services.hyprland
@@ -76,6 +77,7 @@ ShellRoot {
     readonly property string bindsStatus: BindService.status
     readonly property string filesStatus: FileService.status
     readonly property string commandsStatus: CommandModeService.status
+    readonly property string clipboardStatus: ClipboardService.status
 
     LoggingCategory {
         id: log

@@ -8,6 +8,7 @@ import qs.components.text
 import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
+import qs.services.clipboard
 import qs.services.config
 import qs.services.files
 import qs.services.network
@@ -30,7 +31,9 @@ import "launcherActions.js" as Actions
 // a short history, nothing is copied); "f " searches files in the home
 // directory (FileService) and opens the chosen one with its default
 // application; "!" runs an allow-listed command (CommandModeService) and
-// shows its output, with Up/Down for the commands run before.
+// shows its output, with Up/Down for the commands run before; "v " lists and
+// searches the clipboard history (ClipboardService, §26) with a preview of
+// the chosen item: Enter copies it again, Shift+Delete removes it.
 //
 // Quick actions and shell features (§19.6, §19.8; launcherActions.js) are
 // searched with the applications and settings: session actions, Do Not
@@ -42,10 +45,15 @@ FocusScope {
 
     readonly property int rowHeight: ThemeService.textSize + ThemeService.textSizeSm + 2 * ThemeService.spacingMd + ThemeService.spacingSm
     readonly property real topSpace: Math.round(root.height * 0.2)
+    readonly property real previewHeight: Math.round(ThemeService.textSize * 9)
     readonly property var expression: Calc.expression(field.text)
     readonly property var fileQuery: root.expression === null ? FileService.fileQuery(field.text) : null
     readonly property var commandLine: CommandModeService.lineOf(field.text)
-    readonly property string mode: root.commandLine !== null ? "cmd" : root.expression !== null ? "calc" : root.fileQuery !== null ? "files" : "apps"
+    readonly property var clipQuery: ClipboardService.queryOf(field.text)
+    readonly property string mode: root.commandLine !== null ? "cmd" : root.expression !== null ? "calc" : root.fileQuery !== null ? "files"
+        : root.clipQuery !== null ? "clip" : "apps"
+    // Clipboard mode was on at the last text change.
+    property bool clipOpen: false
     // Position in CommandModeService.history while browsing it with Up/Down.
     property int historyIndex: -1
     readonly property var calc: root.expression === null ? null : Calc.evaluate(root.expression)
@@ -67,16 +75,25 @@ FocusScope {
         bluetooth: { available: BluetoothService.available, enabled: BluetoothService.adapter?.enabled ?? false, devices: BluetoothService.devices },
         wifi: { present: NetworkService.wifi !== null, enabled: NetworkService.wifi?.enabled ?? false },
         sinks: AudioService.sinks,
-        sources: AudioService.sources
+        sources: AudioService.sources,
+        clipboard: { available: ClipboardService.available, recorder: ClipboardService.recorder }
     }).map(a => ({
         kind: "action", id: a.id, icon: a.icon,
         name: TranslationService.tr(`launcher.action.${a.key}`, a.params),
         keywords: TranslationService.tr(`launcher.action.${a.key}.keywords`),
         description: TranslationService.tr("launcher.action")
     })), field.text, 4)
-    readonly property var results: root.mode === "files" ? root.files : root.mode === "calc" || root.mode === "cmd" ? []
+    readonly property var clips: root.mode !== "clip" ? [] : ClipboardService.filter(root.clipQuery, [TranslationService.tr("launcher.clip.image")]).map(c => ({
+        kind: "clip", id: c.id, icon: c.image ? "image" : "clipboard", image: c.image !== null,
+        name: c.image ? TranslationService.tr("launcher.clip.imageName", { format: c.image.format.toUpperCase(), width: c.image.width, height: c.image.height })
+            : c.text.replace(/\s+/g, " ").trim(),
+        description: c.image ? c.image.size : ""
+    }))
+    readonly property var results: root.mode === "clip" ? root.clips : root.mode === "files" ? root.files : root.mode === "calc" || root.mode === "cmd" ? []
         : root.apps.slice(0, 3).concat(root.actions, root.settings, root.apps.slice(3))
-    readonly property string emptyText: root.mode !== "files" ? TranslationService.tr("launcher.empty")
+    readonly property string emptyText: root.mode === "clip" ? TranslationService.tr(ClipboardService.status === "unavailable" ? "launcher.clip.unavailable"
+            : ClipboardService.items.length === 0 ? "launcher.clip.empty" : "launcher.clip.none")
+        : root.mode !== "files" ? TranslationService.tr("launcher.empty")
         : TranslationService.tr(`launcher.files.${FileService.searchStatus === "ready" ? "none" : FileService.searchStatus}`)
 
     // Enter in the calculator: the result stays in the field and the history.
@@ -91,7 +108,13 @@ FocusScope {
     // A quick action, through its service. Returns "" or a translation key.
     function runAction(id: string): string {
         const a = Actions.parse(id);
+        if (id === "clipboard:open") {
+            field.text = "v ";
+            return "";
+        }
         PanelService.close("launcher");
+        if (a.kind === "clipboard")
+            return a.target === "clear" ? ClipboardService.requestClear() : SettingsService.apply("clipboard.recording", a.target === "resume");
         if (a.kind === "session")
             return SessionService.request(a.target) ? "" : "launcher.action.failed";
         if (a.kind === "dnd") {
@@ -150,6 +173,14 @@ FocusScope {
         const app = root.results[index] ?? null;
         if (app === null)
             return;
+        if (app.kind === "clip") {
+            const error = ClipboardService.copy(app.id);
+            if (error === "")
+                PanelService.close("launcher");
+            else
+                field.error = TranslationService.tr(error);
+            return;
+        }
         if (app.kind === "action") {
             const error = root.runAction(app.id);
             if (error !== "")
@@ -200,6 +231,15 @@ FocusScope {
                 return;
             }
         }
+        if (root.mode === "clip" && event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier)) {
+            const item = root.results[list.currentIndex] ?? null;
+            if (item !== null) {
+                const error = ClipboardService.remove(item.id);
+                field.error = error === "" ? "" : TranslationService.tr(error);
+            }
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Down)
             root.move(1);
         else if (event.key === Qt.Key_Up)
@@ -238,7 +278,8 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.topSpace
         width: Logic.width(root.width - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
-        height: field.height + (root.mode === "calc" ? calculator.height : root.mode === "cmd" ? commands.height : list.height) + ThemeService.spacingMd + 2 * box.padding
+        height: field.height + (root.mode === "calc" ? calculator.height : root.mode === "cmd" ? commands.height : list.height)
+            + (clipPreview.visible ? clipPreview.height + ThemeService.spacingMd : 0) + ThemeService.spacingMd + 2 * box.padding
         translucent: true
         bordered: true
         radius: ThemeService.radiusLg
@@ -269,7 +310,14 @@ FocusScope {
             onEdited: field.error = ""
             // Only the latest file query is searched; leaving the mode cancels it.
             // Read from the text itself: the fileQuery binding may not be updated yet here.
-            onTextChanged: FileService.search(FileService.fileQuery(field.text) ?? "")
+            onTextChanged: {
+                FileService.search(FileService.fileQuery(field.text) ?? "");
+                // The history is read when clipboard mode starts, never polled.
+                const clip = ClipboardService.queryOf(field.text) !== null;
+                if (clip && !root.clipOpen)
+                    ClipboardService.refresh();
+                root.clipOpen = clip;
+            }
             onAccepted: root.launch(list.currentIndex)
         }
 
@@ -350,6 +398,11 @@ FocusScope {
             label: TranslationService.tr("launcher.results")
             emptyText: root.emptyText
             onActivated: index => root.launch(index)
+            onCurrentIndexChanged: {
+                const item = root.mode === "clip" ? root.results[list.currentIndex] ?? null : null;
+                if (item !== null)
+                    ClipboardService.preview(item.id);
+            }
             // A new result list starts at its best match.
             onCountChanged: list.select()
             onModelChanged: list.select()
@@ -363,6 +416,60 @@ FocusScope {
                 height: root.rowHeight
                 onLaunched: root.launch(index)
                 onPointed: list.currentIndex = index
+            }
+        }
+
+        // Clipboard mode: the chosen item, and what the keys do.
+        Column {
+            id: clipPreview
+
+            visible: root.mode === "clip" && ClipboardService.available
+            anchors.top: list.bottom
+            anchors.topMargin: ThemeService.spacingMd
+            width: parent.width
+            spacing: ThemeService.spacingSm
+
+            Rectangle {
+                visible: ClipboardService.previewId !== "" && (ClipboardService.previewText !== "" || ClipboardService.previewImage !== "")
+                width: parent.width
+                height: Math.min(root.previewHeight, (previewImage.visible ? root.previewHeight : previewTextLabel.implicitHeight + 2 * ThemeService.spacingSm))
+                radius: ThemeService.radius
+                color: ThemeService.surfaceElevated
+                clip: true
+
+                TextLabel {
+                    id: previewTextLabel
+
+                    visible: ClipboardService.previewImage === ""
+                    x: ThemeService.spacingSm
+                    y: ThemeService.spacingSm
+                    width: parent.width - 2 * ThemeService.spacingSm
+                    mono: true
+                    size: "sm"
+                    wrapMode: Text.WrapAnywhere
+                    elide: Text.ElideNone
+                    text: ClipboardService.previewText
+                }
+
+                Image {
+                    id: previewImage
+
+                    visible: ClipboardService.previewImage !== ""
+                    anchors.fill: parent
+                    anchors.margins: ThemeService.spacingSm
+                    source: ClipboardService.previewImage
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
+                }
+            }
+
+            TextLabel {
+                width: parent.width
+                wrapMode: Text.Wrap
+                size: "sm"
+                tone: "muted"
+                text: TranslationService.tr(`launcher.clip.keys.${ClipboardService.recorder}`)
             }
         }
     }

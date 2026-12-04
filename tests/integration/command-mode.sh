@@ -37,7 +37,8 @@ fake uptime 'printf "\033[1;32m up 3 days\033[0m\n"'
 fake date 'echo "date: invalid date" >&2; exit 3'
 fake ping 'echo "PING ok"'
 fake df 'exec sleep 30'
-fake rm 'echo removed'
+# A program the shell itself never runs, to prove a refused one never starts.
+fake dd 'echo copied'
 
 start_shell PATH="$bin"
 entries() { ipc commands entries | jq -c "$1"; }
@@ -59,13 +60,13 @@ wait_for "ping finished" last_is outcome '"ok"'
 expect "count added" "$(cat "$calls/ping" | tr '\n' ' ')" "-c 4 example.org "
 
 section "refused"
-expect "not allowed" "$(ipc commands run "rm -rf /")" "launcher.cmd.refused.notAllowed"
-check "never ran" test ! -e "$calls/rm"
-expect "explained" "$(entries '.[-1] | [.outcome, .detail]')" '["refused","rm"]'
+expect "not allowed" "$(ipc commands run "dd if=/dev/zero of=/dev/sda")" "launcher.cmd.refused.notAllowed"
+check "never ran" test ! -e "$calls/dd"
+expect "explained" "$(entries '.[-1] | [.outcome, .detail]')" '["refused","dd"]'
 expect "interactive" "$(ipc commands run "top")" "launcher.cmd.refused.interactive"
 expect "an option" "$(ipc commands run "date -s 2020-01-01")" "launcher.cmd.refused.option"
-expect "a chained command" "$(ipc commands run "uptime; rm x")" "launcher.cmd.refused.notAllowed"
-check "still never ran" test ! -e "$calls/rm"
+expect "a chained command" "$(ipc commands run "uptime; dd x")" "launcher.cmd.refused.notAllowed"
+check "still never ran" test ! -e "$calls/dd"
 expect "not installed" "$(ipc commands run "whoami")" "ok"
 wait_for "reported" last_is outcome '"unavailable"'
 
@@ -78,7 +79,7 @@ wait_for "stopped" last_is outcome '"cancelled"'
 
 section "built-ins"
 ipc commands run "help" >/dev/null
-expect "help lists the allowed commands" "$(entries '.[-1].stdout | test("uptime") and test("ping") and (test("rm") | not)')" "true"
+expect "help lists the allowed commands" "$(entries '.[-1].stdout | test("uptime") and test("ping") and (test("dd") | not)')" "true"
 ipc commands run "clear" >/dev/null
 expect "clear empties the output" "$(entries 'length')" "0"
 

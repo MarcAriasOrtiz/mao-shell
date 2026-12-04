@@ -73,6 +73,9 @@ Options:
   --screenshot FILE With --check: capture the nested output with grim into FILE
                     (PNG) before stopping. Only the nested compositor is captured.
   --dry-run         Print what would be done without starting anything.
+
+The clipboard history of a nested session is a temporary cliphist database
+in the log directory: the user's own history is never read or changed.
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -421,6 +424,7 @@ qs_unset=()
 qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
     MAO_SHELL_SESSION_DRY_RUN=1 MAO_SHELL_HYPR_CONFIG="$hypr_config"
+    MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then

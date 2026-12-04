@@ -45,6 +45,10 @@ const SECTIONS = [
         { path: "notifications.dnd.exceptions", kind: "apps" },
         { path: "notifications.rules", kind: "rules" }
     ] },
+    { id: "clipboard", icon: "clipboard", fields: [
+        { path: "clipboard.recording", kind: "toggle" },
+        { path: "clipboard.maxItems", kind: "number", min: 10, max: 5000 }
+    ] },
     { id: "icons", icon: "image", fields: [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }

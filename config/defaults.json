@@ -40,6 +40,10 @@
     "hidden": [],
     "showPassive": false
   },
+  "clipboard": {
+    "recording": true,
+    "maxItems": 750
+  },
   "weather": {
     "enabled": true,
     "provider": "open-meteo",

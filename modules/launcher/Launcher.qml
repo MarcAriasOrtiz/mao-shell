@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.components.panels
+import qs.services.clipboard
 import qs.services.files
 import qs.services.panels
 
@@ -36,15 +37,18 @@ Scope {
         }
     }
 
-    // A file search still running is not needed once the launcher closes.
+    // A file search still running is not needed once the launcher closes, nor
+    // the clipboard preview.
     // (Not on the view's destruction: an old view can go after a new one
     // has started its search.)
     Connections {
         target: PanelService
 
         function onActiveNameChanged() {
-            if (PanelService.activeName !== "launcher")
+            if (PanelService.activeName !== "launcher") {
                 FileService.search("");
+                ClipboardService.clearPreview();
+            }
         }
     }
 
