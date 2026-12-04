@@ -75,6 +75,7 @@ ShellRoot {
     readonly property string weatherStatus: WeatherService.status
     readonly property string bindsStatus: BindService.status
     readonly property string filesStatus: FileService.status
+    readonly property string commandsStatus: CommandModeService.status
 
     LoggingCategory {
         id: log

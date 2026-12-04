@@ -6,12 +6,18 @@ import qs.components.layouts
 import qs.components.panels
 import qs.components.text
 import qs.services.applications
+import qs.services.audio
+import qs.services.bluetooth
 import qs.services.config
 import qs.services.files
+import qs.services.network
+import qs.services.notifications
 import qs.services.panels
+import qs.services.session
 import qs.services.theme
 import "launcherLogic.js" as Logic
 import "calculatorLogic.js" as Calc
+import "launcherActions.js" as Actions
 
 // The launcher's content. The search field keeps the focus: arrows and Page
 // Up/Down move the selection and Enter launches it. The field stays in place
@@ -23,7 +29,14 @@ import "calculatorLogic.js" as Calc
 // (the expression and its result; Enter keeps the result in the field and in
 // a short history, nothing is copied); "f " searches files in the home
 // directory (FileService) and opens the chosen one with its default
-// application.
+// application; "!" runs an allow-listed command (CommandModeService) and
+// shows its output, with Up/Down for the commands run before.
+//
+// Quick actions and shell features (§19.6, §19.8; launcherActions.js) are
+// searched with the applications and settings: session actions, Do Not
+// Disturb, Bluetooth, Wi-Fi, audio devices, paired devices and the panels.
+// Each runs through its service; log out, reboot and shutdown ask for
+// confirmation in SessionService. No web results.
 FocusScope {
     id: root
 
@@ -31,7 +44,10 @@ FocusScope {
     readonly property real topSpace: Math.round(root.height * 0.2)
     readonly property var expression: Calc.expression(field.text)
     readonly property var fileQuery: root.expression === null ? FileService.fileQuery(field.text) : null
-    readonly property string mode: root.expression !== null ? "calc" : root.fileQuery !== null ? "files" : "apps"
+    readonly property var commandLine: CommandModeService.lineOf(field.text)
+    readonly property string mode: root.commandLine !== null ? "cmd" : root.expression !== null ? "calc" : root.fileQuery !== null ? "files" : "apps"
+    // Position in CommandModeService.history while browsing it with Up/Down.
+    property int historyIndex: -1
     readonly property var calc: root.expression === null ? null : Calc.evaluate(root.expression)
     readonly property string decimal: TranslationService.tr("launcher.calc.decimal")
     // Results kept with Enter in this opening of the launcher, newest first.
@@ -45,7 +61,21 @@ FocusScope {
     readonly property var files: root.mode !== "files" ? [] : FileService.results.map(f => ({
         kind: "file", id: f.path, path: f.path, name: f.name, description: f.dir, icon: f.kind === "d" ? "folder" : "file"
     }))
-    readonly property var results: root.mode === "files" ? root.files : root.mode === "calc" ? [] : root.apps.slice(0, 3).concat(root.settings, root.apps.slice(3))
+    readonly property var actions: root.mode !== "apps" ? [] : Actions.search(Actions.actions({
+        session: SessionService.actions,
+        dnd: { available: NotificationService.available, active: DoNotDisturbService.active },
+        bluetooth: { available: BluetoothService.available, enabled: BluetoothService.adapter?.enabled ?? false, devices: BluetoothService.devices },
+        wifi: { present: NetworkService.wifi !== null, enabled: NetworkService.wifi?.enabled ?? false },
+        sinks: AudioService.sinks,
+        sources: AudioService.sources
+    }).map(a => ({
+        kind: "action", id: a.id, icon: a.icon,
+        name: TranslationService.tr(`launcher.action.${a.key}`, a.params),
+        keywords: TranslationService.tr(`launcher.action.${a.key}.keywords`),
+        description: TranslationService.tr("launcher.action")
+    })), field.text, 4)
+    readonly property var results: root.mode === "files" ? root.files : root.mode === "calc" || root.mode === "cmd" ? []
+        : root.apps.slice(0, 3).concat(root.actions, root.settings, root.apps.slice(3))
     readonly property string emptyText: root.mode !== "files" ? TranslationService.tr("launcher.empty")
         : TranslationService.tr(`launcher.files.${FileService.searchStatus === "ready" ? "none" : FileService.searchStatus}`)
 
@@ -58,14 +88,74 @@ FocusScope {
         field.text = `c ${result}`;
     }
 
+    // A quick action, through its service. Returns "" or a translation key.
+    function runAction(id: string): string {
+        const a = Actions.parse(id);
+        PanelService.close("launcher");
+        if (a.kind === "session")
+            return SessionService.request(a.target) ? "" : "launcher.action.failed";
+        if (a.kind === "dnd") {
+            if (a.target === "on")
+                DoNotDisturbService.turnOn();
+            else
+                DoNotDisturbService.turnOff();
+            return "";
+        }
+        if (a.kind === "bluetooth")
+            return BluetoothService.setEnabled(a.target === "on") ? "" : "launcher.action.failed";
+        if (a.kind === "bt-connect")
+            return BluetoothService.connectDevice(a.target) ? "" : "launcher.action.failed";
+        if (a.kind === "bt-disconnect")
+            return BluetoothService.disconnectDevice(a.target) ? "" : "launcher.action.failed";
+        if (a.kind === "wifi")
+            return NetworkService.setWifiEnabled(a.target === "on");
+        if (a.kind === "sink" || a.kind === "source")
+            return AudioService.setDefault(a.kind, a.target) ? "" : "launcher.action.failed";
+        if (a.target === "settings") {
+            SettingsService.openSection("", "");
+        } else if (a.target === "control") {
+            PanelService.open("dashboard", "", "pinned");
+            PanelService.showView("control");
+        } else if (a.kind === "open") {
+            PanelService.open(a.target, "", "pinned");
+        }
+        return "";
+    }
+
+    // Up/Down in command mode: the commands run before.
+    function browseHistory(step: int) {
+        const list = CommandModeService.history;
+        if (list.length === 0)
+            return;
+        const start = root.historyIndex < 0 ? list.length : root.historyIndex;
+        const next = Math.max(0, Math.min(list.length, start + step));
+        root.historyIndex = next >= list.length ? -1 : next;
+        field.text = `!${next >= list.length ? "" : list[next]}`;
+    }
+
     function launch(index: int) {
         if (root.mode === "calc") {
             root.keepResult();
             return;
         }
+        if (root.mode === "cmd") {
+            const error = CommandModeService.run(root.commandLine);
+            root.historyIndex = -1;
+            if (error === "" || error.startsWith("launcher.cmd.refused"))
+                field.text = "!";
+            else
+                field.error = TranslationService.tr(error);
+            return;
+        }
         const app = root.results[index] ?? null;
         if (app === null)
             return;
+        if (app.kind === "action") {
+            const error = root.runAction(app.id);
+            if (error !== "")
+                console.warn(log, `quick action ${Actions.parse(app.id).kind} failed: ${error}`);
+            return;
+        }
         if (app.kind === "file") {
             const error = FileService.open(app.path);
             if (error === "")
@@ -97,6 +187,19 @@ FocusScope {
     }
 
     Keys.onPressed: event => {
+        if (root.mode === "cmd") {
+            const stop = event.key === Qt.Key_Escape || (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier));
+            if (stop && CommandModeService.running) {
+                CommandModeService.cancel();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                root.browseHistory(event.key === Qt.Key_Up ? -1 : 1);
+                event.accepted = true;
+                return;
+            }
+        }
         if (event.key === Qt.Key_Down)
             root.move(1);
         else if (event.key === Qt.Key_Up)
@@ -135,7 +238,7 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.topSpace
         width: Logic.width(root.width - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
-        height: field.height + (root.mode === "calc" ? calculator.height : list.height) + ThemeService.spacingMd + 2 * box.padding
+        height: field.height + (root.mode === "calc" ? calculator.height : root.mode === "cmd" ? commands.height : list.height) + ThemeService.spacingMd + 2 * box.padding
         translucent: true
         bordered: true
         radius: ThemeService.radiusLg
@@ -168,6 +271,18 @@ FocusScope {
             // Read from the text itself: the fileQuery binding may not be updated yet here.
             onTextChanged: FileService.search(FileService.fileQuery(field.text) ?? "")
             onAccepted: root.launch(list.currentIndex)
+        }
+
+        // Command mode.
+        CommandView {
+            id: commands
+
+            visible: root.mode === "cmd"
+            anchors.top: field.bottom
+            anchors.topMargin: ThemeService.spacingMd
+            width: parent.width
+            height: implicitHeight
+            maxHeight: root.height - root.topSpace - field.height - 2 * box.padding - 3 * ThemeService.spacingXl
         }
 
         // Calculator mode.
@@ -224,7 +339,7 @@ FocusScope {
         ScrollList {
             id: list
 
-            visible: root.mode !== "calc"
+            visible: root.mode !== "calc" && root.mode !== "cmd"
             readonly property int rows: Logic.rows(root.results.length, root.rowHeight, root.height - root.topSpace - field.height - 2 * box.padding - 3 * ThemeService.spacingXl)
 
             anchors.top: field.bottom

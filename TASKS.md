@@ -2026,7 +2026,7 @@ Prefix modes `c` and `f` (§19.3–19.4).
 
 ## P4-006 — Launcher: Global Search, Quick Actions and Command Mode
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-004, P4-007
 
@@ -2034,18 +2034,27 @@ Prefix modes `c` and `f` (§19.3–19.4).
 
 Settings, modules, devices and actions in search, and the allow-listed command mode (§19.5–19.8).
 
+**Decisions (user, 2026-12-05):** the command allow-list is system information (`uptime`, `date`, `cal`, `df`, `free`, `lsblk`, `uname`, `whoami`, `sensors`, `nvidia-smi`, `fastfetch`) and network information (`ip` read only, `ping` with at most 5 packets); packages and desktop commands are left out. Commands get no input and stop after 15 s; interactive programs are refused.
+
 **Acceptance criteria:**
 
-- [ ] The allow-list is agreed with the user before implementation; anything else is rejected with an explanation.
-- [ ] Commands run without a shell, with stdout, stderr, exit code, timeout, cancellation and per-session history.
-- [ ] Quick actions go through services; destructive ones use the confirmation dialog.
-- [ ] No web results.
+- [x] The allow-list is agreed with the user before implementation; anything else is rejected with an explanation.
+- [x] Commands run without a shell, with stdout, stderr, exit code, timeout, cancellation and per-session history.
+- [x] Quick actions go through services; destructive ones use the confirmation dialog.
+- [x] No web results.
 
 **Validation:**
 
 - Unit tests of the allow-list and argument handling; integration test with fake commands.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `services/applications/CommandModeService.qml` and `commandModeLogic.js` (allow-list, word splitting, per-command option rules, `ip` read only, `ping` count), `modules/launcher/CommandView.qml`; `modules/launcher/launcherActions.js` and the actions in `LauncherView.qml`. Settings in search were already done in P4-019; files stay behind the `f ` prefix (P4-005), so a plain search never walks the home folder.
+- Unit tests: `tst_commandModeLogic.qml` (9: allowed lines, refused options such as `date -s`, `nvidia-smi -pm`, `ip addr add`, `ping -f`, chained or quoted shell text), `tst_launcherActions.qml` (4).
+- Integration: `command-mode.sh` with fake commands: arguments arrive as typed and `$HOME` is not expanded, stdout, stderr and exit code kept, escape sequences removed, `-c 4` added to ping, refused and missing commands explained and never run, one command at a time, cancel, `help` and `clear`. `check.sh`: 58 passed.
+- Nested run: `uname -sr`, `df -h /` and `ping -c 1 127.0.0.1` ran (exit 0), `rm -rf ~` was refused; no QML errors. Screenshots could not be taken (the nested window was behind another window).
+- Not verified on screen: running a quick action with Enter (same service calls as the dashboard and Control Center).
+- Pending: user check.
 
 ## P4-007 — Power Menu
 

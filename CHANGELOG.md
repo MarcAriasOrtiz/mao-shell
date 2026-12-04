@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Launcher: quick actions in the search (suspend, log out, restart, shut down, Do Not Disturb, Bluetooth and its devices, Wi-Fi, audio output and microphone, the dashboard, Control Center, power menu and settings), each done through its service, with confirmation for the session ones. `!` runs an allowed system or network information command (uptime, date, cal, df, free, lsblk, uname, whoami, sensors, nvidia-smi, fastfetch, ip, ping) without a shell and shows its output, errors and exit code in the launcher; anything else is refused with the reason. Commands get no input, stop after 15 s or with Esc, and Up/Down bring back earlier ones.
 - Development: `run-nested.sh` sessions use the keyboard layout of the user's session (read with `hyprctl getoption`), instead of the US default.
 - Weather: a failed geolocation without earlier data no longer retries every second; it waits five minutes, then longer after each failure.
 - Launcher: `c ` turns it into a calculator (arithmetic, parentheses, powers and percentages, with its own parser), where Enter keeps the result without copying it; `f ` searches files in the home folder, hidden ones included, by name, path or approximate spelling, shows the first results at once and the rest after the full search, and opens the chosen file with its default application. `qs ipc call launcher open <text>` opens it with text already typed.
