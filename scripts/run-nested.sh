@@ -292,6 +292,8 @@ cleanup() {
     [[ -n "$qs_pid" ]] && stop_pid "$qs_pid" "quickshell" || true
     for pid in "${player_pids[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
     [[ -n "$weather_pid" ]] && kill -TERM "$weather_pid" 2>/dev/null || true
+    # The weather cache holds a location: never kept, whatever the outcome.
+    [[ $fake_weather -eq 1 || $real_weather -eq 1 ]] && rm -rf "${work_dir:?}/weather" || true
     [[ $fake_media -eq 1 ]] && stop_pipewire || true
     [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]] && { stop_fakes; stop_private_bus; } || true
     [[ -n "$bus_pid" ]] && stop_pid "$bus_pid" "dbus-run-session" || true

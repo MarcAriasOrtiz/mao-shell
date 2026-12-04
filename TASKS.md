@@ -2316,7 +2316,9 @@ Clock dashboard with calendar, and the weather service (§16).
 - Unit tests: `tst_weatherLogic.qml`; calendar grid, months and age in `tst_clockLogic.qml`.
 - Ten weather icons added to `assets/icons/`.
 - Nested runs with `--fake-weather`: passed; screenshot of the clock panel (clock, date, calendar starting on Monday with today marked, weather card with hours and five days) reviewed.
-- Pending: the user's check (`run-nested.sh --temp-config --fake-weather`) and one real request with the user's agreement (`run-nested.sh --temp-config --real-weather`).
+- Incident (2026-12-04 09:15): the `--fake-tray` nested session still open from P4-014 hot-reloaded the new code. It had been started before the closed-port default existed, so it made one real round of requests (ipwho.is and Open-Meteo) before the user's agreement and wrote `~/.cache/mao-shell/weather.json` (mode 600; the place was not logged). Found and reported to the user, session stopped. Sessions started since then carry the closed-port default. `run-nested.sh` now deletes the weather cache of `--fake-weather` and `--real-weather` runs whatever the outcome; before, an interrupted interactive run left it in the log directory (leftovers removed).
+- Real request: the user ran `run-nested.sh --temp-config --real-weather` (09:41): location from IP and forecast received, status ready, no errors.
+- Pending: the user's visual check of the panel.
 
 ## P4-016 — General Dashboard
 
