@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 56% (14 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 60% (15 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2354,7 +2354,7 @@ General Dashboard (§21.1–21.4).
 
 ## P4-017 — Control Center
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-009, P4-010, P4-011, P4-016
 
@@ -2381,7 +2381,7 @@ Quick settings (§21.5–21.8).
 - Unit tests: `tst_brightnessLogic.qml`, `tst_powerLogic.qml`, `tst_controlLogic.qml`, `tst_applicationLogic.qml` (settings apps). `check.sh`: 51 passed.
 - Nested run with `--fake-power`: screenshots of the view reviewed (42 % with time left, 4 % critical in red with the notification card); Tab walks the blocks, buttons and sliders with a visible focus ring; brightness written to the fake sysfs. `--check` with `--fake-power` alone and with `--fake-network --fake-bluetooth`: passed; with every fake together (`--fake-media --fake-network --fake-bluetooth --fake-power`) it passed after fixing `run-nested.sh`: `--fake-media` combined with a fake system bus failed to start (`env: -u`), because the removed variable sat between prepended assignments. Removals are now kept apart (`qs_unset`).
 - Not done: arrow keys on the sliders were not pressed in that run, because without `--fake-media` they act on the user's real audio. The two-output check was not repeated for this view (same panel as P4-016).
-- Pending: the user's check (`run-nested.sh --temp-config --private-bus --fake-media --fake-network --fake-bluetooth --fake-power`, F3, then Control).
+- User check (2026-12-04): looks good. Weather did not load without `--fake-weather`: expected, nested runs send it to a closed port unless `--fake-weather` or `--real-weather` is given.
 
 ## P4-018 — Wallpaper Selector
 
