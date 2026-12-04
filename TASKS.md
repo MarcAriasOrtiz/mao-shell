@@ -2350,7 +2350,7 @@ General Dashboard (§21.1–21.4).
 - Idle cost: metrics consumers 1 (bar) before opening, 2 open, 3 with the performance subpanel, back to 1 after closing (`metrics snapshot` now reports `consumers`).
 - Unit tests: `tst_dashboardLogic.qml`; `tst_lateralLogic.qml` updated for the wider subpanels. `check.sh`: 49 passed.
 - Seen, not changed (P4-003 behaviour): `panels open <name> <unknown screen>` by IPC keeps the panel state on a monitor that does not exist, so nothing shows until it is closed.
-- User check (2026-12-04): works well; everything they looked at is functional. The `SUPER + ALT + D` bind stays a proposal (not applied).
+- User check (2026-12-04): works well; everything they looked at is functional. `SUPER + ALT + D` added to the user's Hyprland binds at their request.
 
 ## P4-017 — Control Center
 

@@ -26,7 +26,7 @@ hl.bind(mainMod .. " + ALT + D", hl.dsp.global("mao-shell:dashboard"))
 ```
 
 - `SUPER + ALT + P` is not bound in the user's configuration; `SUPER + P` is (pseudo-tiling). The nested test config uses F1 (launcher), F2 (power menu) and F3 (dashboard).
-- `SUPER + ALT + D` is not bound in the user's configuration (checked 2026-12-04); `SUPER + D` is (the user's wallpaper selector script).
+- `SUPER + ALT + D` was free and was added to the user's `keybindings.lua` at their request (2026-12-04, after `SUPER + D`; backup in `~/.local/state/mao-shell/backups/`). `SUPER + D` stays the user's wallpaper selector script. It does nothing until mao-shell runs in the real session.
 - `SUPER + SPACE` is not bound in the user's configuration (checked 2026-12-02); Rofi keeps its own bind.
 
 - `SUPER + C` is not proposed. The user's configuration already binds it to closing the window (`keybindings.lua`, line 17). The nested test config uses it only because that config has no other binds.
