@@ -216,5 +216,12 @@
   "dnd.schedule": "Every day from {from} to {to}",
   "notifications.kind.warning": "Warning",
   "notifications.kind.error": "Error",
-  "notifications.important": "Important"
+  "notifications.important": "Important",
+  "tray.title": "System tray",
+  "tray.more": "Show hidden items",
+  "tray.less": "Hide hidden items",
+  "tray.hide": "Hide from the tray",
+  "tray.show": "Show in the tray",
+  "tray.noMenu": "This application has no menu.",
+  "tray.back": "Back"
 }

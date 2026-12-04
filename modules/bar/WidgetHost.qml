@@ -15,7 +15,9 @@ import qs.services.panels
 // A widget that declares `property Component panel` gets a panel named after
 // its id: hovering the widget opens it as a contextual "hover" panel (unless
 // the widget sets `panelOnHover: false`) and a click toggles it "pinned"
-// (PanelService).
+// (PanelService). A widget that handles its own clicks sets
+// `panelOnClick: false` and opens the panel itself; it may declare
+// `property string widgetId` to receive the id its panel is named after.
 Item {
     id: root
 
@@ -33,6 +35,7 @@ Item {
     // The widget's panel content, or null.
     readonly property var panelComponent: d.instance?.panel ?? null
     readonly property bool panelOnHover: d.instance?.panelOnHover ?? true
+    readonly property bool panelOnClick: d.instance?.panelOnClick ?? true
     readonly property bool hovered: hover.hovered
 
     implicitWidth: d.instance ? d.instance.width : 0
@@ -69,6 +72,8 @@ Item {
                 console.warn(log, `${d.where()} failed: createObject returned null`);
                 return;
             }
+            if (obj.widgetId !== undefined)
+                obj.widgetId = root.widget.id;
             if (obj.room !== undefined)
                 obj.room = Qt.binding(() => root.room);
             d.instance = obj;
@@ -88,7 +93,7 @@ Item {
     }
 
     TapHandler {
-        enabled: root.panelComponent !== null
+        enabled: root.panelComponent !== null && root.panelOnClick
         gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: PanelService.toggle(root.widget.id, root.screenScope?.name ?? "")
     }

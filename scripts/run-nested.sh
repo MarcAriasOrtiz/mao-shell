@@ -53,6 +53,8 @@ Options:
   --fake-bluetooth  The same with a fake BlueZ (devices to pair with every kind of
                     question), so Bluetooth controls never reach the real one. Can be
                     combined with --fake-network; without it, there is no network.
+  --fake-tray       Two fake tray items (one with a menu and submenu, one drawn
+                    from pixels) on the private bus. Implies --private-bus.
   --fake-updates    Fake checkupdates and yay (a few pending packages) and a temporary
                     cache, so no real check or update runs. Change their result with
                     the files in <log directory>/updates (see fake-update-tool).
@@ -82,6 +84,7 @@ fake_media=0
 fake_network=0
 fake_bluetooth=0
 fake_updates=0
+fake_tray=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -98,6 +101,7 @@ while [[ $# -gt 0 ]]; do
         --fake-updates) fake_updates=1; shift ;;
         --fake-bluetooth) fake_bluetooth=1; shift ;;
         --fake-media) fake_media=1; private_bus=1; shift ;;
+        --fake-tray) fake_tray=1; private_bus=1; shift ;;
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
             dev_module="$2"
@@ -155,6 +159,9 @@ if [[ $fake_media -eq 1 ]]; then
         command -v "$tool" >/dev/null 2>&1 || fail "--fake-media needs $tool (install it manually; this script never installs packages)"
     done
 fi
+if [[ $fake_tray -eq 1 ]]; then
+    command -v python3 >/dev/null 2>&1 || fail "--fake-tray needs python3 (install it manually; this script never installs packages)"
+fi
 if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
     for tool in dbus-daemon python3; do
         command -v "$tool" >/dev/null 2>&1 || fail "--fake-network and --fake-bluetooth need $tool (install it manually; this script never installs packages)"
@@ -177,6 +184,7 @@ if [[ $dry_run -eq 1 ]]; then
     [[ $temp_config -eq 1 ]] && log "would use a temporary XDG_CONFIG_HOME in the log directory"
     [[ $private_bus -eq 1 ]] && log "would start qs under dbus-run-session with a private bus config in the log directory"
     [[ $fake_media -eq 1 ]] && log "would start a private PipeWire and two fake MPRIS players on the private bus"
+    [[ $fake_tray -eq 1 ]] && log "would start two fake tray items on the private bus"
     [[ $fake_network -eq 1 ]] && log "would start a private system bus with a fake NetworkManager"
     [[ $fake_bluetooth -eq 1 ]] && log "would start a private system bus with a fake BlueZ"
     [[ $fake_updates -eq 1 ]] && log "would use fake update tools and a temporary cache"
@@ -274,6 +282,7 @@ cleanup() {
         rm -f "$hypr_config" "$hypr_log" "$qs_log" "$bus_config"
         [[ $temp_config -eq 1 ]] && rm -rf "${work_dir:?}/config"
         [[ $fake_media -eq 1 ]] && rm -rf "${work_dir:?}/pw" "${work_dir:?}"/player-* "${work_dir:?}/cover.png"
+        [[ $fake_tray -eq 1 ]] && rm -f "${work_dir:?}"/tray-*
         [[ $fake_updates -eq 1 ]] && rm -rf "${work_dir:?}/updates"
         rmdir "$work_dir" 2>/dev/null || true
     else
@@ -281,7 +290,7 @@ cleanup() {
     fi
     exit "$status"
 }
-if [[ $fake_media -eq 1 || $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
+if [[ $fake_media -eq 1 || $fake_tray -eq 1 || $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
     # What the files in tests/integration/lib expect from their caller.
     tmp="$work_dir"
     wait_for() {
@@ -478,6 +487,24 @@ PY
     start_player one kitty "track Una canción de prueba|Artista de prueba|file://$work_dir/cover.png" "can CanRaise true" "position 45" "state Playing"
     start_player two mao-test-two "track Sin carátula|Otro artista|file://$work_dir/missing.png" "can CanGoNext false" "can CanSeek false"
     log "fake players: one and two; send commands with: echo 'state Paused' > $work_dir/player-one.in"
+fi
+
+# start_tray_item NAME [pixmap]: a fake tray item; its commands
+# (tests/integration/lib/fake_tray_item.py) can be sent later to
+# $work_dir/tray-NAME.in.
+start_tray_item() {
+    local name="$1"
+    mkfifo "$work_dir/tray-$name.in"
+    DBUS_SESSION_BUS_ADDRESS="$private_bus_address" MAO_SHELL_TEST_PRIVATE_BUS=1 \
+        python3 "$repo_root/tests/integration/lib/fake_tray_item.py" "$@" <>"$work_dir/tray-$name.in" >"$work_dir/tray-$name.out" 2>&1 &
+    player_pids+=($!)
+    wait_for "fake tray item $name" grep -q registered "$work_dir/tray-$name.out"
+}
+
+if [[ $fake_tray -eq 1 ]]; then
+    start_tray_item one
+    start_tray_item two pixmap
+    log "fake tray items: one and two; send commands with: echo 'status NeedsAttention' > $work_dir/tray-one.in"
 fi
 
 # --- Interactive mode ----------------------------------------------------------

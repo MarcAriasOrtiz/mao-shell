@@ -2257,7 +2257,7 @@ Notification cards, indicator, history panel and DND (§22, §31.2).
 
 ## P4-014 — System Tray
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-002
 
@@ -2274,7 +2274,15 @@ Tray widget (§23).
 
 - Private bus with a fake item; read-only run on the real session with the user's agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- Inspection (2026-12-04): nobody owns `org.kde.StatusNotifierWatcher` on the user's bus now (`kded6` is only activatable) and Waybar has no tray. Quickshell 0.3.2 registers its own watcher only when the name is free and otherwise joins the existing one as a host. So `TrayService` starts on a private bus, or elsewhere only as a host of an existing watcher; without one the status is `noWatcher`. Becoming the real session's watcher is left to the production switch.
+- [x] Items with icons (by name and from pixels), states (passive, active, needs attention), tooltips and menus (check marks, separators, submenus, disabled entries, layout changes); right bar by default, placeable on any bar like every widget; `tray.hidden` and `tray.showPassive`, with a chevron for the rest and a hide/show row in each menu.
+- [x] Does not compete: `tray-service.sh` checks `noWatcher` without claiming the name, joining a watcher owned by another program without taking it, and that the user's watcher is untouched.
+- `tray-service.sh` on a private bus with `fake_tray_item.py`: items, repeated ids, live changes, activate, secondary activate, scroll, menus and triggers, hidden and passive items saved in the configuration, titles not logged.
+- Unit tests: `tst_trayLogic.qml`.
+- Nested run `run-nested.sh --check 8 --temp-config --fake-tray --screenshot`: passed; both fake icons shown on the right bar; the watcher and host names only on the private bus.
+- Pending: the user's check of clicks and the menu panel (`run-nested.sh --temp-config --fake-tray`), and the read-only run on the real session, which needs the user's agreement.
 
 ## P4-015 — Calendar and Weather
 

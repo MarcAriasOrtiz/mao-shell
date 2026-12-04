@@ -24,6 +24,7 @@ import qs.services.panels
 import qs.services.session
 import qs.services.system
 import qs.services.theme
+import qs.services.tray
 import qs.services.updates
 import "core/moduleRegistry.js" as Registry
 
@@ -68,6 +69,7 @@ ShellRoot {
     readonly property string notificationsStatus: NotificationService.status
     readonly property string sessionStatus: SessionService.status
     readonly property string updatesStatus: UpdateService.status
+    readonly property string trayStatus: TrayService.status
 
     LoggingCategory {
         id: log

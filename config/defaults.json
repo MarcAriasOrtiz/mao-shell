@@ -31,6 +31,10 @@
     },
     "rules": []
   },
+  "tray": {
+    "hidden": [],
+    "showPassive": false
+  },
   "usage": {
     "enabled": true
   },
@@ -106,6 +110,11 @@
     "right": {
       "visibility": "always",
       "widgets": [
+        {
+          "type": "tray",
+          "id": "tray",
+          "section": "end"
+        },
         {
           "type": "notifications",
           "id": "notifications",

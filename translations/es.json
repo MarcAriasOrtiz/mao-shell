@@ -216,5 +216,12 @@
   "dnd.schedule": "Cada día de {from} a {to}",
   "notifications.kind.warning": "Aviso",
   "notifications.kind.error": "Error",
-  "notifications.important": "Importante"
+  "notifications.important": "Importante",
+  "tray.title": "Bandeja del sistema",
+  "tray.more": "Mostrar los elementos ocultos",
+  "tray.less": "Ocultar los elementos ocultos",
+  "tray.hide": "Ocultar de la bandeja",
+  "tray.show": "Mostrar en la bandeja",
+  "tray.noMenu": "Esta aplicación no tiene menú.",
+  "tray.back": "Volver"
 }

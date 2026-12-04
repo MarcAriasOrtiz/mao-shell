@@ -361,6 +361,7 @@ services/
 ├── clipboard/
 ├── weather/
 ├── updates/
+├── tray/
 ├── system/
 └── assistant/
 ```
@@ -623,6 +624,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
     - IPC: `qs ipc call panels open|close|toggle|status`.
   - **Opening:**
     - A widget offers a panel by declaring `property Component panel` (and optionally `panelOnHover: false`).
+    - A widget whose parts take different clicks (the tray) sets `panelOnClick: false` and opens its panel itself with `PanelService.open`; a declared `property string widgetId` receives the id the panel is named after.
     - `WidgetHost` opens it on hover and toggles it pinned on click. A control inside the widget takes its own clicks (`MouseArea`), so they do not pin.
     - A widget that starts empty must not depend only on its children's `visible`: below a hidden host they get no visibility change, so also set their size to 0.
   - **Drawing:**
@@ -749,6 +751,13 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `dismissApp(appName)`, `markAllRead()`, `clearHistory()`, `removeEntry(entry)`, `removeApp(appName)`.
   - Summaries and bodies are never logged; only ids, application names, urgency and close reasons.
   - IPC `notifications`: `snapshot`, `dismiss <id>`, `invokeAction <id> <action>`, `markAllRead`, `clearHistory`.
+- **Tray** (`services/tray/TrayService.qml`, logic in `trayLogic.js`), through Quickshell's `SystemTray` (StatusNotifierItem, menus through `com.canonical.dbusmenu`):
+  - **Safety gate:** Quickshell registers its own `org.kde.StatusNotifierWatcher` when the name is free, and otherwise joins the existing watcher as a host without taking the name over. So the tray starts on a private session bus (same rule as notifications), or on another bus only when `NameHasOwner` says a watcher already exists. Otherwise the status is `noWatcher`; becoming the watcher of the real session is part of the production switch and needs authorization. The owner is checked once at startup.
+  - `items`: `[{ key, id, title, status, category, icon, tooltipTitle, tooltipDescription, hasMenu, onlyMenu, shown }]`. `key` is the application id, with `#2`... for repeated ids. Texts are bounded and stripped of control characters and markup; icons are only Quickshell image URLs or local files.
+  - **Visibility:** `tray.hidden` (application ids) and `tray.showPassive` (default `false`, as the StatusNotifierItem spec suggests). `shown` is false for hidden items and passive ones; `setHidden(id, hide)` changes `tray.hidden`.
+  - **Requests:** `activate`, `secondaryActivate`, `scroll(key, delta, horizontal)` and `menu(key)` (a handle for `QsMenuOpener`). `entries(opener)` gives plain entry summaries (`text` without access-key underscores, `icon`, `enabled`, `separator`, `button`, `checked`, `hasChildren`).
+  - Titles and tooltips are never logged.
+  - IPC `tray`: `snapshot`, `activate`, `secondaryActivate`, `scroll`, `setHidden`, `menu <key>`, `submenu <index>`, `trigger <index>`, `triggerSubmenu <index>`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;
@@ -764,6 +773,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - On vertical bars each group is shown on its own line.
   - It is placed at the end of the top bar by default.
   - Its panel shows the weekday, the full date and the time with seconds.
+  - `tray` (`Tray.qml`, both orientations, no settings; on the right bar by default): one icon per shown item. Left click activates the item (or opens its menu when it is only a menu), middle click is the secondary action, right click opens its menu and the wheel scrolls. An item that needs attention gets a warning outline. Hidden and passive items stay behind a chevron. The menu (`TrayMenu.qml`) is drawn in the bar's panel, not as a native menu, with submenus in place, check marks and radio states, and a last row that hides or shows the item. With no items the widget takes no space.
 
 ---
 
@@ -1021,6 +1031,7 @@ mao-shell/
 │   ├── clipboard/
 │   ├── weather/
 │   ├── updates/
+│   ├── tray/
 │   ├── session/
 │   ├── system/
 │   └── assistant/
