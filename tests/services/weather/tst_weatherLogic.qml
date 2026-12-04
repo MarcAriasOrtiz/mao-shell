@@ -186,6 +186,8 @@ TestCase {
         compare(Logic.nextDue(0, 1000, 1), 1000 + 5 * min);
         compare(Logic.nextDue(0, 1000, 2), 1000 + 10 * min);
         compare(Logic.nextDue(0, 1000, 9), 1000 + 30 * min);
+        // An attempt that failed without counting (no location) waits too: never a loop.
+        compare(Logic.nextDue(0, 1000, 0), 1000 + 5 * min);
         verify(!Logic.isStale(0, 1e12));
         verify(!Logic.isStale(1000, 1000 + 60 * min));
         verify(Logic.isStale(1000, 1001 + 60 * min));

@@ -180,6 +180,8 @@ Singleton {
                     d.failed(kind, `forecast request ${result.outcome}`, 1);
                 } else {
                     d.step = "";
+                    // A failed request counts, so retries back off.
+                    d.failures += 1;
                     d.nextLocationStep(`${step === "ip" ? "geolocation" : "city search"} ${result.outcome}`);
                     if (d.step === "" && d.status === "noLocation")
                         d.setStatus(kind, `${step === "ip" ? "geolocation" : "city search"} ${result.outcome}`);

@@ -348,11 +348,15 @@ function parseOpenMeteo(text) {
 }
 
 // When the next forecast request is due: REFRESH_MS after the last success,
-// or after failures RETRY_MS doubling up to REFRESH_MS.
+// or after failures RETRY_MS doubling up to REFRESH_MS. An attempt that
+// neither succeeded nor counted as a failure (no location set) is retried
+// after RETRY_MS; only the very first round is due at once.
 function nextDue(lastSuccess, lastAttempt, failures) {
     if (failures > 0)
         return lastAttempt + Math.min(REFRESH_MS, RETRY_MS * Math.pow(2, failures - 1));
-    return lastSuccess > 0 ? lastSuccess + REFRESH_MS : 0;
+    if (lastSuccess > 0)
+        return lastSuccess + REFRESH_MS;
+    return lastAttempt > 0 ? lastAttempt + RETRY_MS : 0;
 }
 
 function isStale(fetchedAt, now) {
