@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 55% (16 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 59% (17 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2439,7 +2439,7 @@ The settings window (§34.2, §34.4) and its first sections. Decided 2026-12-04:
 
 ## P4-026 — Notification Settings
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-013, P4-019
 
@@ -2463,7 +2463,7 @@ Settings section for notifications (§22.7, P4-013).
 - Unit tests: `tst_settingsLogic.qml` (10), including list objects from typed QML arguments, which the first nested run showed were refused as arrays. `check.sh`: 53 passed.
 - Nested run with three test notifications (Steam, Thunderbird, Signal) on the private bus: the section lists the three applications; an exception and two rules set over IPC show as the selected switch and buttons; the switches line up with the others. Screenshots reviewed.
 - Not verified on screen: clicking the rule buttons (same `apply` path as IPC, covered by the tests).
-- Pending: the user's check (`run-nested.sh --temp-config --private-bus`, then send notifications with `notify-send` on the private bus printed at start).
+- User check (2026-12-04): likes the approach; three test notifications sent to the private bus of the user's nested session.
 
 ## P4-027 — Icon Settings
 
