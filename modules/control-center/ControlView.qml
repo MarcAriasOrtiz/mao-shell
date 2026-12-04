@@ -423,7 +423,6 @@ Flickable {
         DashboardBlock {
             width: parent.width
             height: implicitHeight
-            visible: root.battery !== null || root.settingsApps.length > 0
             clickable: false
             icon: "settings"
             title: TranslationService.tr("control.system")
@@ -481,6 +480,15 @@ Flickable {
                             tone: "muted"
                             text: batteryRow.detail.key === "" ? "" : TranslationService.tr(batteryRow.detail.key, batteryRow.detail.args)
                         }
+                    }
+                }
+
+                // mao-shell's own settings live in mao-shell (§21.8).
+                ActionButton {
+                    text: TranslationService.tr("control.maoSettings")
+                    onClicked: {
+                        SettingsService.openSection("", "");
+                        PanelService.close("dashboard");
                     }
                 }
 

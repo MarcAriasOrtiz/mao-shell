@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
+import qs.services.config
 import qs.services.panels
 import Quickshell.Io
 import "shortcutLogic.js" as Shortcuts
@@ -108,6 +109,8 @@ Singleton {
             PanelService.toggle(entry.panel, root.focusedScreen);
         else if (entry.action === "closePanel")
             PanelService.close("");
+        else if (entry.action === "openSettings")
+            SettingsService.openSection("", "");
     }
 
     QtObject {

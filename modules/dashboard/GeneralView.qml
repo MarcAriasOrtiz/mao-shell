@@ -35,7 +35,7 @@ Flickable {
     readonly property var performance: Performance.indicators({ cpu: true, memory: true, gpu: true },
         SystemMetricsService.cpuUsage, SystemMetricsService.memory, SystemMetricsService.gpus)
     readonly property var devices: Logic.connectedDevices(BluetoothService.devices, 3)
-    readonly property var actions: Logic.quickActions({ doNotDisturb: NotificationService.available })
+    readonly property var actions: Logic.quickActions({ doNotDisturb: NotificationService.available, settings: true })
     readonly property real half: (root.width - ThemeService.spacingLg) / 2
 
     contentWidth: root.width

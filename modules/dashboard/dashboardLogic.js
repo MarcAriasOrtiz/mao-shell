@@ -4,8 +4,8 @@
 
 // Quick actions in display order. Each is offered only when its integration
 // exists (caps: { lock, screenshot, doNotDisturb, settings } booleans):
-// lock screen comes with Phase 5, screenshots with P4-022 and the settings
-// interface with P4-019. Returns [{ name, icon }].
+// lock screen comes with Phase 5 and screenshots with P4-022; settings (the
+// settings window, P4-019) is always there. Returns [{ name, icon }].
 function quickActions(caps) {
     const all = [
         { name: "lock", icon: "lock" },

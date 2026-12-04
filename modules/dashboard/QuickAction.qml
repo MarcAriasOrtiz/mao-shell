@@ -4,6 +4,7 @@ import qs.components.icons
 import qs.components.text
 import qs.services.config
 import qs.services.notifications
+import qs.services.panels
 import qs.services.theme
 
 // One quick action of the General Dashboard (COMPONENT_SPECS.md §21.4). Only
@@ -22,7 +23,10 @@ Item {
     readonly property string text: TranslationService.tr(`dashboard.action.${root.name}`)
 
     function trigger() {
-        if (root.name === "doNotDisturb") {
+        if (root.name === "settings") {
+            SettingsService.openSection("", "");
+            PanelService.close("dashboard");
+        } else if (root.name === "doNotDisturb") {
             if (DoNotDisturbService.active)
                 DoNotDisturbService.turnOff();
             else

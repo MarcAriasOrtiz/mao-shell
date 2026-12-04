@@ -12,18 +12,30 @@ import "launcherLogic.js" as Logic
 
 // The launcher's content. The search field keeps the focus: arrows and Page
 // Up/Down move the selection and Enter launches it. The field stays in place
-// while the list grows and shrinks.
+// while the list grows and shrinks. Matching settings (COMPONENT_SPECS.md
+// §19.7) come after the first three applications and open the settings window
+// on them.
 FocusScope {
     id: root
 
     readonly property int rowHeight: ThemeService.textSize + ThemeService.textSizeSm + 2 * ThemeService.spacingMd + ThemeService.spacingSm
     readonly property real topSpace: Math.round(root.height * 0.2)
-    readonly property var results: ApplicationService.search(field.text)
+    readonly property var apps: ApplicationService.search(field.text)
+    readonly property var settings: SettingsService.search(field.text, 3).map(s => ({
+        kind: "setting", id: `setting:${s.section}:${s.path}`, section: s.section, path: s.path,
+        name: s.label, description: s.path === "" ? TranslationService.tr("launcher.settingsSection") : s.sectionTitle, icon: s.icon
+    }))
+    readonly property var results: root.apps.slice(0, 3).concat(root.settings, root.apps.slice(3))
 
     function launch(index: int) {
         const app = root.results[index] ?? null;
         if (app === null)
             return;
+        if (app.kind === "setting") {
+            SettingsService.openSection(app.section, app.path);
+            PanelService.close("launcher");
+            return;
+        }
         const error = ApplicationService.launch(app.id);
         if (error === "")
             PanelService.close("launcher");

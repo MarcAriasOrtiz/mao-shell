@@ -2409,7 +2409,7 @@ Wallpaper service and selector (§20).
 
 ## P4-019 — Settings Window
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
@@ -2419,16 +2419,23 @@ The settings window (§34.2, §34.4) and its first sections. Decided 2026-12-04:
 
 **Acceptance criteria:**
 
-- [ ] One window, opened from the Launcher search, the Control Center, a global shortcut and IPC (`settings open [section]`); opening it again focuses the same window.
-- [ ] Section list with keyboard navigation and a search over the settings.
-- [ ] Sections: language, accessibility, weather and system integration (battery alerts).
-- [ ] Every change is validated and saved by `ConfigService` at once (no save button); invalid input is explained and not saved.
+- [x] One window, opened from the Launcher search, the Control Center, a global shortcut and IPC (`settings open [section]`); opening it again focuses the same window.
+- [x] Section list with keyboard navigation and a search over the settings.
+- [x] Sections: language, accessibility, weather and system integration (battery alerts).
+- [x] Every change is validated and saved by `ConfigService` at once (no save button); invalid input is explained and not saved.
 
 **Validation:**
 
 - Headless test of each setting (value saved, invalid value refused); persistence across restart; keyboard check in a nested run.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `modules/settings/` (`Settings.qml` with a `FloatingWindow`, `SettingsView.qml`, `SettingField.qml`) and `SettingsService` with the catalogue in `settingsLogic.js`. Entries: Launcher results, the dashboard's quick action (now shown), a button in the Control Center's system block, the shortcut `mao-shell:settings`, IPC `settings open <section>`.
+- Integration: `tests/integration/settings-service.sh`: every setting saved, every kind of invalid value refused with its key, file contents checked, search in both languages and on option texts, values kept across a restart.
+- Unit tests: `tst_settingsLogic.qml` (7). `check.sh`: 53 passed. `run-nested.sh --check` passed.
+- Nested run: the window tiles as a normal window; opened on a section by IPC; closed from Hyprland, which closes it in the service; opening it again keeps one window. In the Launcher, "bater" listed the three battery settings and Enter opened the system section with the focus on the field. Typing 60 showed "out of range" and kept 20; 20 was saved. Screenshots reviewed.
+- Not verified: raising an open window that is behind another window (only one window existed in the nested session).
+- Pending: the user's check (`run-nested.sh --temp-config --private-bus --fake-weather`; open with the dashboard's Settings action or the Launcher).
 
 ## P4-026 — Notification Settings
 

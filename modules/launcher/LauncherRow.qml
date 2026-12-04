@@ -15,7 +15,8 @@ Item {
     signal launched()
     signal pointed()
 
-    readonly property string imageSource: ApplicationService.iconSource(root.modelData.icon)
+    readonly property bool setting: root.modelData.kind === "setting"
+    readonly property string imageSource: root.setting ? "" : ApplicationService.iconSource(root.modelData.icon)
 
     width: ListView.view?.width ?? 0
 
@@ -46,9 +47,9 @@ Item {
         Icon {
             anchors.centerIn: parent
             visible: root.imageSource === "" || image.status === Image.Error
-            name: "app"
+            name: root.setting ? root.modelData.icon : "app"
             size: "lg"
-            tone: "muted"
+            tone: root.setting ? "normal" : "muted"
         }
     }
 
