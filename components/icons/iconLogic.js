@@ -9,14 +9,15 @@ const NAMES = [
     "app", "back", "bell", "bell-off", "bell-unread", "bluetooth", "bluetooth-connected",
     "bluetooth-off", "calculator", "calendar", "camera", "check", "chevron-down", "chevron-left",
     "chevron-right", "chevron-up", "clipboard", "close", "cpu", "dashboard", "device", "edit",
-    "error", "ethernet", "fan", "file", "folder", "gamepad", "gpu", "headphones", "image", "info",
-    "keyboard", "lock", "logout", "memory", "mic", "mic-muted", "minus", "mouse", "music",
-    "network-off", "next", "pause", "phone", "play", "plus", "power", "previous", "reboot",
-    "refresh", "search", "settings", "speaker", "suspend", "temperature", "terminal", "trash",
-    "unknown", "updates", "updates-available", "updates-failed", "volume", "volume-low",
-    "volume-muted", "vpn", "warning", "weather-clear", "weather-clear-night", "weather-cloudy",
-    "weather-drizzle", "weather-fog", "weather-partly", "weather-partly-night", "weather-rain",
-    "weather-snow", "weather-storm", "wifi", "wifi-off"
+    "error", "ethernet", "fan", "file", "folder", "gamepad", "gauge", "gpu", "headphones",
+    "humidity", "image", "info", "keyboard", "lock", "logout", "memory", "mic", "mic-muted",
+    "minus", "mouse", "music", "network-off", "next", "pause", "phone", "play", "plus", "power",
+    "previous", "reboot", "refresh", "search", "settings", "speaker", "sunrise", "sunset",
+    "suspend", "temperature", "terminal", "trash", "unknown", "updates", "updates-available",
+    "updates-failed", "visibility", "volume", "volume-low", "volume-muted", "vpn", "warning",
+    "weather-clear", "weather-clear-night", "weather-cloudy", "weather-drizzle", "weather-fog",
+    "weather-partly", "weather-partly-night", "weather-rain", "weather-snow", "weather-storm",
+    "wifi", "wifi-off", "wind"
 ];
 
 // Theme token of each tone. All of them but `surface` and `disabled` have guaranteed contrast on `surface`.

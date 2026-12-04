@@ -40,6 +40,14 @@ def forecast(query):
             "apparent_temperature": state["temp"] - 2 + shift,
             "weather_code": state["code"],
             "is_day": 1,
+            "relative_humidity_2m": 65,
+            "wind_speed_10m": 12.4,
+            "wind_direction_10m": 315,
+            "wind_gusts_10m": 25.1,
+            "pressure_msl": 1015.3,
+            "cloud_cover": 20,
+            "uv_index": 3.2,
+            "visibility": 24140,
         },
         "hourly": {
             "time": [h.strftime("%Y-%m-%dT%H:%M") for h in hours],
@@ -54,6 +62,9 @@ def forecast(query):
             "temperature_2m_max": [20.2 + shift, 17 + shift, 14 + shift, 9 + shift, 15 + shift, 19 + shift],
             "temperature_2m_min": [9.1 + shift, 8 + shift, 7 + shift, 1 + shift, 6 + shift, 8 + shift],
             "precipitation_probability_max": [10, 20, 80, 60, 90, 0],
+            "precipitation_sum": [1.24, 0, 5, 2, 8, 0],
+            "sunrise": [d.isoformat() + "T08:07" for d in days],
+            "sunset": [d.isoformat() + "T17:22" for d in days],
         },
     }
 

@@ -140,7 +140,7 @@ TestCase {
         compare(r.current.temperature, 18);
         compare(r.current.feelsLike, 16);
         compare(r.current.condition, "clear");
-        compare(r.today, { date: "2026-12-04", max: 20, min: 9, precipitation: 10, condition: "clear", icon: "weather-clear" });
+        compare(r.today, { date: "2026-12-04", max: 20, min: 9, precipitation: 10, precipitationSum: null, sunrise: null, sunset: null, condition: "clear", icon: "weather-clear" });
         compare(r.hourly.length, 1);
         compare(r.hourly[0].hour, "15");
         compare(r.hourly[0].condition, "rain");
@@ -151,6 +151,32 @@ TestCase {
         compare(Logic.parseOpenMeteo("{}").error, "invalid forecast answer");
         compare(Logic.parseOpenMeteo("nope").error, "invalid forecast answer");
         compare(Logic.parseOpenMeteo('{"current":{"time":"x"},"hourly":{},"daily":{}}').error, "forecast answer without current weather");
+    }
+
+    function test_details() {
+        const d = Logic.details({ relative_humidity_2m: 65.4, wind_speed_10m: 12.4, wind_gusts_10m: 25.6, wind_direction_10m: 315,
+            pressure_msl: 1015.3, cloud_cover: 20, uv_index: 3.2, visibility: 24140 });
+        compare(d, { humidity: 65, windSpeed: 12, windGusts: 26, windDirection: "nw", pressure: 1015, cloudCover: 20, uv: 3, uvLevel: "moderate", visibility: 24 });
+        const missing = Logic.details({ relative_humidity_2m: 140, pressure_msl: "x", visibility: 850 });
+        compare(missing.humidity, null);
+        compare(missing.pressure, null);
+        compare(missing.windDirection, null);
+        compare(missing.uvLevel, null);
+        compare(missing.visibility, 0.9);
+        compare(Logic.compass(0), "n");
+        compare(Logic.compass(22), "n");
+        compare(Logic.compass(23), "ne");
+        compare(Logic.compass(180), "s");
+        compare(Logic.compass(359), "n");
+        compare(Logic.compass(-90), "w");
+        compare(Logic.uvLevel(2.9), "low");
+        compare(Logic.uvLevel(6), "high");
+        compare(Logic.uvLevel(10), "veryHigh");
+        compare(Logic.uvLevel(11), "extreme");
+        compare(Logic.hourMinute("2026-12-04T08:07"), "08:07");
+        compare(Logic.hourMinute("08:07"), null);
+        compare(Logic.windUnit("fahrenheit"), "mph");
+        compare(Logic.windUnit("celsius"), "km/h");
     }
 
     function test_schedule() {

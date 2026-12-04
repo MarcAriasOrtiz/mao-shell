@@ -19,14 +19,17 @@ import "weatherLogic.js" as Logic
 // for a day and a city until it changes. Coordinates are rounded to two
 // decimals (about 1 km). The location is never logged.
 //
-//   - weather: { current: { temperature, feelsLike, condition, icon, time },
-//     today: { max, min, precipitation } or null, hourly: [{ hour,
+//   - weather: { current: { temperature, feelsLike, condition, icon, time,
+//     humidity (%), windSpeed, windGusts (windUnit), windDirection ("n" ...
+//     "nw", where it comes from), pressure (hPa), cloudCover (%), uv, uvLevel
+//     ("low" ... "extreme"), visibility (km) }, today: { max, min,
+//     precipitation, precipitationSum (mm), sunrise, sunset ("HH:mm") } or null, hourly: [{ hour,
 //     temperature, condition, icon, precipitation }], daily: [{ date, max,
 //     min, condition, icon, precipitation }] } or null. condition is a key
 //     for "weather.condition.<condition>"; precipitation is a probability in %
-//     or null; times are the location's local time.
+//     or null; any detail may be null; times are the location's local time.
 //   - location: { name, source ("ip", "city", "coordinates") } or null.
-//   - units: "°C" or "°F" (weather.units).
+//   - units: "°C" or "°F" (weather.units); windUnit: "km/h" or "mph".
 //   - fetchedAt: when the shown data arrived (ms), 0 without data;
 //     stale: older than one hour.
 //   - updating: a request is running.
@@ -49,6 +52,7 @@ Singleton {
     readonly property string provider: root.settings.provider ?? "open-meteo"
     readonly property string unitsName: root.settings.units === "fahrenheit" ? "fahrenheit" : "celsius"
     readonly property string units: Logic.unitSymbol(root.unitsName)
+    readonly property string windUnit: Logic.windUnit(root.unitsName)
 
     readonly property string status: d.status
     readonly property string errorString: d.errorString
@@ -384,7 +388,7 @@ Singleton {
         target: "weather"
 
         function snapshot(): string {
-            return JSON.stringify({ status: root.status, errorString: root.errorString, location: root.location, units: root.units,
+            return JSON.stringify({ status: root.status, errorString: root.errorString, location: root.location, units: root.units, windUnit: root.windUnit,
                 fetchedAt: root.fetchedAt, stale: root.stale, updating: root.updating, weather: root.weather });
         }
 

@@ -224,11 +224,13 @@ function condition(code, isDay) {
 const PROVIDERS = {
     "open-meteo": {
         url(h, location, units) {
-            const unit = units === "fahrenheit" ? "&temperature_unit=fahrenheit" : "";
+            // Fahrenheit goes with miles per hour; Celsius with km/h (the default).
+            const unit = units === "fahrenheit" ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : "";
             return `${h.forecast}/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}`
-                + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
+                + "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m"
+                + ",wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,uv_index,visibility"
                 + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
-                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
                 + `&timezone=auto&forecast_days=${DAYS + 1}&forecast_hours=${HOURS + 1}${unit}`;
         },
         parse: parseOpenMeteo
@@ -247,6 +249,52 @@ function isoHour(text) {
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(text)) ? String(text) : null;
 }
 
+// "2026-12-04T08:07" -> "08:07", else null.
+function hourMinute(text) {
+    const t = isoHour(text);
+    return t === null ? null : t.slice(11, 16);
+}
+
+// A value inside [min, max], rounded to `digits` decimals, or null.
+function bounded(v, min, max, digits) {
+    const n = num(v);
+    return n === null || n < min || n > max ? null : round(n, digits ?? 0);
+}
+
+// Wind direction in degrees (where it comes from) -> "n", "ne", ... "nw".
+function compass(degrees) {
+    const n = num(degrees);
+    if (n === null)
+        return null;
+    return ["n", "ne", "e", "se", "s", "sw", "w", "nw"][Math.round((((n % 360) + 360) % 360) / 45) % 8];
+}
+
+// WHO UV index bands: "low" (<3), "moderate", "high" (6-7), "veryHigh" (8-10), "extreme".
+function uvLevel(index) {
+    const n = num(index);
+    if (n === null)
+        return null;
+    return n < 3 ? "low" : n < 6 ? "moderate" : n < 8 ? "high" : n < 11 ? "veryHigh" : "extreme";
+}
+
+// The details of the current conditions; each is null when missing or out of range.
+function details(cur) {
+    const uv = bounded(cur.uv_index, 0, 30, 0);
+    const visibility = bounded(cur.visibility, 0, 1000000, 0);
+    return {
+        humidity: bounded(cur.relative_humidity_2m, 0, 100, 0),
+        windSpeed: bounded(cur.wind_speed_10m, 0, 500, 0),
+        windGusts: bounded(cur.wind_gusts_10m, 0, 500, 0),
+        windDirection: compass(cur.wind_direction_10m),
+        pressure: bounded(cur.pressure_msl, 800, 1200, 0),
+        cloudCover: bounded(cur.cloud_cover, 0, 100, 0),
+        uv: uv,
+        uvLevel: uvLevel(uv),
+        // Metres to km; one decimal under 10 km.
+        visibility: visibility === null ? null : visibility < 10000 ? round(visibility / 1000, 1) : Math.round(visibility / 1000)
+    };
+}
+
 // Open-Meteo forecast -> { weather } or { error }. Times are the location's
 // local time, as Open-Meteo gives them with timezone=auto.
 function parseOpenMeteo(text) {
@@ -259,7 +307,7 @@ function parseOpenMeteo(text) {
     if (temperature === null || time === null)
         return { error: "forecast answer without current weather" };
     const now = Object.assign({ temperature: Math.round(temperature), feelsLike: num(cur.apparent_temperature) === null ? null : Math.round(cur.apparent_temperature), code: Number(cur.weather_code) || 0, time: time },
-        condition(cur.weather_code, cur.is_day));
+        condition(cur.weather_code, cur.is_day), details(cur));
 
     const h = v.hourly;
     const hourly = [];
@@ -282,7 +330,10 @@ function parseOpenMeteo(text) {
         const max = num(d.temperature_2m_max?.[i]), min = num(d.temperature_2m_min?.[i]);
         if (date === null || max === null || min === null)
             continue;
-        days.push(Object.assign({ date: date, max: Math.round(max), min: Math.round(min), precipitation: num(d.precipitation_probability_max?.[i]) },
+        const sum = num(d.precipitation_sum?.[i]);
+        days.push(Object.assign({ date: date, max: Math.round(max), min: Math.round(min), precipitation: num(d.precipitation_probability_max?.[i]),
+            precipitationSum: sum === null || sum < 0 ? null : Math.round(sum * 10) / 10,
+            sunrise: hourMinute(d.sunrise?.[i]), sunset: hourMinute(d.sunset?.[i]) },
             condition(d.weather_code?.[i], true)));
     }
     const today = days.find(day => day.date === time.slice(0, 10)) ?? null;
@@ -310,6 +361,10 @@ function isStale(fetchedAt, now) {
 
 function unitSymbol(units) {
     return units === "fahrenheit" ? "°F" : "°C";
+}
+
+function windUnit(units) {
+    return units === "fahrenheit" ? "mph" : "km/h";
 }
 
 function serializeCache(state) {

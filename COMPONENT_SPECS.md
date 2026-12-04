@@ -931,6 +931,8 @@ Display:
 - Weather condition and icon.
 - Daily high and low.
 - Precipitation probability.
+- Humidity, wind speed, direction and gusts, pressure, UV index with its level, visibility and cloud cover (user request, 2026-12-04).
+- Today's precipitation amount, sunrise and sunset (user request, 2026-12-04).
 - Hourly forecast.
 - Five-day forecast.
 

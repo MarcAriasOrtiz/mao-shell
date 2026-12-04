@@ -44,6 +44,8 @@ wait_for "ready" is .status '"ready"'
 expect "location from IP" "$(snap .location)" '{"name":"Barcelona, Catalonia","source":"ip"}'
 expect "current" "$(snap '.weather.current | [.temperature, .feelsLike, .condition, .icon]')" '[18,16,"clear","weather-clear"]'
 expect "today" "$(snap '.weather.today | [.max, .min, .precipitation]')" '[20,9,10]'
+expect "today's details" "$(snap '.weather.today | [.precipitationSum, .sunrise, .sunset]')" '[1.2,"08:07","17:22"]'
+expect "current details" "$(snap '.weather.current | [.humidity, .windSpeed, .windGusts, .windDirection, .pressure, .cloudCover, .uv, .uvLevel, .visibility]')" '[65,12,25,"nw",1015,20,3,"moderate",24]'
 expect "eight hours after the current one" "$(snap '.weather.hourly | length')" "8"
 expect "hourly conditions" "$(snap '[.weather.hourly[].condition]')" '["partly","cloudy","fog","rain","rain","snow","storm","partly"]'
 expect "night icon" "$(snap '.weather.hourly[7].icon')" '"weather-partly-night"'
@@ -137,7 +139,8 @@ wait_for "located by IP after the change" is .location.source '"ip"'
 expect "fahrenheit" "$(ipc config set weather.units '"fahrenheit"')" "ok"
 wait_for "units follow" is .units '"°F"'
 wait_for "fahrenheit data (21 °C + 32)" is .weather.current.temperature "53"
-check "fahrenheit requested" grep -q "temperature_unit=fahrenheit" "$tmp/server.out"
+check "fahrenheit and mph requested" grep -q "temperature_unit=fahrenheit&wind_speed_unit=mph" "$tmp/server.out"
+expect "wind unit follows" "$(snap .windUnit)" '"mph"'
 expect "unknown provider" "$(ipc config set weather.provider '"nope"')" "ok"
 wait_for "unknown provider is an error" is .errorString '"unknown weather provider \"nope\""'
 ipc config set weather.provider '"open-meteo"' >/dev/null
