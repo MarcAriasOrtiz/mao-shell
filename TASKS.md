@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 44% (11 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 48% (12 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2257,7 +2257,7 @@ Notification cards, indicator, history panel and DND (§22, §31.2).
 
 ## P4-014 — System Tray
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-002
 
@@ -2283,7 +2283,7 @@ Tray widget (§23).
 - Unit tests: `tst_trayLogic.qml`.
 - Nested run `run-nested.sh --check 8 --temp-config --fake-tray --screenshot`: passed; both fake icons shown on the right bar; the watcher and host names only on the private bus.
 - User check (2026-12-04, `run-nested.sh --temp-config --fake-tray`): the functions work; the fake items' icons are only test icons (real applications bring their own).
-- Pending: the read-only run on the real session, which needs the user's agreement.
+- Read-only run on the real session (2026-12-04, user agreed): headless, temporary XDG directories, no PipeWire or system bus, stopped after 3 s. Status `noWatcher`, no items; on the user's bus the shell had only its unique connection, and `org.kde.StatusNotifierWatcher` stayed unowned before and after.
 
 ## P4-015 — Calendar and Weather
 
