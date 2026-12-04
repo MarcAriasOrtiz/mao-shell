@@ -70,6 +70,16 @@ Singleton {
         return "";
     }
 
+    // Applications to offer for exceptions and rules (settingsLogic.knownApps).
+    function knownApps(historyApps: var): var {
+        return Logic.knownApps(historyApps, ConfigService.values.notifications?.dnd?.exceptions, ConfigService.values.notifications?.rules);
+    }
+
+    // { urgency, kind } of an application's rule, "" for its own.
+    function ruleOf(app: string): var {
+        return Logic.ruleOf(ConfigService.values.notifications?.rules, app);
+    }
+
     function search(query: string, max: int): var {
         return Logic.search(d.entries, query, max);
     }

@@ -6,12 +6,15 @@ import qs.components.controls
 import qs.components.inputs
 import qs.components.text
 import qs.services.config
+import qs.services.notifications
 import qs.services.theme
 
 // One setting (a field of settingsLogic.js): its name, description and the
 // control for its kind. Every change goes to SettingsService.apply at once;
 // a refused value shows why and is not saved. Text and numbers are applied
-// with Enter or when the field loses the focus.
+// with Enter or when the field loses the focus. Application lists (Do Not
+// Disturb exceptions, rules) offer the applications seen in the notification
+// history and those already listed.
 //
 // Properties: field ({ path, kind, ... }).
 FocusScope {
@@ -21,6 +24,9 @@ FocusScope {
     readonly property string path: root.field?.path ?? ""
     readonly property var current: ConfigService.values && root.path !== "" ? SettingsService.value(root.path) : undefined
     property string error: ""
+    readonly property bool textual: root.field?.kind === "text" || root.field?.kind === "time"
+    readonly property var apps: root.field?.kind === "apps" || root.field?.kind === "rules"
+        ? SettingsService.knownApps(NotificationService.history.map(e => e.appName)) : []
 
     function apply(value) {
         const key = SettingsService.apply(root.path, value);
@@ -31,7 +37,7 @@ FocusScope {
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : appList).forceActiveFocus();
     }
 
     implicitHeight: column.height + 2 * ThemeService.spacingMd
@@ -156,18 +162,18 @@ FocusScope {
         TextField {
             id: textField
 
-            visible: root.field?.kind === "text"
-            width: Math.min(parent.width, 420)
+            visible: root.textual
+            width: root.field?.kind === "time" ? Math.round(ThemeService.textSize * 7) : Math.min(parent.width, 420)
             label: TranslationService.tr(`settings.field.${root.path}.label`)
-            placeholder: root.field?.kind === "text" ? TranslationService.tr(`settings.field.${root.path}.placeholder`) : ""
-            maximumLength: root.field?.max ?? 100
-            error: root.field?.kind === "text" ? root.error : ""
+            placeholder: root.field?.kind === "text" ? TranslationService.tr(`settings.field.${root.path}.placeholder`) : root.field?.kind === "time" ? "23:00" : ""
+            maximumLength: root.field?.kind === "time" ? 5 : (root.field?.max ?? 100)
+            error: root.textual ? root.error : ""
             onAccepted: textField.commit()
             onActiveFocusChanged: if (!textField.activeFocus) textField.commit()
             onEdited: root.error = ""
 
             function commit() {
-                if (root.field?.kind !== "text" || textField.text === String(root.current ?? ""))
+                if (!root.textual || textField.text === String(root.current ?? ""))
                     return;
                 if (root.apply(textField.text))
                     textField.text = Qt.binding(() => String(root.current ?? ""));
@@ -176,13 +182,154 @@ FocusScope {
             Component.onCompleted: textField.text = Qt.binding(() => String(root.current ?? ""))
         }
 
+        // Applications: one switch each (Do Not Disturb exceptions).
+        FocusScope {
+            id: appList
+
+            visible: root.field?.kind === "apps" || root.field?.kind === "rules"
+            width: parent.width
+            height: appColumn.height
+
+            Column {
+                id: appColumn
+
+                width: parent.width
+                spacing: ThemeService.spacingSm
+
+                TextLabel {
+                    visible: root.apps.length === 0
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    size: "sm"
+                    tone: "muted"
+                    text: TranslationService.tr("settings.noApps")
+                }
+
+                Repeater {
+                    model: root.field?.kind === "apps" ? root.apps : []
+
+                    Item {
+                        id: excepted
+
+                        required property string modelData
+                        readonly property bool on: Array.isArray(root.current) && root.current.includes(excepted.modelData)
+
+                        width: appColumn.width
+                        height: exceptionSwitch.height
+
+                        TextLabel {
+                            anchors.left: parent.left
+                            anchors.right: exceptionSwitch.left
+                            anchors.rightMargin: ThemeService.spacingMd
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideRight
+                            text: excepted.modelData
+                        }
+
+                        Toggle {
+                            id: exceptionSwitch
+
+                            anchors.right: parent.right
+                            label: excepted.modelData
+                            checked: excepted.on
+                            onRequested: value => root.apply(value ? (root.current ?? []).concat([excepted.modelData])
+                                : (root.current ?? []).filter(a => a !== excepted.modelData))
+                        }
+                    }
+                }
+
+                // Rules: importance and kind for each application.
+                Repeater {
+                    model: root.field?.kind === "rules" ? root.apps : []
+
+                    Column {
+                        id: ruled
+
+                        required property string modelData
+                        readonly property var rule: ConfigService.values && SettingsService.ruleOf(ruled.modelData)
+
+                        function set(urgency: string, kind: string) {
+                            const others = (root.current ?? []).filter(r => String(r?.app ?? "").toLowerCase() !== ruled.modelData.toLowerCase());
+                            const added = urgency === "" && kind === "" ? [] : [Object.assign({ app: ruled.modelData },
+                                urgency !== "" ? { urgency: urgency } : {}, kind !== "" ? { kind: kind } : {})];
+                            root.apply(others.concat(added));
+                        }
+
+                        width: appColumn.width
+                        spacing: ThemeService.spacingSm
+                        bottomPadding: ThemeService.spacingSm
+
+                        TextLabel {
+                            font.bold: true
+                            text: ruled.modelData
+                        }
+
+                        Choices {
+                            title: TranslationService.tr("settings.rule.urgency")
+                            options: ["", "low", "normal", "critical"]
+                            keyPrefix: "settings.rule.urgency."
+                            selected: ruled.rule?.urgency ?? ""
+                            onChosen: value => ruled.set(value, ruled.rule?.kind ?? "")
+                        }
+
+                        Choices {
+                            title: TranslationService.tr("settings.rule.kind")
+                            options: ["", "info", "warning", "error"]
+                            keyPrefix: "settings.rule.kind."
+                            selected: ruled.rule?.kind ?? ""
+                            onChosen: value => ruled.set(ruled.rule?.urgency ?? "", value)
+                        }
+                    }
+                }
+            }
+        }
+
         TextLabel {
-            visible: root.error !== "" && root.field?.kind !== "text"
+            visible: root.error !== "" && !root.textual
             width: parent.width
             wrapMode: Text.Wrap
             size: "sm"
             color: ThemeService.error
             text: root.error
+        }
+    }
+
+    // A short exclusive choice in one row: a title and buttons, the selected
+    // one emphasized. "" is the "automatic" option (key <keyPrefix>auto).
+    component Choices: Row {
+        id: choiceRow
+
+        property string title: ""
+        property var options: []
+        property string keyPrefix: ""
+        property string selected: ""
+
+        signal chosen(string value)
+
+        spacing: ThemeService.spacingSm
+
+        TextLabel {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.round(ThemeService.textSize * 7)
+            size: "sm"
+            tone: "muted"
+            text: choiceRow.title
+        }
+
+        Repeater {
+            model: choiceRow.options
+
+            ActionButton {
+                id: choice
+
+                required property string modelData
+
+                text: TranslationService.tr(choiceRow.keyPrefix + (choice.modelData === "" ? "auto" : choice.modelData))
+                emphasized: choiceRow.selected === choice.modelData
+                Accessible.checkable: true
+                Accessible.checked: choice.emphasized
+                onClicked: choiceRow.chosen(choice.modelData)
+            }
         }
     }
 }

@@ -8,7 +8,7 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "weather", "system"]);
         compare(Logic.section("nope"), null);
         compare(Logic.field("weather.units").kind, "choice");
         compare(Logic.field("nope"), null);
@@ -49,6 +49,38 @@ TestCase {
         compare(Logic.validate("weather.coordinates", "", defaults).error, "");
         compare(Logic.validate("weather.coordinates", "95, 2", defaults).error, "settings.error.coordinates");
         compare(Logic.validate("weather.coordinates", "Barcelona", defaults).error, "settings.error.coordinates");
+    }
+
+    function test_notifications() {
+        compare(Logic.validate("notifications.maxCards", 3, defaults).error, "");
+        compare(Logic.validate("notifications.maxCards", 9, defaults).error, "settings.error.range");
+        compare(Logic.validate("notifications.dnd.from", " 23:00 ", defaults), { value: "23:00", error: "" });
+        compare(Logic.validate("notifications.dnd.to", "24:00", defaults).error, "settings.error.time");
+        compare(Logic.validate("notifications.dnd.to", "8:00", defaults).error, "settings.error.time");
+        compare(Logic.validate("notifications.dnd.exceptions", ["Spotify", "Spotify", "Signal"], defaults), { value: ["Spotify", "Signal"], error: "" });
+        compare(Logic.validate("notifications.dnd.exceptions", ["", "x"], defaults).error, "settings.error.app");
+        compare(Logic.validate("notifications.dnd.exceptions", "Spotify", defaults).error, "settings.error.type");
+        compare(Logic.validate("notifications.rules", [{ app: "Steam", urgency: "low" }, { app: "mail", kind: "error" }], defaults),
+            { value: [{ app: "Steam", urgency: "low" }, { app: "mail", kind: "error" }], error: "" });
+        compare(Logic.validate("notifications.rules", [{ app: "Steam", urgency: "loud" }], defaults).error, "settings.error.rule");
+        compare(Logic.validate("notifications.rules", [{ app: "Steam" }], defaults).value, []);
+        compare(Logic.validate("notifications.rules", [{ urgency: "low" }], defaults).error, "settings.error.rule");
+        compare(Logic.validate("notifications.rules", [{ app: "a", urgency: "low" }, { app: "A", kind: "info" }], defaults).value, [{ app: "A", kind: "info" }]);
+    }
+
+    function test_listLike() {
+        // What a typed QML argument turns an array into: an indexed object.
+        const listLike = { length: 2, 0: "Signal", 1: "Steam" };
+        compare(Logic.validate("notifications.dnd.exceptions", listLike, defaults), { value: ["Signal", "Steam"], error: "" });
+        compare(Logic.list("x"), null);
+        compare(Logic.list(null), null);
+    }
+
+    function test_knownApps() {
+        compare(Logic.knownApps(["Steam", "mail", "Steam"], ["Signal"], [{ app: "Discord" }, null]), ["Discord", "mail", "Signal", "Steam"]);
+        compare(Logic.knownApps(null, null, null), []);
+        compare(Logic.ruleOf([{ app: "steam", urgency: "low" }], "Steam"), { urgency: "low", kind: "" });
+        compare(Logic.ruleOf([], "x"), { urgency: "", kind: "" });
     }
 
     function test_search() {

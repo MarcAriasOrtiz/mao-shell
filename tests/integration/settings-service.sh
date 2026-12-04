@@ -51,11 +51,26 @@ expect "low out of range" "$(set_ power.lowPercent 60)" "settings.error.range"
 expect "critical not above low" "$(set_ power.criticalPercent 20)" "settings.error.criticalAboveLow"
 expect "critical" "$(set_ power.criticalPercent 8)" "ok"
 expect "low not below critical" "$(set_ power.lowPercent 8)" "settings.error.lowBelowCritical"
+expect "cards off" "$(set_ notifications.popups false)" "ok"
+expect "cards at once" "$(set_ notifications.maxCards 4)" "ok"
+expect "cards out of range" "$(set_ notifications.maxCards 0)" "settings.error.range"
+expect "schedule" "$(set_ notifications.dnd.scheduled true)" "ok"
+expect "from" "$(set_ notifications.dnd.from '"22:30"')" "ok"
+expect "bad time" "$(set_ notifications.dnd.to '"7:00"')" "settings.error.time"
+expect "critical ones" "$(set_ notifications.dnd.allowCritical false)" "ok"
+expect "exceptions, once each" "$(set_ notifications.dnd.exceptions ' ["Signal", "Signal", "Steam"]')" "ok"
+expect "empty exception" "$(set_ notifications.dnd.exceptions ' [""]')" "settings.error.app"
+expect "rules" "$(set_ notifications.rules ' [{"app": "Steam", "urgency": "low"}, {"app": "mail", "kind": "error"}]')" "ok"
+expect "bad rule" "$(set_ notifications.rules ' [{"app": "Steam", "urgency": "loud"}]')" "settings.error.rule"
 expect "not in the window" "$(set_ metrics.intervalMs 3000)" "settings.error.unknown"
 expect "not JSON" "$(set_ language 'en')" "settings.error.json"
 wait_for "written" saved_is .power.criticalPercent 8
 expect "file holds the valid values" "$(saved '[.language, .accessibility, .weather, .power]')" \
     '["en",{"reducedMotion":true,"highContrast":true},{"enabled":false,"units":"fahrenheit","autoLocate":false,"city":"Sant Cugat","coordinates":"41.47, 2.08"},{"alerts":false,"lowPercent":20,"criticalPercent":8}]'
+
+wait_for "notifications written" saved_is .notifications.rules '[{"app":"Steam","urgency":"low"},{"app":"mail","kind":"error"}]'
+expect "notification settings in the file" "$(saved '[.notifications.popups, .notifications.maxCards, .notifications.dnd]')" \
+    '[false,4,{"scheduled":true,"from":"22:30","allowCritical":false,"exceptions":["Signal","Steam"]}]'
 
 section "search"
 expect "follows the language, best first" "$(ipc settings search 'battery alerts' | jq -c '.[0]')" '{"section":"system","path":"power.alerts"}'

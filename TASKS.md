@@ -2439,7 +2439,7 @@ The settings window (§34.2, §34.4) and its first sections. Decided 2026-12-04:
 
 ## P4-026 — Notification Settings
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-013, P4-019
 
@@ -2449,14 +2449,21 @@ Settings section for notifications (§22.7, P4-013).
 
 **Acceptance criteria:**
 
-- [ ] Cards (popups, maximum shown), Do Not Disturb schedule, critical exception and application exceptions.
-- [ ] Rules by application (kind and importance), listing the applications seen in the history.
+- [x] Cards (popups, maximum shown), Do Not Disturb schedule, critical exception and application exceptions.
+- [x] Rules by application (kind and importance), listing the applications seen in the history.
 
 **Validation:**
 
 - Headless test of each setting; nested check of the section.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] Section `notifications` in `settingsLogic.SECTIONS`: `popups`, `maxCards` (1–6), `dnd.scheduled`, `dnd.from`/`dnd.to` (kind `time`), `dnd.allowCritical`, `dnd.exceptions` (kind `apps`, one switch per application) and `rules` (kind `rules`, importance and kind per application, "Automatic" removes it).
+- Integration: `settings-service.sh` now also saves every notification setting and refuses a bad time, an empty application and an invalid rule; the file holds exactly the valid values.
+- Unit tests: `tst_settingsLogic.qml` (10), including list objects from typed QML arguments, which the first nested run showed were refused as arrays. `check.sh`: 53 passed.
+- Nested run with three test notifications (Steam, Thunderbird, Signal) on the private bus: the section lists the three applications; an exception and two rules set over IPC show as the selected switch and buttons; the switches line up with the others. Screenshots reviewed.
+- Not verified on screen: clicking the rule buttons (same `apply` path as IPC, covered by the tests).
+- Pending: the user's check (`run-nested.sh --temp-config --private-bus`, then send notifications with `notify-send` on the private bus printed at start).
 
 ## P4-027 — Icon Settings
 

@@ -1,5 +1,7 @@
 .pragma library
 .import "../weather/weatherLogic.js" as Weather
+.import "../notifications/dndLogic.js" as Dnd
+.import "../notifications/notificationLogic.js" as Notifications
 
 // Settings catalogue of the settings window (COMPONENT_SPECS.md §34.2): its
 // sections, their fields and how each value is checked before ConfigService
@@ -10,7 +12,11 @@
 //   kind "choice": one of `options` (strings);
 //   kind "number": an integer between `min` and `max`;
 //   kind "text":   a string of at most `max` characters, checked by `check`
-//                  ("coordinates", or none).
+//                  ("coordinates", or none);
+//   kind "time":   "HH:mm";
+//   kind "apps":   a list of application names (Do Not Disturb exceptions);
+//   kind "rules":  the notification rules by application,
+//                  [{ app, urgency?, kind? }] (notificationLogic.js).
 // Its texts are the translation keys settings.field.<path>.label and
 // .description; a choice's option texts are settings.option.<path>.<value>.
 // ConfigService checks the type again; ranges and options are checked here.
@@ -22,6 +28,16 @@ const SECTIONS = [
     { id: "accessibility", icon: "visibility", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
         { path: "accessibility.highContrast", kind: "toggle" }
+    ] },
+    { id: "notifications", icon: "bell", fields: [
+        { path: "notifications.popups", kind: "toggle" },
+        { path: "notifications.maxCards", kind: "number", min: 1, max: 6 },
+        { path: "notifications.dnd.scheduled", kind: "toggle" },
+        { path: "notifications.dnd.from", kind: "time" },
+        { path: "notifications.dnd.to", kind: "time" },
+        { path: "notifications.dnd.allowCritical", kind: "toggle" },
+        { path: "notifications.dnd.exceptions", kind: "apps" },
+        { path: "notifications.rules", kind: "rules" }
     ] },
     { id: "weather", icon: "weather-partly", fields: [
         { path: "weather.enabled", kind: "toggle" },
@@ -56,6 +72,14 @@ function field(path) {
 
 function sectionOf(path) {
     return SECTIONS.find(s => s.fields.some(f => f.path === path))?.id ?? "";
+}
+
+// A list as a plain array: values that went through a typed QML function
+// argument arrive as list objects without Array.isArray. null otherwise.
+function list(value) {
+    if (Array.isArray(value))
+        return value;
+    return value !== null && typeof value === "object" && typeof value.length === "number" ? Array.from(value) : null;
 }
 
 // Checks a new value of the field at `path`, given the current settings
@@ -94,7 +118,52 @@ function validate(path, value, values) {
             return { value: value, error: "settings.error.coordinates" };
         return { value: text, error: "" };
     }
+    if (f.kind === "time")
+        return typeof value === "string" && Dnd.minutes(value.trim()) !== null ? { value: value.trim(), error: "" } : { value: value, error: "settings.error.time" };
+    if (f.kind === "apps") {
+        const items = list(value);
+        if (items === null || items.length > 100)
+            return { value: value, error: "settings.error.type" };
+        const apps = [];
+        for (const item of items) {
+            const app = typeof item === "string" ? Notifications.text(item, Notifications.MAX_APP, false) : "";
+            if (app === "")
+                return { value: value, error: "settings.error.app" };
+            if (!apps.includes(app))
+                apps.push(app);
+        }
+        return { value: apps, error: "" };
+    }
+    if (f.kind === "rules") {
+        const items = list(value);
+        if (items === null || items.length > Notifications.MAX_RULES)
+            return { value: value, error: "settings.error.type" };
+        let rules = [];
+        for (const r of items) {
+            if (r === null || typeof r !== "object" || typeof r.app !== "string")
+                return { value: value, error: "settings.error.rule" };
+            const next = Notifications.withRule(rules, r.app, r.urgency ?? "", r.kind ?? "");
+            if (next === null)
+                return { value: value, error: "settings.error.rule" };
+            rules = next;
+        }
+        return { value: rules, error: "" };
+    }
     return { value: value, error: "settings.error.unknown" };
+}
+
+// Applications to offer in the notification settings: those seen in the
+// history and those already in the exceptions or rules, once each, by name.
+function knownApps(historyApps, exceptions, rules) {
+    const names = [].concat(historyApps ?? [], exceptions ?? [], (rules ?? []).map(r => r?.app))
+        .filter(a => typeof a === "string" && a.trim() !== "");
+    return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
+}
+
+// The rule of an application: { urgency, kind }, "" for what it says itself.
+function ruleOf(rules, app) {
+    const r = Notifications.rule(rules, app);
+    return { urgency: r?.urgency ?? "", kind: r?.kind ?? "" };
 }
 
 // Lower case without accents, for comparison.
