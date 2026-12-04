@@ -591,11 +591,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Adding it to the user's configuration is part of the authorized production switch.
 - Without Wayland (headless tests) there is no `PanelWindow` backend. The bar module fails there, and the failure is isolated.
 
-### Bar widgets (`modules/bar/widgetLogic.js`, `WidgetHost.qml`)
+### Bar widgets (`core/widgetRegistry.js`, `modules/bar/WidgetHost.qml`)
 
-- **Registry:** `WIDGETS` in `widgetLogic.js`. Each entry is `{ type, path, orientations, defaults }`.
+- **Registry:** `WIDGETS` in `core/widgetRegistry.js`, shared by the bar module and the settings (`services/config/barSettingsLogic.js`), since services never depend on modules. Each entry is `{ type, path, orientations, defaults, limits }`.
   - `orientations` is `horizontal` (top and bottom bars), `vertical` (left and right bars) or both.
   - `defaults` also define the allowed setting keys and their types.
+  - `limits` (optional) give the settings window a number setting's `[min, max]` or a text setting's maximum length.
   - Widget files live in `modules/bar/widgets/`.
 - **Distribution:** `bars.<edge>.widgets` in the configuration, a list of `{ type, id, section, enabled, settings }`.
   - `id` is unique across bars, and defaults to `<edge>-<index>`.
@@ -606,6 +607,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Warnings are logged when the set of errors changes, not on every configuration change.
 - **Changes:**
   - The whole list is changed through the config service, for example `qs ipc call config set bars.left.widgets ' [...]'`. That covers order, moving between bars, enabling and settings.
+  - The settings window's Bars section (P4-028) edits it through `SettingsService.editWidget(edge, op, id, arg)` (IPC `settings editWidget`): `add`, `remove`, `move`, `shown`, `option` and `bar`. `barSettingsLogic.check` refuses a list with unknown types, a type on a bar it does not fit, invalid options or an id used on another bar. The editor writes out missing ids and saves each list in section order.
   - Changes apply live on every monitor, since each bar instance reads the same configuration, and are persisted by the config service.
   - A section is rebuilt only when its own widget list changes.
 - **Widget contract:**
@@ -1113,7 +1115,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`), per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11) and the command runner that services use for external commands (`CommandRunner.qml`, `commandLogic.js`, §9). It contains no feature logic, no visual components and no integration with a specific system service.
+- `core/` holds shell infrastructure only: the module and bar widget registries (`moduleRegistry.js`, `widgetRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`), per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11) and the command runner that services use for external commands (`CommandRunner.qml`, `commandLogic.js`, §9). It contains no feature logic, no visual components and no integration with a specific system service.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - `docs/HYPRLAND_INTEGRATION.md` lists proposed changes to the user's Hyprland configuration (binds, layer rules). Nothing in it is applied without authorization.

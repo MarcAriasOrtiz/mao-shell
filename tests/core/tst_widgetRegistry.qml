@@ -1,9 +1,9 @@
 import QtQuick
 import QtTest
-import "../../../modules/bar/widgetLogic.js" as Widgets
+import "../../core/widgetRegistry.js" as Widgets
 
 TestCase {
-    name: "WidgetLogic"
+    name: "WidgetRegistry"
 
     readonly property var clock: ({ type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm", seconds: false } })
     readonly property var wide: ({ type: "wide", path: "modules/bar/widgets/Wide.qml", orientations: ["horizontal"], defaults: {} })

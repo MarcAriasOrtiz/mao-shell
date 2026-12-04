@@ -2495,7 +2495,7 @@ Settings section for icons: replaced icons and return to the base ones (`IconSer
 
 ## P4-028 — Bar and Widget Settings
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P2-004, P4-019
 
@@ -2505,14 +2505,21 @@ Settings section for the bars and their widgets (§8, §9).
 
 **Acceptance criteria:**
 
-- [ ] Each bar's visibility; widgets added, removed and moved between sections; widget options that exist.
-- [ ] Changes apply live and survive a restart.
+- [x] Each bar's visibility; widgets added, removed and moved between sections; widget options that exist.
+- [x] Changes apply live and survive a restart.
 
 **Validation:**
 
 - Headless test of the bar configuration; nested check on two outputs.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] Section `bars` in `settingsLogic.SECTIONS`: `bars.<edge>.visibility` (choice) and `bars.<edge>.widgets` (kind `widgets`, edited by `modules/settings/WidgetEditor.qml`): widgets by section with up/down (crossing into the next section), show, remove, options from the registry, move to another bar that fits, and add any type that fits.
+- [x] The widget registry moved from `modules/bar/widgetLogic.js` to `core/widgetRegistry.js` (services never depend on modules), with `limits` for the options. Editing steps and the check in `services/config/barSettingsLogic.js`; `SettingsService.editWidget` and IPC `settings editWidget <edge> <op> <id> <json>`.
+- Unit tests: `tst_barSettingsLogic.qml` (7), `tst_settingsLogic.qml`, `tests/core/tst_widgetRegistry.qml`. Integration: `settings-service.sh` adds, moves, hides, sets an option, moves to another bar and removes over IPC, refuses a wrong bar, an out-of-range option, a duplicate id and an unknown type, checks the file and the values after a restart. `check.sh`: 53 passed.
+- Nested run with a second (headless) output: the section renders; moving the clock to the left bar with seconds and hiding the bottom bar showed at once on the second monitor. Screenshots reviewed.
+- Not verified on screen: the option rows and "Move to" buttons of a chosen widget (same `editWidget` path as IPC, covered by the tests).
+- Pending: user check.
 
 ## P4-029 — Shortcut Settings
 

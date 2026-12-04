@@ -37,7 +37,7 @@ FocusScope {
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : appList).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : widgetEditor.active ? widgetEditor : appList).forceActiveFocus();
     }
 
     implicitHeight: column.height + 2 * ThemeService.spacingMd
@@ -185,6 +185,19 @@ FocusScope {
         IconEditor {
             visible: root.field?.kind === "icons"
             width: parent.width
+        }
+
+        Loader {
+            id: widgetEditor
+
+            active: root.field?.kind === "widgets"
+            visible: widgetEditor.active
+            width: parent.width
+
+            sourceComponent: WidgetEditor {
+                width: widgetEditor.width
+                edge: root.field?.edge ?? "top"
+            }
         }
 
         // Applications: one switch each (Do Not Disturb exceptions).

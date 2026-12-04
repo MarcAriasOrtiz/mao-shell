@@ -72,6 +72,31 @@ wait_for "notifications written" saved_is .notifications.rules '[{"app":"Steam",
 expect "notification settings in the file" "$(saved '[.notifications.popups, .notifications.maxCards, .notifications.dnd]')" \
     '[false,4,{"scheduled":true,"from":"22:30","allowCritical":false,"exceptions":["Signal","Steam"]}]'
 
+section "bars and widgets"
+ew() { ipc settings editWidget "$@"; }
+ids() { ipc config get "bars.$1.widgets" | jq -c '[.[] | "\(.section):\(.id)"]'; }
+expect "visibility" "$(set_ bars.left.visibility '"autohide"')" "ok"
+expect "visibility option" "$(set_ bars.left.visibility '"sometimes"')" "settings.error.option"
+expect "down past the end changes nothing" "$(ew top move clock ' 1')" "ok"
+expect "move up across a section" "$(ew top move performance ' -1')" "ok"
+expect "order" "$(ids top)" '["start:updates","center:workspaces","center:window-title","center:performance","end:audio","end:bluetooth","end:network","end:clock"]'
+expect "add" "$(ew left add clock ' null')" "ok"
+expect "add a second one" "$(ew left add clock ' null')" "ok"
+expect "added with free ids" "$(ids left)" '["end:clock-2","end:clock-3"]'
+expect "add a horizontal-only widget to a vertical bar" "$(ew left add window-title ' null')" "settings.error.widgetBar"
+expect "hide" "$(ew left shown clock-2 ' false')" "ok"
+expect "option" "$(ew left option clock-3 ' {"key": "format", "value": "HH:mm:ss"}')" "ok"
+expect "option out of range" "$(ew top option window-title ' {"key": "maxWidth", "value": 5000}')" "settings.error.range"
+expect "move to another bar" "$(ew left bar clock-3 ' "bottom"')" "ok"
+expect "moved" "$(ipc config get bars.bottom.widgets | jq -c '.[-1]')" '{"type":"clock","id":"clock-3","section":"end","settings":{"format":"HH:mm:ss"}}'
+expect "not to a bar it does not fit" "$(ew top bar window-title ' "right"')" "settings.error.widgetBar"
+expect "remove" "$(ew bottom remove clock-3 ' null')" "ok"
+expect "duplicate id refused" "$(set_ bars.left.widgets ' [{"type": "clock", "id": "media"}]')" "settings.error.widgetId"
+expect "unknown type refused" "$(set_ bars.left.widgets ' [{"type": "nope", "id": "x"}]')" "settings.error.widget"
+wait_for "bars written" saved_is '.bars.left.widgets' '[{"type":"clock","id":"clock-2","section":"end","enabled":false}]'
+expect "bars in the file" "$(saved '[.bars.left.visibility, (.bars.bottom.widgets | length), (.bars.top.widgets | map(.id))]')" \
+    '["autohide",1,["updates","workspaces","window-title","performance","audio","bluetooth","network","clock"]]'
+
 section "search"
 expect "follows the language, best first" "$(ipc settings search 'battery alerts' | jq -c '.[0]')" '{"section":"system","path":"power.alerts"}'
 expect "options are searched" "$(ipc settings search fahrenheit)" '[{"section":"weather","path":"weather.units"}]'
@@ -83,6 +108,7 @@ start_shell
 wait_for "module active again" module_is active
 expect "closed after restart" "$(st .open)" "false"
 expect "kept" "$(ipc config get power.lowPercent 2>/dev/null || echo missing)" "20"
+expect "bars kept" "$(ipc settings editWidget left shown clock-2 ' true') $(ipc config get bars.left.visibility)" 'ok "autohide"'
 expect "Spanish again" "$(set_ language '"es"')" "ok"
 expect "search in Spanish" "$(ipc settings search 'avisos de bateria' | jq -c '.[0]')" '{"section":"system","path":"power.alerts"}'
 

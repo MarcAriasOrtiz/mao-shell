@@ -21,7 +21,7 @@ import qs.services.panels
 Item {
     id: root
 
-    // Normalized entry from widgetLogic.normalize: { type, id, section, settings, path }.
+    // Normalized entry from widgetRegistry.normalize: { type, id, section, settings, path }.
     required property var widget
     required property bool vertical
     required property var screenScope

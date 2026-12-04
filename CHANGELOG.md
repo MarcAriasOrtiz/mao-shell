@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Settings: a Bars section with each bar's visibility (always, hide automatically, hidden) and its widgets: add any widget that fits the bar, order them with arrows that also move them between the start, center and end, hide or remove them, change their options and move them to another bar. Changes show at once on every monitor.
 - Settings: an Icons section with every icon as it looks now. Any icon can be replaced with an SVG file, which is checked (drawings only, no scripts or links to other files) and copied to `~/.config/mao-shell/icons/`, and switched back to the base icon without deleting the file.
 - Settings: a Notifications section with the cards (on or off, how many at once), the daily Do Not Disturb schedule, whether critical ones get through, the applications that get through, and rules by application for importance and kind. Applications come from the notification history.
 - Settings window: a normal window, with a search and sections for language, accessibility, weather and battery alerts. Every change is checked and saved at once, and a refused value says why. The Launcher finds settings and opens the window on them; the dashboard, the Control Center, a global shortcut (`mao-shell:settings`) and IPC open it too. More sections (notifications, icons, bars, shortcuts) follow.

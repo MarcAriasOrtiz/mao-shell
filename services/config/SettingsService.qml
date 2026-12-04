@@ -6,6 +6,7 @@ import Quickshell.Io
 import QtQuick
 import qs.services.config
 import "settingsLogic.js" as Logic
+import "barSettingsLogic.js" as BarLogic
 
 // The settings window's shared state and its only way to change settings
 // (COMPONENT_SPECS.md §34.2, §34.4). The window itself is the module
@@ -20,9 +21,13 @@ import "settingsLogic.js" as Logic
 //     it was refused; nothing is saved then.
 //   - search(query, max): translated settings and sections matching a query,
 //     [{ section, path, label, description, sectionTitle, icon }].
+//   - barWidgets(edge), widgetTypes(edge): a bar's widgets as the editor
+//     shows them and the types that fit it; editWidget(edge, op, id, arg)
+//     changes them (barSettingsLogic.js) and saves at once, like apply.
 //
 // IPC: `qs ipc call settings open <section|"">`, `close`, `status`,
-// `set <path> <json value>`, `search <query>`.
+// `set <path> <json value>`, `search <query>`,
+// `editWidget <edge> <op> <id|type> <json arg>`.
 Singleton {
     id: root
 
@@ -78,6 +83,39 @@ Singleton {
     // { urgency, kind } of an application's rule, "" for its own.
     function ruleOf(app: string): var {
         return Logic.ruleOf(ConfigService.values.notifications?.rules, app);
+    }
+
+    function barWidgets(edge: string): var {
+        return BarLogic.entries(ConfigService.values.bars, edge);
+    }
+
+    function widgetTypes(edge: string): var {
+        return BarLogic.typesFor(edge);
+    }
+
+    // op: "add" (id is the type), "remove", "move" (arg -1 or 1), "shown"
+    // (arg true or false), "option" (arg { key, value }) or "bar" (arg: the
+    // other edge). Returns "" or the translation key of why it was refused.
+    function editWidget(edge: string, op: string, id: string, arg: var): string {
+        const bars = ConfigService.values.bars;
+        const path = `bars.${edge}.widgets`;
+        if (op === "bar") {
+            const moved = BarLogic.moveToBar(bars, edge, id, String(arg));
+            if (moved.error !== "")
+                return moved.error;
+            const before = BarLogic.rawList(bars, edge);
+            const error = root.apply(path, moved.from) || root.apply(`bars.${arg}.widgets`, moved.to);
+            if (error !== "")
+                root.apply(path, before);
+            return error;
+        }
+        const step = op === "add" ? BarLogic.add(bars, edge, id)
+            : op === "remove" ? BarLogic.remove(bars, edge, id)
+            : op === "move" ? BarLogic.move(bars, edge, id, Number(arg))
+            : op === "shown" ? BarLogic.show(bars, edge, id, arg)
+            : op === "option" ? BarLogic.setOption(bars, edge, id, String(arg?.key ?? ""), arg?.value)
+            : { list: null, error: "settings.error.unknown" };
+        return step.error !== "" ? step.error : root.apply(path, step.list);
     }
 
     function search(query: string, max: int): var {
@@ -142,6 +180,17 @@ Singleton {
 
         function search(query: string): string {
             return JSON.stringify(root.search(query, 8).map(e => ({ section: e.section, path: e.path })));
+        }
+
+        function editWidget(edge: string, op: string, id: string, json: string): string {
+            let arg;
+            try {
+                arg = JSON.parse(json);
+            } catch (e) {
+                return "settings.error.json";
+            }
+            const error = root.editWidget(edge, op, id, arg);
+            return error === "" ? "ok" : error;
         }
     }
 }

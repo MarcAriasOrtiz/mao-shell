@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.services.theme
-import "widgetLogic.js" as Widgets
+import "../../core/widgetRegistry.js" as Widgets
 
 // The area of one bar, with three sections laid out along the bar: start
 // (left or top), center and end (right or bottom). Horizontal on the top and
@@ -14,7 +14,7 @@ Item {
     // "top", "bottom", "left" or "right".
     required property string edge
     required property var screenScope
-    // Enabled widgets of this bar, from widgetLogic.normalize.
+    // Enabled widgets of this bar, from widgetRegistry.normalize.
     property var widgets: []
 
     readonly property bool vertical: root.edge === "left" || root.edge === "right"

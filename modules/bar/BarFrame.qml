@@ -32,7 +32,7 @@ PanelWindow {
     id: root
 
     required property var screenScope
-    // Enabled widgets per edge, from widgetLogic.normalize.
+    // Enabled widgets per edge, from widgetRegistry.normalize.
     property var widgets: ({ top: [], bottom: [], left: [], right: [] })
     // Validated visibility mode per edge.
     property var modes: ({ top: "always", bottom: "always", left: "always", right: "always" })

@@ -2,6 +2,7 @@
 .import "../weather/weatherLogic.js" as Weather
 .import "../notifications/dndLogic.js" as Dnd
 .import "../notifications/notificationLogic.js" as Notifications
+.import "barSettingsLogic.js" as BarSettings
 
 // Settings catalogue of the settings window (COMPONENT_SPECS.md §34.2): its
 // sections, their fields and how each value is checked before ConfigService
@@ -17,7 +18,9 @@
 //   kind "apps":   a list of application names (Do Not Disturb exceptions);
 //   kind "rules":  the notification rules by application,
 //                  [{ app, urgency?, kind? }] (notificationLogic.js);
-//   kind "icons":  icon names that keep the base icon (the icon editor).
+//   kind "icons":  icon names that keep the base icon (the icon editor);
+//   kind "widgets": the widget list of the bar `edge` (barSettingsLogic.js,
+//                  edited by the widget editor).
 // Its texts are the translation keys settings.field.<path>.label and
 // .description; a choice's option texts are settings.option.<path>.<value>.
 // ConfigService checks the type again; ranges and options are checked here.
@@ -44,6 +47,10 @@ const SECTIONS = [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }
     ] },
+    { id: "bars", icon: "dashboard", fields: BarSettings.flatMap(BarSettings.EDGES, edge => [
+        { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
+        { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
+    ]) },
     { id: "weather", icon: "weather-partly", fields: [
         { path: "weather.enabled", kind: "toggle" },
         { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
@@ -147,6 +154,8 @@ function validate(path, value, values) {
             return { value: value, error: "settings.error.icon" };
         return { value: Array.from(new Set(items)), error: "" };
     }
+    if (f.kind === "widgets")
+        return BarSettings.check(values?.bars, f.edge, value);
     if (f.kind === "rules") {
         const items = list(value);
         if (items === null || items.length > Notifications.MAX_RULES)
