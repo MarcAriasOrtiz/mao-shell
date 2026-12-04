@@ -286,6 +286,23 @@ hl.bind("F3", hl.dsp.global("mao-shell:dashboard"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
+# The same keyboard layout as the user's session, read (never changed) with
+# hyprctl getoption. Values outside a safe character set are left out, since
+# they are written into Lua.
+keyboard_config() {
+    local option value json lines=()
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+    for option in kb_layout kb_variant kb_model kb_options kb_rules; do
+        json="$(hyprctl getoption "input:$option" -j 2>/dev/null)" || continue
+        value="$(jq -r '.str // empty' <<<"$json" 2>/dev/null)" || continue
+        [[ "$value" =~ ^[A-Za-z0-9_,:+().-]*$ ]] || { log "warning: ignoring the session's $option: unexpected characters"; continue; }
+        lines+=("        $option = \"$value\",")
+    done
+    [[ ${#lines[@]} -gt 0 ]] || return 0
+    printf '%s\n' "" "-- Keyboard layout copied from the user's session." "hl.config({" "    input = {" "${lines[@]}" "    }," "})"
+}
+keyboard_config >>"$hypr_config"
+
 # Stop a process we started: SIGTERM, wait, report if it does not exit.
 stop_pid() {
     local pid="$1" name="$2" waited=0

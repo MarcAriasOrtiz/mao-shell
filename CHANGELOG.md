@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Development: `run-nested.sh` sessions use the keyboard layout of the user's session (read with `hyprctl getoption`), instead of the US default.
 - Weather: a failed geolocation without earlier data no longer retries every second; it waits five minutes, then longer after each failure.
 - Launcher: `c ` turns it into a calculator (arithmetic, parentheses, powers and percentages, with its own parser), where Enter keeps the result without copying it; `f ` searches files in the home folder, hidden ones included, by name, path or approximate spelling, shows the first results at once and the rest after the full search, and opens the chosen file with its default application. `qs ipc call launcher open <text>` opens it with text already typed.
 - Settings: a Shortcuts section, read only, with the keys bound to each mao-shell shortcut in Hyprland and whether they are active, the keys that do two things, every Hyprland bind on request and how to write a bind. It reads the binds and the Lua configuration files, and never changes them.
