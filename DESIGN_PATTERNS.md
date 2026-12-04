@@ -1088,6 +1088,7 @@ mao-shell/
 │   └── run-nested.sh
 ├── tests/
 ├── docs/
+│   ├── screenshots/
 │   └── validation/
 ├── ai_docs/
 │   └── skills/
@@ -1123,6 +1124,7 @@ mao-shell/
 - `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41), without the `v` prefix. It was created with `v0.1.0`.
 - `opencode.json` is the OpenCode entry point. Like `CLAUDE.md`, it only points to the project documents.
 - Validation documents belong in `docs/validation/`. Large evidence artifacts (screenshots, benchmarks, raw logs) are stored outside the repository in `~/.local/share/mao-shell/evidence/` and are never committed.
+- Exception (user request, 2026-12-04): a few showcase screenshots for the README live in `docs/screenshots/<date>/`. They come from the nested session with every `--fake-*` option, are checked to show no personal data, and are kept small (a handful per date). Validation evidence still stays outside the repository.
 - Changes to this structure must be made in this section first. Other documents follow it.
 
 ---

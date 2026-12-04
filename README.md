@@ -4,6 +4,8 @@ A desktop shell for **Hyprland** on **Arch Linux**, written in QML and JavaScrip
 
 mao-shell draws bars around the edges of each monitor, along with panels, a launcher and dashboards. Its colours come from your wallpaper through [Wallust](https://codeberg.org/explosion-mental/wallust). Hyprland still manages your windows. Wherever it can, mao-shell uses the services you already run (PipeWire, NetworkManager, BlueZ, UPower, MPRIS) instead of starting its own.
 
+![General Dashboard](docs/screenshots/2026-12-04/dashboard.png)
+
 > **Status: in development.** The latest release is `v0.3.0` (phases 0–3: architecture, bars and system integrations). Phase 4, the user-facing panels, is being built on `develop`. There is no installer yet: mao-shell runs from the repository in a nested Hyprland session, so it never touches your real desktop.
 
 ## Features
@@ -27,6 +29,21 @@ Everything below works on `develop` and is covered by tests.
 - Modules never run commands or talk to daemons themselves. Shared services own every integration, and a module that fails does not take the rest down.
 - Polling runs only while something is on screen. Commands run asynchronously, as argument arrays, never as shell strings.
 - Keyboard navigation and visible focus everywhere.
+
+## Progress
+
+Screenshots taken along the way, newest first. They come from the nested development session (`run-nested.sh` with every `--fake-*` option), so the devices, songs and networks are test data. The background is empty because the nested session has no wallpaper.
+
+### 2026-12-04 — Phase 4: dashboards, launcher and settings
+
+| | |
+|---|---|
+| ![General Dashboard](docs/screenshots/2026-12-04/dashboard.png) | ![Media dashboard](docs/screenshots/2026-12-04/media.png) |
+| General Dashboard: clock, calendar, weather, performance, network, devices and quick actions | Media: cover, seeking and every MPRIS player |
+| ![Bluetooth dashboard](docs/screenshots/2026-12-04/bluetooth.png) | ![Settings window](docs/screenshots/2026-12-04/settings.png) |
+| Bluetooth devices by category, with battery | Settings window with search |
+| ![Launcher](docs/screenshots/2026-12-04/launcher.png) | |
+| Launcher | |
 
 ## Requirements
 
