@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 59% (17 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 62% (18 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2467,7 +2467,7 @@ Settings section for notifications (§22.7, P4-013).
 
 ## P4-027 — Icon Settings
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-002, P4-019
 
@@ -2491,7 +2491,7 @@ Settings section for icons: replaced icons and return to the base ones (`IconSer
 - Unit tests: `tst_iconOverrideLogic.qml` (7, with `importPath` and `problemKey`), `tst_settingsLogic.qml` (11). `check.sh`: 53 passed.
 - Nested run (`--temp-config`, so the copy went to the temporary config): a star SVG replaced `volume` (shown in the grid and in the bar); an SVG with a script was refused with `settings.icons.error.script`. Screenshot reviewed.
 - Not verified on screen: typing a path and pressing Replace (same `importFile` call as IPC).
-- Pending: the user's check (`run-nested.sh --temp-config --private-bus`, Settings → Icons, with any .svg file).
+- User check (2026-12-04): reviewed in the nested session; everything seen works.
 
 ## P4-028 — Bar and Widget Settings
 
