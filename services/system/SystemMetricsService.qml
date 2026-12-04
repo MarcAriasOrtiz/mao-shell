@@ -27,7 +27,8 @@ import "../../core/commandLogic.js" as Command
 // Status per metric: "idle" (not polled yet), "ready", "unavailable" or
 // "error". Values are null until read.
 //
-// IPC: `qs ipc call metrics snapshot` (JSON), `acquire <key>`, `release <key>`.
+// IPC: `qs ipc call metrics snapshot` (JSON, with the number of consumers),
+// `acquire <key>`, `release <key>`.
 Singleton {
     id: root
 
@@ -317,6 +318,7 @@ Singleton {
         function snapshot(): string {
             return JSON.stringify({
                 active: root.active,
+                consumers: Object.keys(d.consumers).length,
                 polls: d.polls,
                 cpu: { status: root.cpuStatus, usage: root.cpuUsage, cores: root.coreUsage },
                 fans: root.fans,

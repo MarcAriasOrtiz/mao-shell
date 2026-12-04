@@ -643,7 +643,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - **Surfaces** (`components/panels/`, state in `PanelService`):
   - **Types:**
     - `OverlayHost` (`name`, content) is a full-screen overlay with a dimmed background.
-    - `LateralPanel` (`name`, `views`, `subpanels`) has a fixed sidebar. Its size depends only on the monitor (`lateralLogic.js`).
+    - `LateralPanel` (`name`, `views`, `subpanels`) has a fixed sidebar. Its size depends only on the monitor (`lateralLogic.js`): main panel 720×640 at most, subpanels 412 wide, so the bar dashboards (380 px of content) fit as subpanels.
     - Both register their name with `PanelService` and open on the focused monitor.
   - **Window:** `SurfaceLoader` creates `SurfaceWindow` only while the surface is open, plus its closing animation. It loads it by URL, so modules also load headless. When the monitor is removed, `PanelService` closes the panel and the window goes at once.
   - **State:** `view` and `subpanels` (oldest first) live in `PanelService`. A third subpanel closes the oldest; a view change closes them all. Visited views stay loaded while the panel is open, and the last view is remembered.
@@ -657,6 +657,10 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Terminal applications get the setting `applications.terminal`, or the first of `$TERMINAL` and the known terminals that exists. Each terminal's way of taking a command is in `applicationLogic.js`.
   - Usage is in `$XDG_STATE_HOME/mao-shell/usage.json` (state, not configuration), at most 500 entries.
   - `LauncherView` keeps the focus in the search field and forwards the list keys.
+- **General Dashboard** (`modules/dashboard/`, `COMPONENT_SPECS.md` §21.4): the lateral panel `dashboard`, opened by the right bar's `dashboard` widget (`DashboardButton.qml`), the global shortcut `mao-shell:dashboard` or IPC (`panels open dashboard <screen>`).
+  - `GeneralView.qml`: two asymmetric columns (clock, date, calendar and quick actions; weather, performance, network and devices), then the monitor's workspaces and active window. Everything comes from existing services; the view holds a metrics consumer only while shown.
+  - A click on a block (`DashboardBlock.qml`; hover only highlights) opens its detail as a subpanel: `WeatherCard`, `PerformanceDashboard`, `NetworkDashboard` and `BluetoothDashboard`, reused from `modules/bar/widgets/` through a relative directory import (`qs.modules.bar.widgets` is not a Quickshell module).
+  - Quick actions (`QuickAction.qml`, `dashboardLogic.quickActions`) are created only when their integration exists: Do Not Disturb while mao-shell serves notifications; lock screen (Phase 5), screenshot (P4-022) and settings (P4-019) join later.
 - **Session** (`services/session/SessionService.qml`, `modules/power-menu/`):
   - `request(name)` is the only way to act: suspend runs directly, and log out, reboot and shutdown go through `PanelService.confirm`.
   - logind is called with `busctl --system` through `CommandRunner`; `CanSuspend` and the like decide what is offered. Log out uses `HyprlandService.exitSession()`.

@@ -275,6 +275,7 @@ hl.bind("SUPER + SPACE", hl.dsp.global("mao-shell:launcher"))
 -- Plain keys: the outer session takes its own SUPER binds first.
 hl.bind("F1", hl.dsp.global("mao-shell:launcher"))
 hl.bind("F2", hl.dsp.global("mao-shell:power-menu"))
+hl.bind("F3", hl.dsp.global("mao-shell:dashboard"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
@@ -558,7 +559,7 @@ fi
 if [[ -z "$check_seconds" ]]; then
     log "running; close the nested Hyprland window or press Ctrl+C to stop"
     log "follow the shell log with: tail -f $qs_log"
-    log "keys in the window: F1 launcher, F2 power menu"
+    log "keys in the window: F1 launcher, F2 power menu, F3 dashboard"
     log "IPC from another terminal: qs ipc --pid $qs_pid call panels toggle power-menu \"\""
     log "virtual outputs (nested only): hyprctl -i $instance_sig output create headless NAME | output remove NAME"
     wait "$hypr_pid" || true

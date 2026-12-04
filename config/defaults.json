@@ -119,6 +119,11 @@
       "visibility": "always",
       "widgets": [
         {
+          "type": "dashboard",
+          "id": "dashboard",
+          "section": "start"
+        },
+        {
           "type": "tray",
           "id": "tray",
           "section": "end"

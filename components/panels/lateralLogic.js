@@ -4,7 +4,8 @@
 
 const MAIN_WIDTH = 720;
 const MAIN_HEIGHT = 640;
-const SUBPANEL_WIDTH = 340;
+// Room for the bar dashboards (380 px of content) shown as subpanels (P4-016).
+const SUBPANEL_WIDTH = 412;
 
 // area: { x, y, width, height } inside the bars, already inset by the margin.
 // Sizes depend only on the area, never on the content. The main panel is at

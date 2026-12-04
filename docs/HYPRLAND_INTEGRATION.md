@@ -13,6 +13,7 @@ mao-shell registers these global shortcuts with Hyprland under the appid `mao-sh
 | `mao-shell:panel-clock` | Toggle the clock panel on the focused monitor. |
 | `mao-shell:launcher` | Toggle the launcher on the focused monitor (P4-004). |
 | `mao-shell:power-menu` | Toggle the power menu on the focused monitor (P4-007). |
+| `mao-shell:dashboard` | Toggle the General Dashboard on the focused monitor (P4-016). |
 | `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
 
 Proposed binds, added to `configs/keybindings.lua`:
@@ -21,9 +22,11 @@ Proposed binds, added to `configs/keybindings.lua`:
 hl.bind(mainMod .. " + ALT + C", hl.dsp.global("mao-shell:panel-clock"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.global("mao-shell:launcher"))
 hl.bind(mainMod .. " + ALT + P", hl.dsp.global("mao-shell:power-menu"))
+hl.bind(mainMod .. " + ALT + D", hl.dsp.global("mao-shell:dashboard"))
 ```
 
-- `SUPER + ALT + P` is not bound in the user's configuration; `SUPER + P` is (pseudo-tiling). The nested test config uses F1 (launcher) and F2 (power menu).
+- `SUPER + ALT + P` is not bound in the user's configuration; `SUPER + P` is (pseudo-tiling). The nested test config uses F1 (launcher), F2 (power menu) and F3 (dashboard).
+- `SUPER + ALT + D` is not bound in the user's configuration (checked 2026-12-04); `SUPER + D` is (the user's wallpaper selector script).
 - `SUPER + SPACE` is not bound in the user's configuration (checked 2026-12-02); Rofi keeps its own bind.
 
 - `SUPER + C` is not proposed. The user's configuration already binds it to closing the window (`keybindings.lua`, line 17). The nested test config uses it only because that config has no other binds.

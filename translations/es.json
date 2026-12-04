@@ -273,5 +273,16 @@
   "weather.uv.moderate": "moderado",
   "weather.uv.high": "alto",
   "weather.uv.veryHigh": "muy alto",
-  "weather.uv.extreme": "extremo"
+  "weather.uv.extreme": "extremo",
+  "dashboard.title": "Panel general",
+  "dashboard.general": "General",
+  "dashboard.performance": "Rendimiento",
+  "dashboard.devices": "Dispositivos",
+  "dashboard.noDevices": "Ningún dispositivo Bluetooth conectado",
+  "dashboard.moreDevices": "y {n} más",
+  "dashboard.action.lock": "Bloquear",
+  "dashboard.action.screenshot": "Captura",
+  "dashboard.action.doNotDisturb": "No molestar",
+  "dashboard.action.settings": "Ajustes",
+  "performance.title": "Rendimiento"
 }

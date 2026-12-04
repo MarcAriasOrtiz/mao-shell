@@ -17,7 +17,7 @@ TestCase {
 
     function test_subpanelsSideBySide() {
         const l = Logic.layout(area(1820, 900), 12, 2);
-        compare(l.subpanels.map(s => s.x), [798, 446]);
+        compare(l.subpanels.map(s => s.x), [726, 302]);
     }
 
     function test_overlapWhenNarrow() {

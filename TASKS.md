@@ -2323,7 +2323,7 @@ Clock dashboard with calendar, and the weather service (§16).
 
 ## P4-016 — General Dashboard
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-003, P4-008, P4-010, P4-011, P4-015
 
@@ -2341,7 +2341,16 @@ General Dashboard (§21.1–21.4).
 
 - Nested run on two outputs; screenshots; idle cost after closing.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] Right bar button (`dashboard` widget, start of the right bar), IPC (`panels open dashboard <screen>`) and the global shortcut `mao-shell:dashboard` (F3 in the nested config). The user's bind is only proposed (`SUPER + ALT + D`, unbound; `SUPER + D` runs the user's wallpaper script) in `docs/HYPRLAND_INTEGRATION.md`.
+- [x] Clock, date, calendar, weather, performance, network, connected devices (audio output and Bluetooth), workspaces and active window, all from existing services; a click on weather, performance, network or devices opens the existing dashboard as a subpanel (subpanel width 340 → 412 so they fit).
+- [x] Quick actions: Do Not Disturb, only while mao-shell serves notifications; lock screen (Phase 5), screenshot (P4-022) and settings (P4-019) are hidden until they exist.
+- Nested runs: main view, two subpanels and quick action reviewed in screenshots; a second output (`MAO-TEST-2`) gets the panel with its own workspaces, and removing it closes the panel.
+- Idle cost: metrics consumers 1 (bar) before opening, 2 open, 3 with the performance subpanel, back to 1 after closing (`metrics snapshot` now reports `consumers`).
+- Unit tests: `tst_dashboardLogic.qml`; `tst_lateralLogic.qml` updated for the wider subpanels. `check.sh`: 49 passed.
+- Seen, not changed (P4-003 behaviour): `panels open <name> <unknown screen>` by IPC keeps the panel state on a monitor that does not exist, so nothing shows until it is closed.
+- Pending: the user's check (`run-nested.sh --temp-config --private-bus --fake-weather`, F3 or the button).
 
 ## P4-017 — Control Center
 
