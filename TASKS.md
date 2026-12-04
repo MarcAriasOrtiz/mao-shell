@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 69% (20 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 72% (21 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1997,7 +1997,7 @@ Launcher window and application search (§19.1–19.2).
 
 ## P4-005 — Launcher: Calculator and File Search
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-004
 
@@ -2022,7 +2022,7 @@ Prefix modes `c` and `f` (§19.3–19.4).
 - Integration: `file-service.sh` on a temporary home with hostile names (`$(touch PWNED).txt`, `-rf`, `star*[x].md`, a newline): substring, fuzzy, path and hidden matches, the result limit, only the latest of three quick queries answered, `xdg-open` (fake) given one absolute path, a non-result refused, nothing executed and no names in the log. `check.sh`: 57 passed.
 - Search cost on the real home (660,000 entries, read only, headless, names not printed): first results about 100 ms, complete 0.3–2.4 s depending on the query; a full `find` pass is about 1.3–1.6 s, so the first pass is limited to four folder levels.
 - Nested run (over IPC `launcher open`): "f hyprland" gave 27 results; switching to the calculator and closing the launcher cancelled the search. The first run found that the view read a not yet updated binding when the text changed (fixed: the query is read from the text). Screenshots could not be taken: the nested window was behind another window.
-- Pending: user check of both modes.
+- User check (2026-12-05): everything tested works very well.
 
 ## P4-006 — Launcher: Global Search, Quick Actions and Command Mode
 
