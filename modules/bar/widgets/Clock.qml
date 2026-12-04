@@ -15,8 +15,9 @@ import "clockLogic.js" as Logic
 //            logs a warning.
 // On a vertical bar each group is shown on its own line.
 //
-// Panel: hovering shows the full date and the time with seconds (information
-// only); a click pins it. Its seconds clock only runs while the panel exists.
+// Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
+// date, the month calendar and the weather card; a click pins it. Its seconds
+// clock only runs while the panel exists, and opening it asks for no data.
 TextLabel {
     id: root
 
@@ -25,30 +26,48 @@ TextLabel {
     property var screenScope: null
 
     property Component panel: Component {
-        Column {
-            spacing: ThemeService.spacingSm
+        Row {
+            spacing: ThemeService.spacingLg
 
-            SystemClock {
-                id: panelClock
+            Column {
+                spacing: ThemeService.spacingSm
 
-                precision: SystemClock.Seconds
+                SystemClock {
+                    id: panelClock
+
+                    precision: SystemClock.Seconds
+                }
+
+                TextLabel {
+                    font.pixelSize: Math.round(ThemeService.textSizeXl * 1.6)
+                    mono: true
+                    text: panelClock.date.toLocaleString(TranslationService.locale, "HH:mm:ss")
+                }
+
+                TextLabel {
+                    size: "lg"
+                    text: {
+                        const t = panelClock.date.toLocaleString(TranslationService.locale, "dddd");
+                        return t.charAt(0).toLocaleUpperCase() + t.slice(1);
+                    }
+                }
+
+                TextLabel {
+                    tone: "muted"
+                    text: panelClock.date.toLocaleString(TranslationService.locale, TranslationService.dateFormat)
+                    bottomPadding: ThemeService.spacing
+                }
+
+                CalendarView {}
             }
 
-            TextLabel {
-                size: "xl"
-                text: panelClock.date.toLocaleString(TranslationService.locale, "dddd")
+            Rectangle {
+                width: 1
+                height: parent.height
+                color: ThemeService.border
             }
 
-            TextLabel {
-                size: "lg"
-                text: panelClock.date.toLocaleString(TranslationService.locale, TranslationService.dateFormat)
-            }
-
-            TextLabel {
-                tone: "muted"
-                mono: true
-                text: panelClock.date.toLocaleString(TranslationService.locale, "HH:mm:ss")
-            }
+            WeatherCard {}
         }
     }
 

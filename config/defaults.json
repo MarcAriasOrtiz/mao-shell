@@ -35,6 +35,14 @@
     "hidden": [],
     "showPassive": false
   },
+  "weather": {
+    "enabled": true,
+    "provider": "open-meteo",
+    "autoLocate": true,
+    "city": "",
+    "coordinates": "",
+    "units": "celsius"
+  },
   "usage": {
     "enabled": true
   },

@@ -26,6 +26,7 @@ import qs.services.system
 import qs.services.theme
 import qs.services.tray
 import qs.services.updates
+import qs.services.weather
 import "core/moduleRegistry.js" as Registry
 
 // mao-shell entry point.
@@ -70,6 +71,7 @@ ShellRoot {
     readonly property string sessionStatus: SessionService.status
     readonly property string updatesStatus: UpdateService.status
     readonly property string trayStatus: TrayService.status
+    readonly property string weatherStatus: WeatherService.status
 
     LoggingCategory {
         id: log

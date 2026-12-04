@@ -1854,7 +1854,7 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 - ~~Wallpaper apply mechanism (P4-018).~~ Resolved 2026-12-02: mao-shell runs `awww` for all monitors and then the Wallust script; rEFInd and SDDM are not updated for now. The user's script is not modified. `wallust_colors.sh` reads the wallpaper path from `~/.config/hypr/scripts/.current_wallpaper_path` and restarts Waybar, so the exact steps are shown for authorization before they first run on the real session.
 - **rEFInd and SDDM backgrounds** (requested 2026-12-02): a settings section to edit them. It needs root for system files, so it is designed and authorized separately and is not part of P4-018 or P4-019 yet.
 - **Command mode** (P4-006): decided 2026-12-02 that almost everything that is no danger to the system is allowed. It is read as a broad allow-list (§19.5), without a shell, privilege escalation or destructive commands. The concrete list is shown to the user before implementation.
-- ~~Geolocation and weather providers (P4-015).~~ Resolved 2026-12-02: ip-api.com for geolocation (about 45 requests per minute, non-commercial; its free endpoint is plain HTTP, to be verified and stated in the settings). Weather uses a free provider, Open-Meteo by default (§16.3), and the user can switch to another provider. The refresh interval is recorded in P4-015.
+- ~~Geolocation and weather providers (P4-015).~~ Resolved 2026-12-02: ip-api.com for geolocation (about 45 requests per minute, non-commercial; its free endpoint is plain HTTP, to be verified and stated in the settings). Weather uses a free provider, Open-Meteo by default (§16.3), and the user can switch to another provider. The refresh interval is recorded in P4-015. Changed 2026-12-04 to ipwho.is over HTTPS (P4-015).
 - ~~Placement of the unassigned sections.~~ Resolved 2026-12-02 (see Out of scope; clipboard and files are P4-024 and P4-025).
 
 **Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-005, P4-006, P4-018, P4-020, P4-022, P4-024, P4-025) → P4-021 → P4-023.
@@ -2287,7 +2287,7 @@ Tray widget (§23).
 
 ## P4-015 — Calendar and Weather
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-001, P4-002
 
@@ -2297,7 +2297,7 @@ Clock dashboard with calendar, and the weather service (§16).
 
 **Acceptance criteria:**
 
-- [ ] Open-Meteo by default behind a replaceable service, with a provider setting; ip-api.com for geolocation; refresh interval recorded before implementation.
+- [ ] Open-Meteo by default behind a replaceable service, with a provider setting; IP geolocation (ipwho.is over HTTPS since 2026-12-04); refresh interval recorded before implementation.
 - [ ] IP geolocation can be disabled; the location is cached and never logged; manual city or coordinates are supported.
 - [ ] Cached results with loading, error, offline and stale states; no request per opening.
 
@@ -2305,7 +2305,18 @@ Clock dashboard with calendar, and the weather service (§16).
 
 - Unit tests; integration test against a local fake server; one real request with the user's agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- Decisions (user, 2026-12-04): refresh every 30 minutes, data marked stale after 1 hour without a successful update; IP geolocation through ipwho.is over HTTPS (no key, 1,000 requests per day, commercial use allowed) instead of ip-api.com, whose free endpoint is plain HTTP only; clock panel with clock, date and month calendar on the left and the weather card (current, hourly strip, five days) on the right.
+- [x] Open-Meteo behind `PROVIDERS` in `weatherLogic.js` with `weather.provider` (an unknown provider is reported as an error); geolocation through ipwho.is; refresh 30 min recorded above.
+- [x] `weather.autoLocate` can be turned off; `weather.city` (Open-Meteo geocoding) and `weather.coordinates`; the location is cached (mode 600), rounded to two decimals, never logged and not given by IPC.
+- [x] Cache with loading, ready, error, offline, noLocation and stale states; the last data stays on failure; opening the panel asks for nothing and a restart reuses the cache.
+- `weather-service.sh` against `fake_weather_server.py` on 127.0.0.1: IP location and forecast parsing, private cache, no request on restart, manual refresh reusing the IP location, error and offline keeping the data, stale data, refused geolocation falling back to the city, coordinates without lookup, noLocation, unknown city, live units, provider and enabled, place and coordinates not logged.
+- Safety: the integration harness and `run-nested.sh` send weather requests to a closed local port unless `--fake-weather` or `--real-weather` is given; no real request has been made.
+- Unit tests: `tst_weatherLogic.qml`; calendar grid, months and age in `tst_clockLogic.qml`.
+- Ten weather icons added to `assets/icons/`.
+- Nested runs with `--fake-weather`: passed; screenshot of the clock panel (clock, date, calendar starting on Monday with today marked, weather card with hours and five days) reviewed.
+- Pending: the user's check (`run-nested.sh --temp-config --fake-weather`) and one real request with the user's agreement (`run-nested.sh --temp-config --real-weather`).
 
 ## P4-016 — General Dashboard
 

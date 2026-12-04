@@ -6,7 +6,9 @@
 # plus assertion helpers. The shell gets an empty PIPEWIRE_RUNTIME_DIR, so it
 # never connects to the user's PipeWire (lib/pipewire.sh provides a private one),
 # and an unreachable system bus, so it never talks to the user's NetworkManager
-# or BlueZ (lib/dbus.sh provides a private one).
+# or BlueZ (lib/dbus.sh provides a private one). Weather requests go to a closed
+# local port, so nothing leaves the machine (lib/fake_weather_server.py provides
+# a server).
 # The caller sets TEST_NAME before sourcing.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -43,7 +45,8 @@ start_shell() {
     env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u PIPEWIRE_REMOTE \
         XDG_CONFIG_HOME="$tmp" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" QT_QPA_PLATFORM=offscreen \
         PIPEWIRE_RUNTIME_DIR="$tmp/no-pipewire" \
-        DBUS_SYSTEM_BUS_ADDRESS="${test_system_bus:-unix:path=$tmp/no-system-bus}" "$@" \
+        DBUS_SYSTEM_BUS_ADDRESS="${test_system_bus:-unix:path=$tmp/no-system-bus}" \
+        MAO_SHELL_TEST_WEATHER_URL="http://127.0.0.1:1" "$@" \
         qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &
     qs_pid=$!
 }

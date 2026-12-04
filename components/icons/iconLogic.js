@@ -14,7 +14,9 @@ const NAMES = [
     "network-off", "next", "pause", "phone", "play", "plus", "power", "previous", "reboot",
     "refresh", "search", "settings", "speaker", "suspend", "temperature", "terminal", "trash",
     "unknown", "updates", "updates-available", "updates-failed", "volume", "volume-low",
-    "volume-muted", "vpn", "warning", "wifi", "wifi-off"
+    "volume-muted", "vpn", "warning", "weather-clear", "weather-clear-night", "weather-cloudy",
+    "weather-drizzle", "weather-fog", "weather-partly", "weather-partly-night", "weather-rain",
+    "weather-snow", "weather-storm", "wifi", "wifi-off"
 ];
 
 // Theme token of each tone. All of them but `surface` and `disabled` have guaranteed contrast on `surface`.

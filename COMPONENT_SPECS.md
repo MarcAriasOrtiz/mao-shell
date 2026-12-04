@@ -2589,7 +2589,7 @@ Advanced functionality should be added progressively without compromising the sh
 | Version source | The GitHub repository `git@github.com:MarcAriasOrtiz/mao-shell.git`, using release tags `vX.Y.Z` on `main`. The 24-hour check reads the latest tag (§35.8). Development happens on `develop` (DESIGN_PATTERNS §21.4). |
 | AUR helper and updates | yay. The check runs without root; applying updates requires root and is started by the user in a terminal (§17). |
 | Update check interval | Every 24 hours for mao-shell versions (§35.8). OS checks remain every 3 hours (§17.4). |
-| Weather providers | ip-api.com for IP geolocation. Open-Meteo by default for weather, and the user can switch to another provider (2026-12-02; §16.3–16.4). |
+| Weather providers | ipwho.is over HTTPS for IP geolocation (2026-12-04; replaces ip-api.com, whose free endpoint is plain HTTP only). Open-Meteo by default for weather, and the user can switch to another provider (2026-12-02; §16.3–16.4). Refresh every 30 minutes; data is stale after 1 hour (2026-12-04). |
 | Icons | Our own SVG set in `assets/icons/`, coloured by the theme (2026-12-02; §8.7). |
 | Wallpaper apply | `awww` and the Wallust script, without updating rEFInd or SDDM for now (2026-12-02; §20.3). |
 | Weather geolocation | Automatic IP geolocation enabled by default, and the user can disable it (§16.4). |

@@ -758,6 +758,14 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `activate`, `secondaryActivate`, `scroll(key, delta, horizontal)` and `menu(key)` (a handle for `QsMenuOpener`). `entries(opener)` gives plain entry summaries (`text` without access-key underscores, `icon`, `enabled`, `separator`, `button`, `checked`, `hasChildren`).
   - Titles and tooltips are never logged.
   - IPC `tray`: `snapshot`, `activate`, `secondaryActivate`, `scroll`, `setHidden`, `menu <key>`, `submenu <index>`, `trigger <index>`, `triggerSubmenu <index>`.
+- **Weather** (`services/weather/WeatherService.qml`, logic in `weatherLogic.js`), through `curl` (argument array, HTTPS only, 15 s, 1 MB at most):
+  - **Providers:** Open-Meteo for the forecast (`weather.provider`; a new provider is an entry of `PROVIDERS` with `url()` and `parse()`), ipwho.is for IP geolocation and Open-Meteo's geocoding for a city. No API keys.
+  - **Location** (`COMPONENT_SPECS.md` §16.4): with `weather.autoLocate` (default `true`), IP, then the last resolved location, then the manual settings; otherwise `weather.coordinates` (`"41.39, 2.17"`), else `weather.city`. An IP location is reused for a day, a city until it changes. Coordinates are rounded to two decimals. A location that no longer fits the settings is resolved again at startup.
+  - **Schedule:** every 30 minutes after a success; after failures 5 minutes, doubling up to 30. A due update waits 3 s after startup. Opening a view never requests. `refresh()` is refused while updating or within a minute of the last attempt. Data older than one hour is `stale`.
+  - **States:** `loading`, `ready`, `offline` (curl could not reach the host) and `error` keep the last data; also `noLocation`, `unavailable` (no curl) and `disabled` (`weather.enabled`). `weather.units` is `celsius` or `fahrenheit`; settings apply live.
+  - **Cache:** `$XDG_CACHE_HOME/mao-shell/weather.json`, mode 600, with the location and the last data, validated on load. The location is never logged, and IPC gives only its name and source.
+  - **Tests and development:** `MAO_SHELL_TEST_WEATHER_URL` replaces the hosts, only with `http://127.0.0.1:<port>`. The integration harness and `run-nested.sh` point it at a closed port, so no test or development run reaches the real services unless `run-nested.sh --real-weather` is given. `MAO_SHELL_WEATHER_CACHE_DIR` gives development runs their own cache.
+  - IPC `weather`: `snapshot`, `refresh`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;
@@ -772,7 +780,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
   - On vertical bars each group is shown on its own line.
   - It is placed at the end of the top bar by default.
-  - Its panel shows the weekday, the full date and the time with seconds.
+  - Its panel (`COMPONENT_SPECS.md` §16.2) shows the time with seconds, the weekday and the date, a month calendar (`CalendarView.qml`: six weeks from the locale's first weekday, today filled, arrows to change month, a click on the month's name returns to today's) and the weather card (`WeatherCard.qml`: now, eight hours, five days, place, age and a refresh button; without data it says why).
   - `tray` (`Tray.qml`, both orientations, no settings; on the right bar by default): one icon per shown item. Left click activates the item (or opens its menu when it is only a menu), middle click is the secondary action, right click opens its menu and the wheel scrolls. An item that needs attention gets a warning outline. Hidden and passive items stay behind a chevron. The menu (`TrayMenu.qml`) is drawn in the bar's panel, not as a native menu, with submenus in place, check marks and radio states, and a last row that hides or shows the item. With no items the widget takes no space.
 
 ---
