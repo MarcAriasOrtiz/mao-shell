@@ -2282,7 +2282,8 @@ Tray widget (§23).
 - `tray-service.sh` on a private bus with `fake_tray_item.py`: items, repeated ids, live changes, activate, secondary activate, scroll, menus and triggers, hidden and passive items saved in the configuration, titles not logged.
 - Unit tests: `tst_trayLogic.qml`.
 - Nested run `run-nested.sh --check 8 --temp-config --fake-tray --screenshot`: passed; both fake icons shown on the right bar; the watcher and host names only on the private bus.
-- Pending: the user's check of clicks and the menu panel (`run-nested.sh --temp-config --fake-tray`), and the read-only run on the real session, which needs the user's agreement.
+- User check (2026-12-04, `run-nested.sh --temp-config --fake-tray`): the functions work; the fake items' icons are only test icons (real applications bring their own).
+- Pending: the read-only run on the real session, which needs the user's agreement.
 
 ## P4-015 — Calendar and Weather
 
