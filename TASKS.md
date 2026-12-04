@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 52% (15 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 55% (16 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2409,7 +2409,7 @@ Wallpaper service and selector (§20).
 
 ## P4-019 — Settings Window
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
@@ -2435,7 +2435,7 @@ The settings window (§34.2, §34.4) and its first sections. Decided 2026-12-04:
 - Unit tests: `tst_settingsLogic.qml` (7). `check.sh`: 53 passed. `run-nested.sh --check` passed.
 - Nested run: the window tiles as a normal window; opened on a section by IPC; closed from Hyprland, which closes it in the service; opening it again keeps one window. In the Launcher, "bater" listed the three battery settings and Enter opened the system section with the focus on the field. Typing 60 showed "out of range" and kept 20; 20 was saved. Screenshots reviewed.
 - Not verified: raising an open window that is behind another window (only one window existed in the nested session).
-- Pending: the user's check (`run-nested.sh --temp-config --private-bus --fake-weather`; open with the dashboard's Settings action or the Launcher).
+- User check (2026-12-04): works well.
 
 ## P4-026 — Notification Settings
 
