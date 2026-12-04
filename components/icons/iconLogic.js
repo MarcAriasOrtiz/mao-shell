@@ -6,8 +6,8 @@
 const FALLBACK = "unknown";
 
 const NAMES = [
-    "app", "back", "bell", "bell-off", "bell-unread", "bluetooth", "bluetooth-connected",
-    "bluetooth-off", "calculator", "calendar", "camera", "check", "chevron-down", "chevron-left",
+    "app", "back", "battery", "battery-charging", "bell", "bell-off", "bell-unread", "bluetooth", "bluetooth-connected",
+    "bluetooth-off", "brightness", "calculator", "calendar", "camera", "check", "chevron-down", "chevron-left",
     "chevron-right", "chevron-up", "clipboard", "close", "cpu", "dashboard", "device", "edit",
     "error", "ethernet", "fan", "file", "folder", "gamepad", "gauge", "gpu", "headphones",
     "humidity", "image", "info", "keyboard", "lock", "logout", "memory", "mic", "mic-muted",

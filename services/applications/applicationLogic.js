@@ -33,6 +33,7 @@ function snapshot(entry) {
         description: description,
         icon: text(entry.icon),
         terminal: entry.runInTerminal === true,
+        settings: Array.from(entry.categories ?? []).includes("Settings"),
         match: {
             name: normalize(entry.name),
             extra: normalize([text(entry.genericName)].concat(Array.from(entry.keywords ?? [])).join(" ")),
@@ -48,6 +49,11 @@ function sortByUsage(apps, usage) {
         || used(b.id).last - used(a.id).last
         || a.match.name.localeCompare(b.match.name)
         || a.id.localeCompare(b.id));
+}
+
+// Settings applications (desktop category "Settings"), by name.
+function settingsApps(apps) {
+    return apps.filter(a => a.settings).sort((a, b) => a.match.name.localeCompare(b.match.name) || a.id.localeCompare(b.id));
 }
 
 // How well one word matches: 0 is best, -1 is no match.

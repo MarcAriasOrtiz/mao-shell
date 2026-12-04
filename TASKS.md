@@ -2354,7 +2354,7 @@ General Dashboard (§21.1–21.4).
 
 ## P4-017 — Control Center
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-009, P4-010, P4-011, P4-016
 
@@ -2364,15 +2364,24 @@ Quick settings (§21.5–21.8).
 
 **Acceptance criteria:**
 
-- [ ] Network, audio, Bluetooth and system blocks with subpanels, in the General Dashboard's panel.
-- [ ] Brightness and battery appear only with supported hardware.
-- [ ] System settings open installed applications, detected at runtime.
+- [x] Network, audio, Bluetooth and system blocks with subpanels, in the General Dashboard's panel.
+- [x] Brightness and battery appear only with supported hardware.
+- [x] System settings open installed applications, detected at runtime.
 
 **Validation:**
 
 - Nested run with fakes; keyboard-only walk through every block.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `modules/control-center/ControlView.qml` is the `control` view of the `dashboard` panel: sound (output and microphone level and mute), network (primary connection, Ethernet, Wi-Fi switch with Wi-Fi hardware, VPNs), Bluetooth (power switch, connected devices), screen and system blocks. A click on a block opens `audio`, `network` or `bluetooth` as a subpanel (device choice and management there).
+- [x] `BrightnessService` (sysfs backlight, writes through logind `SetBrightness`, no root) and `PowerService` (UPower; low and critical alerts through `notify-send`, `power.*`). This desktop has neither, so both blocks are hidden in the real session; shown with `run-nested.sh --fake-power`.
+- [x] `ApplicationService.settingsApps`: desktop category `Settings`, detected at runtime (here: Qt6 settings, nm-connection-editor, pavucontrol, Kvantum Manager, uuctl); a click launches it and closes the panel.
+- Integration: `tests/integration/power-service.sh` (fake UPower, logind, sysfs and notify-send): 37 checks passed, among them alerts once per level and re-armed by charging, `power.alerts` off, brightness never 0, outside changes followed only while watched, a logind refusal reported and read back.
+- Unit tests: `tst_brightnessLogic.qml`, `tst_powerLogic.qml`, `tst_controlLogic.qml`, `tst_applicationLogic.qml` (settings apps). `check.sh`: 51 passed.
+- Nested run with `--fake-power`: screenshots of the view reviewed (42 % with time left, 4 % critical in red with the notification card); Tab walks the blocks, buttons and sliders with a visible focus ring; brightness written to the fake sysfs. `--check` with `--fake-power` alone and with `--fake-network --fake-bluetooth`: passed; with every fake together (`--fake-media --fake-network --fake-bluetooth --fake-power`) it passed after fixing `run-nested.sh`: `--fake-media` combined with a fake system bus failed to start (`env: -u`), because the removed variable sat between prepended assignments. Removals are now kept apart (`qs_unset`).
+- Not done: arrow keys on the sliders were not pressed in that run, because without `--fake-media` they act on the user's real audio. The two-output check was not repeated for this view (same panel as P4-016).
+- Pending: the user's check (`run-nested.sh --temp-config --private-bus --fake-media --fake-network --fake-bluetooth --fake-power`, F3, then Control).
 
 ## P4-018 — Wallpaper Selector
 

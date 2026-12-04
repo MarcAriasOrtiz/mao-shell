@@ -31,6 +31,11 @@
     },
     "rules": []
   },
+  "power": {
+    "alerts": true,
+    "lowPercent": 15,
+    "criticalPercent": 5
+  },
   "tray": {
     "hidden": [],
     "showPassive": false

@@ -17,6 +17,13 @@ TestCase {
         compare(app("a", "A", { comment: "c", genericName: "g" }).description, "c");
         compare(app("a", "A", { genericName: "g" }).description, "g");
         compare(app("a", "A", { runInTerminal: true }).terminal, true);
+        compare(app("a", "A", { categories: ["Settings", "Qt"] }).settings, true);
+        compare(app("a", "A").settings, false);
+    }
+
+    function test_settingsApps() {
+        const apps = [app("z", "Zeta", { categories: ["Settings"] }), app("b", "Beta"), app("a", "Álfa", { categories: ["System", "Settings"] })];
+        compare(ids(Logic.settingsApps(apps)), ["a", "z"]);
     }
 
     function test_usageOrder() {

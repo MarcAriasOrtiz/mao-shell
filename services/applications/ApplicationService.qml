@@ -41,6 +41,9 @@ Singleton {
     readonly property string terminal: d.terminal
 
     readonly property var apps: Logic.sortByUsage(d.snapshots, d.usage)
+    // Installed system settings applications (desktop category "Settings"),
+    // by name: the Control Center opens them (COMPONENT_SPECS.md §21.8).
+    readonly property var settingsApps: Logic.settingsApps(d.snapshots)
 
     function search(query: string): var {
         return Logic.search(root.apps, query);

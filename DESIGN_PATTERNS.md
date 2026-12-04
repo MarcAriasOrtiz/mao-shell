@@ -656,11 +656,16 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - `launch(id)` passes the parsed argument array to `Quickshell.execDetached`. It returns "" or a translation key. "" means started: a detached process reports no result.
   - Terminal applications get the setting `applications.terminal`, or the first of `$TERMINAL` and the known terminals that exists. Each terminal's way of taking a command is in `applicationLogic.js`.
   - Usage is in `$XDG_STATE_HOME/mao-shell/usage.json` (state, not configuration), at most 500 entries.
+  - `settingsApps`: the installed applications whose desktop entry has the category `Settings`, by name. The Control Center opens them (`COMPONENT_SPECS.md` §21.8); the list is whatever is installed.
   - `LauncherView` keeps the focus in the search field and forwards the list keys.
 - **General Dashboard** (`modules/dashboard/`, `COMPONENT_SPECS.md` §21.4): the lateral panel `dashboard`, opened by the right bar's `dashboard` widget (`DashboardButton.qml`), the global shortcut `mao-shell:dashboard` or IPC (`panels open dashboard <screen>`).
   - `GeneralView.qml`: two asymmetric columns (clock, date, calendar and quick actions; weather, performance, network and devices), then the monitor's workspaces and active window. Everything comes from existing services; the view holds a metrics consumer only while shown.
   - A click on a block (`DashboardBlock.qml`; hover only highlights) opens its detail as a subpanel: `WeatherCard`, `PerformanceDashboard`, `NetworkDashboard` and `BluetoothDashboard`, reused from `modules/bar/widgets/` through a relative directory import (`qs.modules.bar.widgets` is not a Quickshell module).
   - Quick actions (`QuickAction.qml`, `dashboardLogic.quickActions`) are created only when their integration exists: Do Not Disturb while mao-shell serves notifications; lock screen (Phase 5), screenshot (P4-022) and settings (P4-019) join later.
+- **Control Center** (`modules/control-center/`, `COMPONENT_SPECS.md` §21.5–21.8): the second view (`control`) of the `dashboard` panel, `ControlView.qml`, imported by `Dashboard.qml` through a relative directory import (the directory name has a hyphen, so it is not a `qs.` module).
+  - Blocks: sound (output and microphone level and mute), screen (brightness, only while `BrightnessService.available`), network (primary connection, Ethernet devices, Wi-Fi switch when there is Wi-Fi hardware, VPNs), Bluetooth (power switch, connected devices) and system (battery, only with one, and `ApplicationService.settingsApps` as buttons, `SettingsApp.qml`).
+  - A click on a block's free space opens its subpanel (`AudioDashboard`, `NetworkDashboard`, `BluetoothDashboard`), where devices are chosen and managed; the controls inside a block act in place.
+  - The view holds a brightness consumer only while shown.
 - **Session** (`services/session/SessionService.qml`, `modules/power-menu/`):
   - `request(name)` is the only way to act: suspend runs directly, and log out, reboot and shutdown go through `PanelService.confirm`.
   - logind is called with `busctl --system` through `CommandRunner`; `CanSuspend` and the like decide what is offered. Log out uses `HyprlandService.exitSession()`.
@@ -690,6 +695,18 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
     - Sensors are discovered once and then read per file. Board and chipset sensors are not shown by default.
   - Each metric has its own status: `idle`, `ready`, `unavailable` or `error`. A missing `nvidia-smi` makes only the GPU `unavailable`.
   - IPC `metrics`: `snapshot`, `acquire <key>`, `release <key>`.
+- **Brightness** (`services/system/BrightnessService.qml`, logic in `brightnessLogic.js`), for backlights in `/sys/class/backlight` (laptop panels); external monitors without a backlight device are not covered (DDC/CI would need a new dependency).
+  - `devices`: `[{ name, value, max, fraction }]`. Without a backlight the status is `unavailable` and the Control Center hides the block.
+  - Reading: one fixed `grep` over the backlight directory through `CommandRunner`, at start and every 2 s while a consumer is held (`acquire(key)`/`release(key)`), so keys and other tools are followed.
+  - `set(name, fraction)`: logind's `Session.SetBrightness` with `busctl --system`, as the user (no root, udev rule or extra tool). Requests made while one runs are merged; only the newest is sent. The lowest step a slider can ask for is 1, never 0. A failure sets `errorString` and the value is read again.
+  - `MAO_SHELL_SYSFS_ROOT` (tests, `run-nested.sh --fake-power`) replaces `/sys` for reading only.
+  - IPC `brightness`: `snapshot`, `set <device> <percent>`, `acquire <key>`, `release <key>`.
+- **Power** (`services/system/PowerService.qml`, logic in `powerLogic.js`), through `Quickshell.Services.UPower`; event-driven, nothing is polled:
+  - `battery`: null without a laptop battery, else `{ percent, state, charging, onBattery, timeToEmpty, timeToFull, count }`. With more than one battery it uses UPower's combined display device. Quickshell gives `percentage` as 0..1.
+  - `runningOnBattery`: AC disconnected. (A property named `onBattery` would be read by QML as a signal handler.)
+  - Low battery alerts: one notification through `notify-send`, to whatever notification daemon the session has, when the level reaches `power.lowPercent` (default 15) and again at `power.criticalPercent` (default 5), only while discharging. Charging re-arms them; `power.alerts: false` turns them off.
+  - Status: `initializing` for 3 s, then `ready` when UPower answers, else `unavailable`.
+  - IPC `power`: `snapshot`. Tests use `lib/fake_upower.py` and `lib/fake_logind.py` (which also answers `SetBrightness`) on a private system bus.
 - **Audio** (`services/audio/AudioService.qml`, logic in `audioLogic.js`), through `Quickshell.Services.Pipewire`. Event-driven, nothing is polled; WirePlumber stays the authority:
   - `sink` and `source`: the default output and input as `{ id, name, description, volume, muted }`, or null. Volume and mute are null until the node is bound (`PwObjectTracker` on both defaults). A volume set louder than 100 % by another tool is reported as it is.
   - `sinks` and `sources`: every device (application streams excluded) as `{ id, name, description, isDefault }`.

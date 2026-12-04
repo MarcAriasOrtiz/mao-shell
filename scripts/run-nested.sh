@@ -53,6 +53,10 @@ Options:
   --fake-bluetooth  The same with a fake BlueZ (devices to pair with every kind of
                     question), so Bluetooth controls never reach the real one. Can be
                     combined with --fake-network; without it, there is no network.
+  --fake-power      The same with a fake UPower (a laptop battery at 42 %, discharging,
+                    AC unplugged) and logind, and a fake backlight read from a
+                    temporary sysfs tree, so brightness never reaches a real one.
+                    Can be combined with --fake-network and --fake-bluetooth.
   --fake-tray       Two fake tray items (one with a menu and submenu, one drawn
                     from pixels) on the private bus. Implies --private-bus.
   --fake-weather    A local fake weather and geolocation server and a temporary
@@ -87,6 +91,7 @@ temp_config=0
 private_bus=0
 fake_media=0
 fake_network=0
+fake_power=0
 fake_bluetooth=0
 fake_updates=0
 fake_tray=0
@@ -105,6 +110,7 @@ while [[ $# -gt 0 ]]; do
         --temp-config) temp_config=1; shift ;;
         --private-bus) private_bus=1; shift ;;
         --fake-network) fake_network=1; shift ;;
+        --fake-power) fake_power=1; shift ;;
         --fake-updates) fake_updates=1; shift ;;
         --fake-bluetooth) fake_bluetooth=1; shift ;;
         --fake-media) fake_media=1; private_bus=1; shift ;;
@@ -175,9 +181,9 @@ fi
 if [[ $fake_tray -eq 1 || $fake_weather -eq 1 ]]; then
     command -v python3 >/dev/null 2>&1 || fail "--fake-tray needs python3 (install it manually; this script never installs packages)"
 fi
-if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
     for tool in dbus-daemon python3; do
-        command -v "$tool" >/dev/null 2>&1 || fail "--fake-network and --fake-bluetooth need $tool (install it manually; this script never installs packages)"
+        command -v "$tool" >/dev/null 2>&1 || fail "--fake-network, --fake-bluetooth and --fake-power need $tool (install it manually; this script never installs packages)"
     done
 fi
 user_bus="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
@@ -203,6 +209,7 @@ if [[ $dry_run -eq 1 ]]; then
     [[ $fake_weather -eq 0 && $real_weather -eq 0 ]] && log "would send weather requests to a closed local port"
     [[ $fake_network -eq 1 ]] && log "would start a private system bus with a fake NetworkManager"
     [[ $fake_bluetooth -eq 1 ]] && log "would start a private system bus with a fake BlueZ"
+    [[ $fake_power -eq 1 ]] && log "would start a private system bus with a fake UPower and logind, and a fake backlight in the log directory"
     [[ $fake_updates -eq 1 ]] && log "would use fake update tools and a temporary cache"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
@@ -303,7 +310,7 @@ cleanup() {
     # The weather cache holds a location: never kept, whatever the outcome.
     [[ $fake_weather -eq 1 || $real_weather -eq 1 ]] && rm -rf "${work_dir:?}/weather" || true
     [[ $fake_media -eq 1 ]] && stop_pipewire || true
-    [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]] && { stop_fakes; stop_private_bus; } || true
+    [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]] && { stop_fakes; stop_private_bus; } || true
     [[ -n "$bus_pid" ]] && stop_pid "$bus_pid" "dbus-run-session" || true
     [[ -n "$hypr_pid" ]] && stop_pid "$hypr_pid" "nested Hyprland" || true
     if [[ $success -eq 1 && -n "$check_seconds" && $keep_logs -eq 0 ]]; then
@@ -313,13 +320,14 @@ cleanup() {
         [[ $fake_tray -eq 1 ]] && rm -f "${work_dir:?}"/tray-*
         rm -rf "${work_dir:?}/weather" "${work_dir:?}"/weather.*
         [[ $fake_updates -eq 1 ]] && rm -rf "${work_dir:?}/updates"
+        [[ $fake_power -eq 1 ]] && rm -rf "${work_dir:?}/sysfs"
         rmdir "$work_dir" 2>/dev/null || true
     else
         log "logs: $work_dir"
     fi
     exit "$status"
 }
-if [[ $fake_media -eq 1 || $fake_tray -eq 1 || $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
+if [[ $fake_media -eq 1 || $fake_tray -eq 1 || $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
     # What the files in tests/integration/lib expect from their caller.
     tmp="$work_dir"
     wait_for() {
@@ -332,7 +340,7 @@ if [[ $fake_media -eq 1 ]]; then
     # shellcheck source=tests/integration/lib/pipewire.sh
     source "$repo_root/tests/integration/lib/pipewire.sh"
 fi
-if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
     # shellcheck source=tests/integration/lib/dbus.sh
     source "$repo_root/tests/integration/lib/dbus.sh"
     # shellcheck source=tests/integration/lib/fakes.sh
@@ -390,6 +398,9 @@ if [[ $temp_config -eq 1 ]]; then
 fi
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 [[ $temp_config -eq 1 ]] && state_home="$work_dir/config/state"
+# Variables removed from the shell's environment. Kept apart, because every
+# addition below prepends assignments after a bare "env".
+qs_unset=()
 qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
     MAO_SHELL_SESSION_DRY_RUN=1
@@ -397,10 +408,11 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then
     start_pipewire
-    qs_command=(env -u PIPEWIRE_REMOTE "${pw_shell_env[@]}" "${qs_command[@]:1}")
+    qs_unset+=(-u PIPEWIRE_REMOTE)
+    qs_command=(env "${pw_shell_env[@]}" "${qs_command[@]:1}")
     log "private PipeWire: $pw_dir (wpctl: PIPEWIRE_RUNTIME_DIR=$pw_dir wpctl status)"
 fi
-if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]]; then
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
     launch_bus system
     system_bus="$launched_address"
     qs_command=(env DBUS_SYSTEM_BUS_ADDRESS="$system_bus" "${qs_command[@]:1}")
@@ -413,6 +425,19 @@ if [[ $fake_network -eq 1 ]]; then
         fake nm "$command"
     done
     log "fake NetworkManager: the Wi-Fi password is correct-password; commands: echo 'wired-state eth-test down' > $work_dir/nm.in"
+fi
+if [[ $fake_power -eq 1 ]]; then
+    sysfs_dir="$work_dir/sysfs"
+    mkdir -p "$sysfs_dir/class/backlight/fake_backlight"
+    echo 1000 >"$sysfs_dir/class/backlight/fake_backlight/max_brightness"
+    echo 600 >"$sysfs_dir/class/backlight/fake_backlight/brightness"
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 start_fake upower fake_upower.py org.freedesktop.UPower
+    fake upower "ac false"
+    fake upower "battery 42 2 5400"
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 FAKE_SYSFS_ROOT="$sysfs_dir" \
+        start_fake logind fake_logind.py org.freedesktop.login1
+    qs_command=(env MAO_SHELL_SYSFS_ROOT="$sysfs_dir" "${qs_command[@]:1}")
+    log "fake power: echo 'battery 12 2 900' > $work_dir/upower.in (or 'ac true', 'battery 60 1 1800', 'no-battery'); backlight in $sysfs_dir"
 fi
 if [[ $fake_updates -eq 1 ]]; then
     updates_dir="$work_dir/updates"
@@ -478,7 +503,7 @@ if [[ $private_bus -eq 1 ]]; then
   </policy>
 </busconfig>
 EOF
-    dbus-run-session --config-file="$bus_config" -- "${qs_command[@]}" >"$qs_log" 2>&1 &
+    dbus-run-session --config-file="$bus_config" -- env "${qs_unset[@]}" "${qs_command[@]}" >"$qs_log" 2>&1 &
     bus_pid=$!
     for ((i = 0; i < startup_timeout * 10; i++)); do
         qs_pid="$(pgrep -x -P "$bus_pid" qs || true)"
@@ -492,7 +517,7 @@ EOF
         || fail "private bus: quickshell is not on a separate bus (address '${private_bus_address}')"
     log "private session bus: $private_bus_address"
 else
-    "${qs_command[@]}" >"$qs_log" 2>&1 &
+    env "${qs_unset[@]}" "${qs_command[@]}" >"$qs_log" 2>&1 &
     qs_pid=$!
 fi
 
@@ -580,9 +605,9 @@ known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt
 # The private bus has no desktop portal, so Qt's theme lookup gets no answer.
 [[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
 # The fake system bus has no logind, and only the fakes asked for.
-[[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]] && known_noise+='|WARN mao\.core\.command: can '
-[[ $fake_network -eq 1 && $fake_bluetooth -eq 0 ]] && known_noise+='|WARN quickshell\.dbus\.objectmanager: .*org\.bluez|WARN mao\.services\.bluetooth: '
-[[ $fake_bluetooth -eq 1 && $fake_network -eq 0 ]] && known_noise+='|quickshell\.network: Network will not work|WARN mao\.services\.network: NetworkManager is not available'
+[[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]] && known_noise+='|WARN mao\.core\.command: can '
+[[ ($fake_network -eq 1 || $fake_power -eq 1) && $fake_bluetooth -eq 0 ]] && known_noise+='|WARN quickshell\.dbus\.objectmanager: .*org\.bluez|WARN mao\.services\.bluetooth: '
+[[ ($fake_bluetooth -eq 1 || $fake_power -eq 1) && $fake_network -eq 0 ]] && known_noise+='|quickshell\.network: Network will not work|WARN mao\.services\.network: NetworkManager is not available'
 # Weather requests sent to the closed local port fail on purpose.
 [[ $fake_weather -eq 0 && $real_weather -eq 0 ]] && known_noise+='|WARN mao\.core\.command: weather: failed \(exit 7\): curl: \(7\) Failed to connect to 127\.0\.0\.1|WARN mao\.services\.weather: forecast request failed'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
