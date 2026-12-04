@@ -2523,7 +2523,7 @@ Settings section for the bars and their widgets (§8, §9).
 
 ## P4-029 — Shortcut Settings
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P4-019
 
@@ -2533,14 +2533,21 @@ Read-only list of mao-shell's global shortcuts and the user's Hyprland binds, wi
 
 **Acceptance criteria:**
 
-- [ ] Each mao-shell shortcut with the key bound to it in Hyprland, or none.
-- [ ] Conflicts shown; nothing is written to the Hyprland configuration.
+- [x] Each mao-shell shortcut with the key bound to it in Hyprland, or none.
+- [x] Conflicts shown; nothing is written to the Hyprland configuration.
 
 **Validation:**
 
 - Headless test with a fake bind list; nested check.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `services/hyprland/BindService.qml` (logic in `shortcutLogic.js`: `parseBinds`, `scanLua`, `conflicts`, `overview`) and section `shortcuts` (`modules/settings/ShortcutList.qml`): each shortcut with its keys and state, how to write a bind, the keys used twice and every Hyprland bind on request. With Hyprland 0.57's Lua configuration the live binds do not name their target, so the keys are read from the configuration files and confirmed against the live binds.
+- Unit tests: `tst_bindReview.qml` (5, fake bind list and fake Lua files), `tst_settingsLogic.qml`. Integration: `bind-service.sh` with a fake `hyprctl`: Lua files through `require`, bound/conflict/inactive/unbound, a missing required file, a conf bind list, unreadable output and no `hyprctl`; the configuration files are unchanged. `check.sh`: 55 passed.
+- Nested run: the section lists the nested binds (SUPER + C, SUPER + SPACE and F1, F2, F3, SUPER + ESCAPE; Settings without keys); a `hyprctl reload` of the nested Hyprland read the binds again. Screenshot reviewed.
+- Read-only check of the real configuration (headless shell, real `hyprctl binds -j` output saved to a file): 10 files read, `SUPER + ALT + D` found for the dashboard and active, no conflicts among 57 binds.
+- Not done: changing shortcuts from the window (§29.2); this task is read only.
+- Pending: user check.
 
 ## P4-020 — Desktop Edit Mode
 

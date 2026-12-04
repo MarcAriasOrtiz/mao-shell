@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Settings: a Shortcuts section, read only, with the keys bound to each mao-shell shortcut in Hyprland and whether they are active, the keys that do two things, every Hyprland bind on request and how to write a bind. It reads the binds and the Lua configuration files, and never changes them.
 - Settings: a Bars section with each bar's visibility (always, hide automatically, hidden) and its widgets: add any widget that fits the bar, order them with arrows that also move them between the start, center and end, hide or remove them, change their options and move them to another bar. Changes show at once on every monitor.
 - Settings: an Icons section with every icon as it looks now. Any icon can be replaced with an SVG file, which is checked (drawings only, no scripts or links to other files) and copied to `~/.config/mao-shell/icons/`, and switched back to the base icon without deleting the file.
 - Settings: a Notifications section with the cards (on or off, how many at once), the daily Do Not Disturb schedule, whether critical ones get through, the applications that get through, and rules by application for importance and kind. Applications come from the notification history.

@@ -690,6 +690,11 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Active window:** `windowTitle(screen)` is the title of the window last focused on that monitor. It is shown only while the window is on the monitor's visible workspace or its open special workspace; otherwise it is "".
   - IPC `hyprland`: `workspaces <screen>`, `focus <id>`, `toggleSpecial <name>`, `title <screen>`.
   - Without Hyprland its status is `unavailable`, nothing is registered and the models are empty.
+- **Bind review** (`services/hyprland/BindService.qml`, P4-029): read only, it never writes the Hyprland configuration.
+  - `refresh()` reads `hyprctl binds -j`. With a Lua configuration a live bind's argument is an opaque reference, so the keys of `mao-shell:*` shortcuts come from the configuration files: `MAO_SHELL_HYPR_CONFIG` (the nested session's) or `$XDG_CONFIG_HOME/hypr/hyprland.lua` and the files it `require`s (at most 40), read with `cat`. `shortcutLogic.scanLua` resolves string literals and `local` strings joined with `..`; other key expressions count as bound with unknown keys. With a hyprland.conf configuration the live argument names the shortcut and no file is read.
+  - `shortcuts` (`overview`): each shortcut's keys and state: `bound` (a live global bind on those keys), `conflict` (also bound to something else), `inactive` (in the files but not live) or `unbound`. `conflicts`: keys bound twice in the same submap and kind.
+  - Nothing is polled: the settings section refreshes when shown, and `HyprlandService` calls `BindService.configReloaded()` on Hyprland's `configreloaded` event.
+  - IPC `binds`: `refresh`, `snapshot`. Tested with a fake `hyprctl` (`tests/integration/bind-service.sh`).
   - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
 - **System metrics** (`services/system/SystemMetricsService.qml`, logic in `metricsLogic.js`):
   - `coreUsage` is the use per online core. `fans` are the hwmon fans that have turned at least once, since an empty header also reads 0. NVIDIA fans come from `nvidia-smi` in percent.

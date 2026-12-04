@@ -188,6 +188,16 @@ FocusScope {
         }
 
         Loader {
+            active: root.field?.kind === "shortcuts"
+            visible: active
+            width: parent.width
+
+            sourceComponent: ShortcutList {
+                width: parent?.width ?? 0
+            }
+        }
+
+        Loader {
             id: widgetEditor
 
             active: root.field?.kind === "widgets"

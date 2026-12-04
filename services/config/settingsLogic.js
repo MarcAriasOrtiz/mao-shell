@@ -20,7 +20,9 @@
 //                  [{ app, urgency?, kind? }] (notificationLogic.js);
 //   kind "icons":  icon names that keep the base icon (the icon editor);
 //   kind "widgets": the widget list of the bar `edge` (barSettingsLogic.js,
-//                  edited by the widget editor).
+//                  edited by the widget editor);
+//   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
+//                  (BindService); `path` is not a setting and nothing is saved.
 // Its texts are the translation keys settings.field.<path>.label and
 // .description; a choice's option texts are settings.option.<path>.<value>.
 // ConfigService checks the type again; ranges and options are checked here.
@@ -51,6 +53,9 @@ const SECTIONS = [
         { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
     ]) },
+    { id: "shortcuts", icon: "keyboard", fields: [
+        { path: "shortcuts", kind: "shortcuts" }
+    ] },
     { id: "weather", icon: "weather-partly", fields: [
         { path: "weather.enabled", kind: "toggle" },
         { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
@@ -154,6 +159,8 @@ function validate(path, value, values) {
             return { value: value, error: "settings.error.icon" };
         return { value: Array.from(new Set(items)), error: "" };
     }
+    if (f.kind === "shortcuts")
+        return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);
     if (f.kind === "rules") {

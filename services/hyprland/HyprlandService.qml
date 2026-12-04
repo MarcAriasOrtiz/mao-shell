@@ -156,6 +156,8 @@ Singleton {
         }
 
         function onRawEvent(event) {
+            if (event.name === "configreloaded")
+                BindService.configReloaded();
             if (event.name !== "activespecial")
                 return;
             const parsed = Workspaces.parseActiveSpecial(event.data);

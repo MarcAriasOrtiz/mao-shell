@@ -8,7 +8,8 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "icons", "bars", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "icons", "bars", "shortcuts", "weather", "system"]);
+        compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
         compare(Logic.field("bars.top.visibility").options, ["always", "autohide", "hidden"]);
         compare(Logic.section("nope"), null);
