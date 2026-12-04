@@ -16,6 +16,7 @@ import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
 import qs.services.config
+import qs.services.files
 import qs.services.hyprland
 import qs.services.media
 import qs.services.network
@@ -73,6 +74,7 @@ ShellRoot {
     readonly property string trayStatus: TrayService.status
     readonly property string weatherStatus: WeatherService.status
     readonly property string bindsStatus: BindService.status
+    readonly property string filesStatus: FileService.status
 
     LoggingCategory {
         id: log

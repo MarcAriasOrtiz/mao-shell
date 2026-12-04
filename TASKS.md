@@ -1997,7 +1997,7 @@ Launcher window and application search (§19.1–19.2).
 
 ## P4-005 — Launcher: Calculator and File Search
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-004
 
@@ -2007,15 +2007,22 @@ Prefix modes `c` and `f` (§19.3–19.4).
 
 **Acceptance criteria:**
 
-- [ ] The calculator handles arithmetic, parentheses, percentages and powers with its own parser (no `eval`); errors do not close the launcher and results are not copied.
-- [ ] File search covers the home directory with hidden files, substring and fuzzy matching, bounded results and cancellation of stale searches, through `CommandRunner`.
-- [ ] Files open with their default application; file names are data, never shell text, and are not logged.
+- [x] The calculator handles arithmetic, parentheses, percentages and powers with its own parser (no `eval`); errors do not close the launcher and results are not copied.
+- [x] File search covers the home directory with hidden files, substring and fuzzy matching, bounded results and cancellation of stale searches, through `CommandRunner`.
+- [x] Files open with their default application; file names are data, never shell text, and are not logged.
 
 **Validation:**
 
 - Unit tests with hostile names and expressions; integration test on a temporary home; search cost measured.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `modules/launcher/calculatorLogic.js` (parser, `format`, mode `c `) and the calculator view in `LauncherView.qml`; `services/files/FileService.qml` and `fileSearchLogic.js` (mode `f `), new directory `services/files/` (DESIGN_PATTERNS §20). IPC `launcher open <text>`.
+- Unit tests: `tst_calculatorLogic.qml` (9: arithmetic, powers, percentages, errors, hostile input such as `alert(1)`, `$(reboot)`, 300 characters and 100 nested levels), `tst_fileSearchLogic.qml` (8: glob and shell text in queries, NUL output with newlines in names, ranking).
+- Integration: `file-service.sh` on a temporary home with hostile names (`$(touch PWNED).txt`, `-rf`, `star*[x].md`, a newline): substring, fuzzy, path and hidden matches, the result limit, only the latest of three quick queries answered, `xdg-open` (fake) given one absolute path, a non-result refused, nothing executed and no names in the log. `check.sh`: 57 passed.
+- Search cost on the real home (660,000 entries, read only, headless, names not printed): first results about 100 ms, complete 0.3–2.4 s depending on the query; a full `find` pass is about 1.3–1.6 s, so the first pass is limited to four folder levels.
+- Nested run (over IPC `launcher open`): "f hyprland" gave 27 results; switching to the calculator and closing the launcher cancelled the search. The first run found that the view read a not yet updated binding when the text changed (fixed: the query is read from the text). Screenshots could not be taken: the nested window was behind another window.
+- Pending: user check of both modes.
 
 ## P4-006 — Launcher: Global Search, Quick Actions and Command Mode
 

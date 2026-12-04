@@ -660,6 +660,13 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Usage is in `$XDG_STATE_HOME/mao-shell/usage.json` (state, not configuration), at most 500 entries.
   - `settingsApps`: the installed applications whose desktop entry has the category `Settings`, by name. The Control Center opens them (`COMPONENT_SPECS.md` §21.8); the list is whatever is installed.
   - `LauncherView` keeps the focus in the search field and forwards the list keys.
+  - **Modes** by prefix, with a space so typing an application never switches mode: `c ` is the calculator (`calculatorLogic.js`, its own recursive-descent parser, never `eval`; arithmetic, parentheses, powers, `%` and `a ± b%`; length and nesting limits). Enter keeps the result in the field and in a five-line history of that opening; nothing is copied. `f ` searches files through `FileService`.
+  - IPC `launcher open <text>` opens it with text already typed (the module's own `IpcHandler`: the text is launcher UI state, not a service's).
+- **Files** (`services/files/FileService.qml`, logic in `fileSearchLogic.js`, `COMPONENT_SPECS.md` §19.3):
+  - `search(query)`: 200 ms after the last change; a newer query cancels the running one, and stale answers are dropped. `find` runs through `CommandRunner` as `sh -c <fixed script> sh <args>`: the query only reaches it as escaped glob arguments (`-iname`, or `-ipath` when it has `/`), substring and fuzzy (`*a*b*c*`). Hidden files are included; `-xdev`; at most 2000 matches (`head -z`), 50 shown, ranked by whole name, name start, name, path, then fuzzy, fewer folders first.
+  - Two passes: the first four folder levels (about 40 ms in a 660,000-entry home), then the whole tree (about 1.5 s), which completes the list. Measured 2026-12-04: first results about 100 ms and complete in about 1.7 s through IPC.
+  - `open(path)` accepts only a current result and runs `xdg-open <absolute path>` detached. File names and queries are never logged.
+  - `MAO_SHELL_FILES_ROOT` replaces `$HOME` in tests. IPC `files`: `search`, `results`, `open`.
 - **General Dashboard** (`modules/dashboard/`, `COMPONENT_SPECS.md` §21.4): the lateral panel `dashboard`, opened by the right bar's `dashboard` widget (`DashboardButton.qml`), the global shortcut `mao-shell:dashboard` or IPC (`panels open dashboard <screen>`).
   - `GeneralView.qml`: two asymmetric columns (clock, date, calendar and quick actions; weather, performance, network and devices), then the monitor's workspaces and active window. Everything comes from existing services; the view holds a metrics consumer only while shown.
   - A click on a block (`DashboardBlock.qml`; hover only highlights) opens its detail as a subpanel: `WeatherCard`, `PerformanceDashboard`, `NetworkDashboard` and `BluetoothDashboard`, reused from `modules/bar/widgets/` through a relative directory import (`qs.modules.bar.widgets` is not a Quickshell module).
@@ -1074,6 +1081,7 @@ mao-shell/
 │   ├── media/
 │   ├── clipboard/
 │   ├── weather/
+│   ├── files/
 │   ├── updates/
 │   ├── tray/
 │   ├── session/

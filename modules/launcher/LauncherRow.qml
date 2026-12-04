@@ -4,7 +4,7 @@ import qs.components.text
 import qs.services.applications
 import qs.services.theme
 
-// One application: icon, name and description. Signals: launched() - click;
+// One result (an application, a setting or a file): icon, name and description. Signals: launched() - click;
 // pointed() - the pointer moved over it (not when the list scrolls below it).
 Item {
     id: root
@@ -15,8 +15,9 @@ Item {
     signal launched()
     signal pointed()
 
-    readonly property bool setting: root.modelData.kind === "setting"
-    readonly property string imageSource: root.setting ? "" : ApplicationService.iconSource(root.modelData.icon)
+    // Settings and files use the shell's own icons.
+    readonly property bool symbolic: root.modelData.kind === "setting" || root.modelData.kind === "file"
+    readonly property string imageSource: root.symbolic ? "" : ApplicationService.iconSource(root.modelData.icon)
 
     width: ListView.view?.width ?? 0
 
@@ -47,9 +48,9 @@ Item {
         Icon {
             anchors.centerIn: parent
             visible: root.imageSource === "" || image.status === Image.Error
-            name: root.setting ? root.modelData.icon : "app"
+            name: root.symbolic ? root.modelData.icon : "app"
             size: "lg"
-            tone: root.setting ? "normal" : "muted"
+            tone: root.symbolic ? "normal" : "muted"
         }
     }
 
@@ -62,6 +63,8 @@ Item {
 
         TextLabel {
             width: parent.width
+            elide: Text.ElideMiddle
+            maximumLineCount: 1
             text: root.modelData.name
         }
 

@@ -4,33 +4,76 @@ import QtQuick
 import qs.components.inputs
 import qs.components.layouts
 import qs.components.panels
+import qs.components.text
 import qs.services.applications
 import qs.services.config
+import qs.services.files
 import qs.services.panels
 import qs.services.theme
 import "launcherLogic.js" as Logic
+import "calculatorLogic.js" as Calc
 
 // The launcher's content. The search field keeps the focus: arrows and Page
 // Up/Down move the selection and Enter launches it. The field stays in place
 // while the list grows and shrinks. Matching settings (COMPONENT_SPECS.md
 // §19.7) come after the first three applications and open the settings window
 // on them.
+//
+// Modes by prefix (§19.3, §19.4): "c " turns the launcher into a calculator
+// (the expression and its result; Enter keeps the result in the field and in
+// a short history, nothing is copied); "f " searches files in the home
+// directory (FileService) and opens the chosen one with its default
+// application.
 FocusScope {
     id: root
 
     readonly property int rowHeight: ThemeService.textSize + ThemeService.textSizeSm + 2 * ThemeService.spacingMd + ThemeService.spacingSm
     readonly property real topSpace: Math.round(root.height * 0.2)
-    readonly property var apps: ApplicationService.search(field.text)
-    readonly property var settings: SettingsService.search(field.text, 3).map(s => ({
+    readonly property var expression: Calc.expression(field.text)
+    readonly property var fileQuery: root.expression === null ? FileService.fileQuery(field.text) : null
+    readonly property string mode: root.expression !== null ? "calc" : root.fileQuery !== null ? "files" : "apps"
+    readonly property var calc: root.expression === null ? null : Calc.evaluate(root.expression)
+    readonly property string decimal: TranslationService.tr("launcher.calc.decimal")
+    // Results kept with Enter in this opening of the launcher, newest first.
+    property var history: []
+
+    readonly property var apps: root.mode === "apps" ? ApplicationService.search(field.text) : []
+    readonly property var settings: root.mode !== "apps" ? [] : SettingsService.search(field.text, 3).map(s => ({
         kind: "setting", id: `setting:${s.section}:${s.path}`, section: s.section, path: s.path,
         name: s.label, description: s.path === "" ? TranslationService.tr("launcher.settingsSection") : s.sectionTitle, icon: s.icon
     }))
-    readonly property var results: root.apps.slice(0, 3).concat(root.settings, root.apps.slice(3))
+    readonly property var files: root.mode !== "files" ? [] : FileService.results.map(f => ({
+        kind: "file", id: f.path, path: f.path, name: f.name, description: f.dir, icon: f.kind === "d" ? "folder" : "file"
+    }))
+    readonly property var results: root.mode === "files" ? root.files : root.mode === "calc" ? [] : root.apps.slice(0, 3).concat(root.settings, root.apps.slice(3))
+    readonly property string emptyText: root.mode !== "files" ? TranslationService.tr("launcher.empty")
+        : TranslationService.tr(`launcher.files.${FileService.searchStatus === "ready" ? "none" : FileService.searchStatus}`)
+
+    // Enter in the calculator: the result stays in the field and the history.
+    function keepResult() {
+        if (root.calc === null || root.calc.error !== "")
+            return;
+        const result = Calc.format(root.calc.value, root.decimal);
+        root.history = [{ expression: root.expression.trim(), result: result }].concat(root.history).slice(0, 5);
+        field.text = `c ${result}`;
+    }
 
     function launch(index: int) {
+        if (root.mode === "calc") {
+            root.keepResult();
+            return;
+        }
         const app = root.results[index] ?? null;
         if (app === null)
             return;
+        if (app.kind === "file") {
+            const error = FileService.open(app.path);
+            if (error === "")
+                PanelService.close("launcher");
+            else
+                field.error = TranslationService.tr(error);
+            return;
+        }
         if (app.kind === "setting") {
             SettingsService.openSection(app.section, app.path);
             PanelService.close("launcher");
@@ -41,6 +84,11 @@ FocusScope {
             PanelService.close("launcher");
         else
             field.error = TranslationService.tr(error);
+    }
+
+    // Starts with some text already typed (IPC `launcher open <text>`).
+    function setText(text: string) {
+        field.text = text;
     }
 
     function move(step: int) {
@@ -87,7 +135,7 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.topSpace
         width: Logic.width(root.width - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
-        height: field.height + list.height + ThemeService.spacingMd + 2 * box.padding
+        height: field.height + (root.mode === "calc" ? calculator.height : list.height) + ThemeService.spacingMd + 2 * box.padding
         translucent: true
         bordered: true
         radius: ThemeService.radiusLg
@@ -116,12 +164,67 @@ FocusScope {
             maximumLength: 256
             placeholder: TranslationService.tr("launcher.placeholder")
             onEdited: field.error = ""
+            // Only the latest file query is searched; leaving the mode cancels it.
+            // Read from the text itself: the fileQuery binding may not be updated yet here.
+            onTextChanged: FileService.search(FileService.fileQuery(field.text) ?? "")
             onAccepted: root.launch(list.currentIndex)
+        }
+
+        // Calculator mode.
+        Column {
+            id: calculator
+
+            visible: root.mode === "calc"
+            anchors.top: field.bottom
+            anchors.topMargin: ThemeService.spacingMd
+            width: parent.width
+            spacing: ThemeService.spacingSm
+
+            TextLabel {
+                width: parent.width
+                size: "lg"
+                mono: true
+                elide: Text.ElideLeft
+                tone: root.calc?.error === "empty" ? "muted" : "normal"
+                text: root.calc?.error === "empty" ? TranslationService.tr("launcher.calc.hint") : root.expression?.trim() ?? ""
+            }
+
+            TextLabel {
+                width: parent.width
+                size: "xl"
+                font.bold: true
+                mono: root.calc?.error === ""
+                elide: Text.ElideLeft
+                visible: root.calc?.error !== "empty"
+                color: root.calc?.error === "" ? ThemeService.text : ThemeService.error
+                text: root.calc === null ? "" : root.calc.error === "" ? `= ${Calc.format(root.calc.value, root.decimal)}`
+                    : TranslationService.tr(`launcher.calc.error.${root.calc.error}`)
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            Repeater {
+                model: root.history
+
+                TextLabel {
+                    id: kept
+
+                    required property var modelData
+
+                    width: calculator.width
+                    size: "sm"
+                    tone: "muted"
+                    mono: true
+                    elide: Text.ElideLeft
+                    text: `${kept.modelData.expression} = ${kept.modelData.result}`
+                }
+            }
         }
 
         ScrollList {
             id: list
 
+            visible: root.mode !== "calc"
             readonly property int rows: Logic.rows(root.results.length, root.rowHeight, root.height - root.topSpace - field.height - 2 * box.padding - 3 * ThemeService.spacingXl)
 
             anchors.top: field.bottom
@@ -130,7 +233,7 @@ FocusScope {
             height: list.rows * root.rowHeight
             model: root.results
             label: TranslationService.tr("launcher.results")
-            emptyText: TranslationService.tr("launcher.empty")
+            emptyText: root.emptyText
             onActivated: index => root.launch(index)
             // A new result list starts at its best match.
             onCountChanged: list.select()

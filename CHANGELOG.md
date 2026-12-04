@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Weather: a failed geolocation without earlier data no longer retries every second; it waits five minutes, then longer after each failure.
+- Launcher: `c ` turns it into a calculator (arithmetic, parentheses, powers and percentages, with its own parser), where Enter keeps the result without copying it; `f ` searches files in the home folder, hidden ones included, by name, path or approximate spelling, shows the first results at once and the rest after the full search, and opens the chosen file with its default application. `qs ipc call launcher open <text>` opens it with text already typed.
 - Settings: a Shortcuts section, read only, with the keys bound to each mao-shell shortcut in Hyprland and whether they are active, the keys that do two things, every Hyprland bind on request and how to write a bind. It reads the binds and the Lua configuration files, and never changes them.
 - Settings: a Bars section with each bar's visibility (always, hide automatically, hidden) and its widgets: add any widget that fits the bar, order them with arrows that also move them between the start, center and end, hide or remove them, change their options and move them to another bar. Changes show at once on every monitor.
 - Settings: an Icons section with every icon as it looks now. Any icon can be replaced with an SVG file, which is checked (drawings only, no scripts or links to other files) and copied to `~/.config/mao-shell/icons/`, and switched back to the base icon without deleting the file.
