@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 66% (19 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 69% (20 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2523,7 +2523,7 @@ Settings section for the bars and their widgets (§8, §9).
 
 ## P4-029 — Shortcut Settings
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-019
 
@@ -2547,7 +2547,7 @@ Read-only list of mao-shell's global shortcuts and the user's Hyprland binds, wi
 - Nested run: the section lists the nested binds (SUPER + C, SUPER + SPACE and F1, F2, F3, SUPER + ESCAPE; Settings without keys); a `hyprctl reload` of the nested Hyprland read the binds again. Screenshot reviewed.
 - Read-only check of the real configuration (headless shell, real `hyprctl binds -j` output saved to a file): 10 files read, `SUPER + ALT + D` found for the dashboard and active, no conflicts among 57 binds.
 - Not done: changing shortcuts from the window (§29.2); this task is read only.
-- Pending: user check.
+- User check (2026-12-04): works well.
 
 ## P4-020 — Desktop Edit Mode
 
