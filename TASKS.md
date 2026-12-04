@@ -2051,7 +2051,7 @@ Settings, modules, devices and actions in search, and the allow-listed command m
 
 - [x] `services/applications/CommandModeService.qml` and `commandModeLogic.js` (allow-list, word splitting, per-command option rules, `ip` read only, `ping` count), `modules/launcher/CommandView.qml`; `modules/launcher/launcherActions.js` and the actions in `LauncherView.qml`. Settings in search were already done in P4-019; files stay behind the `f ` prefix (P4-005), so a plain search never walks the home folder.
 - Unit tests: `tst_commandModeLogic.qml` (9: allowed lines, refused options such as `date -s`, `nvidia-smi -pm`, `ip addr add`, `ping -f`, chained or quoted shell text), `tst_launcherActions.qml` (4).
-- Integration: `command-mode.sh` with fake commands: arguments arrive as typed and `$HOME` is not expanded, stdout, stderr and exit code kept, escape sequences removed, `-c 4` added to ping, refused and missing commands explained and never run, one command at a time, cancel, `help` and `clear`. `check.sh`: 58 passed.
+- Integration: `command-mode.sh` with fake commands: arguments arrive as typed and `$HOME` is not expanded, stdout, stderr and exit code kept, escape sequences removed, `-c 4` added to ping, refused and missing commands explained and never run, one command at a time, cancel, `help` and `clear`. `check.sh`: 59 passed.
 - Nested run: `uname -sr`, `df -h /` and `ping -c 1 127.0.0.1` ran (exit 0), `rm -rf ~` was refused; no QML errors. Screenshots could not be taken (the nested window was behind another window).
 - Not verified on screen: running a quick action with Enter (same service calls as the dashboard and Control Center).
 - Pending: user check.
