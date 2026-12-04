@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 48% (12 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 52% (13 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2287,7 +2287,7 @@ Tray widget (§23).
 
 ## P4-015 — Calendar and Weather
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-001, P4-002
 
@@ -2318,7 +2318,7 @@ Clock dashboard with calendar, and the weather service (§16).
 - Nested runs with `--fake-weather`: passed; screenshot of the clock panel (clock, date, calendar starting on Monday with today marked, weather card with hours and five days) reviewed.
 - Incident (2026-12-04 09:15): the `--fake-tray` nested session still open from P4-014 hot-reloaded the new code. It had been started before the closed-port default existed, so it made one real round of requests (ipwho.is and Open-Meteo) before the user's agreement and wrote `~/.cache/mao-shell/weather.json` (mode 600; the place was not logged). Found and reported to the user, session stopped. Sessions started since then carry the closed-port default. `run-nested.sh` now deletes the weather cache of `--fake-weather` and `--real-weather` runs whatever the outcome; before, an interrupted interactive run left it in the log directory (leftovers removed).
 - Real request: the user ran `run-nested.sh --temp-config --real-weather` (09:41): location from IP and forecast received, status ready, no errors.
-- Pending: the user's visual check of the panel.
+- User check (2026-12-04): looks very good. At the user's request the cache written by the incident was deleted.
 
 ## P4-016 — General Dashboard
 
