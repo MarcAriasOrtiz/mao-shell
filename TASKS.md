@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 62% (18 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 66% (19 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2495,7 +2495,7 @@ Settings section for icons: replaced icons and return to the base ones (`IconSer
 
 ## P4-028 — Bar and Widget Settings
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P2-004, P4-019
 
@@ -2519,7 +2519,7 @@ Settings section for the bars and their widgets (§8, §9).
 - Unit tests: `tst_barSettingsLogic.qml` (7), `tst_settingsLogic.qml`, `tests/core/tst_widgetRegistry.qml`. Integration: `settings-service.sh` adds, moves, hides, sets an option, moves to another bar and removes over IPC, refuses a wrong bar, an out-of-range option, a duplicate id and an unknown type, checks the file and the values after a restart. `check.sh`: 53 passed.
 - Nested run with a second (headless) output: the section renders; moving the clock to the left bar with seconds and hiding the bottom bar showed at once on the second monitor. Screenshots reviewed.
 - Not verified on screen: the option rows and "Move to" buttons of a chosen widget (same `editWidget` path as IPC, covered by the tests).
-- Pending: user check.
+- User check (2026-12-04): everything works as it should.
 
 ## P4-029 — Shortcut Settings
 
