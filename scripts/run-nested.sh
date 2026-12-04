@@ -216,6 +216,13 @@ fi
 
 # --- Setup -------------------------------------------------------------------
 
+# A run that was killed (SIGKILL) could not delete its weather cache, which
+# holds a location: remove those of runs whose nested Hyprland is gone.
+for old_weather in "$XDG_RUNTIME_DIR"/mao-shell-dev.*/weather; do
+    [[ -d "$old_weather" ]] || continue
+    old_dir="${old_weather%/weather}"
+    pgrep -f -- "$old_dir/hyprland.lua" >/dev/null 2>&1 || rm -rf -- "$old_weather"
+done
 work_dir="$(mktemp -d "$XDG_RUNTIME_DIR/mao-shell-dev.XXXXXX")"
 hypr_config="$work_dir/hyprland.lua"
 hypr_log="$work_dir/hyprland.log"
@@ -575,6 +582,8 @@ known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt
 [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 ]] && known_noise+='|WARN mao\.core\.command: can '
 [[ $fake_network -eq 1 && $fake_bluetooth -eq 0 ]] && known_noise+='|WARN quickshell\.dbus\.objectmanager: .*org\.bluez|WARN mao\.services\.bluetooth: '
 [[ $fake_bluetooth -eq 1 && $fake_network -eq 0 ]] && known_noise+='|quickshell\.network: Network will not work|WARN mao\.services\.network: NetworkManager is not available'
+# Weather requests sent to the closed local port fail on purpose.
+[[ $fake_weather -eq 0 && $real_weather -eq 0 ]] && known_noise+='|WARN mao\.core\.command: weather: failed \(exit 7\): curl: \(7\) Failed to connect to 127\.0\.0\.1|WARN mao\.services\.weather: forecast request failed'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
 if [[ -n "$problems" ]]; then
     printf '%s\n' "$problems" >&2
