@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 52% (13 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 56% (14 of 25 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2323,7 +2323,7 @@ Clock dashboard with calendar, and the weather service (§16).
 
 ## P4-016 — General Dashboard
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-003, P4-008, P4-010, P4-011, P4-015
 
@@ -2333,9 +2333,9 @@ General Dashboard (§21.1–21.4).
 
 **Acceptance criteria:**
 
-- [ ] Opened from the right bar button, IPC and shortcut.
-- [ ] Clock, calendar, weather, performance, network, devices, workspaces and active window, from existing services.
-- [ ] Quick actions; unsupported ones are hidden.
+- [x] Opened from the right bar button, IPC and shortcut.
+- [x] Clock, calendar, weather, performance, network, devices, workspaces and active window, from existing services.
+- [x] Quick actions; unsupported ones are hidden.
 
 **Validation:**
 
@@ -2350,7 +2350,7 @@ General Dashboard (§21.1–21.4).
 - Idle cost: metrics consumers 1 (bar) before opening, 2 open, 3 with the performance subpanel, back to 1 after closing (`metrics snapshot` now reports `consumers`).
 - Unit tests: `tst_dashboardLogic.qml`; `tst_lateralLogic.qml` updated for the wider subpanels. `check.sh`: 49 passed.
 - Seen, not changed (P4-003 behaviour): `panels open <name> <unknown screen>` by IPC keeps the panel state on a monitor that does not exist, so nothing shows until it is closed.
-- Pending: the user's check (`run-nested.sh --temp-config --private-bus --fake-weather`, F3 or the button).
+- User check (2026-12-04): works well; everything they looked at is functional. The `SUPER + ALT + D` bind stays a proposal (not applied).
 
 ## P4-017 — Control Center
 
