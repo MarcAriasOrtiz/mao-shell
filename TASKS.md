@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 72% (21 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 76% (22 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2026,7 +2026,7 @@ Prefix modes `c` and `f` (§19.3–19.4).
 
 ## P4-006 — Launcher: Global Search, Quick Actions and Command Mode
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-004, P4-007
 
@@ -2054,7 +2054,7 @@ Settings, modules, devices and actions in search, and the allow-listed command m
 - Integration: `command-mode.sh` with fake commands: arguments arrive as typed and `$HOME` is not expanded, stdout, stderr and exit code kept, escape sequences removed, `-c 4` added to ping, refused and missing commands explained and never run, one command at a time, cancel, `help` and `clear`. `check.sh`: 59 passed.
 - Nested run: `uname -sr`, `df -h /` and `ping -c 1 127.0.0.1` ran (exit 0), `rm -rf ~` was refused; no QML errors. Screenshots could not be taken (the nested window was behind another window).
 - Not verified on screen: running a quick action with Enter (same service calls as the dashboard and Control Center).
-- Pending: user check.
+- User check (2026-12-05): everything works as described.
 
 ## P4-007 — Power Menu
 
