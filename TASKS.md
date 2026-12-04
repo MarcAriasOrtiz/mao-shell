@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 60% (15 of 25 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 52% (15 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1856,8 +1856,9 @@ Verify the ROADMAP Phase 3 completion criteria and record the phase as complete.
 - **Command mode** (P4-006): decided 2026-12-02 that almost everything that is no danger to the system is allowed. It is read as a broad allow-list (§19.5), without a shell, privilege escalation or destructive commands. The concrete list is shown to the user before implementation.
 - ~~Geolocation and weather providers (P4-015).~~ Resolved 2026-12-02: ip-api.com for geolocation (about 45 requests per minute, non-commercial; its free endpoint is plain HTTP, to be verified and stated in the settings). Weather uses a free provider, Open-Meteo by default (§16.3), and the user can switch to another provider. The refresh interval is recorded in P4-015. Changed 2026-12-04 to ipwho.is over HTTPS (P4-015).
 - ~~Placement of the unassigned sections.~~ Resolved 2026-12-02 (see Out of scope; clipboard and files are P4-024 and P4-025).
+- ~~Settings surface and scope (P4-019).~~ Resolved 2026-12-04 (user decision): a normal Hyprland window (`FloatingWindow`), not a panel; the work is split. P4-019 is the window, navigation, search, IPC and the simple sections; notifications (P4-026), icons (P4-027), bars and widgets (P4-028) and shortcuts (P4-029) follow as separate tasks.
 
-**Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-005, P4-006, P4-018, P4-020, P4-022, P4-024, P4-025) → P4-021 → P4-023.
+**Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-026 to P4-029) → (P4-005, P4-006, P4-018, P4-020, P4-022, P4-024, P4-025) → P4-021 → P4-023.
 
 ## P4-001 — Translations
 
@@ -2406,26 +2407,110 @@ Wallpaper service and selector (§20).
 
 **Evidence:** —
 
-## P4-019 — Settings Interface
+## P4-019 — Settings Window
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P4-001, P4-003
 
 **Description:**
 
-User-facing configuration (§34.2, §34.4).
+The settings window (§34.2, §34.4) and its first sections. Decided 2026-12-04: a normal Hyprland window (`FloatingWindow`) in `modules/settings/`, with a section list on the left and the section on the right. Other sections are P4-026 to P4-029.
 
 **Acceptance criteria:**
 
-- [ ] Notifications: cards, Do Not Disturb hours and exceptions, and rules by application (P4-013).
-- [ ] Sections for what exists: icons (replaced icons, return to the base ones), bars and widgets, notifications, weather, wallpaper, language, accessibility and shortcuts (read-only, with conflicts).
-- [ ] Every change is validated and saved by the configuration service; invalid input is explained.
-- [ ] Sections can be opened directly by IPC and launcher search.
+- [ ] One window, opened from the Launcher search, the Control Center, a global shortcut and IPC (`settings open [section]`); opening it again focuses the same window.
+- [ ] Section list with keyboard navigation and a search over the settings.
+- [ ] Sections: language, accessibility, weather and system integration (battery alerts).
+- [ ] Every change is validated and saved by `ConfigService` at once (no save button); invalid input is explained and not saved.
 
 **Validation:**
 
-- Headless test of each setting; persistence across restart; keyboard check.
+- Headless test of each setting (value saved, invalid value refused); persistence across restart; keyboard check in a nested run.
+
+**Evidence:** —
+
+## P4-026 — Notification Settings
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-013, P4-019
+
+**Description:**
+
+Settings section for notifications (§22.7, P4-013).
+
+**Acceptance criteria:**
+
+- [ ] Cards (popups, maximum shown), Do Not Disturb schedule, critical exception and application exceptions.
+- [ ] Rules by application (kind and importance), listing the applications seen in the history.
+
+**Validation:**
+
+- Headless test of each setting; nested check of the section.
+
+**Evidence:** —
+
+## P4-027 — Icon Settings
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P4-002, P4-019
+
+**Description:**
+
+Settings section for icons: replaced icons and return to the base ones (`IconService`, P4-002).
+
+**Acceptance criteria:**
+
+- [ ] Every icon with its current look; replace it with a file and return to the base one.
+- [ ] Invalid files are refused with an explanation.
+
+**Validation:**
+
+- Headless test with temporary icon files; nested check.
+
+**Evidence:** —
+
+## P4-028 — Bar and Widget Settings
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P2-004, P4-019
+
+**Description:**
+
+Settings section for the bars and their widgets (§8, §9).
+
+**Acceptance criteria:**
+
+- [ ] Each bar's visibility; widgets added, removed and moved between sections; widget options that exist.
+- [ ] Changes apply live and survive a restart.
+
+**Validation:**
+
+- Headless test of the bar configuration; nested check on two outputs.
+
+**Evidence:** —
+
+## P4-029 — Shortcut Settings
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P4-019
+
+**Description:**
+
+Read-only list of mao-shell's global shortcuts and the user's Hyprland binds, with conflicts (§29).
+
+**Acceptance criteria:**
+
+- [ ] Each mao-shell shortcut with the key bound to it in Hyprland, or none.
+- [ ] Conflicts shown; nothing is written to the Hyprland configuration.
+
+**Validation:**
+
+- Headless test with a fake bind list; nested check.
 
 **Evidence:** —
 
@@ -2543,7 +2628,7 @@ Files section in the dashboard (§25). Added 2026-12-02 (user decision).
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P4-001 to P4-022, P4-024, P4-025
+- **Dependencies:** P4-001 to P4-022, P4-024 to P4-029
 
 **Description:**
 
