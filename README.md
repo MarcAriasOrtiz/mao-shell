@@ -1,0 +1,138 @@
+# mao-shell
+
+A desktop shell for **Hyprland** on **Arch Linux**, written in QML and JavaScript on top of [Quickshell](https://quickshell.org).
+
+mao-shell draws bars around the edges of each monitor, along with panels, a launcher and dashboards. Its colours come from your wallpaper through [Wallust](https://codeberg.org/explosion-mental/wallust). Hyprland still manages your windows. Wherever it can, mao-shell uses the services you already run (PipeWire, NetworkManager, BlueZ, UPower, MPRIS) instead of starting its own.
+
+> **Status: in development.** The latest release is `v0.3.0` (phases 0–3: architecture, bars and system integrations). Phase 4, the user-facing panels, is being built on `develop`. There is no installer yet: mao-shell runs from the repository in a nested Hyprland session, so it never touches your real desktop.
+
+## Features
+
+Everything below works on `develop` and is covered by tests.
+
+**Shell**
+- Bars around the edges of every monitor. They follow monitor hotplug and scaling, have their own visibility modes and use a configurable widget layout.
+- Workspaces, active window, clock, performance (CPU, memory, GPU, temperatures), audio, media, network, Bluetooth, updates, notifications and a system tray.
+- A theme generated from the Wallust palette, with a fallback palette, reduced-motion and high-contrast options, and Spanish and English translations.
+
+**Panels and surfaces**
+- **Launcher**: search over installed applications, ranked by your usage. It also finds settings.
+- **General Dashboard**: clock, calendar, weather, performance, network, devices, workspaces and quick actions.
+- **Control Center**: volume and microphone, Wi-Fi, VPNs, Bluetooth and the installed settings applications. Brightness and battery appear only on hardware that has them.
+- **Dashboards** for audio and media (MPRIS, with seeking), network (Wi-Fi connect and forget), Bluetooth (pairing with every kind of code), updates, weather (Open-Meteo) and notifications. Notifications have a history, Do Not Disturb and per-application rules.
+- **Power menu**: suspend, log out, reboot and shut down, through logind, with confirmation.
+- **Settings window**: a normal window with search. Every change is checked and saved at once.
+
+**Design rules**
+- Modules never run commands or talk to daemons themselves. Shared services own every integration, and a module that fails does not take the rest down.
+- Polling runs only while something is on screen. Commands run asynchronously, as argument arrays, never as shell strings.
+- Keyboard navigation and visible focus everywhere.
+
+## Requirements
+
+| | |
+|---|---|
+| Required | Hyprland (developed on 0.57, Lua configuration), Quickshell 0.3.x, Qt 6 |
+| Theme | Wallust with the mao-shell template (see below); without it a fallback palette is used |
+| Optional, detected at runtime | PipeWire + WirePlumber, NetworkManager, BlueZ (`bluetoothctl` for pairing), UPower, `iproute2`, `curl` (weather), `pacman-contrib` and `yay` (updates), `nvidia-smi`, `notify-send` |
+| Development | `python3` with PyGObject (test fakes), `dbus-daemon`, `jq`, `grim`, `shellcheck`, `qt6-declarative` (qmllint, qmltestrunner) |
+
+A missing optional service only disables the parts that need it.
+
+## Trying it
+
+mao-shell is not installed anywhere yet. Run it from the repository inside a nested Hyprland window:
+
+```sh
+git clone https://github.com/MarcAriasOrtiz/mao-shell.git
+cd mao-shell
+scripts/run-nested.sh --temp-config --private-bus
+```
+
+Inside the window, F1 opens the launcher, F2 the power menu and F3 the dashboard.
+
+Use these options to try the controls without touching your real system:
+
+| Option | What it fakes |
+|---|---|
+| `--temp-config` | A throw-away `~/.config/mao-shell` |
+| `--private-bus` | Its own session D-Bus (tray, notifications, MPRIS) |
+| `--fake-media` | A private PipeWire with test devices and two MPRIS players |
+| `--fake-network` | NetworkManager with Ethernet and Wi-Fi |
+| `--fake-bluetooth` | BlueZ with devices to pair |
+| `--fake-power` | A laptop battery and a screen backlight |
+| `--fake-weather` / `--real-weather` | A local weather server / the real services. With neither, weather requests go nowhere. |
+| `--fake-updates` | Pending updates |
+
+`scripts/run-nested.sh --help` lists every option.
+
+> Without `--fake-media`, the audio sliders change your real volume.
+
+### Wallust palette
+
+mao-shell reads `~/.cache/mao-shell/wallust.json`. To have Wallust write it, copy `config/wallust/mao-shell.json` to `~/.config/wallust/templates/` and add this entry under `[templates]` in `~/.config/wallust/wallust.toml`:
+
+```toml
+mao-shell.template = 'mao-shell.json'
+mao-shell.target = '~/.cache/mao-shell/wallust.json'
+```
+
+### Shortcuts
+
+mao-shell registers global shortcuts (`mao-shell:launcher`, `mao-shell:dashboard`, `mao-shell:settings`, …) but never edits your Hyprland configuration. You bind them yourself, for example:
+
+```lua
+hl.bind(mainMod .. " + ALT + D", hl.dsp.global("mao-shell:dashboard"))
+```
+
+The full list and the proposed binds are in [docs/HYPRLAND_INTEGRATION.md](docs/HYPRLAND_INTEGRATION.md).
+
+## Development
+
+```sh
+scripts/check.sh            # qmllint, shellcheck, unit tests and headless integration tests
+scripts/check.sh --runtime  # plus a nested Hyprland run with monitor hotplug
+```
+
+Integration tests start the shell headless, with temporary XDG directories, private D-Bus buses and fake services. They never touch your audio, network, Bluetooth or configuration.
+
+The code is organised like this:
+
+```text
+shell.qml     entry point
+core/         module loading, command runners, per-monitor scopes
+services/     one owner per integration (audio, network, theme, config, …)
+components/   reusable controls, panels, icons and text
+modules/      bar, launcher, dashboard, control-center, settings, power-menu
+config/       defaults.json, the configuration schema
+translations/ es.json, en.json
+tests/        unit tests (tst_*.qml) and integration tests (tests/integration)
+```
+
+The project documents describe how the work is done:
+
+| Document | Contents |
+|---|---|
+| [ROADMAP.md](ROADMAP.md) | Phases and milestones |
+| [TASKS.md](TASKS.md) | Tasks, status and evidence |
+| [COMPONENT_SPECS.md](COMPONENT_SPECS.md) | Expected behaviour of every component |
+| [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md) | Architecture, service interfaces and conventions |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, by release |
+| [AGENTS.md](AGENTS.md) | Rules for AI agents working on the repository |
+
+Work happens on `develop`. `main` receives only tagged releases (`vX.Y.Z`; one minor version per phase).
+
+## Roadmap
+
+| Phase | | Status |
+|---|---|---|
+| 0–3 | Foundation, architecture, bars, system integrations | Released (`v0.3.0`) |
+| 4 | Core user experience: panels, dashboards, launcher, settings | In progress |
+| 5 | Visual refinement and customisation | Planned |
+| 6 | mao Assistant | Planned |
+| 7 | Reliability, compatibility and optimisation | Planned |
+| 8 | Installation, maintenance and release | Planned |
+
+## License
+
+[MIT](LICENSE) © 2026 Marc Arias Ortiz
