@@ -29,3 +29,24 @@ function problem(text) {
 function usesCustom(name, available, enabled, baseNames) {
     return enabled === true && available === true && !(Array.isArray(baseNames) && baseNames.includes(name));
 }
+
+// The file to import: an absolute path or one starting with ~/, without
+// control characters, ending in .svg. "" when not usable.
+function importPath(path, home) {
+    let p = String(path ?? "").trim();
+    if (p.startsWith("~/") && String(home ?? "").startsWith("/"))
+        p = String(home).replace(/\/+$/, "") + p.slice(1);
+    // eslint-disable-next-line no-control-regex
+    if (!p.startsWith("/") || /[\u0000-\u001f]/.test(p) || !/\.svg$/i.test(p) || p.length > 4096)
+        return "";
+    return p;
+}
+
+// Translation key of a problem() reason.
+function problemKey(problem) {
+    if (problem.startsWith("larger"))
+        return "settings.icons.error.large";
+    if (problem === "not an SVG file")
+        return "settings.icons.error.notSvg";
+    return problem === "contains scripts or entities" ? "settings.icons.error.script" : "settings.icons.error.external";
+}

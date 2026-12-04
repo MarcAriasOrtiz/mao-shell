@@ -19,6 +19,11 @@ import "iconOverrideLogic.js" as Logic
 // A file that is not a plain SVG drawing is ignored with a warning. If the
 // directory is created while the shell runs, `qs ipc call icons reload` (or
 // opening it again) finds it.
+//
+// importFile(name, path) copies an SVG chosen by the user into that directory
+// as <name>.svg (the settings window, P4-027). It is checked like any user
+// icon first, and it is never written anywhere else. `importState` follows it:
+// { name, status: "reading" | "ok" | <translation key> }.
 Singleton {
     id: root
 
@@ -29,6 +34,7 @@ Singleton {
     readonly property var custom: d.custom
     readonly property bool customEnabled: ConfigService.values.icons?.custom ?? true
     readonly property var baseNames: ConfigService.values.icons?.base ?? []
+    readonly property var importState: d.importState
 
     function isCustom(name: string): bool {
         return Logic.usesCustom(name, Object.prototype.hasOwnProperty.call(d.custom, name), root.customEnabled, root.baseNames);
@@ -50,6 +56,24 @@ Singleton {
         return ConfigService.set("icons.base", base ? rest.concat([name]) : rest);
     }
 
+    // Starts copying `path` (absolute, or starting with ~/) as the icon
+    // `name`. Returns "" when started, or a translation key.
+    function importFile(name: string, path: string): string {
+        if (Logic.nameOf(`${name}.svg`) === "")
+            return "settings.icons.error.name";
+        const file = Logic.importPath(path, Quickshell.env("HOME") ?? "");
+        if (file === "")
+            return "settings.icons.error.path";
+        if (d.importing)
+            return "settings.icons.error.busy";
+        d.importing = true;
+        d.importState = { name: name, status: "reading" };
+        importer.target = name;
+        importer.path = "";
+        importer.path = file;
+        return "";
+    }
+
     function reload(): void {
         folder.folder = "";
         folder.folder = `file://${root.userDir}`;
@@ -60,6 +84,16 @@ Singleton {
 
         property var custom: ({})
         property int revision: 0
+        property bool importing: false
+        property var importState: ({ name: "", status: "" })
+
+        function finishImport(status) {
+            d.importState = { name: importer.target, status: status };
+            d.importing = false;
+            importer.path = "";
+            if (status !== "ok")
+                console.warn(log, `icon ${importer.target} not replaced: ${status}`);
+        }
 
         function accept(name, text) {
             const problem = Logic.problem(text);
@@ -81,6 +115,47 @@ Singleton {
             delete next[name];
             d.custom = next;
         }
+    }
+
+    // Reads the chosen file; nothing is written until it passes the check.
+    FileView {
+        id: importer
+
+        property string target: ""
+
+        printErrors: false
+        onLoaded: {
+            if (!d.importing || importer.path === "")
+                return;
+            const text = importer.text();
+            const problem = Logic.problem(text);
+            if (problem !== "") {
+                d.finishImport(Logic.problemKey(problem));
+                return;
+            }
+            writer.path = `${root.userDir}/${importer.target}.svg`;
+            writer.setText(text);
+        }
+        onLoadFailed: err => {
+            if (d.importing && importer.path !== "")
+                d.finishImport(err === FileViewError.FileNotFound ? "settings.icons.error.missing" : "settings.icons.error.read");
+        }
+    }
+
+    FileView {
+        id: writer
+
+        printErrors: false
+        onSaved: {
+            // Show the new file: back from the base icon, and the directory
+            // may be new.
+            if (root.baseNames.includes(importer.target))
+                root.setBase(importer.target, false);
+            root.reload();
+            console.info(log, `icon ${importer.target} replaced`);
+            d.finishImport("ok");
+        }
+        onSaveFailed: err => d.finishImport("settings.icons.error.write")
     }
 
     LoggingCategory {
@@ -148,6 +223,15 @@ Singleton {
 
         function reload(): void {
             root.reload();
+        }
+
+        // Copies a file as an icon; `importState` tells how it went.
+        function importFile(name: string, path: string): string {
+            return root.importFile(name, path) || "started";
+        }
+
+        function importState(): string {
+            return JSON.stringify(root.importState);
         }
     }
 }

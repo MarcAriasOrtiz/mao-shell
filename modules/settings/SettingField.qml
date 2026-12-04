@@ -182,6 +182,11 @@ FocusScope {
             Component.onCompleted: textField.text = Qt.binding(() => String(root.current ?? ""))
         }
 
+        IconEditor {
+            visible: root.field?.kind === "icons"
+            width: parent.width
+        }
+
         // Applications: one switch each (Do Not Disturb exceptions).
         FocusScope {
             id: appList

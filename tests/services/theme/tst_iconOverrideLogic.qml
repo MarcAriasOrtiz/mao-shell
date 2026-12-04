@@ -26,4 +26,20 @@ TestCase {
         verify(!Logic.usesCustom("a", true, false, []));
         verify(!Logic.usesCustom("a", true, true, ["a"]));
     }
+
+    function test_importPath() {
+        compare(Logic.importPath("/home/u/a.svg", "/home/u"), "/home/u/a.svg");
+        compare(Logic.importPath("  ~/Iconos/b.SVG ", "/home/u/"), "/home/u/Iconos/b.SVG");
+        compare(Logic.importPath("relative.svg", "/home/u"), "");
+        compare(Logic.importPath("/home/u/a.png", "/home/u"), "");
+        compare(Logic.importPath("/home/u/a\nb.svg", "/home/u"), "");
+        compare(Logic.importPath("~/a.svg", ""), "");
+    }
+
+    function test_problemKey() {
+        compare(Logic.problemKey(Logic.problem("x".repeat(Logic.MAX_CHARS + 1))), "settings.icons.error.large");
+        compare(Logic.problemKey(Logic.problem("hello")), "settings.icons.error.notSvg");
+        compare(Logic.problemKey(Logic.problem("<svg><script>x</script></svg>")), "settings.icons.error.script");
+        compare(Logic.problemKey(Logic.problem('<svg><image href="/etc/x.png"/></svg>')), "settings.icons.error.external");
+    }
 }

@@ -8,7 +8,7 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "icons", "weather", "system"]);
         compare(Logic.section("nope"), null);
         compare(Logic.field("weather.units").kind, "choice");
         compare(Logic.field("nope"), null);
@@ -74,6 +74,13 @@ TestCase {
         compare(Logic.validate("notifications.dnd.exceptions", listLike, defaults), { value: ["Signal", "Steam"], error: "" });
         compare(Logic.list("x"), null);
         compare(Logic.list(null), null);
+    }
+
+    function test_icons() {
+        compare(Logic.validate("icons.base", ["volume", "wifi", "volume"], defaults), { value: ["volume", "wifi"], error: "" });
+        compare(Logic.validate("icons.base", ["../x"], defaults).error, "settings.error.icon");
+        compare(Logic.validate("icons.base", "volume", defaults).error, "settings.error.type");
+        compare(Logic.validate("icons.custom", false, defaults).error, "");
     }
 
     function test_knownApps() {

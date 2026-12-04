@@ -2467,7 +2467,7 @@ Settings section for notifications (§22.7, P4-013).
 
 ## P4-027 — Icon Settings
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-002, P4-019
 
@@ -2477,14 +2477,21 @@ Settings section for icons: replaced icons and return to the base ones (`IconSer
 
 **Acceptance criteria:**
 
-- [ ] Every icon with its current look; replace it with a file and return to the base one.
-- [ ] Invalid files are refused with an explanation.
+- [x] Every icon with its current look; replace it with a file and return to the base one.
+- [x] Invalid files are refused with an explanation.
 
 **Validation:**
 
 - Headless test with temporary icon files; nested check.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] Section `icons` (`icons.custom`, and `icons.base` edited by `modules/settings/IconEditor.qml`): a grid of every icon, a dot on those using the user's file; the chosen one shows its state, "Use the base icon"/"Use my file" and a path field to replace it.
+- [x] `IconService.importFile(name, path)`: absolute or `~/` path to an `.svg`, read, checked with `problem()` and only then written to `$XDG_CONFIG_HOME/mao-shell/icons/<name>.svg`; `importState` and IPC `icons importFile`/`importState`.
+- Unit tests: `tst_iconOverrideLogic.qml` (7, with `importPath` and `problemKey`), `tst_settingsLogic.qml` (11). `check.sh`: 53 passed.
+- Nested run (`--temp-config`, so the copy went to the temporary config): a star SVG replaced `volume` (shown in the grid and in the bar); an SVG with a script was refused with `settings.icons.error.script`. Screenshot reviewed.
+- Not verified on screen: typing a path and pressing Replace (same `importFile` call as IPC).
+- Pending: the user's check (`run-nested.sh --temp-config --private-bus`, Settings → Icons, with any .svg file).
 
 ## P4-028 — Bar and Widget Settings
 

@@ -16,7 +16,8 @@
 //   kind "time":   "HH:mm";
 //   kind "apps":   a list of application names (Do Not Disturb exceptions);
 //   kind "rules":  the notification rules by application,
-//                  [{ app, urgency?, kind? }] (notificationLogic.js).
+//                  [{ app, urgency?, kind? }] (notificationLogic.js);
+//   kind "icons":  icon names that keep the base icon (the icon editor).
 // Its texts are the translation keys settings.field.<path>.label and
 // .description; a choice's option texts are settings.option.<path>.<value>.
 // ConfigService checks the type again; ranges and options are checked here.
@@ -38,6 +39,10 @@ const SECTIONS = [
         { path: "notifications.dnd.allowCritical", kind: "toggle" },
         { path: "notifications.dnd.exceptions", kind: "apps" },
         { path: "notifications.rules", kind: "rules" }
+    ] },
+    { id: "icons", icon: "image", fields: [
+        { path: "icons.custom", kind: "toggle" },
+        { path: "icons.base", kind: "icons" }
     ] },
     { id: "weather", icon: "weather-partly", fields: [
         { path: "weather.enabled", kind: "toggle" },
@@ -133,6 +138,14 @@ function validate(path, value, values) {
                 apps.push(app);
         }
         return { value: apps, error: "" };
+    }
+    if (f.kind === "icons") {
+        const items = list(value);
+        if (items === null || items.length > 500)
+            return { value: value, error: "settings.error.type" };
+        if (!items.every(n => typeof n === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(n)))
+            return { value: value, error: "settings.error.icon" };
+        return { value: Array.from(new Set(items)), error: "" };
     }
     if (f.kind === "rules") {
         const items = list(value);
