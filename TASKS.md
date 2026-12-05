@@ -2431,7 +2431,7 @@ Wallpaper service and selector (§20).
 - About 1,900 images (the user's folder read only, thumbnails in a temporary cache): 1,891 images, scan 0.34 s, all thumbnails in about 95 s in the background (two workers, nice 10), 33 MB, shell RSS about 155 MB; a second scan with everything cached 0.36 s.
 - Nested run (`run-nested.sh --temp-config`, F4): folder set over IPC, grid, search and the larger preview on screen; an animated GIF applied with the nested session's own awww-daemon; the stand-in colour script got the path; the user's awww cache and wallpaper unchanged.
 - Not done: the real colour script (the user's `wallust_colors.sh` restarts Waybar and needs `pathFile` = `~/.config/hypr/scripts/.current_wallpaper_path`) runs only at the production switch, after showing the exact steps. The blurred Rofi copy, rEFInd and SDDM steps of the user's Rofi script are not done (decided 2026-12-02).
-- Pending: user check.
+- User check (2026-12-06): works. Pending before closing, at the user's request: the Random entry should show (preview) the image it will apply; some design changes the user will describe.
 
 ## P4-019 — Settings Window
 
