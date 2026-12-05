@@ -62,6 +62,9 @@ Singleton {
     readonly property bool thumbnailer: d.thumbnailer
     readonly property string current: d.current
     readonly property bool applying: d.applyStep !== ""
+
+    // awww shows `path`; the palette step follows.
+    signal wallpaperSet(string path)
     readonly property string applyError: d.applyError
 
     function refresh(): bool {
@@ -331,6 +334,7 @@ Singleton {
                 return;
             }
             d.current = d.applying;
+            root.wallpaperSet(d.applying);
             d.paletteStep();
         }
     }

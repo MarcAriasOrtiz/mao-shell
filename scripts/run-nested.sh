@@ -36,7 +36,7 @@ Options:
   --temp-config     Give the shell temporary XDG_CONFIG_HOME and XDG_STATE_HOME inside the log
                     directory, so settings changed during the run (for example
                     through qs ipc call config set) never touch the user's
-                    ~/.config/mao-shell. The real Wallust palette is still used.
+                    ~/.config/mao-shell.
   --private-bus     Run the shell on its own session D-Bus (dbus-run-session with
                     a minimal config in the log directory, no activatable
                     services). Names the shell claims stay off the user's bus.
@@ -77,8 +77,10 @@ Options:
 The clipboard history of a nested session is a temporary cliphist database
 in the log directory: the user's own history is never read or changed.
 Wallpapers applied in a nested session are shown only in its window (its own
-awww-daemon, with a temporary cache); the colour script is a fake that only
-records the path, so the user's wallpaper, palette and Waybar never change.
+awww-daemon, with a temporary cache). The colour script is a stand-in: it
+runs Wallust with the user's settings but only the mao-shell template, into a
+palette of the nested shell's own (a copy of the user's at start), so the
+user's wallpaper, palette, templates, terminals and Waybar never change.
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -422,10 +424,28 @@ if [[ $temp_config -eq 1 ]]; then
 fi
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 [[ $temp_config -eq 1 ]] && state_home="$work_dir/config/state"
-# Stands in for the user's Wallust script: records the path it was given.
+# Stands in for the user's Wallust script: records the path it was given and,
+# when Wallust is installed, runs it with a configuration of its own: the
+# user's settings (backend, palette...), but only the mao-shell template, a
+# private cache and no terminal sequences. Its palette is the nested shell's
+# (MAO_SHELL_THEME_PALETTE), so the colours change inside the nested session
+# only; the user's palette, templates and terminals are untouched.
+wallust_dir="$work_dir/wallust"
+mkdir -p "$wallust_dir/templates" "$wallust_dir/cache"
+user_wallust="${XDG_CONFIG_HOME:-$HOME/.config}/wallust/wallust.toml"
+{
+    [[ -r "$user_wallust" ]] && sed '/^[[:space:]]*\[/,$d' "$user_wallust"
+    printf '\n[templates]\nmao-shell.template = "mao-shell.json"\nmao-shell.target = "%s"\n' "$work_dir/palette.json"
+} >"$wallust_dir/wallust.toml"
+cp "$repo_root/config/wallust/mao-shell.json" "$wallust_dir/templates/"
+# Starts with the user's current colours.
+cp "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell/wallust.json" "$work_dir/palette.json" 2>/dev/null || true
 cat >"$work_dir/fake-wallpaper-colors" <<FAKE
 #!/bin/sh
-printf '%s colours for: %s\\n' "\$(date +%T)" "\$(cat "$work_dir/wallpaper-path")" >>"$work_dir/wallpaper-colors.log"
+path=\$(cat "$work_dir/wallpaper-path")
+printf '%s colours for: %s\\n' "\$(date +%T)" "\$path" >>"$work_dir/wallpaper-colors.log"
+command -v wallust >/dev/null 2>&1 || exit 0
+XDG_CACHE_HOME="$wallust_dir/cache" exec wallust -d "$wallust_dir" run -s -q "\$path" >>"$work_dir/wallpaper-colors.log" 2>&1
 FAKE
 chmod +x "$work_dir/fake-wallpaper-colors"
 # Variables removed from the shell's environment. Kept apart, because every
@@ -436,7 +456,7 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_SESSION_DRY_RUN=1 MAO_SHELL_HYPR_CONFIG="$hypr_config"
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
     MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
-    MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache"
+    MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then
@@ -618,7 +638,7 @@ if [[ -z "$check_seconds" ]]; then
     log "running; close the nested Hyprland window or press Ctrl+C to stop"
     log "follow the shell log with: tail -f $qs_log"
     log "keys in the window: F1 launcher, F2 power menu, F3 dashboard, F4 wallpapers"
-    log "wallpapers: the fake colour script writes to $work_dir/wallpaper-colors.log"
+    log "wallpapers: colours into $work_dir/palette.json, log in $work_dir/wallpaper-colors.log"
     log "IPC from another terminal: qs ipc --pid $qs_pid call panels toggle power-menu \"\""
     log "virtual outputs (nested only): hyprctl -i $instance_sig output create headless NAME | output remove NAME"
     wait "$hypr_pid" || true

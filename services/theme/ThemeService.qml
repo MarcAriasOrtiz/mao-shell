@@ -20,8 +20,10 @@ Singleton {
     // "wallust" when the Wallust palette is in use, otherwise "fallback".
     readonly property string paletteSource: d.paletteSource
 
-    // File written by the mao-shell Wallust template.
-    readonly property string palettePath: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mao-shell/wallust.json`
+    // File written by the mao-shell Wallust template. MAO_SHELL_THEME_PALETTE
+    // replaces it (development sessions, with a Wallust of their own).
+    readonly property string palettePath: Quickshell.env("MAO_SHELL_THEME_PALETTE")
+        || `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mao-shell/wallust.json`
 
     // "ready", or "degraded" when the Wallust file exists but is invalid (the
     // fallback palette is then in use). A missing file is not an error.

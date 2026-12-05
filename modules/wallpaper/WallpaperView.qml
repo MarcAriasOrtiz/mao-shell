@@ -13,9 +13,12 @@ import qs.services.wallpaper
 // image under the pointer (or, without one, the selected image). The search
 // field keeps the focus: arrows and Page Up/Down move the selection, Enter
 // applies it. A click applies an image to every monitor; hovering never does.
-// The panel stays open, so several can be tried; Escape closes it.
+// The panel closes once awww shows the image (done); when applying fails it
+// stays open with the error. Escape closes it.
 FocusScope {
     id: root
+
+    signal done
 
     readonly property var shown: WallpaperService.filter(field.text)
     readonly property int cellWidth: Math.max(160, Math.round(ThemeService.textSize * 13))
@@ -24,6 +27,8 @@ FocusScope {
     property var hovered: null
     readonly property var previewed: root.hovered ?? root.shown[grid.currentIndex] ?? null
     property string error: ""
+    // The image this panel asked for, until awww shows it.
+    property string requested: ""
 
     function applyAt(index: int) {
         const image = root.shown[index] ?? null;
@@ -32,6 +37,18 @@ FocusScope {
         grid.currentIndex = index;
         const e = WallpaperService.apply(image.path);
         root.error = e === "" ? "" : TranslationService.tr(e);
+        root.requested = e === "" ? image.path : "";
+    }
+
+    Connections {
+        target: WallpaperService
+
+        function onWallpaperSet(path: string) {
+            if (path === root.requested) {
+                root.requested = "";
+                root.done();
+            }
+        }
     }
 
     function move(step: int) {
