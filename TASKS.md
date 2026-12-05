@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 76% (22 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 79% (23 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -2632,7 +2632,7 @@ flameshot from the dashboard and a shortcut (§24).
 
 ## P4-024 — Clipboard History
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-003, P4-019
 
@@ -2661,7 +2661,7 @@ Clipboard interface on the installed cliphist (§26). Added 2026-12-02 (user dec
 - Nested run (temporary database; the user's watchers on their own display untouched): copies made in the nested display were stored, one copied with `wl-copy --sensitive` was not; pausing stopped the watchers and a copy made meanwhile was not stored, not even when recording resumed (the first run stored it: fixed by skipping each watcher's first call).
 - Not verified by me: the `v ` view on screen, accepting the clear confirmation (needs a click), a real password manager copy.
 - Incident: while checking that nothing had leaked, one command counted matching lines in the user's real history (`cliphist list | grep -c`); only a number was printed, no contents. Reported to the user.
-- Pending: user check.
+- User check (2026-12-05): launcher `v ` view with text and image previews, search, copy again, delete, clear with confirmation, pause and limit in Settings: everything works as described.
 
 ## P4-025 — Files and Trash
 
