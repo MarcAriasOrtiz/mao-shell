@@ -40,6 +40,11 @@
     "hidden": [],
     "showPassive": false
   },
+  "wallpaper": {
+    "directory": "~/Pictures/Wallpapers",
+    "paletteScript": "",
+    "pathFile": ""
+  },
   "clipboard": {
     "recording": true,
     "maxItems": 750

@@ -17,7 +17,8 @@ const MODULES = [
     { name: "dialogs", path: "modules/dialogs/Dialogs.qml", kind: "global" },
     { name: "launcher", path: "modules/launcher/Launcher.qml", kind: "global" },
     { name: "power-menu", path: "modules/power-menu/PowerMenu.qml", kind: "global" },
-    { name: "settings", path: "modules/settings/Settings.qml", kind: "global" }
+    { name: "settings", path: "modules/settings/Settings.qml", kind: "global" },
+    { name: "wallpaper", path: "modules/wallpaper/Wallpapers.qml", kind: "global" }
 ];
 
 const KINDS = ["global", "screen"];

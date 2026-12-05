@@ -24,6 +24,7 @@ const OPEN = [
     { id: "open:dashboard", key: "dashboard", icon: "dashboard" },
     { id: "open:control", key: "control", icon: "settings" },
     { id: "open:power-menu", key: "powerMenu", icon: "power" },
+    { id: "open:wallpapers", key: "wallpapers", icon: "image" },
     { id: "open:settings", key: "settings", icon: "settings" }
 ];
 

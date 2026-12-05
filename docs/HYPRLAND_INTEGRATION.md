@@ -15,6 +15,7 @@ mao-shell registers these global shortcuts with Hyprland under the appid `mao-sh
 | `mao-shell:power-menu` | Toggle the power menu on the focused monitor (P4-007). |
 | `mao-shell:dashboard` | Toggle the General Dashboard on the focused monitor (P4-016). |
 | `mao-shell:settings` | Open the settings window, or bring it to the front (P4-019). No bind is proposed yet. |
+| `mao-shell:wallpapers` | Toggle the wallpaper selector on the focused monitor (P4-018). No bind is proposed yet: `SUPER + D` runs the user's own Rofi selector, and `SUPER + W` (§29.3) is to be checked at the production switch. The nested test config uses F4. |
 | `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
 
 Proposed binds, added to `configs/keybindings.lua`:

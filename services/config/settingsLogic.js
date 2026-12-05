@@ -13,7 +13,7 @@
 //   kind "choice": one of `options` (strings);
 //   kind "number": an integer between `min` and `max`;
 //   kind "text":   a string of at most `max` characters, checked by `check`
-//                  ("coordinates", or none);
+//                  ("coordinates", "path": absolute or "~/...", or none);
 //   kind "time":   "HH:mm";
 //   kind "apps":   a list of application names (Do Not Disturb exceptions);
 //   kind "rules":  the notification rules by application,
@@ -48,6 +48,11 @@ const SECTIONS = [
     { id: "clipboard", icon: "clipboard", fields: [
         { path: "clipboard.recording", kind: "toggle" },
         { path: "clipboard.maxItems", kind: "number", min: 10, max: 5000 }
+    ] },
+    { id: "wallpaper", icon: "image", fields: [
+        { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
     ] },
     { id: "icons", icon: "image", fields: [
         { path: "icons.custom", kind: "toggle" },
@@ -135,6 +140,9 @@ function validate(path, value, values) {
         const text = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
         if (text.length > f.max)
             return { value: value, error: "settings.error.tooLong" };
+        // A folder or file: absolute, or below the home directory ("~/...").
+        if (f.check === "path" && text !== "" && !/^(\/|~\/|~$)/.test(text))
+            return { value: value, error: "settings.error.path" };
         if (f.check === "coordinates" && text !== "" && Weather.parseCoordinates(text) === null)
             return { value: value, error: "settings.error.coordinates" };
         return { value: text, error: "" };

@@ -76,6 +76,9 @@ Options:
 
 The clipboard history of a nested session is a temporary cliphist database
 in the log directory: the user's own history is never read or changed.
+Wallpapers applied in a nested session are shown only in its window (its own
+awww-daemon, with a temporary cache); the colour script is a fake that only
+records the path, so the user's wallpaper, palette and Waybar never change.
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -286,6 +289,7 @@ hl.bind("SUPER + SPACE", hl.dsp.global("mao-shell:launcher"))
 hl.bind("F1", hl.dsp.global("mao-shell:launcher"))
 hl.bind("F2", hl.dsp.global("mao-shell:power-menu"))
 hl.bind("F3", hl.dsp.global("mao-shell:dashboard"))
+hl.bind("F4", hl.dsp.global("mao-shell:wallpapers"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
 
@@ -418,6 +422,12 @@ if [[ $temp_config -eq 1 ]]; then
 fi
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 [[ $temp_config -eq 1 ]] && state_home="$work_dir/config/state"
+# Stands in for the user's Wallust script: records the path it was given.
+cat >"$work_dir/fake-wallpaper-colors" <<FAKE
+#!/bin/sh
+printf '%s colours for: %s\\n' "\$(date +%T)" "\$(cat "$work_dir/wallpaper-path")" >>"$work_dir/wallpaper-colors.log"
+FAKE
+chmod +x "$work_dir/fake-wallpaper-colors"
 # Variables removed from the shell's environment. Kept apart, because every
 # addition below prepends assignments after a bare "env".
 qs_unset=()
@@ -425,6 +435,8 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
     MAO_SHELL_SESSION_DRY_RUN=1 MAO_SHELL_HYPR_CONFIG="$hypr_config"
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
+    MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
+    MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then
@@ -605,7 +617,8 @@ fi
 if [[ -z "$check_seconds" ]]; then
     log "running; close the nested Hyprland window or press Ctrl+C to stop"
     log "follow the shell log with: tail -f $qs_log"
-    log "keys in the window: F1 launcher, F2 power menu, F3 dashboard"
+    log "keys in the window: F1 launcher, F2 power menu, F3 dashboard, F4 wallpapers"
+    log "wallpapers: the fake colour script writes to $work_dir/wallpaper-colors.log"
     log "IPC from another terminal: qs ipc --pid $qs_pid call panels toggle power-menu \"\""
     log "virtual outputs (nested only): hyprctl -i $instance_sig output create headless NAME | output remove NAME"
     wait "$hypr_pid" || true

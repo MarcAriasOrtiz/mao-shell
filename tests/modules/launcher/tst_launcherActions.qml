@@ -26,7 +26,7 @@ TestCase {
         compare(ids(Actions.actions(sample)), [
             "session:suspend", "session:logout", "session:shutdown", "dnd:on", "bluetooth:off",
             "bt-disconnect:AA:BB", "bt-connect:CC:DD", "sink:bluez.ear",
-            "open:dashboard", "open:control", "open:power-menu", "open:settings"
+            "open:dashboard", "open:control", "open:power-menu", "open:wallpapers", "open:settings"
         ]);
         compare(Actions.actions(sample)[5].params, { device: "Ear (2)" });
     }
@@ -41,8 +41,8 @@ TestCase {
         verify(list.includes("bluetooth:on"));
         verify(!list.some(id => id.startsWith("bt-")));
         verify(list.includes("wifi:off"));
-        compare(ids(Actions.actions({})), ["open:dashboard", "open:control", "open:power-menu", "open:settings"]);
-        compare(ids(Actions.actions(null)).length, 4);
+        compare(ids(Actions.actions({})), ["open:dashboard", "open:control", "open:power-menu", "open:wallpapers", "open:settings"]);
+        compare(ids(Actions.actions(null)).length, 5);
     }
 
     function test_clipboard() {

@@ -2402,7 +2402,7 @@ Quick settings (§21.5–21.8).
 
 ## P4-018 — Wallpaper Selector
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-003
 
@@ -2412,16 +2412,24 @@ Wallpaper service and selector (§20).
 
 **Acceptance criteria:**
 
-- [ ] Wallpapers are applied with `awww` and the Wallust script, without touching rEFInd or SDDM (see Pending decisions).
-- [ ] Recursive scan of one configurable root, with search and hover preview; invalid images are skipped.
-- [ ] Persistent thumbnails, refreshed when the original changes; generation is bounded and asynchronous, checked with about 1,900 images.
-- [ ] One click applies to all monitors and the palette follows.
+- [x] Wallpapers are applied with `awww` and the Wallust script, without touching rEFInd or SDDM (see Pending decisions).
+- [x] Recursive scan of one configurable root, with search and hover preview; invalid images are skipped.
+- [x] Persistent thumbnails, refreshed when the original changes; generation is bounded and asynchronous, checked with about 1,900 images.
+- [x] One click applies to all monitors and the palette follows.
 
 **Validation:**
 
 - Integration test with a temporary directory and a fake apply command; the user's wallpaper changes only with agreement.
 
-**Evidence:** —
+**Evidence:**
+
+- [x] `services/wallpaper/` (`WallpaperService.qml`, `wallpaperLogic.js`), `modules/wallpaper/` (`Wallpapers.qml`, `WallpaperView.qml`, `WallpaperCell.qml`), module `wallpaper` in the registry, global shortcut `mao-shell:wallpapers`, launcher action, settings section `wallpaper` (`wallpaper.directory`, `wallpaper.paletteScript`, `wallpaper.pathFile`; defaults `~/Pictures/Wallpapers`, empty, empty), translations (en, es).
+- Unit tests: `tst_wallpaperLogic.qml` (7: paths, scan parsing with links, duplicates, hostile names and thumbnails, stale files, batches, search with accents, `awww query`, script arguments); catalogue and launcher action tests updated.
+- Integration: `wallpaper-service.sh` on a temporary folder with a fake awww and a fake palette script: recursive scan with a link to an image listed once, a broken image left out and not retried, thumbnails kept (0600), a changed image regenerated and a removed one's thumbnail deleted, `awww img` with the path as one argument and no `-o`, the path file written and read by the script, the theme follows the new palette, a `$(touch PWNED)` file name applied as data, missing and unset folders, no awww. `check.sh`: 63 passed.
+- About 1,900 images (the user's folder read only, thumbnails in a temporary cache): 1,891 images, scan 0.34 s, all thumbnails in about 95 s in the background (two workers, nice 10), 33 MB, shell RSS about 155 MB; a second scan with everything cached 0.36 s.
+- Nested run (`run-nested.sh --temp-config`, F4): folder set over IPC, grid, search and the larger preview on screen; an animated GIF applied with the nested session's own awww-daemon; the fake colour script got the path; the user's awww cache and wallpaper unchanged.
+- Not done: the real colour script (the user's `wallust_colors.sh` restarts Waybar and needs `pathFile` = `~/.config/hypr/scripts/.current_wallpaper_path`) runs only at the production switch, after showing the exact steps. The blurred Rofi copy, rEFInd and SDDM steps of the user's Rofi script are not done (decided 2026-12-02).
+- Pending: user check.
 
 ## P4-019 — Settings Window
 

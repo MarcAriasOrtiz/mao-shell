@@ -18,6 +18,7 @@ const SHORTCUTS = [
     { name: "launcher", description: "Toggle the launcher", action: "togglePanel", panel: "launcher" },
     { name: "power-menu", description: "Toggle the power menu", action: "togglePanel", panel: "power-menu" },
     { name: "dashboard", description: "Toggle the General Dashboard", action: "togglePanel", panel: "dashboard" },
+    { name: "wallpapers", description: "Toggle the wallpaper selector", action: "togglePanel", panel: "wallpapers" },
     { name: "panel-close", description: "Close the open panel", action: "closePanel", panel: "" },
     { name: "settings", description: "Open the settings window", action: "openSettings", panel: "" }
 ];

@@ -28,6 +28,7 @@ import qs.services.system
 import qs.services.theme
 import qs.services.tray
 import qs.services.updates
+import qs.services.wallpaper
 import qs.services.weather
 import "core/moduleRegistry.js" as Registry
 
@@ -78,6 +79,7 @@ ShellRoot {
     readonly property string filesStatus: FileService.status
     readonly property string commandsStatus: CommandModeService.status
     readonly property string clipboardStatus: ClipboardService.status
+    readonly property string wallpaperStatus: WallpaperService.status
 
     LoggingCategory {
         id: log
