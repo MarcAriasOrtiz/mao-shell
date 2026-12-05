@@ -7,7 +7,8 @@ import qs.services.wallpaper
 
 // One image of the selector's grid: its thumbnail (the image itself, scaled,
 // while there is none or without a thumbnailer) and its file name. The
-// current one has a filled frame; the one awww shows has a check mark.
+// current one has a filled frame; the one awww shows has a check mark. The
+// "random" entry ({ random: true }) shows the shuffle icon instead.
 // Signals: applied() - click. hovered: the pointer is over it.
 Item {
     id: root
@@ -16,13 +17,15 @@ Item {
     required property int index
     property bool current: false
     readonly property alias hovered: mouse.containsMouse
-    readonly property string thumb: WallpaperService.thumbUrl(root.modelData.key)
-    readonly property bool shownNow: WallpaperService.current === root.modelData.path
+    readonly property bool random: root.modelData.random === true
+    readonly property string thumb: root.random ? "" : WallpaperService.thumbUrl(root.modelData.key)
+    readonly property bool shownNow: !root.random && WallpaperService.current === root.modelData.path
+    readonly property string label: root.random ? TranslationService.tr("wallpaper.random") : root.modelData.name
 
     signal applied()
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: root.modelData.name
+    Accessible.name: root.label
     Accessible.onPressAction: root.applied()
 
     Rectangle {
@@ -49,7 +52,7 @@ Item {
 
                 anchors.fill: parent
                 // Without a thumbnail yet, only when no thumbnailer will make one.
-                source: root.thumb !== "" ? root.thumb : WallpaperService.thumbnailer ? "" : `file://${root.modelData.path}`
+                source: root.random ? "" : root.thumb !== "" ? root.thumb : WallpaperService.thumbnailer ? "" : `file://${root.modelData.path}`
                 sourceSize: Qt.size(width, height)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -58,9 +61,9 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 visible: image.status !== Image.Ready
-                name: "image"
-                size: "lg"
-                tone: "muted"
+                name: root.random ? "shuffle" : "image"
+                size: root.random ? "xl" : "lg"
+                tone: root.random ? "primary" : "muted"
             }
 
             Rectangle {
@@ -90,7 +93,8 @@ Item {
             size: "sm"
             elide: Text.ElideMiddle
             maximumLineCount: 1
-            text: root.modelData.name
+            font.bold: root.random
+            text: root.label
         }
     }
 

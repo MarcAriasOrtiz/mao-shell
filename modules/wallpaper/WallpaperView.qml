@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.icons
 import qs.components.inputs
 import qs.components.panels
 import qs.components.text
@@ -13,6 +14,9 @@ import qs.services.wallpaper
 // image under the pointer (or, without one, the selected image). The search
 // field keeps the focus: arrows and Page Up/Down move the selection, Enter
 // applies it. A click applies an image to every monitor; hovering never does.
+// The first cell is always "random": any of the images shown (every image, or
+// those that match the search), other than the current one. The selection
+// starts on it; typing a search moves it to the first match.
 // The panel closes once awww shows the image (done); when applying fails it
 // stays open with the error. Escape closes it.
 FocusScope {
@@ -21,23 +25,28 @@ FocusScope {
     signal done
 
     readonly property var shown: WallpaperService.filter(field.text)
+    readonly property var randomEntry: ({ random: true, path: "", key: "", name: "", rel: "" })
+    // The grid: "random" first, then the images.
+    readonly property var entries: root.shown.length > 0 ? [root.randomEntry].concat(root.shown) : []
     readonly property int cellWidth: Math.max(160, Math.round(ThemeService.textSize * 13))
     readonly property int cellHeight: Math.round(root.cellWidth * 0.62) + ThemeService.textSize + 3 * ThemeService.spacingSm
     // The image under the pointer, else the selected one.
     property var hovered: null
-    readonly property var previewed: root.hovered ?? root.shown[grid.currentIndex] ?? null
+    readonly property var previewed: root.hovered ?? root.entries[grid.currentIndex] ?? null
+    readonly property bool previewRandom: root.previewed?.random === true
     property string error: ""
     // The image this panel asked for, until awww shows it.
     property string requested: ""
 
     function applyAt(index: int) {
-        const image = root.shown[index] ?? null;
-        if (image === null)
+        const entry = root.entries[index] ?? null;
+        if (entry === null)
             return;
         grid.currentIndex = index;
-        const e = WallpaperService.apply(image.path);
+        const path = entry.random ? WallpaperService.randomPath(field.text) : entry.path;
+        const e = path === "" ? "wallpaper.error.notFound" : WallpaperService.apply(path);
         root.error = e === "" ? "" : TranslationService.tr(e);
-        root.requested = e === "" ? image.path : "";
+        root.requested = e === "" ? path : "";
     }
 
     Connections {
@@ -120,7 +129,7 @@ FocusScope {
                 placeholder: TranslationService.tr("wallpaper.search")
                 error: root.error
                 onEdited: root.error = ""
-                onTextChanged: grid.currentIndex = root.shown.length > 0 ? 0 : -1
+                onTextChanged: grid.currentIndex = root.shown.length === 0 ? -1 : text.trim() === "" ? 0 : 1
                 onAccepted: root.applyAt(grid.currentIndex)
             }
 
@@ -154,8 +163,8 @@ FocusScope {
                 cellHeight: root.cellHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                model: root.shown
-                currentIndex: root.shown.length > 0 ? 0 : -1
+                model: root.entries
+                currentIndex: root.entries.length > 0 ? 0 : -1
                 highlightMoveDuration: ThemeService.durationFast
                 cacheBuffer: root.cellHeight * 2
                 keyNavigationEnabled: false
@@ -208,7 +217,7 @@ FocusScope {
                         id: large
 
                         anchors.fill: parent
-                        source: root.previewed === null ? "" : `file://${root.previewed.path}`
+                        source: root.previewed === null || root.previewRandom ? "" : `file://${root.previewed.path}`
                         sourceSize: Qt.size(width * 2, height * 2)
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
@@ -219,9 +228,17 @@ FocusScope {
                     Image {
                         anchors.fill: parent
                         visible: large.status !== Image.Ready
-                        source: root.previewed === null ? "" : WallpaperService.thumbUrl(root.previewed.key)
+                        source: root.previewed === null || root.previewRandom ? "" : WallpaperService.thumbUrl(root.previewed.key)
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
+                    }
+
+                    Icon {
+                        anchors.centerIn: parent
+                        visible: root.previewRandom
+                        name: "shuffle"
+                        size: "xl"
+                        tone: "primary"
                     }
                 }
 
@@ -229,7 +246,7 @@ FocusScope {
                     width: parent.width
                     font.bold: true
                     elide: Text.ElideMiddle
-                    text: root.previewed?.name ?? ""
+                    text: root.previewRandom ? TranslationService.tr("wallpaper.random") : root.previewed?.name ?? ""
                 }
 
                 TextLabel {
@@ -237,7 +254,9 @@ FocusScope {
                     size: "sm"
                     tone: "muted"
                     elide: Text.ElideMiddle
-                    text: root.previewed?.rel ?? ""
+                    text: root.previewRandom
+                        ? TranslationService.tr(field.text.trim() === "" ? "wallpaper.randomAll" : "wallpaper.randomMatches", { count: root.shown.length })
+                        : root.previewed?.rel ?? ""
                 }
 
                 TextLabel {

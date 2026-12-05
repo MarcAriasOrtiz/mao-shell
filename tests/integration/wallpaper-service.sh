@@ -8,6 +8,7 @@
 #   a changed original gets a new thumbnail and the old one is deleted;
 # - apply: awww gets the path as one argument, for every monitor (no -o), the
 #   path file is written, the palette script runs and the theme follows;
+# - random: among the matches of a search, never the current one;
 # - hostile file names stay data; missing and unset folders are reported.
 #
 # Single-quoted $(...) below is meant literally: it is a hostile file name.
@@ -112,6 +113,13 @@ hostile="$walls/anime/\$(touch PWNED) x.png"
 expect "hostile name" "$(ipc wallpaper apply "$hostile")" "ok"
 wait_for "applied as data" bash -c "[[ \$(cat '$pathfile') == '$hostile' ]]"
 check "still nothing ran" test ! -e "$tmp/PWNED" -a ! -e PWNED -a ! -e "$walls/anime/PWNED"
+wait_for "idle" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "random among the matches" "$(ipc wallpaper random 'montana 10')" "ok"
+wait_for "random applied" bash -c "[[ \$(cat '$pathfile') == '$walls/nature/deep/Montaña 10.jpg' ]]"
+wait_for "idle again" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "random with no match" "$(ipc wallpaper random 'zzz')" "wallpaper.error.notFound"
+expect "random, any" "$(ipc wallpaper random '')" "ok"
+wait_for "another one than the current" bash -c "[[ \$(cat '$pathfile') != '$walls/nature/deep/Montaña 10.jpg' ]]"
 stop_shell
 
 section "folders"

@@ -74,6 +74,17 @@ TestCase {
         compare(Logic.currentFrom(""), "");
     }
 
+    function test_pickRandom() {
+        const images = [{ path: "/w/a" }, { path: "/w/b" }, { path: "/w/c" }];
+        compare(Logic.pickRandom(images, "", 0).path, "/w/a");
+        compare(Logic.pickRandom(images, "", 0.9999).path, "/w/c");
+        // Never the current one when there is another.
+        for (const r of [0, 0.4, 0.99])
+            verify(Logic.pickRandom(images, "/w/b", r).path !== "/w/b");
+        compare(Logic.pickRandom([{ path: "/w/a" }], "/w/a", 0.5).path, "/w/a");
+        compare(Logic.pickRandom([], "", 0.5), null);
+    }
+
     function test_scripts() {
         compare(Logic.extensionArgs().slice(0, 5), ["-iname", "*.jpg", "-o", "-iname", "*.jpeg"]);
         compare(Logic.applyArgs("/w/a.png", false), ["/w/a.png", "any", "2", "60", ".43,1.19,1,.4"]);

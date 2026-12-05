@@ -92,6 +92,12 @@ Singleton {
         return Logic.filter(d.images, query).filter(i => !d.bad.has(i.key));
     }
 
+    // A random image among those that match `query` (every image for ""),
+    // other than the current one when there is another; "" when none.
+    function randomPath(query: string): string {
+        return Logic.pickRandom(root.filter(query), d.current, Math.random())?.path ?? "";
+    }
+
     function thumbUrl(key: string): string {
         void root.thumbsVersion;
         return d.thumbs.has(key) ? `file://${root.thumbDir}/${key}.jpg` : "";
@@ -391,6 +397,15 @@ Singleton {
         }
 
         function apply(path: string): string {
+            const e = root.apply(path);
+            return e === "" ? "ok" : e;
+        }
+
+        // A random image among those that match `query` ("" for any).
+        function random(query: string): string {
+            const path = root.randomPath(query);
+            if (path === "")
+                return "wallpaper.error.notFound";
             const e = root.apply(path);
             return e === "" ? "ok" : e;
         }

@@ -238,6 +238,15 @@ function currentFrom(output) {
     return "";
 }
 
+// A random image of `images` for the "random" choice, other than `current`
+// when there is another one; null when there is none. `r` is in [0, 1).
+function pickRandom(images, current, r) {
+    const list = images.length > 1 ? images.filter(i => i.path !== current) : images;
+    if (list.length === 0)
+        return null;
+    return list[Math.min(list.length - 1, Math.floor(Number(r) * list.length))];
+}
+
 // APPLY_SCRIPT's arguments for `path`; no transition with reduced motion.
 function applyArgs(path, reducedMotion) {
     return reducedMotion ? [path, "none", "0", TRANSITION.fps, TRANSITION.bezier]
