@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 79% (23 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 83% (24 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -701,7 +701,7 @@ Quick settings (§21.5–21.8).
 
 ## P4-018 — Wallpaper Selector
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-003
 
@@ -717,7 +717,7 @@ Wallpaper service and selector (§20).
 - [x] One click applies to all monitors and the palette follows.
 - [x] Redesign (user request, 2026-12-06; §20.1, §20.5): full-screen preview behind a carousel of slanted cards, Wallust palettes made ahead of time and shown, colour filter from them, theme change as soon as the wallpaper is shown; the Random card shows the image it will apply.
 - [x] Endless carousel (user request, 2026-12-06).
-- [ ] User check of the redesign.
+- [x] User check of the redesign.
 
 **Validation:**
 
@@ -739,6 +739,7 @@ Wallpaper service and selector (§20).
 - Nested run (`run-nested.sh --temp-config`, 16 links to the user's images, read only): 16 palettes in about 95 s in the background; the carousel, full-size preview, filter swatches and palette strip on screen (screenshots); the Random card shows its pick and a new one after reopening; an applied 5780×4624 image went through awww, theme and the Wallust stand-in in under 1 s (Wallust cache hit). The user's thumbnail cache was checked unchanged (1,891 thumbnails).
 - User check (2026-12-06): liked; asked for an endless carousel. Done in `WallpaperView.qml` (copies of the cards, unseen jumps, `WallpaperCard.animated`). `check.sh --only qmllint,unit,wallpaper-service` passed. While checking, `/run/user/1000` was full: Wallust's cache keeps 30 to 90 MB per large image, and two earlier nested runs had left 1.3 GB each there; their folders were deleted. A full disk made the path file write fail ("could not save its path") in the nested run.
 - User decisions (2026-12-06): Random keeps its pick while the selection passes over it; Wallust's cache is not kept, only each image's resulting palette. Done: the palette worker runs Wallust with a temporary cache, deleted after each image, and keeps `<key>.json` and `<key>.wallust` (Wallust's final palette, about 450 bytes); without a palette script, applying runs `wallust cs` on it (measured 12 ms, against about 2 s for `wallust run` without a cache; checked that Wallust's cache without its large backend file is not used). Failed palettes found at start are tried once more per run. The nested stand-in empties its Wallust cache after each run. The user's `~/.cache/wallust` (4.2 GB from their own use) has no files from mao-shell runs today. `wallpaper-service.sh`: temporary cache used and not kept, small palette kept, a past failure tried again once after a restart, only once; `check.sh --only qmllint,unit,shell,wallpaper-service` passed.
+- User check (2026-12-06): approved and closed ("de momento lo cerramos, está muy bien"). Further visual changes go to the Phase 5 design notes.
 
 ## P4-019 — Settings Window
 
