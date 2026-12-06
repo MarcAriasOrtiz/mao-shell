@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 import "../../core/widgetRegistry.js" as Widgets
 
@@ -144,6 +145,18 @@ Item {
         spacing: ThemeService.spacing
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
+
+        // The others make room smoothly when a widget appears, goes or changes
+        // size (P5-003); not while the bar is hidden. Widgets grow in on
+        // their own (WidgetHost): an interrupted positioner "add" transition
+        // can leave an item half faded.
+        move: Transition {
+            enabled: root.visible && ThemeService.moving
+
+            MoveAnimation {
+                properties: "x,y"
+            }
+        }
 
         Repeater {
             model: JSON.parse(section.key)

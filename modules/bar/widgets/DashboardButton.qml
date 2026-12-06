@@ -15,6 +15,8 @@ Item {
     property bool vertical: false
     property var screenScope: null
 
+    // Hover and press feedback from WidgetHost.
+    readonly property bool clickable: true
     readonly property bool open: PanelService.activeName === "dashboard" && PanelService.activeScreen === (root.screenScope?.name ?? "")
 
     width: icon.width + 8

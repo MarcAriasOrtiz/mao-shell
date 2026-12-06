@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.buttons
 import qs.components.text
 import qs.services.audio
@@ -22,6 +23,8 @@ Item {
     property var settings: ({})
     property bool vertical: false
     property var screenScope: null
+    // Its own buttons show hover and press (WidgetHost).
+    readonly property bool hoverBackdrop: false
 
     property Component panel: Component {
         AudioDashboard {}
@@ -61,7 +64,7 @@ Item {
             horizontalAlignment: root.vertical ? Text.AlignHCenter : Text.AlignLeft
             mono: true
             tone: AudioService.sink?.muted ? "muted" : "normal"
-            text: `${Logic.percent(AudioService.sink)}${root.vertical ? "" : "%"}`
+            text: `${Math.round(outputShown.value)}${root.vertical ? "" : "%"}`
         }
 
         IconButton {
@@ -74,6 +77,13 @@ Item {
             label: TranslationService.tr(AudioService.source?.muted ? "audio.unmuteInput" : "audio.muteInput")
             onClicked: AudioService.toggleMute("source")
         }
+    }
+
+    SmoothNumber {
+        id: outputShown
+
+        target: Logic.percent(AudioService.sink)
+        running: root.visible
     }
 
     WheelHandler {

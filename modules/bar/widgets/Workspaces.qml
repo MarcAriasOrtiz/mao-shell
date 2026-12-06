@@ -99,6 +99,15 @@ Grid {
             Accessible.name: TranslationService.tr(segment.active ? "workspaces.active" : segment.occupied ? "workspaces.occupied" : "workspaces.empty", { name: segment.entry?.label ?? "" })
             Accessible.onPressAction: HyprlandService.focusWorkspace(segment.entry)
 
+            scale: tap.pressed ? 0.85 : 1
+
+            Behavior on scale {
+                enabled: root.visible
+
+                ElasticAnimation {
+                    speed: "fast"
+                }
+            }
             Behavior on width {
                 MoveAnimation { speed: "fast" }
             }
@@ -128,6 +137,8 @@ Grid {
             }
 
             TapHandler {
+                id: tap
+
                 gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: HyprlandService.focusWorkspace(segment.entry)
             }

@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bars: numbers roll to their new value (volume, CPU, memory, GPU, updates, notifications, Bluetooth devices); clickable widgets get a soft backdrop under the pointer and shrink a little when pressed; buttons fade their highlight; widgets grow in when they appear and the others make room smoothly. None of it runs while a bar is hidden, and only the fades remain with reduced motion.
 - Bars: the mouse wheel over the sound widget changes the volume (the microphone's over its icon), in steps set in the widget's settings (5 % by default) and never above 100 %; over the workspaces it switches to the next or previous one (can be turned off).
 - Bars: one soft swelling of the frame follows the pointer along every bar and round the corners, and the icons and characters next to the pointer grow a little and rise toward the desktop, each on its own (Settings → Animations: how far the edge swells, how far icons rise and grow and how wide it spreads; nothing moves with reduced motion).
 - Settings → Animations: a new section with a switch that turns every animation off and sliders for the bars' hover effect; with reduced motion (Accessibility), short fades now remain while nothing moves.

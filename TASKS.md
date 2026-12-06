@@ -214,7 +214,7 @@ The bar's edge bulges in a soft round shape toward the desktop where the pointer
 
 ## P5-003 — Bar Widget Animations
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -224,9 +224,10 @@ Widgets react and change smoothly: animated values (volume, metrics, counts), ho
 
 **Acceptance criteria:**
 
-- [ ] Every bar widget uses the shared behaviours; numbers and meters move instead of jumping.
-- [ ] Hover and press feedback on every clickable widget.
-- [ ] Nothing animates while its bar is hidden or retracted.
+- [x] Every bar widget uses the shared behaviours; numbers and meters move instead of jumping.
+- [x] Hover and press feedback on every clickable widget.
+- [x] Nothing animates while its bar is hidden or retracted.
+- [ ] User check.
 - [x] Mouse wheel over the sound widget changes the volume (the microphone's over its icon) and over the workspaces switches workspace (user request, 2026-12-06).
 
 **Validation:**
@@ -236,6 +237,8 @@ Widgets react and change smoothly: animated values (volume, metrics, counts), ho
 **Evidence:**
 
 - Wheel (user request, 2026-12-06): `wheelLogic.js` (notches, touchpad deltas added up), `audioWidgetLogic.wheelVolume` (grid steps, never above 100 % by the wheel), `workspaceLogic.neighbour` and `HyprlandService.focusNeighbour`; settings `audio.step` (5, 1 to 20) and `workspaces.scroll` (true). Unit: `tst_wheelLogic.qml`, `tst_audioWidgetLogic.qml` (+1), `tst_workspaceLogic.qml` (+1). Nested run with private PipeWire (`--fake-media`) and a virtual pointer's wheel: speaker 100 → 85 → 90 %, microphone 100 → 90 %, workspaces 1 → 3 → 2 → 1 (stops at the first).
+- Animations: `components/motion/SmoothNumber.qml`, used by the sound, performance, updates, notifications and Bluetooth numbers (stopped while the widget is not visible). `WidgetHost`: hover backdrop and press shrink for clickable widgets (`clickable`, `hoverBackdrop` contract; sound, media and tray opt out of the backdrop, the dashboard button opts in), grow-in when a widget starts taking space. `IconButton`: highlight fade and an elastic press. Workspaces: press shrink per segment (width and colour were already animated). Bar sections: `move` transitions only while the bar is visible; an `add` transition was tried and dropped (interrupted, it left widgets half faded and small, seen in the nested run). Nested run: the volume number captured mid-roll (100 → 40 → 20 %) and every widget shown at full size after start. Hover and press not captured (the nested window was not on screen); left for the user check.
+
 
 ## P5-004 — Panel and Dashboard Motion
 

@@ -22,6 +22,8 @@ Item {
     property var settings: ({})
     property bool vertical: false
     property var screenScope: null
+    // Its own buttons show hover and press (WidgetHost).
+    readonly property bool hoverBackdrop: false
 
     property Component panel: Component {
         MediaDashboard {}

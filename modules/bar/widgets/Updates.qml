@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.icons
 import qs.components.text
 import qs.services.config
@@ -49,9 +50,16 @@ Item {
             size: "md"
         }
 
+        SmoothNumber {
+            id: countShown
+
+            target: UpdateService.count
+            running: root.visible
+        }
+
         TextLabel {
             visible: UpdateService.count > 0
-            text: UpdateService.count
+            text: Math.round(countShown.value)
             mono: true
         }
     }

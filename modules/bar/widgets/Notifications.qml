@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.icons
 import qs.components.text
 import qs.services.config
@@ -47,9 +48,16 @@ Item {
             size: "md"
         }
 
+        SmoothNumber {
+            id: unreadShown
+
+            target: Math.min(root.unread, 100)
+            running: root.visible
+        }
+
         TextLabel {
             visible: root.unread > 0
-            text: root.unread > 99 ? "99+" : root.unread
+            text: root.unread > 99 ? "99+" : Math.max(1, Math.round(unreadShown.value))
             size: "sm"
             mono: true
         }

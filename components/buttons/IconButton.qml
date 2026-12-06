@@ -1,6 +1,7 @@
 import QtQuick
 import qs.components.controls
 import qs.components.icons
+import qs.components.motion
 import qs.components.text
 import qs.services.theme
 import "buttonLogic.js" as Logic
@@ -59,6 +60,10 @@ Item {
         color: root.raised || root.selected ? ThemeService.surfaceHovered : "transparent"
         border.width: root.raised ? 1 : 0
         border.color: ThemeService.border
+
+        Behavior on color {
+            ColorFade {}
+        }
     }
 
     Rectangle {
@@ -77,6 +82,15 @@ Item {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: root.visualState === "pressed" ? 1 : 0
         spacing: ThemeService.spacingSm
+        scale: root.visualState === "pressed" ? 0.88 : 1
+
+        Behavior on scale {
+            enabled: root.visible
+
+            ElasticAnimation {
+                speed: "fast"
+            }
+        }
 
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
