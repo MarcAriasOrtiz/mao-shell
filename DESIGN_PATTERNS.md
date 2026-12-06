@@ -1134,6 +1134,7 @@ mao-shell/
 ├── CLAUDE.md
 ├── ROADMAP.md
 ├── TASKS.md
+├── TASKS_ARCHIVE.md
 ├── COMPONENT_SPECS.md
 ├── DESIGN_PATTERNS.md
 └── CHANGELOG.md
@@ -1228,7 +1229,7 @@ These conventions apply to all code and documentation.
 
 ### 21.5 Validation tooling
 
-- Entry point: `scripts/check.sh` (static) and `scripts/check.sh --runtime` (static plus isolated runtime). `--only` runs some checks (`qmllint`, `shell`, `unit`, `integration` or one integration test by name); the full output is also written to a log (default `${TMPDIR:-/tmp}/mao-shell-check.log`) and the summary names the failed checks.
+- Entry point: `scripts/check.sh` (static) and `scripts/check.sh --runtime` (static plus isolated runtime). `--only` runs some checks (`qmllint`, `shell`, `unit`, `integration` or one integration test by name); the full output is also written to a log (default `${TMPDIR:-/tmp}/mao-shell-check.log`) and the summary names the failed checks. `--only` runs some checks (`qmllint`, `shell`, `unit`, `integration` or one integration test by name); the full output is also written to a log (default `${TMPDIR:-/tmp}/mao-shell-check.log`) and the summary names the failed checks.
 - QML and JavaScript: Qt 6 `qmllint` at `/usr/lib/qt6/bin/qmllint`, with warnings treated as failures. `/usr/bin/qmllint` is the Qt 5 tool and must not be used.
 - Scripts: `bash -n` and ShellCheck.
 - Runtime: `scripts/run-nested.sh`, a nested Hyprland isolated from the user's session.
