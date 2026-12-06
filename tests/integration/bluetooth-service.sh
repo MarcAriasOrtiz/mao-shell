@@ -112,7 +112,7 @@ fake bluez "power hci0 on"
 home_dir="$tmp/home"; mkdir -p "$home_dir/.cache"
 start_shell MAO_SHELL_DEV_MODULE=tests/modules/BluetoothProbe.qml HOME="$home_dir"
 wait_for "ready again" is .status '"ready"'
-wait_for "probe ready" test "$(ipc probe scan false)" = ok
+wait_for "probe ready" bash -c "[[ \$(qs ipc --pid $qs_pid call probe scan false) == ok ]]"
 FAR=02:00:00:00:00:04
 fake bluez "nearby $FAR input-keyboard Nearby Keyboard"
 expect "nothing discovered yet" "$(calls bluez "StartDiscovery .*")" "0"

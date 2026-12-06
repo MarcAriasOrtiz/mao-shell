@@ -88,7 +88,7 @@ start_shell MAO_SHELL_DEV_MODULE=tests/modules/NetworkProbe.qml
 wait_for "ready again" is .status '"ready"'
 net() { printf '.wifiNetworks[] | select(.name == "%s") | %s' "$1" "$2"; }
 expect "no request without Wi-Fi hardware" "$(ipc network setWifiEnabled true)" "no Wi-Fi device"
-wait_for "probe ready" test "$(ipc probe consume false true)" = ok
+wait_for "probe ready" bash -c "[[ \$(qs ipc --pid $qs_pid call probe consume false true) == ok ]]"
 fake nm "wireless true"
 fake nm "wifi wlan1"
 fake nm "ap wlan1 CafeNet 30 open"
