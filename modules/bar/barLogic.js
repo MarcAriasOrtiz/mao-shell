@@ -65,13 +65,14 @@ function cornerRadius(a, fullA, b, fullB, radius) {
 const BULGE_STRENGTHS = ["off", "subtle", "strong"];
 const DEFAULT_BULGE = "subtle";
 const BULGES = {
-    off: { amplitude: 0, half: 0, lift: 0 },
-    subtle: { amplitude: 7, half: 64, lift: 2 },
-    strong: { amplitude: 13, half: 84, lift: 4 }
+    off: { amplitude: 0, half: 0, lift: 0, zoom: 0 },
+    subtle: { amplitude: 7, half: 64, lift: 3, zoom: 0.12 },
+    strong: { amplitude: 13, half: 84, lift: 5, zoom: 0.22 }
 };
 
-// { amplitude, half, lift } in px: how far the edge swells, half the width of
-// the swelling, and how far the widget under the pointer rises.
+// { amplitude, half, lift, zoom }: how far the edge swells (px), half the
+// width of the swelling (px), and how far the icons and characters near the
+// pointer rise (px) and grow (extra scale) through the bar lens.
 function bulge(strength, motion) {
     const chosen = BULGE_STRENGTHS.includes(strength) ? strength : DEFAULT_BULGE;
     return motion === "full" ? BULGES[chosen] : BULGES.off;
@@ -179,3 +180,30 @@ function holePoints(segs, center, half, amplitude) {
     }
     return points;
 }
+
+// The point on the perimeter at distance `s` (any value; it wraps around).
+function pointOnPerimeter(segs, s) {
+    const total = perimeterLength(segs);
+    if (!(total > 0))
+        return { x: 0, y: 0 };
+    let rest = ((s % total) + total) % total;
+    for (const seg of segs) {
+        if (rest <= seg.len)
+            return segmentPoint(seg, rest);
+        rest -= seg.len;
+    }
+    return segmentPoint(segs[segs.length - 1], segs[segs.length - 1].len);
+}
+
+// How much of the swelling centred at point `p` reaches one bar's lens, 0 to
+// 1: full on its own edge, fading over `half` px away from it (so a swelling
+// in a corner reaches both bars). rect is the desktop hole.
+function lensWeight(edge, p, rect, half) {
+    if (!(half > 0))
+        return 0;
+    const lineDistance = edge === "top" ? Math.abs(p.y - rect.y)
+        : edge === "bottom" ? Math.abs(p.y - rect.y - rect.height)
+        : edge === "left" ? Math.abs(p.x - rect.x) : Math.abs(p.x - rect.x - rect.width);
+    return Math.max(0, 1 - lineDistance / half);
+}
+

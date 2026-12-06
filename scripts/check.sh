@@ -11,13 +11,15 @@ Usage: scripts/check.sh [options]
 Runs the static checks for mao-shell:
   - QML and JavaScript: Qt 6 qmllint, warnings are failures.
   - Shell scripts: bash -n and ShellCheck.
+  - Shaders: each assets/shaders/*.frag compiles with qsb to exactly its
+    committed .qsb (shaders are compiled by hand, see DESIGN_PATTERNS.md).
   - Unit tests: tests/**/tst_*.qml with Qt 6 qmltestrunner, offscreen.
   - Integration tests: tests/integration/*.sh, headless runs of the shell with
     temporary XDG directories.
 
 Options:
   --only LIST          Run only these checks, comma-separated: qmllint, shell,
-                       unit, integration, or the name of one integration test
+                       shaders, unit, integration, or the name of one integration test
                        (e.g. wallpaper-service).
   --log FILE           Where the full output is also written (default
                        ${TMPDIR:-/tmp}/mao-shell-check.log, replaced each run).
@@ -31,6 +33,7 @@ Environment:
   QMLLINT              Path to the Qt 6 qmllint (default /usr/lib/qt6/bin/qmllint).
                        /usr/bin/qmllint is the Qt 5 tool and is not used.
   QMLTESTRUNNER        Path to qmltestrunner (default /usr/lib/qt6/bin/qmltestrunner).
+  QSB                  Path to the Qt shader baker (default /usr/lib/qt6/bin/qsb).
 
 Exit status: 0 when every check passes, 1 when any check fails, 2 on usage errors.
 EOF
@@ -70,7 +73,7 @@ if [[ -n "$only" ]]; then
     IFS=',' read -ra only_items <<<"$only"
     for item in "${only_items[@]}"; do
         case "$item" in
-            qmllint|shell|unit|integration) ;;
+            qmllint|shell|shaders|unit|integration) ;;
             *) [[ -f "$repo_root/tests/integration/$item.sh" ]] \
                 || { echo "error: unknown check for --only: $item" >&2; exit 2; } ;;
         esac
@@ -79,6 +82,7 @@ fi
 
 qmllint="${QMLLINT:-/usr/lib/qt6/bin/qmllint}"
 qmltestrunner="${QMLTESTRUNNER:-/usr/lib/qt6/bin/qmltestrunner}"
+qsb="${QSB:-/usr/lib/qt6/bin/qsb}"
 failures=0
 passes=0
 failed_names=()
@@ -215,6 +219,37 @@ else
     else
         report_missing "shellcheck" "shellcheck" "package shellcheck"
     fi
+fi
+
+# --- Shaders -------------------------------------------------------------------------
+
+# The committed .qsb must be what qsb makes from the .frag (it is deterministic).
+check_shader() {
+    local frag="$1" out
+    out="$(mktemp)"
+    if ! "$qsb" --qt6 -o "$out" "$frag" </dev/null; then
+        rm -f "$out"
+        return 1
+    fi
+    if ! cmp -s "$out" "$frag.qsb"; then
+        printf '%s.qsb is not the compiled %s: run qsb --qt6 -o %s.qsb %s\n' "${frag##*/}" "${frag##*/}" "${frag##*/}" "${frag##*/}"
+        rm -f "$out"
+        return 1
+    fi
+    rm -f "$out"
+}
+
+mapfile -d '' shader_files < <(find "$repo_root/assets/shaders" -type f -name '*.frag' -print0 2>/dev/null | sort -z)
+if ! selected shaders; then
+    :
+elif [[ ${#shader_files[@]} -eq 0 ]]; then
+    printf 'SKIP shaders: none found\n'
+elif [[ ! -x "$qsb" ]]; then
+    report_missing "shaders" "$qsb" "provided by qt6-shadertools"
+else
+    for file in "${shader_files[@]}"; do
+        run_check "qsb ${file#"$repo_root"/}" check_shader "$file"
+    done
 fi
 
 # --- Unit tests ----------------------------------------------------------------------

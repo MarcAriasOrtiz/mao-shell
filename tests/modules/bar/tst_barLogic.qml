@@ -47,13 +47,13 @@ TestCase {
     }
 
     function test_bulge() {
-        compare(Logic.bulge("subtle", "full"), { amplitude: 7, half: 64, lift: 2 });
+        compare(Logic.bulge("subtle", "full"), { amplitude: 7, half: 64, lift: 3, zoom: 0.12 });
         compare(Logic.bulge("strong", "full").amplitude, 13);
         compare(Logic.bulge("off", "full").amplitude, 0);
         compare(Logic.bulge("nope", "full"), Logic.bulge("subtle", "full"));
         compare(Logic.bulge(undefined, "full"), Logic.bulge("subtle", "full"));
         // Nothing moves below the full motion level.
-        compare(Logic.bulge("strong", "reduced"), { amplitude: 0, half: 0, lift: 0 });
+        compare(Logic.bulge("strong", "reduced"), { amplitude: 0, half: 0, lift: 0, zoom: 0 });
         compare(Logic.bulge("strong", "off").lift, 0);
     }
 
@@ -100,4 +100,20 @@ TestCase {
         verify(wrapped.length > flat.length);
     }
 
+
+    function test_lens() {
+        const p = Logic.pointOnPerimeter(segs, 480);
+        verify(near(p.x, 530) && near(p.y, 40));
+        const wrapped = Logic.pointOnPerimeter(segs, Logic.perimeterLength(segs) + 480);
+        verify(near(wrapped.x, 530));
+        const rect = { x: 30, y: 40, width: 1000, height: 600 };
+        compare(Logic.lensWeight("top", { x: 530, y: 40 }, rect, 60), 1);
+        compare(Logic.lensWeight("left", { x: 530, y: 40 }, rect, 60), 0);
+        // In the top-right corner both bars get part of it.
+        const corner = Logic.pointOnPerimeter(segs, 960 + Math.PI * 5);
+        verify(Logic.lensWeight("top", corner, rect, 60) > 0.8);
+        verify(Logic.lensWeight("right", corner, rect, 60) > 0.6);
+        compare(Logic.lensWeight("top", { x: 0, y: 0 }, rect, 0), 0);
+        compare(Logic.bulge("strong", "full").zoom, 0.22);
+    }
 }

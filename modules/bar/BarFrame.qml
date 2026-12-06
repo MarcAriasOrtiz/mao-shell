@@ -97,6 +97,13 @@ PanelWindow {
         readonly property var points: Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half, bulge.amplitude)
             .map(p => Qt.point(p.x, p.y))
 
+        // Where the swelling is now, and how far it has grown (0 to about 1).
+        readonly property point at: {
+            const p = Logic.pointOnPerimeter(root.holeSegments, bulge.center);
+            return Qt.point(p.x, p.y);
+        }
+        readonly property real grown: root.bulgeSize.amplitude > 0 ? Math.max(0, bulge.amplitude / root.bulgeSize.amplitude) : 0
+
         visible: false
 
         onTargetChanged: {
@@ -306,6 +313,11 @@ PanelWindow {
         edge: "top"
         screenScope: root.screenScope
         widgets: root.widgets.top
+        lensAlong: bulge.at.x - x
+        lensWeight: bulge.grown * Logic.lensWeight("top", bulge.at, root.inner, root.bulgeSize.half)
+        lensHalf: root.bulgeSize.half
+        lensLift: root.bulgeSize.lift
+        lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
         x: 0
         y: root.topShown - ThemeService.barThicknessTop
@@ -319,6 +331,11 @@ PanelWindow {
         edge: "bottom"
         screenScope: root.screenScope
         widgets: root.widgets.bottom
+        lensAlong: bulge.at.x - x
+        lensWeight: bulge.grown * Logic.lensWeight("bottom", bulge.at, root.inner, root.bulgeSize.half)
+        lensHalf: root.bulgeSize.half
+        lensLift: root.bulgeSize.lift
+        lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
         x: 0
         y: root.height - root.bottomShown
@@ -332,6 +349,11 @@ PanelWindow {
         edge: "left"
         screenScope: root.screenScope
         widgets: root.widgets.left
+        lensAlong: bulge.at.y - y
+        lensWeight: bulge.grown * Logic.lensWeight("left", bulge.at, root.inner, root.bulgeSize.half)
+        lensHalf: root.bulgeSize.half
+        lensLift: root.bulgeSize.lift
+        lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
         x: root.leftShown - ThemeService.barThickness
         y: root.topShown
@@ -345,6 +367,11 @@ PanelWindow {
         edge: "right"
         screenScope: root.screenScope
         widgets: root.widgets.right
+        lensAlong: bulge.at.y - y
+        lensWeight: bulge.grown * Logic.lensWeight("right", bulge.at, root.inner, root.bulgeSize.half)
+        lensHalf: root.bulgeSize.half
+        lensLift: root.bulgeSize.lift
+        lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness
         x: root.width - root.rightShown
         y: root.topShown
