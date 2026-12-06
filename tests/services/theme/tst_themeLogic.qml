@@ -191,6 +191,12 @@ TestCase {
         compare([reduced.panelDuration, reduced.panelCloseDuration], [0, 0]);
     }
 
+    function test_workspaceDuration() {
+        const at = v => Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: v }).tokens.workspaceDuration;
+        compare([at(undefined), at(700), at(10), at(5000), at(null)], [450, 700, 100, 1500, 450]);
+        compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: 700, animations: false }).tokens.workspaceDuration, 0);
+    }
+
     function test_highContrastOverrides() {
         const normal = Logic.buildTokens(Logic.FALLBACK_PALETTE, {});
         const hc = Logic.buildTokens(Logic.FALLBACK_PALETTE, { highContrast: true });

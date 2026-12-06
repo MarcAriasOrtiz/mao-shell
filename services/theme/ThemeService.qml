@@ -101,6 +101,8 @@ Singleton {
     // Settings → Animations); 0 below the full level.
     readonly property int panelDuration: d.built.tokens.panelDuration
     readonly property int panelCloseDuration: d.built.tokens.panelCloseDuration
+    // The workspaces widget's indicator moving (Settings → Animations).
+    readonly property int workspaceDuration: d.built.tokens.workspaceDuration
     readonly property int easingElastic: Easing.OutBack
     readonly property int easingExit: Easing.InCubic
 
@@ -137,7 +139,8 @@ Singleton {
             reducedMotion: root.reducedMotion,
             animations: root.animations,
             highContrast: root.highContrast,
-            panelDuration: ConfigService.values.animations?.panelDuration
+            panelDuration: ConfigService.values.animations?.panelDuration,
+            workspaceDuration: ConfigService.values.animations?.workspaceDuration
         })
 
         // Colour transition: shown = blend(from, built.colors, progress).

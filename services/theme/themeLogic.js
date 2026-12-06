@@ -268,6 +268,9 @@ const BASE_TOKENS = {
     // animations.panelDuration); closing takes PANEL_CLOSE_SHARE of it.
     panelDuration: 800,
     panelCloseDuration: 300,
+    // The workspaces widget's indicator sliding to another workspace
+    // (setting animations.workspaceDuration).
+    workspaceDuration: 450,
 
     surfaceOpacity: 0.88,
     overlayOpacity: 0.6,
@@ -276,14 +279,20 @@ const BASE_TOKENS = {
 };
 
 const PANEL_DURATION_LIMITS = [200, 2000];
+const WORKSPACE_DURATION_LIMITS = [100, 1500];
 const PANEL_CLOSE_SHARE = 0.37;
 
-// The panel opening duration (ms) from the setting, within the limits; the
-// default when it is not a number.
-function panelDuration(value) {
+// A duration setting (ms) within its limits; `fallback` when it is not a
+// number.
+function durationSetting(value, limits, fallback) {
     if (typeof value !== "number" || !Number.isFinite(value))
-        return BASE_TOKENS.panelDuration;
-    return Math.round(Math.min(PANEL_DURATION_LIMITS[1], Math.max(PANEL_DURATION_LIMITS[0], value)));
+        return fallback;
+    return Math.round(Math.min(limits[1], Math.max(limits[0], value)));
+}
+
+// The panel opening duration (ms) from the setting.
+function panelDuration(value) {
+    return durationSetting(value, PANEL_DURATION_LIMITS, BASE_TOKENS.panelDuration);
 }
 
 // The motion level from the accessibility options: "off" when animations
@@ -295,7 +304,7 @@ function motionLevel(opts) {
 }
 
 // Builds every token from a raw palette and the accessibility options
-// { reducedMotion, animations, highContrast, panelDuration }. An invalid palette falls back
+// { reducedMotion, animations, highContrast, panelDuration, workspaceDuration }. An invalid palette falls back
 // to FALLBACK_PALETTE. Returns { tokens, colors, paletteError }.
 function buildTokens(rawPalette, options) {
     const opts = options || {};
@@ -307,7 +316,9 @@ function buildTokens(rawPalette, options) {
     tokens.motion = motionLevel(opts);
     tokens.panelDuration = panelDuration(opts.panelDuration);
     tokens.panelCloseDuration = Math.round(tokens.panelDuration * PANEL_CLOSE_SHARE);
+    tokens.workspaceDuration = durationSetting(opts.workspaceDuration, WORKSPACE_DURATION_LIMITS, BASE_TOKENS.workspaceDuration);
     if (tokens.motion !== "full") {
+        tokens.workspaceDuration = 0;
         tokens.panelDuration = 0;
         tokens.panelCloseDuration = 0;
         tokens.durationFast = 0;

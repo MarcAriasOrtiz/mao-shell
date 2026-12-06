@@ -7,7 +7,8 @@
     "highContrast": false
   },
   "animations": {
-    "panelDuration": 800
+    "panelDuration": 800,
+    "workspaceDuration": 450
   },
   "icons": {
     "custom": true,
