@@ -18,10 +18,9 @@ import qs.services.theme
 Column {
     id: root
 
-    readonly property int contentWidth: 420
     readonly property int rowHeight: Math.round(ThemeService.textSize * 3.2)
 
-    width: root.contentWidth
+    // The width is the subpanel's (its Loader sets it).
     spacing: ThemeService.spacingMd
 
     Component.onCompleted: {
@@ -49,7 +48,7 @@ Column {
         property string detail: ""
         default property alias buttons: actions.data
 
-        width: ListView.view?.width ?? root.contentWidth
+        width: ListView.view?.width ?? root.width
         height: root.rowHeight
 
         Accessible.role: Accessible.ListItem
@@ -96,7 +95,7 @@ Column {
 
     // --- Recent files -----------------------------------------------------------
     Item {
-        width: root.contentWidth
+        width: root.width
         height: recentTitle.height
 
         TextLabel {
@@ -115,7 +114,7 @@ Column {
     }
 
     ScrollList {
-        width: root.contentWidth
+        width: root.width
         height: Math.max(root.rowHeight, Math.min(RecentFileService.files.length, 5) * root.rowHeight)
         label: TranslationService.tr("files.recent")
         model: RecentFileService.files
@@ -150,7 +149,7 @@ Column {
 
     // --- Trash ---------------------------------------------------------------------
     Item {
-        width: root.contentWidth
+        width: root.width
         height: trashTitle.height
 
         TextLabel {
@@ -172,7 +171,7 @@ Column {
     }
 
     ScrollList {
-        width: root.contentWidth
+        width: root.width
         height: Math.max(root.rowHeight, Math.min(TrashService.items.length, 5) * root.rowHeight)
         label: TranslationService.tr("files.trash", { n: TrashService.count })
         model: TrashService.items
@@ -211,7 +210,7 @@ Column {
     TextLabel {
         id: error
 
-        width: root.contentWidth
+        width: root.width
         wrapMode: Text.Wrap
         tone: "muted"
         readonly property string key: root.message !== "" ? root.message : TrashService.error
