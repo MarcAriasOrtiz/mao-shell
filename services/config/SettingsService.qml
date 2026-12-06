@@ -94,11 +94,30 @@ Singleton {
     }
 
     // op: "add" (id is the type), "remove", "move" (arg -1 or 1), "shown"
-    // (arg true or false), "option" (arg { key, value }) or "bar" (arg: the
-    // other edge). Returns "" or the translation key of why it was refused.
+    // (arg true or false), "option" (arg { key, value }), "bar" (arg: the
+    // other edge), "place" (arg { bar, section, before }: edit mode's
+    // drag-and-drop) or "insert" (arg { item, index }: undo of a remove; id
+    // is unused). Returns "" or the translation key of why it was refused.
     function editWidget(edge: string, op: string, id: string, arg: var): string {
         const bars = ConfigService.values.bars;
         const path = `bars.${edge}.widgets`;
+        if (op === "place") {
+            const placed = BarLogic.place(bars, edge, id, String(arg?.bar ?? ""), String(arg?.section ?? ""), String(arg?.before ?? ""));
+            if (placed.error !== "")
+                return placed.error;
+            // The bar it leaves first, so its id is free on the other one.
+            const edges = [edge].concat(Object.keys(placed.lists).filter(e => e !== edge));
+            const before = BarLogic.rawList(bars, edge);
+            let error = "";
+            for (const e of edges) {
+                error = root.apply(`bars.${e}.widgets`, placed.lists[e]);
+                if (error !== "")
+                    break;
+            }
+            if (error !== "" && edges.length > 1)
+                root.apply(path, before);
+            return error;
+        }
         if (op === "bar") {
             const moved = BarLogic.moveToBar(bars, edge, id, String(arg));
             if (moved.error !== "")
@@ -114,6 +133,7 @@ Singleton {
             : op === "move" ? BarLogic.move(bars, edge, id, Number(arg))
             : op === "shown" ? BarLogic.show(bars, edge, id, arg)
             : op === "option" ? BarLogic.setOption(bars, edge, id, String(arg?.key ?? ""), arg?.value)
+            : op === "insert" ? BarLogic.reinsert(bars, edge, arg?.item ?? null, Number(arg?.index))
             : { list: null, error: "settings.error.unknown" };
         return step.error !== "" ? step.error : root.apply(path, step.list);
     }

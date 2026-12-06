@@ -19,6 +19,7 @@ import qs.services.clipboard
 import qs.services.config
 import qs.services.files
 import qs.services.hyprland
+import qs.services.layout
 import qs.services.media
 import qs.services.network
 import qs.services.notifications
@@ -84,6 +85,7 @@ ShellRoot {
     readonly property string clipboardStatus: ClipboardService.status
     readonly property string wallpaperStatus: WallpaperService.status
     readonly property string screenshotStatus: ScreenshotService.status
+    readonly property bool editMode: EditModeService.active
 
     LoggingCategory {
         id: log
