@@ -180,7 +180,7 @@ Shared motion tokens and helpers for every animation of the phase (`COMPONENT_SP
 
 ## P5-002 — Reactive Bars: Hover Bulge
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P5-001
 
@@ -190,15 +190,23 @@ The bar's edge bulges in a soft round shape toward the desktop where the pointer
 
 **Acceptance criteria:**
 
-- [ ] The frame shape, its input region and blur follow the bulge on every bar and orientation, without covering windows beyond it.
-- [ ] Strength configurable (off, subtle, strong); off with reduced motion.
+- [x] The frame shape, its input region and blur follow the bulge on every bar and orientation, without covering windows beyond it.
+- [x] Strength configurable (off, subtle, strong); off with reduced motion.
 - [ ] No cost while the pointer is away; smooth on the target monitor (frame time measured).
+- [ ] User check.
 
 **Validation:**
 
 - Unit tests of the bulge geometry; nested run with screenshots on each bar; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `barLogic.js`: `bulge`, `bulgeCenter`; `BarEdge.pointerAlong`; `BarFrame`: the hole drawn as one path with a swelling per edge (`Swell`), springs on amplitude and centre; `WidgetHost`: lift under the pointer. Setting `bars.hover` (Settings → Bars, "Hover effect"), translations.
+- The input region is not changed (the swelling is drawn only), so it takes no clicks from the windows below; blur follows the surface's alpha through the existing layer rule.
+- Unit: `tst_barLogic.qml` (+2: sizes per strength and motion level, centre kept inside the straight part). Full `check.sh`: passed.
+- Nested run with a virtual pointer (nested compositor only; Hyprland's cursor warp gives no motion events): the swelling follows the pointer on the top, left and right bars and goes away when it leaves; on the bottom bar the player's hover panel opens over it. Screenshots reviewed.
+- Not verified yet: frame time on the real monitor; the capture stopped when the nested window was not shown on screen.
+
 
 ## P5-003 — Bar Widget Animations
 

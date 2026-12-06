@@ -63,7 +63,7 @@ const SECTIONS = [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }
     ] },
-    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
+    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }, { path: "bars.hover", kind: "choice", options: ["off", "subtle", "strong"] }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
         { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
     ])) },

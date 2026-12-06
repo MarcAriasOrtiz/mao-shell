@@ -75,6 +75,7 @@
     "disabled": []
   },
   "bars": {
+    "hover": "subtle",
     "top": {
       "visibility": "always",
       "widgets": [

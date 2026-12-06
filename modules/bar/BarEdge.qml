@@ -18,6 +18,13 @@ Item {
     property var widgets: []
 
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
+    // The pointer along the bar while it is over it, else NaN (hover bulge,
+    // P5-002). A HoverHandler does not take events from the widgets.
+    readonly property real pointerAlong: pointer.hovered ? (root.vertical ? pointer.point.position.y : pointer.point.position.x) : NaN
+
+    HoverHandler {
+        id: pointer
+    }
     readonly property alias startSection: start
     readonly property alias centerSection: center
     readonly property alias endSection: end

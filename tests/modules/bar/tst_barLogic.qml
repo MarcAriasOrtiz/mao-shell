@@ -45,4 +45,23 @@ TestCase {
         compare(Logic.cornerRadius(60, 30, 30, 30, 16), 16);
         compare(Logic.cornerRadius(10, 0, 30, 30, 16), 0);
     }
+
+    function test_bulge() {
+        compare(Logic.bulge("subtle", "full"), { amplitude: 7, half: 64, lift: 2 });
+        compare(Logic.bulge("strong", "full").amplitude, 13);
+        compare(Logic.bulge("off", "full").amplitude, 0);
+        compare(Logic.bulge("nope", "full"), Logic.bulge("subtle", "full"));
+        compare(Logic.bulge(undefined, "full"), Logic.bulge("subtle", "full"));
+        // Nothing moves below the full motion level.
+        compare(Logic.bulge("strong", "reduced"), { amplitude: 0, half: 0, lift: 0 });
+        compare(Logic.bulge("strong", "off").lift, 0);
+    }
+
+    function test_bulgeCenter() {
+        compare(Logic.bulgeCenter(500, 20, 1000, 64), 500);
+        compare(Logic.bulgeCenter(10, 20, 1000, 64), 84);
+        compare(Logic.bulgeCenter(990, 20, 1000, 64), 936);
+        verify(isNaN(Logic.bulgeCenter(50, 20, 100, 64)));
+        verify(isNaN(Logic.bulgeCenter(NaN, 20, 1000, 64)));
+    }
 }

@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bars: the edge of a bar swells softly toward the desktop where the pointer is, and the widget under it rises a little (Settings → Bars → Hover effect: off, subtle or strong; off with reduced motion).
 - Settings → Accessibility: an Animations switch turns every animation off; with reduced motion, short fades now remain while nothing moves.
 
 ## 0.4.0 — 2026-12-06

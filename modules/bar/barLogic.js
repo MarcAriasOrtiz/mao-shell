@@ -58,3 +58,29 @@ function cornerRadius(a, fullA, b, fullB, radius) {
     const ratio = Math.min(Math.max(a / fullA, 0), Math.max(b / fullB, 0), 1);
     return radius * ratio;
 }
+
+// Hover bulge (P5-002, COMPONENT_SPECS.md §5.4): the bar's inner edge swells
+// toward the desktop where the pointer is. Strength "off", "subtle" or
+// "strong" (setting `bars.hover`); nothing below the full motion level.
+const BULGE_STRENGTHS = ["off", "subtle", "strong"];
+const DEFAULT_BULGE = "subtle";
+const BULGES = {
+    off: { amplitude: 0, half: 0, lift: 0 },
+    subtle: { amplitude: 7, half: 64, lift: 2 },
+    strong: { amplitude: 13, half: 84, lift: 4 }
+};
+
+// { amplitude, half, lift } in px: how far the edge swells, half the width of
+// the swelling, and how far the widget under the pointer rises.
+function bulge(strength, motion) {
+    const chosen = BULGE_STRENGTHS.includes(strength) ? strength : DEFAULT_BULGE;
+    return motion === "full" ? BULGES[chosen] : BULGES.off;
+}
+
+// The centre of a swelling at `t` along an edge whose straight part runs from
+// `from` to `to`, kept inside it. NaN when the straight part is too short.
+function bulgeCenter(t, from, to, half) {
+    if (!(to - from >= 2 * half) || !isFinite(t))
+        return NaN;
+    return Math.min(Math.max(t, from + half), to - half);
+}

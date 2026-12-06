@@ -581,6 +581,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 - Four `BarExclusion` surfaces (namespaces `mao-shell-bar-<edge>`) reserve the space: `exclusiveZone` equal to the bar thickness, transparent, with an empty input region.
   - The frame cannot reserve space itself, because it covers the whole screen.
 - `BarEdge` gives each bar start, center and end sections: horizontal on top and bottom, vertical on left and right. They are exposed as `topEdge`, `bottomEdge`, `leftEdge` and `rightEdge`.
+- **Hover bulge** (P5-002, `COMPONENT_SPECS.md` §5.4, setting `bars.hover`: `off`, `subtle` (default) or `strong`): each `BarEdge` reports where the pointer is along it (`pointerAlong`, a HoverHandler that takes no events). `BarFrame` draws the desktop hole as one explicit path with a swelling (two cubic curves) on each edge, flat while its amplitude is 0; amplitude and centre follow with `SpringFollow`, and a new swelling starts at the pointer. Size and the widget lift come from `barLogic.bulge`; nothing swells below the full motion level or in edit mode. The input region is unchanged, so the swelling never takes clicks. `WidgetHost` lifts the widget under the pointer toward the desktop (2 or 4 px).
 - Thickness comes from `barThicknessTop` and `barThickness`. The colour is `surface` with `surfaceOpacity`.
 - **Visibility** (`bars.<edge>.visibility`, validated by `barLogic.js`; an invalid value falls back to `always` with a warning):
   - `always`: visible and reserving its space.

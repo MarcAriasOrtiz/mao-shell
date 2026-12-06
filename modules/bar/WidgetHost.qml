@@ -1,8 +1,11 @@
 import Quickshell
 import QtQuick
+import qs.components.motion
+import qs.services.config
 import qs.services.layout
 import qs.services.panels
 import qs.services.theme
+import "barLogic.js" as BarLogic
 
 // Loads one widget and isolates its failures: a widget that fails to compile
 // or instantiate is logged and takes no space, and the rest of the bar keeps
@@ -23,6 +26,9 @@ import qs.services.theme
 //
 // In edit mode (EditModeService) panels do not open, the widget is outlined
 // (filled when selected) and its clicks go to the bar's edit layer.
+//
+// Hover bulge (P5-002): under the pointer the widget rises a little toward the
+// desktop, with the bar's swelling.
 Item {
     id: root
 
@@ -46,6 +52,32 @@ Item {
     readonly property bool selected: root.editing && EditModeService.selected?.id === root.widget.id
     // Faded while it is being dragged.
     property bool dragged: false
+
+    readonly property real lift: liftHover.hovered && !root.editing
+        ? BarLogic.bulge(ConfigService.values.bars?.hover, ThemeService.motion).lift : 0
+
+    transform: Translate {
+        id: rise
+
+        x: root.edge === "left" ? root.lift : root.edge === "right" ? -root.lift : 0
+        y: root.edge === "top" ? root.lift : root.edge === "bottom" ? -root.lift : 0
+
+        Behavior on x {
+            MoveAnimation {
+                speed: "fast"
+            }
+        }
+
+        Behavior on y {
+            MoveAnimation {
+                speed: "fast"
+            }
+        }
+    }
+
+    HoverHandler {
+        id: liftHover
+    }
 
     implicitWidth: d.instance ? d.instance.width : 0
     implicitHeight: d.instance ? d.instance.height : 0
