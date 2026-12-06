@@ -21,8 +21,8 @@ import qs.services.wallpaper
 // the selection, Up/Down change the colour filter, Enter applies. A click
 // applies a card to every monitor; hovering only previews. The first card is
 // always "random": it shows the image it will apply, picked when the panel
-// opens, each time the selection comes back to it and when the filter leaves
-// it out. The panel closes once awww shows the image (done); when applying
+// opens and again only when the search or filter leaves it out (user
+// decision, 2026-12-06: it does not change when the selection passes it). The panel closes once awww shows the image (done); when applying
 // fails it stays open with the error. Escape or a click outside closes it.
 FocusScope {
     id: root
@@ -435,10 +435,6 @@ FocusScope {
             highlightResizeDuration: root.jumping ? 0 : ThemeService.durationNormal
             cacheBuffer: root.sideWidth * 4
             keyNavigationEnabled: false
-            onCurrentIndexChanged: {
-                if (root.selected === 0 && !root.jumping)
-                    root.reroll();
-            }
 
             Accessible.role: Accessible.List
             Accessible.name: TranslationService.tr("wallpaper.title")
