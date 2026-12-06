@@ -13,9 +13,12 @@ import "barLogic.js" as Logic
 // the panel joins the bar seamlessly; this item positions the panel, animates
 // it and hosts its content.
 //
-// Motion (P5-004): the tab opens with an elastic grow (Openness: it passes its
-// size a little and settles) and closes quicker; the content then appears
-// from the bar outward (assets/shaders/reveal.frag). Moving from one widget's
+// Motion (P5-004): the tab grows out of the bar's hover swelling at the widget
+// (the frame draws it as part of the same border, with soft fillets where it
+// meets the bar) with an elastic settle (Openness), and closes quicker; the
+// content appears from the bar outward (assets/shaders/reveal.frag). A panel
+// that would end close to a neighbouring bar reaches it and fills the corner
+// (barLogic.panelGeometry). Moving from one widget's
 // panel to another's while open slides and resizes the tab and reveals the new
 // content again. All of it is instant below the full motion level.
 //
@@ -81,24 +84,28 @@ FocusScope {
     readonly property point center: root.hostCenter()
     readonly property rect inner: root.frame.inner
 
+    readonly property var geometry: Logic.panelGeometry({
+        edge: root.edge,
+        center: root.vertical ? root.center.y : root.center.x,
+        fullAlong: root.vertical ? root.shownHeight : root.shownWidth,
+        fullDepth: root.vertical ? root.shownWidth : root.shownHeight,
+        inner: root.inner,
+        margin: ThemeService.radiusLg,
+        snap: Logic.PANEL_SNAP,
+        startAlong: root.frame.bulgeSize.half,
+        startDepth: Math.max(2, root.frame.bulgeSize.amplitude),
+        openness: root.openness
+    })
+    // Sides that reach the neighbouring bars.
+    readonly property bool snapLow: root.geometry.snapLow
+    readonly property bool snapHigh: root.geometry.snapHigh
+
     visible: root.openness > 0
     clip: true
-    width: root.vertical ? root.shownWidth * root.openness : root.shownWidth
-    height: root.vertical ? root.shownHeight : root.shownHeight * root.openness
-    x: {
-        if (root.edge === "left")
-            return root.frame.leftShown;
-        if (root.edge === "right")
-            return root.frame.width - root.frame.rightShown - root.width;
-        return Logic.place(root.center.x, root.shownWidth, root.inner.x + ThemeService.radiusLg, root.inner.x + root.inner.width - ThemeService.radiusLg);
-    }
-    y: {
-        if (root.edge === "top")
-            return root.frame.topShown;
-        if (root.edge === "bottom")
-            return root.frame.height - root.frame.bottomShown - root.height;
-        return Logic.place(root.center.y, root.shownHeight, root.inner.y + ThemeService.radiusLg, root.inner.y + root.inner.height - ThemeService.radiusLg);
-    }
+    width: root.geometry.width
+    height: root.geometry.height
+    x: root.geometry.x
+    y: root.geometry.y
 
     Behavior on x {
         enabled: root.settled && !root.vertical
@@ -136,7 +143,7 @@ FocusScope {
         property: "revealed"
         from: 0
         to: 1
-        duration: ThemeService.durationSlow + 4 * ThemeService.staggerDelay
+        duration: Math.round(ThemeService.durationSlow * 1.5) + 4 * ThemeService.staggerDelay
         easing.type: Easing.OutQuad
     }
     onPinnedChanged: {

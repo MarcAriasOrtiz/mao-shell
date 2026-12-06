@@ -97,7 +97,9 @@ PanelWindow {
         property real presence: isNaN(bulge.target) ? 0 : 1
         readonly property real amplitude: bulge.presence * root.bulgeSize.amplitude
         property bool snap: true
-        readonly property var points: Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half, bulge.amplitude)
+        // The open panel takes the swelling's place: it grows out of it.
+        readonly property var points: Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half,
+            bulge.amplitude * Math.max(0, 1 - panel.openness), root.panelTab)
             .map(p => Qt.point(p.x, p.y))
 
         // Where the swelling is now, and how far it has grown (0 to about 1).
@@ -140,6 +142,9 @@ PanelWindow {
     // rounded on the side away from its bar.
     readonly property rect panelRect: panel.visible ? Qt.rect(panel.x, panel.y, panel.width, panel.height) : Qt.rect(0, 0, 0, 0)
     readonly property real panelFarRadius: panel.radius
+    // The open panel as part of the hole's border (P5-004).
+    readonly property var panelTab: Logic.panelTab(root.holeSegments, panel.edge, root.panelRect, panel.snapLow, panel.snapHigh,
+        root.panelFarRadius, ThemeService.radiusLg)
     readonly property bool panelPinned: panel.pinned
 
     // The WidgetHost of the widget with this id on any bar, or null.
@@ -269,25 +274,6 @@ PanelWindow {
             // corners as short segments).
             PathPolyline {
                 path: bulge.points
-            }
-        }
-
-        // The open panel, drawn as its own path inside the frame's hole (one
-        // odd-even path with an extra rectangle mis-triangulates).
-        ShapePath {
-            fillColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
-            strokeColor: "transparent"
-            strokeWidth: 0
-
-            PathRectangle {
-                x: root.panelRect.x
-                y: root.panelRect.y
-                width: root.panelRect.width
-                height: root.panelRect.height
-                topLeftRadius: panel.edge === "bottom" || panel.edge === "right" ? root.panelFarRadius : 0
-                topRightRadius: panel.edge === "bottom" || panel.edge === "left" ? root.panelFarRadius : 0
-                bottomLeftRadius: panel.edge === "top" || panel.edge === "right" ? root.panelFarRadius : 0
-                bottomRightRadius: panel.edge === "top" || panel.edge === "left" ? root.panelFarRadius : 0
             }
         }
     }

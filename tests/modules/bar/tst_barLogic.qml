@@ -123,4 +123,76 @@ TestCase {
         verify(Logic.lensWeight("right", corner, rect, 60) > 0.6);
         compare(Logic.lensWeight("top", { x: 0, y: 0 }, rect, 0), 0);
     }
+
+    // P5-004: a panel grows out of the hover swelling and may join a side bar.
+    function test_panelGeometry() {
+        const inner = { x: 40, y: 50, width: 920, height: 510 };
+        const g = o => Logic.panelGeometry({ edge: "top", center: 500, fullAlong: 300, fullDepth: 200, inner: inner,
+            margin: 16, snap: Logic.PANEL_SNAP, startAlong: 72, startDepth: 7, openness: o });
+        // Closed: the swelling's size at the widget.
+        compare(g(0), { x: 464, y: 50, width: 72, height: 7, snapLow: false, snapHigh: false });
+        // Open: full size, centred.
+        compare(g(1), { x: 350, y: 50, width: 300, height: 200, snapLow: false, snapHigh: false });
+        // Near the right bar: it reaches it.
+        const right = Logic.panelGeometry({ edge: "top", center: 900, fullAlong: 300, fullDepth: 200, inner: inner,
+            margin: 16, snap: Logic.PANEL_SNAP, startAlong: 72, startDepth: 7, openness: 1 });
+        verify(right.snapHigh && !right.snapLow);
+        compare(right.x + right.width, 960);
+        // Elastic overshoot never leaves the desktop area.
+        const over = Logic.panelGeometry({ edge: "top", center: 900, fullAlong: 300, fullDepth: 200, inner: inner,
+            margin: 16, snap: Logic.PANEL_SNAP, startAlong: 72, startDepth: 7, openness: 1.1 });
+        compare(over.x + over.width, 960);
+        verify(over.height > 200);
+        // A bottom panel grows upward from the bottom edge.
+        const bottom = Logic.panelGeometry({ edge: "bottom", center: 500, fullAlong: 300, fullDepth: 100, inner: inner,
+            margin: 16, snap: Logic.PANEL_SNAP, startAlong: 72, startDepth: 7, openness: 1 });
+        compare(bottom.y + bottom.height, 560);
+        // A left panel: along y, depth along x.
+        const left = Logic.panelGeometry({ edge: "left", center: 300, fullAlong: 100, fullDepth: 250, inner: inner,
+            margin: 16, snap: Logic.PANEL_SNAP, startAlong: 72, startDepth: 7, openness: 1 });
+        compare(left, { x: 40, y: 250, width: 250, height: 100, snapLow: false, snapHigh: false });
+    }
+
+    function test_panelTab() {
+        const rect = { x: 40, y: 50, width: 920, height: 510 };
+        const segs = Logic.perimeter(rect, { tl: 16, tr: 16, br: 16, bl: 16 });
+        const top = Logic.panelTab(segs, "top", { x: 350, y: 50, width: 300, height: 200 }, false, true, 16, 16);
+        compare(top.from, 350 - 56);
+        compare(top.to, 650 - 56);
+        compare(top.depth, 200);
+        verify(!top.snapStart && top.snapEnd);
+        // The bottom bar runs right to left: its low side is the end.
+        const bottom = Logic.panelTab(segs, "bottom", { x: 350, y: 460, width: 300, height: 100 }, true, false, 16, 16);
+        compare(bottom.depth, 100);
+        verify(bottom.snapEnd && !bottom.snapStart);
+        compare(Logic.panelTab(segs, "top", { x: 0, y: 0, width: 0, height: 0 }, false, false, 16, 16), null);
+    }
+
+    function test_tabInTheBorder() {
+        const rect = { x: 40, y: 50, width: 920, height: 510 };
+        const segs = Logic.perimeter(rect, { tl: 16, tr: 16, br: 16, bl: 16 });
+        const tab = { edge: "top", from: 294, to: 594, depth: 200, farRadius: 16, baseRadius: 16 };
+        const outline = Logic.tabOutline(segs, tab);
+        // Starts and ends on the bar edge, reaches its depth.
+        compare(outline.points[0].y, 50);
+        compare(outline.points[outline.points.length - 1].y, 50);
+        compare(Math.max(...outline.points.map(p => p.y)), 250);
+        const points = Logic.holePoints(segs, 0, 0, 0, tab);
+        verify(points.some(p => Math.abs(p.y - 250) < 0.001));
+        // Nothing of the plain border is left under the tab.
+        verify(!points.some(p => p.y === 50 && p.x > 350 && p.x < 650));
+        // Joined to the right bar: the tab runs into the right edge, below the corner.
+        const snapped = Logic.tabOutline(segs, { edge: "top", from: 594, to: 904, depth: 200, farRadius: 16, baseRadius: 16, snapEnd: true });
+        const last = snapped.points[snapped.points.length - 1];
+        compare(last.x, 960);
+        compare(last.y, 266);
+        // Joined to the left bar on the top edge: the range wraps past the start.
+        const wrapped = Logic.tabOutline(segs, { edge: "top", from: 0, to: 300, depth: 200, farRadius: 16, baseRadius: 16, snapStart: true });
+        verify(wrapped.from > wrapped.to);
+        compare(wrapped.points[0].x, 40);
+        const all = Logic.holePoints(segs, 0, 0, 0, { edge: "top", from: 0, to: 300, depth: 200, farRadius: 16, baseRadius: 16, snapStart: true });
+        compare(all[0], wrapped.points[0]);
+        verify(!all.some(p => p.x === 40 && p.y < 266));
+        compare(Logic.tabOutline(segs, null), null);
+    }
 }

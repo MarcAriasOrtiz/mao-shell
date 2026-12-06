@@ -158,7 +158,11 @@ function nearestOnPerimeter(segs, px, py) {
 // px into the desktop centred at `center` (any distance along the perimeter;
 // it wraps around) and `half` px each side, a smooth cosine bell. Corners
 // are drawn as arcs, and the swelling bends around them.
-function holePoints(segs, center, half, amplitude) {
+//
+// `tab` (optional, P5-004): an open panel drawn as part of the same border,
+// { edge, from, to, depth, farRadius, baseRadius } (see tabOutline); the
+// border points it covers are replaced by its outline.
+function holePoints(segs, center, half, amplitude, tab) {
     const total = perimeterLength(segs);
     const samples = [];
     let start = 0;
@@ -177,9 +181,24 @@ function holePoints(segs, center, half, amplitude) {
             samples.push((((c + half * k / 24) % total) + total) % total);
     }
     samples.sort((a, b) => a - b);
+    const outline = tabOutline(segs, tab);
     const points = [];
-    let i = 0, segStart = 0;
+    let i = 0, segStart = 0, tabDone = outline === null;
+    // A tab that wraps past the start is drawn first.
+    const wraps = outline !== null && outline.from > outline.to;
+    if (wraps) {
+        points.push(...outline.points);
+        tabDone = true;
+    }
     for (const sAt of samples) {
+        if (wraps && (sAt <= outline.to || sAt >= outline.from))
+            continue;
+        if (!tabDone && sAt >= outline.from) {
+            if (sAt <= outline.to)
+                continue;
+            points.push(...outline.points);
+            tabDone = true;
+        }
         while (i < segs.length - 1 && sAt >= segStart + segs[i].len) {
             segStart += segs[i].len;
             i++;
@@ -194,7 +213,134 @@ function holePoints(segs, center, half, amplitude) {
         }
         points.push({ x: p.x + p.nx * lift, y: p.y + p.ny * lift });
     }
+    if (!tabDone)
+        points.push(...outline.points);
     return points;
+}
+
+const TAB_SEGMENT = { top: 0, right: 2, bottom: 4, left: 6 };
+
+// An open panel as part of the hole's border (P5-004): a tab that grows out
+// of the edge of `tab.edge` ("top", "right", "bottom" or "left"), covering
+// `from` to `to` px along that edge's straight segment (in the perimeter's
+// direction, clockwise), `depth` px deep, with rounded far corners
+// (`farRadius`) and concave fillets joining the bar (`baseRadius`). Radii
+// shrink to fit, so a shallow tab is a soft bump, like the hover swelling it
+// grows from. `snapStart` / `snapEnd`: that side reaches the neighbouring bar
+// instead (the panel fills the corner and joins that bar with a fillet).
+// Returns { from, to, points }: the perimeter distances it covers (from > to
+// when it wraps past the start) and its outline in order, or null.
+function tabOutline(segs, tab) {
+    const index = TAB_SEGMENT[tab?.edge];
+    const seg = index === undefined ? null : segs[index];
+    if (seg === null || seg === undefined || seg.arc || !(tab.depth > 0) || !(seg.len > 0))
+        return null;
+    const prevArc = segs[(index + 7) % 8], nextArc = segs[(index + 1) % 8];
+    const prevSeg = segs[(index + 6) % 8], nextSeg = segs[(index + 2) % 8];
+    const d = tab.depth;
+    // Snapping needs the tab to reach past the corner's curve.
+    const snapStart = tab.snapStart === true && d > prevArc.r;
+    const snapEnd = tab.snapEnd === true && d > nextArc.r;
+    const a = snapStart ? -prevArc.r : Math.max(0, Math.min(tab.from, tab.to));
+    const b = snapEnd ? seg.len + nextArc.r : Math.min(seg.len, Math.max(tab.from, tab.to));
+    if (!(b > a))
+        return null;
+    const farR = Math.max(0, Math.min(tab.farRadius || 0, d / 2, (b - a) / 2));
+    const base = Math.max(0, Math.min(tab.baseRadius || 0, d / 2));
+    const baseA = snapStart ? Math.max(0, Math.min(base, prevSeg.len - (d - prevArc.r))) : Math.min(base, a);
+    const baseB = snapEnd ? Math.max(0, Math.min(base, nextSeg.len - (d - nextArc.r))) : Math.min(base, seg.len - b);
+    const dx = (seg.x1 - seg.x0) / seg.len, dy = (seg.y1 - seg.y0) / seg.len;
+    const at = (u, depth) => ({ x: seg.x0 + dx * u + seg.nx * depth, y: seg.y0 + dy * u + seg.ny * depth });
+    const steps = 8;
+    const quarter = f => {
+        for (let k = 0; k <= steps; k++)
+            f(Math.PI / 2 * k / steps);
+    };
+    const points = [];
+    if (snapStart) {
+        // Down the previous bar, then a fillet into the far side.
+        quarter(th => points.push(at(a + baseA - baseA * Math.cos(th), d + baseA - baseA * Math.sin(th))));
+    } else {
+        quarter(th => points.push(at(a - baseA + baseA * Math.sin(th), baseA - baseA * Math.cos(th))));
+        quarter(ph => points.push(at(a + farR - farR * Math.cos(ph), d - farR + farR * Math.sin(ph))));
+    }
+    if (snapEnd) {
+        quarter(th => points.push(at(b - baseB + baseB * Math.sin(th), d + baseB - baseB * Math.cos(th))));
+    } else {
+        quarter(ph => points.push(at(b - farR + farR * Math.sin(ph), d - farR + farR * Math.cos(ph))));
+        quarter(th => points.push(at(b + baseB - baseB * Math.cos(th), baseB - baseB * Math.sin(th))));
+    }
+    const total = perimeterLength(segs);
+    let start = 0;
+    for (let k = 0; k < index; k++)
+        start += segs[k].len;
+    const prevStart = (start - prevArc.len - prevSeg.len + total) % total;
+    const nextStart = start + seg.len + nextArc.len;
+    const from = snapStart ? prevStart + prevSeg.len - (d - prevArc.r + baseA) : start + a - baseA;
+    const to = snapEnd ? (nextStart + (d - nextArc.r) + baseB) % total : start + b + baseB;
+    return { from: from, to: to, points: points };
+}
+
+// How close (px) a panel may come to a neighbouring bar before it joins it.
+const PANEL_SNAP = 64;
+
+// A widget panel's rectangle while it opens (P5-004), in frame coordinates
+// { x, y, width, height, snapLow, snapHigh }. It grows out of the hover
+// swelling at the widget (`startAlong` by `startDepth` px at `openness` 0) to
+// its full size (`fullAlong` by `fullDepth`) at 1; openness may pass 1 a
+// little (elastic). Placed centred on the widget (`center`, px along the
+// bar) and kept `margin` px from the ends of the desktop area `inner`; a side
+// closer than `snap` px to the neighbouring bar reaches it (snapLow: toward
+// smaller coordinates).
+function panelGeometry(g) {
+    const vertical = g.edge === "left" || g.edge === "right";
+    const lo = vertical ? g.inner.y : g.inner.x;
+    const hi = lo + (vertical ? g.inner.height : g.inner.width);
+    let fullLo = place(g.center, g.fullAlong, lo + g.margin, hi - g.margin);
+    let fullHi = fullLo + g.fullAlong;
+    const snapLow = fullLo - lo < g.snap;
+    const snapHigh = hi - fullHi < g.snap;
+    if (snapLow)
+        fullLo = lo;
+    if (snapHigh)
+        fullHi = hi;
+    const o = Math.max(0, g.openness);
+    const c = Math.min(Math.max(g.center, fullLo), fullHi);
+    const s0 = Math.min(g.startAlong, fullHi - fullLo);
+    const a = Math.max(lo, c - s0 / 2 + (fullLo - (c - s0 / 2)) * o);
+    const b = Math.min(hi, c + s0 / 2 + (fullHi - (c + s0 / 2)) * o);
+    const depth = Math.max(0, g.startDepth + (g.fullDepth - g.startDepth) * o);
+    const along = Math.max(0, b - a);
+    const base = g.edge === "top" ? g.inner.y : g.edge === "bottom" ? g.inner.y + g.inner.height - depth
+        : g.edge === "left" ? g.inner.x : g.inner.x + g.inner.width - depth;
+    return vertical ? { x: base, y: a, width: depth, height: along, snapLow: snapLow, snapHigh: snapHigh }
+        : { x: a, y: base, width: along, height: depth, snapLow: snapLow, snapHigh: snapHigh };
+}
+
+// The tab (for holePoints) of a panel rectangle on `edge`: its range along
+// that edge's segment of the perimeter `segs`, its depth and which sides join
+// the neighbouring bars (the perimeter runs clockwise, so "low" is its start
+// on the top and right bars and its end on the bottom and left ones). null
+// without a rectangle.
+function panelTab(segs, edge, rect, snapLow, snapHigh, farRadius, baseRadius) {
+    const seg = segs?.[TAB_SEGMENT[edge]];
+    if (!seg || !(rect?.width > 0) || !(rect?.height > 0) || !(seg.len > 0))
+        return null;
+    const dx = (seg.x1 - seg.x0) / seg.len, dy = (seg.y1 - seg.y0) / seg.len;
+    const u1 = (rect.x - seg.x0) * dx + (rect.y - seg.y0) * dy;
+    const u2 = (rect.x + rect.width - seg.x0) * dx + (rect.y + rect.height - seg.y0) * dy;
+    const forward = dx + dy > 0;
+    const vertical = edge === "left" || edge === "right";
+    return {
+        edge: edge,
+        from: Math.min(u1, u2),
+        to: Math.max(u1, u2),
+        depth: vertical ? rect.width : rect.height,
+        farRadius: farRadius,
+        baseRadius: baseRadius,
+        snapStart: forward ? snapLow : snapHigh,
+        snapEnd: forward ? snapHigh : snapLow
+    };
 }
 
 // The point on the perimeter at distance `s` (any value; it wraps around).
