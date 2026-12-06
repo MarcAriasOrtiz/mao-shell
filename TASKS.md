@@ -948,6 +948,7 @@ Saved widget distributions (§6.4).
 - Integration: `layout-profiles.sh` (headless): save with names checked and a `$(touch PWNED)` name kept as data, rename, duplicate; an unsaved change makes apply and restore ask (refused headless, bars unchanged); after saving it, apply without asking in both directions, restore the default, update; deleting asks; corrupt profiles written into the configuration file are listed as invalid and never applied, with the bars unchanged.
 - Nested run (screenshot reviewed): Settings → Bars shows the layouts with "In use, changed", Save changes, Apply, rename, duplicate and delete, and the unsaved notice.
 - Not verified by me: the confirmations and renaming on screen (they need clicks and typing).
+- Fixes after the first user checks: two sample layouts were identical, so switching showed nothing, and Apply was off without saying why; a layout matching the bars now says "Same as the bars now". Applying a layout with the bottom bar hidden covered the whole desktop with the frame colour: the frame's hole touched the window edge and was filled (a Phase 2 bug, also with a bottom bar hidden from settings); the outer path now reaches one pixel past the window. Screenshots reviewed with the bottom bar hidden, and with top and bottom hidden.
 
 
 ## P4-022 — Screenshot Integration

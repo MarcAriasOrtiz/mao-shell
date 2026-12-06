@@ -185,9 +185,14 @@ PanelWindow {
             strokeWidth: 0
             fillRule: ShapePath.OddEvenFill
 
+            // One pixel past the window on every side: a hole edge that
+            // coincides with the outer one (a hidden bar) is filled wrongly by
+            // the curve renderer.
             PathRectangle {
-                width: root.width
-                height: root.height
+                x: -1
+                y: -1
+                width: root.width + 2
+                height: root.height + 2
             }
 
             PathRectangle {
