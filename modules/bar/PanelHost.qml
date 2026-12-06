@@ -52,12 +52,20 @@ FocusScope {
     Behavior on shownWidth {
         enabled: root.settled
 
-        MoveAnimation {}
+        // Moving to another widget's panel: as long as its content's reveal.
+        NumberAnimation {
+            duration: ThemeService.panelDuration
+            easing.type: Easing.InOutCubic
+        }
     }
     Behavior on shownHeight {
         enabled: root.settled
 
-        MoveAnimation {}
+        // Moving to another widget's panel: as long as its content's reveal.
+        NumberAnimation {
+            duration: ThemeService.panelDuration
+            easing.type: Easing.InOutCubic
+        }
     }
     readonly property real radius: Math.min(ThemeService.radiusLg, (root.vertical ? root.width : root.height) / 2)
 
@@ -110,12 +118,20 @@ FocusScope {
     Behavior on x {
         enabled: root.settled && !root.vertical
 
-        MoveAnimation {}
+        // Moving to another widget's panel: as long as its content's reveal.
+        NumberAnimation {
+            duration: ThemeService.panelDuration
+            easing.type: Easing.InOutCubic
+        }
     }
     Behavior on y {
         enabled: root.settled && root.vertical
 
-        MoveAnimation {}
+        // Moving to another widget's panel: as long as its content's reveal.
+        NumberAnimation {
+            duration: ThemeService.panelDuration
+            easing.type: Easing.InOutCubic
+        }
     }
 
     onHostChanged: {
