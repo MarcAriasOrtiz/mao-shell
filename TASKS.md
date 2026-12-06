@@ -885,13 +885,17 @@ Read-only list of mao-shell's global shortcuts and the user's Hyprland binds, wi
 
 ## P4-020 — Desktop Edit Mode
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P4-003, P4-019
 
 **Description:**
 
 Visual widget editing (§6.3).
+
+**Decisions (user, 2026-12-06):** edit mode is entered from a dashboard quick action and a button in Settings → Bars; it is left with Escape or a "Done" button. Removing a widget is immediate and offers "Undo" for a few seconds, with no dialog.
+
+**Plan:** the list steps of the settings editor (P4-028, `barSettingsLogic.js`) are reused, with two new ones: place a widget at a section and position of any bar (drag-and-drop) and put a removed widget back (undo). Resizing is limited to widgets with a width setting (window title and media: `maxWidth` within its limits). While editing, every bar is shown at full size (also hidden and auto-hide ones, without changing what they reserve), widgets show an outline and take no clicks, and a central edit panel on the focused monitor holds bar visibility, add (new types and hidden widgets), the selected widget's actions (hide, remove, size, settings, move to a bar) and Done. Keyboard: Tab and Shift+Tab select widgets, arrows move the selected one, Ctrl+arrow moves it to the bar on that side, Delete removes it, H hides it, + and - resize it, Enter opens its settings.
 
 **Acceptance criteria:**
 
