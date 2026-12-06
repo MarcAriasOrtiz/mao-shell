@@ -1252,14 +1252,14 @@ mao Assistant is responsible for external information and web searches.
 
 ## 20.1 Appearance
 
-A large, near-fullscreen panel.
+A full-screen view (redesigned at the user's request, 2026-12-06):
 
-Include:
+- Behind everything, the previewed image (the one under the pointer, else the selected one) at full size, dimmed and cross-faded.
+- A carousel of slanted cards, the selected one large in the middle.
+- A toolbar with the previewed image's name, the search and a colour filter.
+- The previewed image's Wallust palette (§20.5).
 
-- Image grid.
-- Search.
-- Filenames.
-- Larger hover preview.
+Left and Right move through the carousel, Up and Down change the colour filter, Enter applies, Escape or a click outside closes.
 
 ## 20.2 Wallpaper Source
 
@@ -1283,7 +1283,7 @@ A single click applies the selected wallpaper to all monitors.
 
 No additional confirmation or Apply button.
 
-The first entry of the grid is always "Random" (user decision, 2026-12-06): it applies any image of those shown (every image, or the matches of the search), other than the current one. The selection starts on it; typing a search moves it to the first match.
+The first entry of the carousel is always "Random" (user decision, 2026-12-06): it applies any image of those shown (every image, or the matches of the search and the colour filter), other than the current one. It shows the image it will apply, and that is the one applied: the image is picked when the selector opens, each time the selection comes back to it and when the search or filter leaves it out. The selection starts on it; a search or filter moves it to the first match.
 
 The selector closes once the wallpaper is shown (user decision, 2026-12-06); when applying fails it stays open and shows the error.
 
@@ -1299,9 +1299,18 @@ Reuse cached thumbnails when opening the selector.
 
 Regenerate thumbnails when the original image changes.
 
-Hover displays a larger preview.
+Hover previews the image full size behind the carousel.
 
 Hover never applies a wallpaper.
+
+## 20.5 Wallust Palettes
+
+Requested by the user on 2026-12-06. The folder is meant to hold a chosen set of wallpapers rather than a large collection.
+
+- The Wallust palette of every image in the folder is made ahead of time, in the background, with the user's own Wallust settings (without their templates), up to 400 images. It is kept next to the thumbnails and also written to Wallust's own cache, so the user's Wallust script finds it ready and applying is instant. Palettes are made again when an image changes and removed with it.
+- The selector shows the previewed image's palette.
+- The colour filter has one swatch per colour family found in those palettes (red, orange, yellow, green, cyan, blue, purple, pink, grey). Every swatch takes its colour from the palettes, and choosing one shows the images that have that family.
+- When the applied image already has its palette, mao-shell's colours change as soon as the wallpaper is shown. The palette script still runs as in §20.3.
 
 ---
 
