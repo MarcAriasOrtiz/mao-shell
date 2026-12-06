@@ -120,7 +120,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation and P3 System I
 
 **Objective:** The main user-facing functionality of mao-shell, on the services of Phase 3 (`ROADMAP.md` Phase 4).
 
-**Phase status:** IN PROGRESS (planned 2026-12-02).
+**Phase status:** COMPLETED (2026-12-06; planned 2026-12-02). Evidence in P4-023.
 
 **Phase numbering:** on 2026-12-02 the mao Assistant phase was inserted as Phase 6. Completed tasks written before that date call Reliability "Phase 6" and Installation "Phase 7"; they are now Phases 7 and 8.
 
