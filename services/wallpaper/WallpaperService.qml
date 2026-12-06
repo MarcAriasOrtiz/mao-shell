@@ -6,6 +6,7 @@ import Quickshell.Io
 import QtQuick
 import qs.core
 import qs.services.config
+import qs.services.theme
 import "wallpaperLogic.js" as Logic
 
 // Wallpapers (COMPONENT_SPECS.md §20): the images below one configurable
@@ -30,8 +31,19 @@ import "wallpaperLogic.js" as Logic
 //     changed original gets a new one, and those of removed or changed
 //     images are deleted after a scan. thumbUrl(key) (bind thumbsVersion),
 //     invalid(key): the image could not be read; thumbsPending;
+//   - palettes: the Wallust palette of each image is made ahead of time in
+//     the background (one batch at a time, lowest priority, at most
+//     MAX_PALETTES images) with the user's Wallust settings, into Wallust's
+//     own cache too (so the palette script's run is instant), and kept next
+//     to the thumbnails as <key>.json. paletteOf(key), tonesOf(key) (colour
+//     families, for the filter) and swatches (the filter's colours, from
+//     those palettes); bind palettesVersion. palettesPending;
+//     palettesStatus: "ready", "off" (too many images) or "unavailable" (no
+//     Wallust);
 //   - current: the image awww shows; apply(path) returns "" or a
-//     translation key; applying, applyError.
+//     translation key; applying, applyError. When the image's palette is
+//     ready, the theme takes it as soon as awww shows the image
+//     (ThemeService.adoptPalette); the palette step then runs as before.
 //
 // Paths go to the scripts only as arguments. Tests and nested sessions set
 // MAO_SHELL_WALLPAPER_SCRIPT and MAO_SHELL_WALLPAPER_PATH_FILE (fakes that
@@ -44,12 +56,22 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string folder: Logic.expandPath(ConfigService.values.wallpaper?.directory ?? "", root.home)
-    readonly property string thumbDir: `${Quickshell.env("XDG_CACHE_HOME") || `${root.home}/.cache`}/mao-shell/wallpapers`
+    // Nested sessions give a private one (MAO_SHELL_WALLPAPER_CACHE).
+    readonly property string thumbDir: Quickshell.env("MAO_SHELL_WALLPAPER_CACHE")
+        || `${Quickshell.env("XDG_CACHE_HOME") || `${root.home}/.cache`}/mao-shell/wallpapers`
     readonly property string paletteScript: Quickshell.env("MAO_SHELL_WALLPAPER_SCRIPT")
         || Logic.expandPath(ConfigService.values.wallpaper?.paletteScript ?? "", root.home)
     readonly property string pathFile: Quickshell.env("MAO_SHELL_WALLPAPER_PATH_FILE")
         || Logic.expandPath(ConfigService.values.wallpaper?.pathFile ?? "", root.home)
     readonly property string awwwCache: Quickshell.env("MAO_SHELL_AWWW_CACHE") || ""
+    // The user's Wallust settings and the mao-shell template, for the palettes.
+    readonly property string wallustConfig: Quickshell.env("MAO_SHELL_WALLUST_CONFIG")
+        || `${Quickshell.env("XDG_CONFIG_HOME") || `${root.home}/.config`}/wallust/wallust.toml`
+    readonly property string wallustTemplate: Quickshell.shellPath("config/wallust/mao-shell.json")
+    // XDG_CACHE_HOME for those Wallust runs: "" (Wallust's own cache, so the
+    // palette script finds the palette ready); tests and nested sessions set
+    // MAO_SHELL_WALLUST_CACHE to a private one.
+    readonly property string wallustCache: Quickshell.env("MAO_SHELL_WALLUST_CACHE") || ""
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
 
     readonly property string status: d.awww === null ? "initializing" : d.awww ? "ready" : "unavailable"
@@ -62,6 +84,12 @@ Singleton {
     readonly property bool thumbnailer: d.thumbnailer
     readonly property string current: d.current
     readonly property bool applying: d.applyStep !== ""
+    readonly property int palettesVersion: d.palettesVersion
+    readonly property int palettesPending: d.paletteQueue.length + d.paletteInFlight
+    readonly property string palettesStatus: !d.wallust || !Logic.paletteDirOk(root.thumbDir) ? "unavailable"
+        : d.images.length > Logic.MAX_PALETTES ? "off" : "ready"
+    // [{ tone, color }]: the colour families of the images' palettes.
+    readonly property var swatches: d.swatches
 
     // awww shows `path`; the palette step follows.
     signal wallpaperSet(string path)
@@ -88,14 +116,33 @@ Singleton {
         return true;
     }
 
-    function filter(query: string): var {
-        return Logic.filter(d.images, query).filter(i => !d.bad.has(i.key));
+    // The images that match `query` and, unless "", have the colour family
+    // `tone`.
+    function filter(query: string, tone: string): var {
+        const list = Logic.filter(d.images, query).filter(i => !d.bad.has(i.key));
+        return (tone ?? "") === "" ? list : list.filter(i => Logic.tonesOf(d.palettes.get(i.key)).includes(tone));
     }
 
-    // A random image among those that match `query` (every image for ""),
-    // other than the current one when there is another; "" when none.
-    function randomPath(query: string): string {
-        return Logic.pickRandom(root.filter(query), d.current, Math.random())?.path ?? "";
+    // A random image among those that match `query` and `tone` (every image
+    // for ""), other than the current one when there is another; null when
+    // none.
+    function randomImage(query: string, tone: string): var {
+        return Logic.pickRandom(root.filter(query, tone), d.current, Math.random());
+    }
+
+    function randomPath(query: string, tone: string): string {
+        return root.randomImage(query, tone)?.path ?? "";
+    }
+
+    // { background, foreground, color0..color15 } or null while not made.
+    function paletteOf(key: string): var {
+        void root.palettesVersion;
+        return d.palettes.get(key) ?? null;
+    }
+
+    function tonesOf(key: string): var {
+        void root.palettesVersion;
+        return Logic.tonesOf(d.palettes.get(key));
     }
 
     function thumbUrl(key: string): string {
@@ -143,6 +190,13 @@ Singleton {
         property int thumbsVersion: 0
         property var queue: []
         property int inFlight: 0
+        property var palettes: new Map()
+        property var paletteBad: new Set()
+        property var paletteQueue: []
+        property int paletteInFlight: 0
+        property int palettesVersion: 0
+        property var swatches: []
+        property bool wallust: false
         property string current: ""
         property string applying: ""
         property string applyStep: ""
@@ -180,6 +234,32 @@ Singleton {
         function startThumbs() {
             d.nextBatch(workerA);
             d.nextBatch(workerB);
+        }
+
+        function palettesUpdated() {
+            d.swatches = Logic.swatches(Array.from(d.palettes.values()));
+            d.palettesVersion += 1;
+        }
+
+        function queuePalettes() {
+            const busy = new Set(paletter.keys);
+            d.paletteQueue = root.palettesStatus !== "ready" ? []
+                : d.images.filter(i => !d.palettes.has(i.key) && !d.paletteBad.has(i.key) && !d.bad.has(i.key) && !busy.has(i.key));
+            d.nextPalettes();
+        }
+
+        function nextPalettes() {
+            if (root.palettesStatus !== "ready" || paletter.running || d.paletteQueue.length === 0)
+                return;
+            const batch = d.paletteQueue.slice(0, Logic.PALETTE_BATCH);
+            d.paletteQueue = d.paletteQueue.slice(Logic.PALETTE_BATCH);
+            paletter.keys = batch.map(i => i.key);
+            paletter.command = ["nice", "-n", "19", "sh", "-c", Logic.PALETTE_SCRIPT, "sh"]
+                .concat(Logic.paletteArgs(root.thumbDir, root.wallustConfig, root.wallustTemplate, root.wallustCache, batch));
+            if (paletter.run())
+                d.paletteInFlight = batch.length;
+            else
+                d.paletteQueue = [];
         }
 
         function batchDone(worker: var, result: var) {
@@ -227,14 +307,16 @@ Singleton {
         id: tools
 
         label: "wallpaper tools"
-        command: ["sh", "-c", "command -v awww >/dev/null && echo awww; command -v vipsthumbnail >/dev/null || command -v magick >/dev/null && echo thumbs; true"]
+        command: ["sh", "-c", "command -v awww >/dev/null && echo awww; command -v vipsthumbnail >/dev/null || command -v magick >/dev/null && echo thumbs; command -v wallust >/dev/null && echo wallust; true"]
         timeoutMs: 5000
         onFinished: result => {
             const out = result.stdout.split("\n");
             d.awww = out.includes("awww");
             d.thumbnailer = out.includes("thumbs");
+            d.wallust = out.includes("wallust");
             console.info(log, `${d.awww ? "ready" : "unavailable: awww is not installed"}${d.thumbnailer ? "" : "; no thumbnailer (vipsthumbnail or magick), images are shown scaled"}`);
             d.startThumbs();
+            d.queuePalettes();
         }
     }
 
@@ -254,12 +336,16 @@ Singleton {
                 d.scanStatus = result.exitCode === 2 ? "missing" : "error";
                 d.setImages([]);
                 d.queue = [];
+                d.paletteQueue = [];
                 return;
             }
             const scan = Logic.parseScan(result.stdout, root.folder);
             const inFlight = new Set(workerA.keys.concat(workerB.keys));
             d.thumbs = scan.thumbs;
             d.bad = scan.bad;
+            // Palettes being made now are kept; they arrive with their batch.
+            d.palettes = scan.palettes;
+            d.paletteBad = scan.paletteBad;
             d.truncated = scan.truncated;
             d.setImages(scan.images);
             d.queue = Logic.missing(scan.images, scan.thumbs, scan.bad).filter(i => !inFlight.has(i.key));
@@ -268,16 +354,23 @@ Singleton {
             console.info(log, `${scan.images.length} image(s)${scan.truncated ? " (stopped at the limit)" : ""}, ${d.queue.length} thumbnail(s) to make`);
             // Images that are gone or changed. Never after an empty or cut scan,
             // so an unmounted folder does not wipe the cache.
-            const stale = scan.images.length > 0 && !scan.truncated ? Logic.staleFiles(scan.images, scan.thumbs, scan.bad) : [];
+            const stale = (scan.images.length > 0 && !scan.truncated
+                ? Logic.staleFiles(scan.images, scan.thumbs, scan.bad, scan.paletteFiles, scan.paletteBad) : []).slice(0, Logic.MAX_PRUNE);
             if (stale.length > 0 && !pruner.running) {
-                pruner.command = ["sh", "-c", Logic.PRUNE_SCRIPT, "sh", root.thumbDir].concat(stale);
+                pruner.command = ["sh", "-c", Logic.PRUNE_SCRIPT, "sh"].concat(Logic.pruneArgs(root.thumbDir, stale));
                 pruner.run();
                 for (const f of stale) {
-                    d.thumbs.delete(f.slice(0, -4));
-                    d.bad.delete(f.slice(0, -4));
+                    const key = f.slice(0, f.lastIndexOf("."));
+                    d.thumbs.delete(key);
+                    d.bad.delete(key);
+                    d.palettes.delete(key);
+                    d.paletteBad.delete(key);
                 }
             }
+            d.palettesUpdated();
+            console.info(log, `${d.palettes.size} palette(s) ready (${root.palettesStatus})`);
             d.startThumbs();
+            d.queuePalettes();
         }
     }
 
@@ -306,6 +399,37 @@ Singleton {
             d.batchDone(workerB, result);
             workerB.keys = [];
             d.nextBatch(workerB);
+        }
+    }
+
+    // Wallust palettes, one batch at a time.
+    CommandRunner {
+        id: paletter
+
+        property var keys: []
+
+        label: "wallpaper palettes"
+        timeoutMs: 180000
+        onFinished: result => {
+            d.paletteInFlight = 0;
+            if (result.outcome === "ok") {
+                const done = Logic.parsePaletteBatch(result.stdout);
+                for (const k of done.ok.keys())
+                    d.palettes.set(k, done.ok.get(k));
+                for (const k of done.bad)
+                    d.paletteBad.add(k);
+                if (done.bad.length > 0)
+                    console.info(log, `${done.bad.length} palette(s) could not be made`);
+                d.palettesUpdated();
+            } else if (result.outcome !== "cancelled") {
+                // Not retried in a loop: the next scan tries again.
+                console.warn(log, `palettes: batch ${result.outcome}`);
+                d.paletteQueue = [];
+            }
+            paletter.keys = [];
+            if (d.paletteQueue.length === 0)
+                console.info(log, `palettes ready (${d.palettes.size})`);
+            d.nextPalettes();
         }
     }
 
@@ -340,6 +464,10 @@ Singleton {
                 return;
             }
             d.current = d.applying;
+            const image = d.images.find(i => i.path === d.applying);
+            const palette = image ? d.palettes.get(image.key) : undefined;
+            if (palette !== undefined)
+                ThemeService.adoptPalette(palette);
             root.wallpaperSet(d.applying);
             d.paletteStep();
         }
@@ -388,12 +516,26 @@ Singleton {
             return JSON.stringify({
                 status: root.status, scan: root.scanStatus, folder: root.folder, images: root.images.length,
                 thumbs: d.thumbs.size, invalid: d.bad.size, pending: root.thumbsPending,
+                palettes: d.palettes.size, palettesPending: root.palettesPending, palettesStatus: root.palettesStatus,
+                tones: d.swatches.map(s => s.tone),
                 truncated: root.truncated, current: root.current, applying: root.applying, error: root.applyError
             });
         }
 
         function images(query: string): string {
-            return JSON.stringify(root.filter(query).map(i => i.rel));
+            return JSON.stringify(root.filter(query, "").map(i => i.rel));
+        }
+
+        // The images of one colour family ("red", "blue", "grey"...).
+        function tone(tone: string): string {
+            return JSON.stringify(root.filter("", tone).map(i => i.rel));
+        }
+
+        // The Wallust palette made for `path`, or "".
+        function palette(path: string): string {
+            const image = d.images.find(i => i.path === path);
+            const p = image ? d.palettes.get(image.key) : undefined;
+            return p === undefined ? "" : JSON.stringify(p);
         }
 
         function apply(path: string): string {
@@ -403,7 +545,7 @@ Singleton {
 
         // A random image among those that match `query` ("" for any).
         function random(query: string): string {
-            const path = root.randomPath(query);
+            const path = root.randomPath(query, "");
             if (path === "")
                 return "wallpaper.error.notFound";
             const e = root.apply(path);

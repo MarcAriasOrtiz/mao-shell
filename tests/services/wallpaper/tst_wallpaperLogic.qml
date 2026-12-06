@@ -49,8 +49,87 @@ TestCase {
     }
 
     function test_stale() {
-        const r = Logic.parseScan(scan(["w1-2\t5\t9\t/w/a.png", "t1-2-5-9.jpg", "t1-2-5-8.jpg", "t7-7-7-7.bad"]), "/w");
+        // Within CommandRunner's limits: 64 arguments of 4096 characters.
+        const names = [];
+        for (let i = 0; i < Logic.MAX_PRUNE; i++)
+            names.push(`2049-1234567-12345678-1796539262_9019061730${i}.json`);
+        const args = Logic.pruneArgs("/c", names);
+        verify(args.length + 4 <= 64);
+        verify(args.every(a => a.length <= 4096));
+        compare(args.slice(1).join("\n").split("\n"), names);
+        const r = Logic.parseScan(scan(["w1-2\t5\t9\t/w/a.png", "t1-2-5-9.jpg", "t1-2-5-8.jpg", "t7-7-7-7.bad",
+            `p1-2-5-9.json\t${JSON.stringify(samplePalette("#AA2020"))}`, `p1-2-5-1.json\t${JSON.stringify(samplePalette("#AA2020"))}`,
+            "p1-2-5-2.json\t", "t1-2-5-9.pbad", "t3-3-3-3.pbad"]), "/w");
+        // An invalid palette file goes too.
+        compare(Logic.staleFiles(r.images, r.thumbs, r.bad, r.paletteFiles, r.paletteBad).sort(),
+            ["1-2-5-1.json", "1-2-5-2.json", "1-2-5-8.jpg", "3-3-3-3.pbad", "7-7-7-7.bad"]);
+        // Without palettes, as before.
         compare(Logic.staleFiles(r.images, r.thumbs, r.bad).sort(), ["1-2-5-8.jpg", "7-7-7-7.bad"]);
+    }
+
+    // A Wallust-shaped palette whose accents are all `accent`.
+    function samplePalette(accent) {
+        const p = { background: "#101010", foreground: "#EEEEEE" };
+        for (let i = 0; i < 16; i++)
+            p[`color${i}`] = i === 0 ? "#101010" : i === 7 || i === 8 || i === 15 ? "#CCCCCC" : accent;
+        return p;
+    }
+
+    function test_palettes() {
+        const ok = samplePalette("#3060c0");
+        compare(Logic.parsePalette(JSON.stringify(ok)).color1, "#3060C0");
+        compare(Logic.parsePalette("{"), null);
+        compare(Logic.parsePalette("[]"), null);
+        compare(Logic.parsePalette(JSON.stringify(Object.assign({}, ok, { color3: "red" }))), null);
+        const missing = Object.assign({}, ok);
+        delete missing.foreground;
+        compare(Logic.parsePalette(JSON.stringify(missing)), null);
+
+        const r = Logic.parseScan(scan(["w1-2\t5\t9\t/w/a.png", `p1-2-5-9.json\t${JSON.stringify(ok)}`,
+            "p1-2-5-8.json\tnot json", `p../x.json\t${JSON.stringify(ok)}`, "t1-2-5-7.pbad"]), "/w");
+        compare(r.palettes.size, 1);
+        compare(r.palettes.get("1-2-5-9").color1, "#3060C0");
+        verify(r.paletteBad.has("1-2-5-7"));
+        verify(!r.bad.has("1-2-5-7"));
+
+        const batch = Logic.parsePaletteBatch(`pal 1-2-3-4 ${JSON.stringify(ok)}\nnopal 1-2-3-5\npal 1-2-3-6 {}\npal ../x {}\nnoise\n`);
+        compare(Array.from(batch.ok.keys()), ["1-2-3-4"]);
+        compare(batch.bad, ["1-2-3-5", "1-2-3-6"]);
+
+        compare(Logic.paletteArgs("/c", "/u/w.toml", "/t.json", "", [{ path: "/w/-x.png", key: "1-2-3-4" }]),
+            ["/c", "/u/w.toml", "/t.json", "", "/w/-x.png", "1-2-3-4"]);
+        verify(Logic.paletteDirOk("/home/u/.cache/mao-shell/wallpapers"));
+        verify(!Logic.paletteDirOk("/home/u/a\"b"));
+        verify(!Logic.paletteDirOk("relative"));
+    }
+
+    function test_tones() {
+        compare(Logic.toneOf("#D02020"), "red");
+        compare(Logic.toneOf("#E07818"), "orange");
+        compare(Logic.toneOf("#D8C020"), "yellow");
+        compare(Logic.toneOf("#30A040"), "green");
+        compare(Logic.toneOf("#20B0C0"), "cyan");
+        compare(Logic.toneOf("#3060C0"), "blue");
+        compare(Logic.toneOf("#7030C0"), "purple");
+        compare(Logic.toneOf("#D040A0"), "pink");
+        compare(Logic.toneOf("#808080"), "grey");
+        compare(Logic.toneOf("#050505"), "grey");
+        compare(Logic.tonesOf(samplePalette("#3060C0")), ["blue"]);
+        compare(Logic.tonesOf(null), []);
+        // Two families with enough accents each.
+        const mixed = samplePalette("#3060C0");
+        for (const k of ["color1", "color2", "color9", "color10"])
+            mixed[k] = "#D02020";
+        compare(Logic.tonesOf(mixed), ["red", "blue"]);
+        // None with enough: the most common one.
+        const spread = samplePalette("#808080");
+        spread.color1 = "#D02020";
+        compare(Logic.tonesOf(spread), ["grey"]);
+
+        const sw = Logic.swatches([samplePalette("#3060C0"), samplePalette("#20409A"), mixed]);
+        compare(sw.map(s => s.tone), ["red", "blue"]);
+        compare(sw[1].color, "#3060C0");
+        compare(Logic.swatches([]), []);
     }
 
     function test_batch() {
@@ -90,7 +169,7 @@ TestCase {
         compare(Logic.applyArgs("/w/a.png", false), ["/w/a.png", "any", "2", "60", ".43,1.19,1,.4"]);
         compare(Logic.applyArgs("/w/a.png", true)[1], "none");
         // Paths are arguments, never part of a script.
-        for (const s of [Logic.SCAN_SCRIPT, Logic.THUMB_SCRIPT, Logic.PRUNE_SCRIPT, Logic.APPLY_SCRIPT, Logic.PATH_FILE_SCRIPT])
+        for (const s of [Logic.SCAN_SCRIPT, Logic.THUMB_SCRIPT, Logic.PRUNE_SCRIPT, Logic.APPLY_SCRIPT, Logic.PATH_FILE_SCRIPT, Logic.PALETTE_SCRIPT])
             verify(s.includes("$1"));
     }
 }

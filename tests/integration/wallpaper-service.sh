@@ -9,6 +9,9 @@
 # - apply: awww gets the path as one argument, for every monitor (no -o), the
 #   path file is written, the palette script runs and the theme follows;
 # - random: among the matches of a search, never the current one;
+# - palettes: made ahead of time with a fake Wallust (the user's settings,
+#   only the mao-shell template, the cache given), kept and pruned; colour
+#   families; the theme takes the palette as soon as awww shows the image;
 # - hostile file names stay data; missing and unset folders are reported.
 #
 # Single-quoted $(...) below is meant literally: it is a hostile file name.
@@ -52,6 +55,7 @@ EOF
 # writes a Wallust-template palette for ThemeService.
 cat >"$tmp/palette.sh" <<EOF
 #!/bin/sh
+sleep 3
 cat "$pathfile" >"$ran"
 mkdir -p "$(dirname "$palette")"
 jq -n '{source: "wallust", background: "#202830", foreground: "#E9E3D9",
@@ -61,12 +65,31 @@ jq -n '{source: "wallust", background: "#202830", foreground: "#E9E3D9",
     color12: "#A2947E", color13: "#82A78F", color14: "#C1AF93", color15: "#D7CEC1"}' >"$palette.tmp"
 mv "$palette.tmp" "$palette"
 EOF
-chmod +x "$bin/awww" "$tmp/palette.sh"
+# Fake Wallust: `wallust -d <dir> run ... <image>`. Records its configuration
+# and cache, then writes the template's target: blue accents for the
+# mountains, red for the rest; fails for the city and the broken image.
+cat >"$bin/wallust" <<'EOF'
+#!/bin/sh
+dir=$2
+for last; do :; done
+img=$(readlink "$last")
+printf '%s\n' "$XDG_CACHE_HOME" >>"$WALLUST_LOG"
+cp "$dir/wallust.toml" "$WALLUST_LOG.toml"
+case "$img" in *city* | *broken*) exit 1 ;; *Montaña*) a='#3060C0' ;; *) a='#D02020' ;; esac
+target=$(sed -n 's/^mao-shell.target = "\(.*\)"$/\1/p' "$dir/wallust.toml")
+sed -e "s/{{background}}/#101010/; s/{{foreground}}/#EEEEEE/; s/{{color0}}/#101010/; s/{{color7}}/#CCCCCC/; s/{{color8}}/#808080/; s/{{color15}}/#CCCCCC/" \
+    -e "s/{{color[0-9]*}}/$a/" "$dir/templates/mao-shell.json" >"$target"
+EOF
+chmod +x "$bin/awww" "$tmp/palette.sh" "$bin/wallust"
+# The user's Wallust settings: kept, but not their templates.
+mkdir -p "$tmp/wallust"
+printf 'backend = "kmeans"\npalette = "dark16"\n\n[templates]\nuser.template = "x"\nuser.target = "/nowhere"\n' >"$tmp/wallust/wallust.toml"
 
 mkdir -p "$(dirname "$cfg")"
 jq -n --arg d "$walls" '{ version: 1, wallpaper: { directory: $d } }' >"$cfg"
 
-start_shell PATH="$bin:$PATH" MAO_SHELL_WALLPAPER_SCRIPT="$tmp/palette.sh" MAO_SHELL_WALLPAPER_PATH_FILE="$pathfile"
+start_shell PATH="$bin:$PATH" MAO_SHELL_WALLPAPER_SCRIPT="$tmp/palette.sh" MAO_SHELL_WALLPAPER_PATH_FILE="$pathfile" \
+    MAO_SHELL_WALLUST_CACHE="$tmp/wallust-cache" WALLUST_LOG="$tmp/wallust-log"
 st() { ipc wallpaper status | jq -r "$1"; }
 wait_for "ready" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status 2>/dev/null | jq -r .status) == ready ]]"
 
@@ -82,24 +105,51 @@ expect "invalid image marked" "$(find "$thumbs" -name '*.bad' | wc -l)" "1"
 expect "thumbnails private" "$(stat -c %a "$(find "$thumbs" -name '*.jpg' -print -quit)")" "600"
 check "nothing ran" test ! -e "$tmp/PWNED" -a ! -e PWNED
 
+section "palettes"
+wait_for "palettes made" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r '(.palettes|tostring) + \" \" + (.palettesPending|tostring)') == '3 0' ]]"
+expect "palettes status" "$(st .palettesStatus)" "ready"
+expect "kept as files" "$(find "$thumbs" -name '*.json' | wc -l)" "3"
+expect "palettes private" "$(stat -c %a "$(find "$thumbs" -name '*.json' -print -quit)")" "600"
+expect "failures marked" "$(find "$thumbs" -name '*.pbad' | wc -l)" "2"
+expect "Wallust cache given" "$(sort -u "$tmp/wallust-log")" "$tmp/wallust-cache"
+check "the user's settings" grep -qx 'backend = "kmeans"' "$tmp/wallust-log.toml"
+check "not the user's templates" bash -c "! grep -q nowhere '$tmp/wallust-log.toml'"
+check "only the mao-shell template" grep -q '^mao-shell.template = "mao-shell.json"' "$tmp/wallust-log.toml"
+expect "colour families" "$(st '.tones|join(",")')" "red,blue"
+expect "blue ones" "$(ipc wallpaper tone blue | jq -c .)" '["nature/deep/Montaña 10.jpg","nature/Montaña 2.png"]'
+expect "red ones" "$(ipc wallpaper tone red | jq -c .)" '["anime/$(touch PWNED) x.png"]'
+expect "palette of an image" "$(ipc wallpaper palette "$walls/nature/Montaña 2.png" | jq -r .color1)" "#3060C0"
+check "no Wallust cache of the shell's own" test ! -e "$thumbs/.wallust-cache"
+check "no configuration left" bash -c "! ls -d '$thumbs'/.wallust-* 2>/dev/null"
+calls_before=$(wc -l <"$tmp/wallust-log")
+
 section "cache"
 before="$(find "$thumbs" -name '*.jpg' -printf '%f %T@\n' | sort)"
 expect "refresh again" "$(ipc wallpaper refresh)" "ok"
 wait_for "scanned again" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .scan) == ready ]]"
 sleep 0.5
 expect "thumbnails reused, invalid not retried" "$(find "$thumbs" -name '*.jpg' -printf '%f %T@\n' | sort)" "$before"
+# Leftovers of another folder: more files than one command line takes.
+for i in $(seq 1 70); do : >"$thumbs/2049-1234567-12345678-1796539262_90190617$i.jpg"; : >"$thumbs/2049-1234567-12345678-1796539262_90190617$i.json"; done
 magick -size 80x50 xc:'#aa0000' "$walls/nature/Montaña 2.png"
 rm "$walls/anime/city.webp" "$walls/link-to-city.webp"
 expect "refresh after changes" "$(ipc wallpaper refresh)" "ok"
 # broken.png is still listed by the scan; filter() leaves it out.
 wait_for "rescanned" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r '.scan + \" \" + (.images|tostring) + \" \" + (.pending|tostring)') == 'ready 4 0' ]]"
+wait_for "140 leftovers deleted" bash -c "[[ \$(find '$thumbs' -name '2049-1234567-*' | wc -l) == 0 ]]"
 wait_for "changed one regenerated, removed one deleted" bash -c "[[ \$(find '$thumbs' -name '*.jpg' | wc -l) == 3 ]]"
+wait_for "palettes: changed one made again, removed ones deleted" bash -c "[[ \$(find '$thumbs' -name '*.json' | wc -l) == 3 && \$(find '$thumbs' -name '*.pbad' | wc -l) == 1 ]]"
+expect "only the changed image went to Wallust" "$(( $(wc -l <"$tmp/wallust-log") - calls_before ))" "1"
 
 section "apply"
 target="$walls/nature/Montaña 2.png"
 expect "unknown path refused" "$(ipc wallpaper apply /etc/passwd)" "wallpaper.error.notFound"
 expect "invalid image refused" "$(ipc wallpaper apply "$walls/broken.png")" "wallpaper.error.notFound"
+expect "theme before" "$(ipc theme status)" "ready (palette: fallback)"
 expect "apply" "$(ipc wallpaper apply "$target")" "ok"
+# The palette script waits before writing: the theme follows before it.
+wait_for "theme takes the palette at once" bash -c "[[ \$(qs ipc --pid $qs_pid call theme status) == 'ready (palette: wallust)' ]]"
+check "before the palette file" test ! -e "$palette"
 wait_for "palette script ran" test -s "$ran"
 wait_for "applied" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
 expect "awww arguments: every monitor, path as one argument" "$(tr '\n' '|' <"$calls")" \
@@ -144,5 +194,6 @@ jq -n --arg d "$walls" '{ version: 1, wallpaper: { directory: $d } }' >"$cfg"
 start_shell PATH="$bare"
 wait_for "unavailable" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status 2>/dev/null | jq -r .status) == unavailable ]]"
 expect "apply refused" "$(ipc wallpaper apply "$target")" "wallpaper.error.unavailable"
+expect "no Wallust, no palettes" "$(st .palettesStatus)" "unavailable"
 
 finish

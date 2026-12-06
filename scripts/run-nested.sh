@@ -81,6 +81,8 @@ awww-daemon, with a temporary cache). The colour script is a stand-in: it
 runs Wallust with the user's settings but only the mao-shell template, into a
 palette of the nested shell's own (a copy of the user's at start), so the
 user's wallpaper, palette, templates, terminals and Waybar never change.
+The selector's thumbnails and palettes, and Wallust's cache, are temporary
+too (in the log directory).
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -457,6 +459,8 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
     MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
     MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
+    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml" MAO_SHELL_WALLUST_CACHE="$wallust_dir/cache"
+    MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then

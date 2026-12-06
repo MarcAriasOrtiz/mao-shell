@@ -93,6 +93,21 @@ Singleton {
     readonly property real disabledOpacity: d.built.tokens.disabledOpacity
     readonly property bool blurEnabled: d.built.tokens.blurEnabled
 
+    // Shows a Wallust palette now, ahead of the palette file (the wallpaper
+    // selector uses the one it made beforehand for the image just applied;
+    // the file, rewritten by Wallust a moment later, has the same colours).
+    // Returns false when `raw` is not a valid palette.
+    function adoptPalette(raw: var): bool {
+        const r = Logic.validatePalette(raw);
+        if (!r.ok) {
+            console.warn(log, `adoptPalette: ${r.error}`);
+            return false;
+        }
+        d.paletteError = "";
+        d.usePalette(r.palette, "wallust");
+        return true;
+    }
+
     QtObject {
         id: d
 
