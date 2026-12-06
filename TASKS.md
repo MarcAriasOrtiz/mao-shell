@@ -214,7 +214,7 @@ The bar's edge bulges in a soft round shape toward the desktop where the pointer
 
 ## P5-003 — Bar Widget Animations
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -227,7 +227,7 @@ Widgets react and change smoothly: animated values (volume, metrics, counts), ho
 - [x] Every bar widget uses the shared behaviours; numbers and meters move instead of jumping.
 - [x] Hover and press feedback on every clickable widget.
 - [x] Nothing animates while its bar is hidden or retracted.
-- [ ] User check.
+- [x] User check (2026-12-06).
 - [x] Mouse wheel over the sound widget changes the volume (the microphone's over its icon) and over the workspaces switches workspace (user request, 2026-12-06).
 
 **Validation:**
