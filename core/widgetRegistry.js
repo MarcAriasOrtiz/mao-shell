@@ -14,7 +14,9 @@
 //   defaults     - default settings; they also define the allowed setting
 //                  keys and their types;
 //   limits       - optional, for the settings window: [min, max] of a number
-//                  setting, or the maximum length of a text one.
+//                  setting, or the maximum length of a text one;
+//   size         - optional: the number setting with limits that sets the
+//                  widget's length along the bar (edit mode resizes it).
 //
 // Distribution (configuration `bars.<edge>.widgets`): a list of
 //   { type, id, section, enabled, settings }
@@ -27,7 +29,7 @@
 const WIDGETS = [
     { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm" }, limits: { format: 32 } },
     { type: "workspaces", path: "modules/bar/widgets/Workspaces.qml", orientations: ["horizontal", "vertical"], defaults: { minimum: 5 }, limits: { minimum: [0, 20] } },
-    { type: "window-title", path: "modules/bar/widgets/ActiveWindow.qml", orientations: ["horizontal"], defaults: { maxWidth: 360, minWidth: 80 }, limits: { maxWidth: [40, 1200], minWidth: [0, 600] } },
+    { type: "window-title", path: "modules/bar/widgets/ActiveWindow.qml", orientations: ["horizontal"], defaults: { maxWidth: 360, minWidth: 80 }, limits: { maxWidth: [40, 1200], minWidth: [0, 600] }, size: "maxWidth" },
     { type: "performance", path: "modules/bar/widgets/Performance.qml", orientations: ["horizontal", "vertical"], defaults: { cpu: true, memory: true, gpu: true } },
     { type: "updates", path: "modules/bar/widgets/Updates.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "notifications", path: "modules/bar/widgets/Notifications.qml", orientations: ["horizontal", "vertical"], defaults: {} },
@@ -36,7 +38,7 @@ const WIDGETS = [
     { type: "audio", path: "modules/bar/widgets/Audio.qml", orientations: ["horizontal", "vertical"], defaults: { output: true, input: true, percent: true } },
     { type: "network", path: "modules/bar/widgets/Network.qml", orientations: ["horizontal", "vertical"], defaults: { vpn: true } },
     { type: "bluetooth", path: "modules/bar/widgets/Bluetooth.qml", orientations: ["horizontal", "vertical"], defaults: { count: true } },
-    { type: "media", path: "modules/bar/widgets/Media.qml", orientations: ["horizontal", "vertical"], defaults: { maxWidth: 260 }, limits: { maxWidth: [60, 1200] } }
+    { type: "media", path: "modules/bar/widgets/Media.qml", orientations: ["horizontal", "vertical"], defaults: { maxWidth: 260 }, limits: { maxWidth: [60, 1200] }, size: "maxWidth" }
 ];
 
 const EDGES = ["top", "bottom", "left", "right"];
@@ -75,6 +77,9 @@ function validateType(entry) {
         return `widget "${entry.type}": defaults must be an object`;
     if (entry.limits !== undefined && typeOf(entry.limits) !== "object")
         return `widget "${entry.type}": limits must be an object`;
+    if (entry.size !== undefined && (typeof entry.defaults[entry.size] !== "number"
+            || typeOf(entry.limits?.[entry.size]) !== "array" || entry.limits[entry.size].length !== 2))
+        return `widget "${entry.type}": size must name a number setting with limits`;
     return "";
 }
 

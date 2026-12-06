@@ -250,3 +250,71 @@ function moveToBar(bars, edge, id, toEdge) {
     const to = ordered(withIds(rawList(bars, toEdge), toEdge)).concat([item]);
     return { from: list.filter((_, j) => j !== i), to: to, error: "" };
 }
+
+// The setting that sets a widget type's length along the bar (edit mode), as
+// { key, min, max, step }, or null when it cannot be resized.
+function sizeOption(type) {
+    const entry = REGISTRY.types[type];
+    if (entry?.size === undefined)
+        return null;
+    const limit = entry.limits[entry.size];
+    return { key: entry.size, min: limit[0], max: limit[1], step: 20 };
+}
+
+// Places a widget in `section` of `toEdge` (its own bar or another one),
+// before the widget `beforeId` of that section, or at its end when `beforeId`
+// is not there (drag-and-drop in edit mode). Returns { lists, error }: lists
+// maps each changed bar to its new list (one bar, or the two), or null and a
+// translation key.
+function place(bars, edge, id, toEdge, section, beforeId) {
+    const list = ordered(withIds(rawList(bars, edge), edge));
+    const i = find(list, id);
+    if (i < 0 || !EDGES.includes(toEdge) || !SECTIONS.includes(section))
+        return { lists: null, error: "settings.error.widget" };
+    const item = list[i];
+    if (!typesFor(toEdge).includes(item.type))
+        return { lists: null, error: "settings.error.widgetBar" };
+    const from = list.filter((_, j) => j !== i);
+    const target = toEdge === edge ? from : ordered(withIds(rawList(bars, toEdge), toEdge));
+    item.section = section;
+    const to = flatMap(SECTIONS, s => {
+        const part = target.filter(w => sectionOf(w) === s);
+        if (s === section) {
+            const at = part.findIndex(w => w?.id === beforeId);
+            part.splice(at < 0 ? part.length : at, 0, item);
+        }
+        return part;
+    });
+    return { lists: toEdge === edge ? { [edge]: to } : { [edge]: from, [toEdge]: to }, error: "" };
+}
+
+// Puts a removed widget (its list entry) back at `index` of the bar's list in
+// the editor's order (undo). Refused when its id is in use again or its type
+// does not fit the bar.
+function reinsert(bars, edge, item, index) {
+    if (item === null || typeof item !== "object" || !typesFor(edge).includes(item.type) || !Number.isInteger(index) || index < 0)
+        return fail("settings.error.widget");
+    const used = flatMap(EDGES, e => withIds(rawList(bars, e), e)).map(w => w?.id);
+    if (used.includes(item.id))
+        return fail("settings.error.widgetId");
+    const list = ordered(withIds(rawList(bars, edge), edge));
+    list.splice(Math.min(index, list.length), 0, clone(item));
+    return { list: ordered(list), error: "" };
+}
+
+// The shown widgets of every bar in edit mode's selection order (Tab):
+// [{ edge, id, type }], bar by bar (top, bottom, left, right), each in the
+// editor's order.
+function selectionOrder(bars) {
+    return flatMap(EDGES, edge => ordered(withIds(rawList(bars, edge), edge))
+        .filter(item => item !== null && typeof item === "object" && item.enabled !== false && REGISTRY.types[item.type] !== undefined)
+        .map(item => ({ edge: edge, id: String(item.id), type: String(item.type) })));
+}
+
+// A widget's list entry and its index in the editor's order, for undo:
+// { item, index }, or null.
+function itemAt(bars, edge, id) {
+    const list = ordered(withIds(rawList(bars, edge), edge));
+    const i = find(list, id);
+    return i < 0 ? null : { item: list[i], index: i };
+}

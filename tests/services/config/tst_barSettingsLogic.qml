@@ -104,4 +104,71 @@ TestCase {
         compare(Settings.validate("bars.left.visibility", "autohide", { bars: bars }).error, "");
         compare(Settings.validate("bars.left.visibility", "sometimes", { bars: bars }).error, "settings.error.option");
     }
+
+    function test_sizeOption() {
+        compare(Logic.sizeOption("window-title"), { key: "maxWidth", min: 40, max: 1200, step: 20 });
+        compare(Logic.sizeOption("media").min, 60);
+        compare(Logic.sizeOption("clock"), null);
+        compare(Logic.sizeOption("nope"), null);
+    }
+
+    function test_placeOnTheSameBar() {
+        // Before a widget of another section, and at a section's end.
+        let r = Logic.place(bars, "top", "clock", "top", "center", "ws");
+        compare(r.error, "");
+        compare(Object.keys(r.lists), ["top"]);
+        compare(ids(r.lists.top), ["start:updates", "center:title", "center:clock", "center:ws"]);
+        r = Logic.place(bars, "top", "updates", "top", "end", "");
+        compare(ids(r.lists.top), ["center:title", "center:ws", "end:clock", "end:updates"]);
+        // Inside its own section, before itself: unchanged order.
+        r = Logic.place(bars, "top", "ws", "top", "center", "title");
+        compare(ids(r.lists.top), ["start:updates", "center:ws", "center:title", "end:clock"]);
+        // The arguments are not changed.
+        compare(bars.top.widgets[0].section, "end");
+    }
+
+    function test_placeOnAnotherBar() {
+        const r = Logic.place(bars, "top", "clock", "left", "start", "");
+        compare(r.error, "");
+        compare(ids(r.lists.top), ["start:updates", "center:title", "center:ws"]);
+        compare(ids(r.lists.left), ["start:clock"]);
+        // A hidden widget keeps its place among the others.
+        const hidden = { top: { widgets: [{ type: "clock", id: "c", section: "end", enabled: false }, { type: "updates", id: "u", section: "end" }] },
+            bottom: { widgets: [{ type: "tray", id: "t", section: "end" }] } };
+        compare(ids(Logic.place(hidden, "bottom", "t", "top", "end", "u").lists.top), ["end:c", "end:t", "end:u"]);
+    }
+
+    function test_placeRefused() {
+        compare(Logic.place(bars, "top", "title", "left", "start", "").error, "settings.error.widgetBar");
+        compare(Logic.place(bars, "top", "nope", "left", "start", "").error, "settings.error.widget");
+        compare(Logic.place(bars, "top", "clock", "middle", "start", "").error, "settings.error.widget");
+        compare(Logic.place(bars, "top", "clock", "top", "side", "").error, "settings.error.widget");
+        compare(Logic.place(bars, "top", "clock", "top", "side", "").lists, null);
+    }
+
+    function test_undoRemove() {
+        const removed = Logic.itemAt(bars, "top", "title");
+        compare(removed.index, 1);
+        compare(removed.item, { type: "window-title", id: "title", section: "center" });
+        const after = { top: { widgets: Logic.remove(bars, "top", "title").list }, bottom: bars.bottom, left: bars.left, right: bars.right };
+        const back = Logic.reinsert(after, "top", removed.item, removed.index);
+        compare(back.error, "");
+        compare(ids(back.list), ids(Logic.entries(bars, "top")));
+        // Its id taken again, or a bar it does not fit: refused.
+        compare(Logic.reinsert(bars, "top", removed.item, 1).error, "settings.error.widgetId");
+        compare(Logic.reinsert(after, "left", removed.item, 0).error, "settings.error.widget");
+        compare(Logic.reinsert(after, "top", null, 0).error, "settings.error.widget");
+        compare(Logic.itemAt(bars, "top", "nope"), null);
+    }
+
+    function test_selectionOrder() {
+        const withHidden = { top: { widgets: [{ type: "clock", id: "c", enabled: false }, { type: "updates", id: "u", section: "end" }, { type: "workspaces", id: "w", section: "start" }] },
+            right: { widgets: [{ type: "tray" }, { type: "unknown", id: "x" }] } };
+        compare(Logic.selectionOrder(withHidden), [
+            { edge: "top", id: "w", type: "workspaces" },
+            { edge: "top", id: "u", type: "updates" },
+            { edge: "right", id: "right-0", type: "tray" }
+        ]);
+        compare(Logic.selectionOrder(undefined), []);
+    }
 }
