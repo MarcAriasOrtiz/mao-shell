@@ -154,6 +154,9 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation and P3 System I
 - ~~Placement of the unassigned sections.~~ Resolved 2026-12-02 (see Out of scope; clipboard and files are P4-024 and P4-025).
 - ~~Settings surface and scope (P4-019).~~ Resolved 2026-12-04 (user decision): a normal Hyprland window (`FloatingWindow`), not a panel; the work is split. P4-019 is the window, navigation, search, IPC and the simple sections; notifications (P4-026), icons (P4-027), bars and widgets (P4-028) and shortcuts (P4-029) follow as separate tasks.
 
+**Design notes for Phase 5:** visual changes the user leaves for later (user decision, 2026-12-06). They do not block Phase 4 tasks. Each section gets a design pass in Phase 5, before `v1.0.0` (`ROADMAP.md` Phase 5). Notes are added here as the user gives them.
+- Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
+
 **Task order:** (P4-001, P4-002) → P4-003 → P4-004 → P4-007 → (P4-008 to P4-015 in any order) → P4-016 → P4-017 → P4-019 → (P4-026 to P4-029) → (P4-005, P4-006, P4-018, P4-020, P4-022, P4-024, P4-025) → P4-021 → P4-023.
 
 ## P4-001 — Translations

@@ -223,6 +223,7 @@ Scope:
 - Custom saved palettes (`COMPONENT_SPECS.md` §8.3).
 - Per-application window effects through Hyprland rules (`COMPONENT_SPECS.md` §8.5).
 - Typography and spacing refinement.
+- A design pass over each section of the shell (user request, 2026-12-06): the visual changes the user leaves for later during the Phase 4 checks are collected in `TASKS.md` (§11, design notes) and done here, one section at a time, before `v1.0.0`.
 - Surface materials, transparency and blur.
 - Consistent component styling.
 - Animation and transition refinement.
@@ -242,6 +243,7 @@ A visually cohesive, distinctive and customizable shell experience.
 Completion criteria:
 
 - Visual profiles are consistent across shell components.
+- Every section has had its design pass, with the user's check.
 - Theme changes propagate correctly.
 - Components remain usable at supported scaling levels.
 - Reduced-motion and accessibility settings are respected.
