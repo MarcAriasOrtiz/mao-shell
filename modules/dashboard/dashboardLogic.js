@@ -3,15 +3,17 @@
 // Pure logic of the General Dashboard (COMPONENT_SPECS.md §21.4).
 
 // Quick actions in display order. Each is offered only when its integration
-// exists (caps: { lock, screenshot, doNotDisturb, settings } booleans):
-// lock screen comes with Phase 5 and screenshots with P4-022; settings (the
-// settings window, P4-019) is always there. Returns [{ name, icon }].
+// exists (caps: { lock, screenshot, doNotDisturb, settings, editBars }
+// booleans): lock screen comes with Phase 5 and screenshots with P4-022;
+// settings (the settings window, P4-019) and editing the bars (Desktop Edit
+// Mode, P4-020) are always there. Returns [{ name, icon }].
 function quickActions(caps) {
     const all = [
         { name: "lock", icon: "lock" },
         { name: "screenshot", icon: "camera" },
         { name: "screenshotFolder", icon: "folder" },
         { name: "doNotDisturb", icon: "bell-off" },
+        { name: "editBars", icon: "edit" },
         { name: "settings", icon: "settings" }
     ];
     return all.filter(a => !!caps?.[a.name]);

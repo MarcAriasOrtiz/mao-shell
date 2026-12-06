@@ -1,6 +1,8 @@
 import Quickshell
 import QtQuick
+import qs.services.layout
 import qs.services.panels
+import qs.services.theme
 
 // Loads one widget and isolates its failures: a widget that fails to compile
 // or instantiate is logged and takes no space, and the rest of the bar keeps
@@ -18,6 +20,9 @@ import qs.services.panels
 // (PanelService). A widget that handles its own clicks sets
 // `panelOnClick: false` and opens the panel itself; it may declare
 // `property string widgetId` to receive the id its panel is named after.
+//
+// In edit mode (EditModeService) panels do not open, the widget is outlined
+// (filled when selected) and its clicks go to the bar's edit layer.
 Item {
     id: root
 
@@ -37,6 +42,10 @@ Item {
     readonly property bool panelOnHover: d.instance?.panelOnHover ?? true
     readonly property bool panelOnClick: d.instance?.panelOnClick ?? true
     readonly property bool hovered: hover.hovered
+    readonly property bool editing: EditModeService.active
+    readonly property bool selected: root.editing && EditModeService.selected?.id === root.widget.id
+    // Faded while it is being dragged.
+    property bool dragged: false
 
     implicitWidth: d.instance ? d.instance.width : 0
     implicitHeight: d.instance ? d.instance.height : 0
@@ -85,7 +94,7 @@ Item {
     HoverHandler {
         id: hover
 
-        enabled: root.panelComponent !== null
+        enabled: root.panelComponent !== null && !root.editing
         onHoveredChanged: {
             if (hover.hovered && root.panelOnHover)
                 PanelService.open(root.widget.id, root.screenScope?.name ?? "", "hover");
@@ -93,9 +102,22 @@ Item {
     }
 
     TapHandler {
-        enabled: root.panelComponent !== null && root.panelOnClick
+        enabled: root.panelComponent !== null && root.panelOnClick && !root.editing
         gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: PanelService.toggle(root.widget.id, root.screenScope?.name ?? "")
+    }
+
+    // Edit mode outline, over the widget.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -ThemeService.spacingSm / 2
+        z: 10
+        visible: root.editing
+        radius: ThemeService.radiusSm
+        color: root.selected ? Qt.rgba(ThemeService.primary.r, ThemeService.primary.g, ThemeService.primary.b, 0.25) : "transparent"
+        border.width: root.selected ? 2 : 1
+        border.color: root.selected ? ThemeService.primary : ThemeService.textMuted
+        opacity: root.dragged ? 0.4 : 1
     }
 
     LoggingCategory {

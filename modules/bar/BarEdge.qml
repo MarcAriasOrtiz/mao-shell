@@ -33,6 +33,41 @@ Item {
         return null;
     }
 
+    readonly property var sectionItems: ({ start: start, center: center, end: end })
+
+    // The shown WidgetHost under a point of this item, or null (edit mode).
+    function hostAt(x: real, y: real): var {
+        for (const section of [start, center, end]) {
+            for (const child of section.children) {
+                if (!(child instanceof WidgetHost) || !child.visible)
+                    continue;
+                const p = child.mapFromItem(root, x, y);
+                if (p.x >= 0 && p.y >= 0 && p.x < child.width && p.y < child.height)
+                    return child;
+            }
+        }
+        return null;
+    }
+
+    // A section's shown widgets along the bar, in this item's coordinates:
+    // [{ id, start, size }], without `skip` (editLogic.dropPoint).
+    function sectionHosts(name: string, skip: string): var {
+        const section = root.sectionItems[name];
+        const out = [];
+        for (const child of section?.children ?? []) {
+            if (!(child instanceof WidgetHost) || child.widget.id === skip)
+                continue;
+            const p = child.mapToItem(root, 0, 0);
+            out.push({ id: child.widget.id, start: root.vertical ? p.y : p.x, size: child.visible ? root.lengthOf(child) : 0 });
+        }
+        return out;
+    }
+
+    // Where an empty section's drop marker goes, along the bar.
+    function sectionAnchor(name: string): real {
+        return name === "start" ? ThemeService.spacingMd : name === "end" ? root.length - ThemeService.spacingMd : root.length / 2;
+    }
+
     // A section's widget list as a string, so a configuration change that does
     // not touch this section does not rebuild (and reload) its widgets.
     function sectionKey(section: string): string {

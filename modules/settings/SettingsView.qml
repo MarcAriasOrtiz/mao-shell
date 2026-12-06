@@ -1,11 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.buttons
 import qs.components.controls
 import qs.components.icons
 import qs.components.inputs
 import qs.components.text
 import qs.services.config
+import qs.services.layout
 import qs.services.theme
 
 // The settings window's content (COMPONENT_SPECS.md §34.2): a search field and
@@ -226,6 +228,17 @@ FocusScope {
                     wrapMode: Text.Wrap
                     tone: "muted"
                     text: TranslationService.tr(`settings.section.${root.current.id}.description`)
+                }
+
+                // Bars: edit them on the desktop instead (P4-020).
+                ActionButton {
+                    visible: root.current.id === "bars"
+                    emphasized: true
+                    text: TranslationService.tr("edit.start")
+                    onClicked: {
+                        SettingsService.close();
+                        EditModeService.enter();
+                    }
                 }
 
                 Repeater {

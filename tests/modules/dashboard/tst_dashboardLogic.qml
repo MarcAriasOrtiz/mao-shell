@@ -9,8 +9,8 @@ TestCase {
         compare(Logic.quickActions({}), []);
         compare(Logic.quickActions(null), []);
         compare(Logic.quickActions({ doNotDisturb: true }), [{ name: "doNotDisturb", icon: "bell-off" }]);
-        compare(Logic.quickActions({ lock: true, screenshot: true, doNotDisturb: true, settings: true }).map(a => a.name),
-            ["lock", "screenshot", "doNotDisturb", "settings"]);
+        compare(Logic.quickActions({ lock: true, screenshot: true, doNotDisturb: true, editBars: true, settings: true }).map(a => a.name),
+            ["lock", "screenshot", "doNotDisturb", "editBars", "settings"]);
         compare(Logic.quickActions({ settings: true, lock: false }).map(a => a.name), ["settings"]);
     }
 

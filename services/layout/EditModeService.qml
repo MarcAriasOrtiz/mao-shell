@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.services.config
+import qs.services.panels
 import "../config/barSettingsLogic.js" as BarLogic
 
 // Desktop Edit Mode (COMPONENT_SPECS.md §6.3): whether the bars are being
@@ -12,8 +13,9 @@ import "../config/barSettingsLogic.js" as BarLogic
 // SettingsService.editWidget so it is checked and saved at once like the
 // settings window's Bars section.
 //
-//   - enter(), leave(), toggle(); active. Leaving clears the selection and
-//     the undo.
+//   - enter(), leave(), toggle(); active. Entering closes the open panel
+//     and keeps the focused monitor as `screen`, where the edit panel and
+//     the keyboard are. Leaving clears the selection and the undo.
 //   - selected: { edge, id, type } or null; select(edge, id),
 //     selectNext(step) (Tab order: barSettingsLogic.selectionOrder).
 //   - place(edge, id, toEdge, section, before): drag-and-drop; move(step),
@@ -35,6 +37,7 @@ Singleton {
     readonly property int messageMs: 4000
 
     readonly property bool active: d.active
+    readonly property string screen: d.screen
     readonly property var selected: {
         const order = BarLogic.selectionOrder(ConfigService.values.bars);
         return order.find(w => w.edge === d.edge && w.id === d.id) ?? null;
@@ -45,6 +48,9 @@ Singleton {
     function enter() {
         if (d.active)
             return;
+        d.screen = PanelService.resolveScreen("");
+        if (PanelService.activeName !== "")
+            PanelService.close(PanelService.activeName);
         d.active = true;
         console.info(log, "edit mode on");
     }
@@ -195,6 +201,7 @@ Singleton {
         id: d
 
         property bool active: false
+        property string screen: ""
         property string edge: ""
         property string id: ""
         property string message: ""

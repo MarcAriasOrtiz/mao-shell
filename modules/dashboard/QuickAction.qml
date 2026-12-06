@@ -3,6 +3,7 @@ import qs.components.controls
 import qs.components.icons
 import qs.components.text
 import qs.services.config
+import qs.services.layout
 import qs.services.notifications
 import qs.services.panels
 import qs.services.screenshot
@@ -31,6 +32,9 @@ Item {
             // The dashboard closes first, so it is not in the screenshot.
             PanelService.close("dashboard");
             ScreenshotService.take("region", 400);
+        } else if (root.name === "editBars") {
+            // Entering edit mode closes the dashboard.
+            EditModeService.enter();
         } else if (root.name === "screenshotFolder") {
             PanelService.close("dashboard");
             ScreenshotService.openFolder();

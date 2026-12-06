@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Shapes
+import qs.services.layout
 import qs.services.panels
 import qs.services.theme
 import "barLogic.js" as Logic
@@ -25,6 +26,12 @@ import "barLogic.js" as Logic
 // shape and input region. While a pinned panel is open the frame takes
 // keyboard focus and a Hyprland focus grab, so Escape or a click outside
 // closes it.
+//
+// Desktop Edit Mode (EditModeService, P4-020): every bar is shown at full
+// size (also hidden and auto-hide ones; what they reserve does not change),
+// the frame takes all input of its monitor for the edit layer, the desktop
+// area is dimmed, and the monitor where edit mode started shows the edit
+// panel and takes the keyboard.
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -38,6 +45,10 @@ PanelWindow {
     property var modes: ({ top: "always", bottom: "always", left: "always", right: "always" })
 
     readonly property int innerRadius: ThemeService.radiusLg
+    readonly property bool editing: EditModeService.active
+    readonly property bool editScreen: root.editing && EditModeService.screen === (root.screenScope?.name ?? "")
+    // The modes the bars show: all "always" while editing.
+    readonly property var shownModes: root.editing ? ({ top: "always", bottom: "always", left: "always", right: "always" }) : root.modes
 
     // Thickness shown by each bar right now.
     readonly property real topShown: topState.shown
@@ -113,6 +124,13 @@ PanelWindow {
             height: panel.held ? root.height : root.panelRect.height
         }
 
+        // Everything while editing.
+        Region {
+            intersection: Intersection.Combine
+            width: root.editing ? root.width : 0
+            height: root.editing ? root.height : 0
+        }
+
         Region {
             intersection: Intersection.Combine
             x: cards.x
@@ -124,7 +142,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "mao-shell-frame"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: root.panelPinned ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: root.panelPinned || root.editScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // The grab starts a moment after the pinned panel opens: the frame must
     // already accept keyboard focus (Exclusive) when Hyprland applies the
@@ -204,6 +222,21 @@ PanelWindow {
         }
     }
 
+    // The desktop area, dimmed while editing.
+    Rectangle {
+        visible: root.editing
+        x: root.inner.x
+        y: root.inner.y
+        width: root.inner.width
+        height: root.inner.height
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
+        color: ThemeService.scrim
+        opacity: 0.35
+    }
+
     // Widgets keep the bar's full size and slide with the shown thickness;
     // the window edge clips them. Widgets of a hidden or retracted bar are not
     // visible, so they stop what they only do while shown (polling).
@@ -213,7 +246,7 @@ PanelWindow {
         edge: "top"
         screenScope: root.screenScope
         widgets: root.widgets.top
-        visible: root.modes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
+        visible: root.shownModes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
         x: 0
         y: root.topShown - ThemeService.barThicknessTop
         width: root.width
@@ -226,7 +259,7 @@ PanelWindow {
         edge: "bottom"
         screenScope: root.screenScope
         widgets: root.widgets.bottom
-        visible: root.modes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
+        visible: root.shownModes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
         x: 0
         y: root.height - root.bottomShown
         width: root.width
@@ -239,7 +272,7 @@ PanelWindow {
         edge: "left"
         screenScope: root.screenScope
         widgets: root.widgets.left
-        visible: root.modes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
+        visible: root.shownModes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
         x: root.leftShown - ThemeService.barThickness
         y: root.topShown
         width: ThemeService.barThickness
@@ -252,7 +285,7 @@ PanelWindow {
         edge: "right"
         screenScope: root.screenScope
         widgets: root.widgets.right
-        visible: root.modes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness
+        visible: root.shownModes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness
         x: root.width - root.rightShown
         y: root.topShown
         width: ThemeService.barThickness
@@ -264,7 +297,7 @@ PanelWindow {
     BarEdgeState {
         id: topState
 
-        mode: root.modes.top
+        mode: root.shownModes.top
         held: panel.visible && panel.edge === "top"
         full: ThemeService.barThicknessTop
         x: 0
@@ -276,7 +309,7 @@ PanelWindow {
     BarEdgeState {
         id: bottomState
 
-        mode: root.modes.bottom
+        mode: root.shownModes.bottom
         held: panel.visible && panel.edge === "bottom"
         full: ThemeService.barThickness
         x: 0
@@ -288,7 +321,7 @@ PanelWindow {
     BarEdgeState {
         id: leftState
 
-        mode: root.modes.left
+        mode: root.shownModes.left
         held: panel.visible && panel.edge === "left"
         full: ThemeService.barThickness
         x: 0
@@ -300,7 +333,7 @@ PanelWindow {
     BarEdgeState {
         id: rightState
 
-        mode: root.modes.right
+        mode: root.shownModes.right
         held: panel.visible && panel.edge === "right"
         full: ThemeService.barThickness
         x: root.width - rightState.shown
@@ -313,10 +346,28 @@ PanelWindow {
     NotificationCards {
         id: cards
 
-        visible: cards.count > 0 && !panel.visible && PanelService.resolveScreen("") === (root.screenScope?.name ?? "")
+        visible: cards.count > 0 && !panel.visible && !root.editing && PanelService.resolveScreen("") === (root.screenScope?.name ?? "")
         x: root.width - root.rightShown - cards.width
         y: root.height - root.bottomShown - root.innerRadius - cards.height
         maxHeight: root.inner.height - 2 * root.innerRadius
+    }
+
+    EditLayer {
+        anchors.fill: parent
+        edges: [topEdge, bottomEdge, leftEdge, rightEdge]
+    }
+
+    Loader {
+        id: editPanel
+
+        active: root.editScreen
+        x: root.inner.x + (root.inner.width - editPanel.width) / 2
+        y: root.inner.y + (root.inner.height - editPanel.height) / 2
+
+        sourceComponent: EditPanel {
+            focus: true
+            Component.onCompleted: forceActiveFocus()
+        }
     }
 
     PanelHost {
