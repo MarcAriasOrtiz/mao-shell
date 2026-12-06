@@ -2,7 +2,9 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
-## Unreleased
+## 0.4.0 — 2026-12-06
+
+Phase 4 (Core User Experience).
 
 - Milestone: Phase 4 (Core User Experience) completed. The launcher, panels and dashboards, Control Center, settings window, wallpapers, notifications, tray, clipboard, screenshots, files and trash, Desktop Edit Mode and layout profiles are in place and checked by the user. Replacing the current desktop tools in the real session is still a separate, authorized step.
 - Bars: hiding the bottom bar no longer covers the whole desktop with the frame colour.
