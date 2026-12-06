@@ -369,6 +369,8 @@ Users can:
 - Restore the default layout.
 - Switch between saved layouts.
 
+Implementation (P4-021): a layout is the four bars' visibility and widgets. They are managed at the top of Settings → Bars: save the current bars under a name, save later changes into the layout in use, apply, rename, duplicate, delete (after a confirmation) and restore the default layout. When the bars show a layout that is saved nowhere, applying another one or the default asks first, since it would be lost. Names are 1 to 40 characters and unique; a layout that is not valid (for example edited by hand) is marked and never applied. IPC: `qs ipc call layouts list|save|update|rename|duplicate|apply|restoreDefault|remove`.
+
 ---
 
 # 7. Panels and Dashboard Behaviour

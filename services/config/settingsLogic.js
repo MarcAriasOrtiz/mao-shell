@@ -62,10 +62,10 @@ const SECTIONS = [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }
     ] },
-    { id: "bars", icon: "dashboard", fields: BarSettings.flatMap(BarSettings.EDGES, edge => [
+    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
         { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
-    ]) },
+    ])) },
     { id: "shortcuts", icon: "keyboard", fields: [
         { path: "shortcuts", kind: "shortcuts" }
     ] },
@@ -175,7 +175,8 @@ function validate(path, value, values) {
             return { value: value, error: "settings.error.icon" };
         return { value: Array.from(new Set(items)), error: "" };
     }
-    if (f.kind === "shortcuts")
+    // Layout profiles change through LayoutService only (P4-021).
+    if (f.kind === "shortcuts" || f.kind === "layouts")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);

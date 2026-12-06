@@ -426,6 +426,8 @@
   "settings.error.icon": "An icon name is not valid.",
   "settings.section.bars": "Bars",
   "settings.section.bars.description": "How each bar is shown and which widgets it has. Changes show at once on every monitor.",
+  "settings.field.layouts.profiles.label": "Layouts",
+  "settings.field.layouts.profiles.description": "Save the bars as they are now, and go back to a saved layout or the default one.",
   "settings.field.bars.top.visibility.label": "Top bar",
   "settings.field.bars.top.visibility.description": "Always visible and keeping its space, hidden until the pointer comes near, or not shown.",
   "settings.option.bars.top.visibility.always": "Always visible",

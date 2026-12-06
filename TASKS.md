@@ -921,7 +921,7 @@ Visual widget editing (§6.3).
 
 ## P4-021 — Layout Profiles
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P4-020
 
@@ -933,14 +933,22 @@ Saved widget distributions (§6.4).
 
 **Acceptance criteria:**
 
-- [ ] Save, rename, duplicate, delete, switch and restore the default.
-- [ ] Names are validated; an invalid profile is never applied; deleting asks for confirmation.
+- [x] Save, rename, duplicate, delete, switch and restore the default.
+- [x] Names are validated; an invalid profile is never applied; deleting asks for confirmation.
+- [ ] User check.
 
 **Validation:**
 
 - Unit and headless integration tests, including corrupt profiles.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/layout/layoutLogic.js`, `LayoutService.qml` (IPC `layouts`); `ConfigService.setAll` and `defaultValue`; `layouts` in `config/defaults.json`; `modules/settings/LayoutEditor.qml` (field `layouts.profiles`, read only in the catalogue); translations (en, es).
+- Unit: `tst_layoutLogic.qml` (5: names, snapshots, save and list with the limit, rename, duplicate, delete and update without changing the arguments, invalid profiles: unknown type, wrong bar, repeated id, bad visibility, no bars, non-object entries), `tst_settingsLogic.qml` (the field and its refusal).
+- Integration: `layout-profiles.sh` (headless): save with names checked and a `$(touch PWNED)` name kept as data, rename, duplicate; an unsaved change makes apply and restore ask (refused headless, bars unchanged); after saving it, apply without asking in both directions, restore the default, update; deleting asks; corrupt profiles written into the configuration file are listed as invalid and never applied, with the bars unchanged.
+- Nested run (screenshot reviewed): Settings → Bars shows the layouts with "In use, changed", Save changes, Apply, rename, duplicate and delete, and the unsaved notice.
+- Not verified by me: the confirmations and renaming on screen (they need clicks and typing).
+
 
 ## P4-022 — Screenshot Integration
 

@@ -280,7 +280,7 @@ Configuration changes should propagate to affected modules without requiring a f
   - `config/defaults.json` in the repository holds every setting with its default value. It doubles as the schema.
   - User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json` (default `~/.config/mao-shell/config.json`), outside the code directory. The file holds only the settings the user changed, plus `version`.
 - **API:**
-  - `ConfigService` (`import qs.services.config`) exposes `values` (merged, read-only), `get(path)`, `set(path, value)`, `status` and `errorString`.
+  - `ConfigService` (`import qs.services.config`) exposes `values` (merged, read-only), `get(path)`, `set(path, value)`, `setAll([{ path, value }])` (several settings at once, all or none, one rebuild), `defaultValue(path)`, `status` and `errorString`.
   - Paths are dotted (`accessibility.reducedMotion`). `set()` returns `""` or the reason for rejecting the change.
   - Only settings defined in the defaults can be set, with the same type as the default. Groups cannot be set as a whole.
 - **Validation:**
@@ -617,6 +617,10 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - It uses theme tokens and services, never its own persistence.
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
+- **Layout profiles** (P4-021, `services/layout/LayoutService.qml`, `layoutLogic.js`; `modules/settings/LayoutEditor.qml`, field `layouts.profiles` of kind `layouts` at the top of Settings → Bars):
+  - A profile is `{ name, bars }`: each bar's visibility and widget list (ids written out). They are kept in `layouts.profiles`, with `layouts.active` naming the one applied last. Names are trimmed, 1 to 40 characters, unique without case; at most 20 profiles.
+  - A profile is checked in full before it is applied (visibility values, and each widget list with `barSettingsLogic.check` against the profile's own bars); an invalid one is listed and never applied. Applying writes the four bars and the active name with one `ConfigService.setAll`, so no mixed state is ever shown.
+  - `unsaved`: the bars show a layout kept in no profile and different from the default. Applying a profile or the default then asks first (`PanelService.confirm`); deleting always asks. The settings catalogue refuses `layouts.profiles` (read only): it changes only through `LayoutService`. IPC `layouts`.
 - **Desktop Edit Mode** (P4-020, `services/layout/EditModeService.qml`; `modules/bar/EditLayer.qml`, `EditPanel.qml`, `editLogic.js`):
   - The service holds whether edit mode is on, the monitor it started on (`screen`), the selected widget, the last removal (undo, 8 s) and the last refusal (`message`). Every edit goes through `SettingsService.editWidget`, so it is checked and saved like the Bars section; two more steps exist for it: `place` (drag-and-drop: a bar, a section and the widget it goes before) and `insert` (undo of a removal; refused when the id is used again). IPC `editmode`.
   - `BarFrame` while editing: every bar is shown at full size (`shownModes`; `BarExclusion` keeps the configured reservation), the frame takes all input of its monitor, the desktop area is dimmed and notification cards are hidden. Only the monitor in `screen` shows `EditPanel` and takes the keyboard.

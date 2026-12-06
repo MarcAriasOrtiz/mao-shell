@@ -426,6 +426,8 @@
   "settings.error.icon": "Un nombre de icono no es válido.",
   "settings.section.bars": "Barras",
   "settings.section.bars.description": "Cómo se muestra cada barra y qué widgets lleva. Los cambios se ven al momento en todos los monitores.",
+  "settings.field.layouts.profiles.label": "Distribuciones",
+  "settings.field.layouts.profiles.description": "Guarda las barras tal como están y vuelve a una distribución guardada o a la predeterminada.",
   "settings.field.bars.top.visibility.label": "Barra superior",
   "settings.field.bars.top.visibility.description": "Siempre visible y reservando su espacio, oculta hasta acercar el puntero, o sin mostrar.",
   "settings.option.bars.top.visibility.always": "Siempre visible",

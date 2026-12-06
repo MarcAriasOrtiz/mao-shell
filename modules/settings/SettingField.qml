@@ -198,6 +198,18 @@ FocusScope {
         }
 
         Loader {
+            id: layoutEditor
+
+            active: root.field?.kind === "layouts"
+            visible: layoutEditor.active
+            width: parent.width
+
+            sourceComponent: LayoutEditor {
+                width: layoutEditor.width
+            }
+        }
+
+        Loader {
             id: widgetEditor
 
             active: root.field?.kind === "widgets"

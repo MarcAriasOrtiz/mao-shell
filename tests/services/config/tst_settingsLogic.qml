@@ -11,6 +11,9 @@ TestCase {
         compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "clipboard", "wallpaper", "screenshot", "icons", "bars", "shortcuts", "weather", "system"]);
         compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
+        compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });
+        compare(Logic.sectionOf("layouts.profiles"), "bars");
+        compare(Logic.validate("layouts.profiles", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.top.visibility").options, ["always", "autohide", "hidden"]);
         compare(Logic.section("nope"), null);
         compare(Logic.field("weather.units").kind, "choice");

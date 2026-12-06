@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Layout profiles in Settings → Bars: save the bars as they are under a name, apply a saved layout or the default one, save changes into the layout in use, rename, duplicate and delete (with a confirmation). Applying asks first when the current layout is saved nowhere, and a layout that is not valid is never applied.
 - Desktop Edit Mode for the bars, from the dashboard ("Edit bars") or Settings → Bars: every bar is shown with its widgets outlined, widgets are dragged to any place of any bar (a bar a widget does not fit refuses it), and a panel holds the selected widget's size, hide, remove (with undo) and settings, each bar's visibility and adding widgets. Everything also works with the keyboard, and every change is saved at once.
 - Files in the dashboard: the newest recent files of your applications (open them or their folder, or open the file manager) and the trash (restore an item where it was, never over an existing file; delete one or empty it, always after a confirmation).
 - Screenshots with the installed flameshot: a Screenshot quick action in the dashboard (a region, once the dashboard has closed) and one that opens the screenshot folder, global shortcuts for both, and Settings → Screenshots for the folder (default: Screenshots in your pictures folder) and the clipboard copy. flameshot keeps its own tools and configuration; both actions are hidden without it.
