@@ -1591,6 +1591,12 @@ Reuse the installed file manager and desktop infrastructure.
 
 Do not build a complete file manager.
 
+As implemented (P4-025, 2026-12-06):
+
+- A Files block in the General Dashboard (the three newest recent files and the number of items in the trash) opens the Files subpanel.
+- Recent files come from the freedesktop `recently-used.xbel` that the user's applications keep; files that no longer exist are not shown. Each can be opened or have its folder opened; a button opens the default file manager.
+- The trash is the home trash (the one Dolphin uses). Items can be restored to where they were, never over an existing file, or deleted for good; the trash can be emptied. Deleting and emptying always ask first. Trashes of other drives are not shown.
+
 ---
 
 # 26. Clipboard History

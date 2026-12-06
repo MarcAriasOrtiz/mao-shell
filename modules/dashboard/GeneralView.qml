@@ -13,6 +13,7 @@ import qs.services.config
 import qs.services.hyprland
 import qs.services.network
 import qs.services.notifications
+import qs.services.files
 import qs.services.panels
 import qs.services.screenshot
 import qs.services.system
@@ -115,6 +116,44 @@ Flickable {
 
                             name: action.modelData.name
                             icon: action.modelData.icon
+                        }
+                    }
+                }
+
+                // Recent files and the trash at a glance (§25); details in
+                // the "files" subpanel. Read when the dashboard opens.
+                DashboardBlock {
+                    width: parent.width
+                    height: implicitHeight
+                    icon: "folder"
+                    title: TranslationService.tr("files.title")
+                    onClicked: PanelService.openSubpanel("files")
+                    Component.onCompleted: {
+                        RecentFileService.refresh();
+                        TrashService.refresh();
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: ThemeService.spacingSm
+
+                        Repeater {
+                            model: RecentFileService.files.slice(0, 3)
+
+                            TextLabel {
+                                required property var modelData
+
+                                width: parent.width
+                                elide: Text.ElideMiddle
+                                text: modelData.name
+                            }
+                        }
+
+                        TextLabel {
+                            width: parent.width
+                            size: "sm"
+                            tone: "muted"
+                            text: TranslationService.tr("files.trash", { n: TrashService.count })
                         }
                     }
                 }

@@ -991,7 +991,7 @@ Clipboard interface on the installed cliphist (§26). Added 2026-12-02 (user dec
 
 ## P4-025 — Files and Trash
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P4-016
 
@@ -1001,15 +1001,24 @@ Files section in the dashboard (§25). Added 2026-12-02 (user decision).
 
 **Acceptance criteria:**
 
-- [ ] Recent files when a reliable source exists; open a file, its location and the default file manager.
-- [ ] Trash list and restore following the freedesktop trash specification; permanent deletion needs confirmation and never leaves the trash directory.
-- [ ] File names are data and are not logged.
+- [x] Recent files when a reliable source exists; open a file, its location and the default file manager.
+- [x] Trash list and restore following the freedesktop trash specification; permanent deletion needs confirmation and never leaves the trash directory.
+- [x] File names are data and are not logged.
+- [ ] User check.
 
 **Validation:**
 
 - Integration test on a temporary home and trash; the user's trash is never changed.
 
-**Evidence:** —
+**Evidence:**
+
+- Environment: `~/.local/share/recently-used.xbel` exists (kept by the user's applications); home trash in `~/.local/share/Trash` with `directorysizes` (KIO); gio 2.90 without gvfs, so `gio trash --list` fails ("operation not supported") and the specification is followed directly. The default application for folders is `kitty-open.desktop`, so "open folder" and the file manager open what the user chose there. Only the number of items in the user's trash was read (67); no names.
+- `services/files/RecentFileService.qml`, `recentLogic.js`, `TrashService.qml`, `trashLogic.js`; `modules/dashboard/FilesView.qml` (subpanel `files`) and a Files block in `GeneralView.qml`; translations (en, es); `run-nested.sh` gives the shell a sample trash and recent list (`MAO_SHELL_TRASH_DIR`, `MAO_SHELL_RECENT_FILE`).
+- Unit: `tst_recentLogic.qml` (4: xbel parsing with entities, escapes, hosts, schemes, duplicates and dates; paths; entries; existence output) and `tst_trashLogic.qml` (7: trash directory, names, original paths with `..` and control characters, directorysizes names, list parsing, errors, scripts guarded).
+- Integration: `files-trash.sh` on a temporary home and trash: recent files newest first with missing and remote ones left out and a `$(touch PWNED)` name as data; trash listed newest first with broken items left out; a folder and a hostile name restored into new folders, `info/` and `directorysizes` updated; restoring over an existing file refused with both kept; no original path and unknown names refused; delete and empty refused headless (no confirmation) with nothing deleted; then the delete and empty scripts read from `trashLogic.js` and run directly: `..` names and a directory that is not a trash refused (exit 5), one item deleted, the trash emptied, everything outside it kept. `check.sh --only qmllint,shell,unit,files-trash`: passed.
+- Not verified by me: the view on screen and the confirmations (they need a click).
+
+
 
 ## P4-023 — Phase 4 Review and Completion
 

@@ -24,8 +24,15 @@ Scope {
             performance: { title: TranslationService.tr("performance.title"), component: performance },
             network: { title: TranslationService.tr("network.title"), component: network },
             audio: { title: TranslationService.tr("control.audio"), component: audio },
-            bluetooth: { title: TranslationService.tr("bluetooth.title"), component: bluetooth }
+            bluetooth: { title: TranslationService.tr("bluetooth.title"), component: bluetooth },
+            files: { title: TranslationService.tr("files.title"), component: files }
         })
+    }
+
+    Component {
+        id: files
+
+        FilesView {}
     }
 
     Component {
