@@ -83,6 +83,8 @@ palette of the nested shell's own (a copy of the user's at start), so the
 user's wallpaper, palette, templates, terminals and Waybar never change.
 The selector's thumbnails and palettes are temporary too (in the log
 directory).
+The files view (dashboard) shows a sample trash and sample recent files in
+the log directory, never the user's own.
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -433,6 +435,31 @@ state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 # there, and this directory is in RAM) and no terminal sequences. Its palette is the nested shell's
 # (MAO_SHELL_THEME_PALETTE), so the colours change inside the nested session
 # only; the user's palette, templates and terminals are untouched.
+# Files and trash (P4-025): a sample trash and list of recent files in the log
+# directory, so the files view never restores or deletes the user's own.
+sample="$work_dir/files-sample"
+mkdir -p "$sample/Documentos" "$sample/Trash/files/Carpeta borrada" "$sample/Trash/info"
+for name in "informe.txt" "notas de clase.md" "presupuesto.csv"; do
+    printf 'mao-shell sample file\n' >"$sample/Documentos/$name"
+done
+{
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0">\n'
+    printf '  <bookmark href="file://%s/Documentos/informe.txt" modified="2026-12-06T10:00:00Z"/>\n' "$sample"
+    printf '  <bookmark href="file://%s/Documentos/notas%%20de%%20clase.md" modified="2026-12-05T10:00:00Z"/>\n' "$sample"
+    printf '  <bookmark href="file://%s/Documentos/presupuesto.csv" modified="2026-12-04T10:00:00Z"/>\n' "$sample"
+    printf '</xbel>\n'
+} >"$sample/recently-used.xbel"
+trash_sample() {
+    printf '[Trash Info]\nPath=%s\nDeletionDate=%s\n' "$2" "$3" >"$sample/Trash/info/$1.trashinfo"
+}
+for name in "foto vieja.jpg" "borrador.txt"; do
+    printf 'mao-shell sample file\n' >"$sample/Trash/files/$name"
+done
+printf 'mao-shell sample file\n' >"$sample/Trash/files/Carpeta borrada/dentro.txt"
+trash_sample "foto vieja.jpg" "$sample/Documentos/foto%20vieja.jpg" "2026-12-06T09:00:00"
+trash_sample "borrador.txt" "$sample/Documentos/borrador.txt" "2026-12-05T18:30:00"
+trash_sample "Carpeta borrada" "$sample/Carpeta%20borrada" "2026-12-01T12:00:00"
+
 wallust_dir="$work_dir/wallust"
 mkdir -p "$wallust_dir/templates" "$wallust_dir/cache"
 user_wallust="${XDG_CONFIG_HOME:-$HOME/.config}/wallust/wallust.toml"
@@ -465,6 +492,7 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
     MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml"
     MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
+    MAO_SHELL_TRASH_DIR="$sample/Trash" MAO_SHELL_RECENT_FILE="$sample/recently-used.xbel"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then

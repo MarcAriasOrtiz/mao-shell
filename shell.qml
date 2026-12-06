@@ -78,6 +78,8 @@ ShellRoot {
     readonly property string weatherStatus: WeatherService.status
     readonly property string bindsStatus: BindService.status
     readonly property string filesStatus: FileService.status
+    readonly property string trashStatus: TrashService.status
+    readonly property string recentStatus: RecentFileService.status
     readonly property string commandsStatus: CommandModeService.status
     readonly property string clipboardStatus: ClipboardService.status
     readonly property string wallpaperStatus: WallpaperService.status
