@@ -27,7 +27,8 @@ Column {
             return TranslationService.tr("layout.invalid");
         if (p.active)
             return TranslationService.tr(p.current ? "layout.active" : "layout.modified");
-        return "";
+        // Apply is off for it: say why.
+        return p.current ? TranslationService.tr("layout.shown") : "";
     }
 
     TextLabel {

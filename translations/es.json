@@ -773,6 +773,7 @@
   "layout.restoreDefault": "Restaurar la distribución predeterminada",
   "layout.active": "En uso",
   "layout.modified": "En uso, con cambios",
+  "layout.shown": "Igual que las barras ahora",
   "layout.invalid": "No válida: no se puede aplicar",
   "layout.unsaved": "Las barras muestran una distribución sin guardar.",
   "layout.apply.title": "¿Aplicar «{name}»?",

@@ -773,6 +773,7 @@
   "layout.restoreDefault": "Restore the default layout",
   "layout.active": "In use",
   "layout.modified": "In use, changed",
+  "layout.shown": "Same as the bars now",
   "layout.invalid": "Invalid: cannot be applied",
   "layout.unsaved": "The bars show a layout that is not saved.",
   "layout.apply.title": "Apply “{name}”?",
