@@ -68,6 +68,13 @@ Singleton {
         return Workspaces.forMonitor(root.workspaceSnapshot, screen, root.activeSpecial[screen] ?? "", minimum);
     }
 
+    // Switches `steps` workspaces from the active one among `entries`
+    // (workspacesFor), for the mouse wheel; stops at the ends.
+    function focusNeighbour(entries: var, steps: int): bool {
+        const target = Workspaces.neighbour(entries, steps);
+        return target !== null && root.focusWorkspace(target);
+    }
+
     // Switches to a workspace entry from workspacesFor, or toggles a special
     // workspace. Returns false when the target is invalid.
     function focusWorkspace(target): bool {

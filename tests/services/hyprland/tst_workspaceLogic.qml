@@ -99,4 +99,18 @@ TestCase {
         compare(Logic.focusDispatch({ name: "special:", special: true }, true), "");
         compare(Logic.focusDispatch({ name: "special:a b", special: true }, false), "");
     }
+
+    function test_neighbour() {
+        const e = (id, active) => ({ key: `id:${id}`, id: id, special: false, active: active });
+        const list = [e(1, false), e(2, true), e(3, false), { key: "special:music", special: true, active: false }];
+        compare(Logic.neighbour(list, 1).id, 3);
+        compare(Logic.neighbour(list, -1).id, 1);
+        // Stops at the ends; special workspaces are not part of it.
+        compare(Logic.neighbour(list, 5).id, 3);
+        compare(Logic.neighbour([e(1, false), e(2, true)], 1), null);
+        compare(Logic.neighbour([e(1, true), e(2, false)], -1), null);
+        compare(Logic.neighbour(list, 0), null);
+        compare(Logic.neighbour([e(1, false), e(2, false)], 1), null);
+        compare(Logic.neighbour(undefined, 1), null);
+    }
 }

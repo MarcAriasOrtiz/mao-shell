@@ -610,6 +610,7 @@ Requirements:
 
 - Smooth transitions.
 - Click to switch.
+- Mouse wheel over the widget switches to the next or previous numbered workspace of that monitor, stopping at the ends (user request, 2026-12-06; can be turned off in the widget's settings).
 - Dynamic workspace support.
 - Special workspace support.
 - Monitor-aware workspace information.
@@ -681,6 +682,7 @@ Do not create competing audio services.
 - Real-time state.
 - Click speaker to toggle output mute.
 - Click microphone to toggle input mute.
+- Mouse wheel over the widget changes the speaker volume, or the microphone volume over its icon, in configurable steps (default 5 %); the wheel never raises a volume above 100 % (user request, 2026-12-06).
 
 Hover opens a combined audio dashboard.
 

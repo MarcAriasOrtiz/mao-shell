@@ -489,6 +489,8 @@
   "settings.widget.performance.gpu": "GPU",
   "settings.widget.audio.output": "Speaker",
   "settings.widget.audio.input": "Microphone",
+  "settings.widget.workspaces.scroll": "Switch workspaces with the mouse wheel",
+  "settings.widget.audio.step": "Volume step of the mouse wheel (%)",
   "settings.widget.audio.percent": "Volume percentage",
   "settings.widget.network.vpn": "Show the VPN",
   "settings.widget.bluetooth.count": "Number of devices",

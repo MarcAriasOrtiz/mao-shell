@@ -92,6 +92,19 @@ function forMonitor(workspaces, monitor, activeSpecial, minimum) {
     return result;
 }
 
+// The workspace `steps` places after the active one among a monitor's
+// numbered entries (forMonitor), for the mouse wheel (P5-003): negative goes
+// back. Stops at the first and last entries; null when nothing would change
+// or no numbered workspace is active.
+function neighbour(entries, steps) {
+    const numbered = (Array.isArray(entries) ? entries : []).filter(e => e && !e.special);
+    const at = numbered.findIndex(e => e.active);
+    if (at < 0 || !Number.isInteger(steps) || steps === 0)
+        return null;
+    const to = Math.max(0, Math.min(numbered.length - 1, at + steps));
+    return to === at ? null : numbered[to];
+}
+
 // Parses the data of Hyprland's "activespecial" event: "<workspace>,<monitor>",
 // where the workspace is "" when the special workspace was closed.
 // Returns { monitor, name } or null when malformed.

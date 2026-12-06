@@ -7,6 +7,7 @@ import qs.components.text
 import qs.services.config
 import qs.services.hyprland
 import qs.services.theme
+import "wheelLogic.js" as Wheel
 
 // Workspaces widget (COMPONENT_SPECS.md §9.4): the workspaces of this bar's
 // monitor as rounded segments, from HyprlandService. A click switches to the
@@ -22,7 +23,9 @@ import qs.services.theme
 //
 // Settings:
 //   minimum - numbered slots shown at least (default 5, 0..20); empty slots
-//             let you switch to a workspace that does not exist yet.
+//             let you switch to a workspace that does not exist yet;
+//   scroll  - the mouse wheel switches to the next or previous numbered
+//             workspace (default true).
 Grid {
     id: root
 
@@ -43,6 +46,22 @@ Grid {
 
     Accessible.role: Accessible.List
     Accessible.name: TranslationService.tr("workspaces.label")
+
+    WheelHandler {
+        id: wheelInput
+
+        property real rest: 0
+
+        enabled: root.settings?.scroll ?? true
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            const n = Wheel.notches(wheelInput.rest, Wheel.delta(event.angleDelta.x, event.angleDelta.y));
+            wheelInput.rest = n.rest;
+            // Down (towards the user) goes to the next workspace.
+            if (n.steps !== 0)
+                HyprlandService.focusNeighbour(root.entries, -n.steps);
+        }
+    }
 
     Repeater {
         // Keyed by workspace, so a state change updates a segment in place

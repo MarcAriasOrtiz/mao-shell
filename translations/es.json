@@ -489,6 +489,8 @@
   "settings.widget.performance.gpu": "GPU",
   "settings.widget.audio.output": "Altavoz",
   "settings.widget.audio.input": "Micrófono",
+  "settings.widget.workspaces.scroll": "Cambiar de espacio con la rueda del ratón",
+  "settings.widget.audio.step": "Paso de volumen con la rueda del ratón (%)",
   "settings.widget.audio.percent": "Porcentaje de volumen",
   "settings.widget.network.vpn": "Indicar la VPN",
   "settings.widget.bluetooth.count": "Número de dispositivos",

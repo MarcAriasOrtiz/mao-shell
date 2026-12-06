@@ -28,14 +28,14 @@
 
 const WIDGETS = [
     { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm" }, limits: { format: 32 } },
-    { type: "workspaces", path: "modules/bar/widgets/Workspaces.qml", orientations: ["horizontal", "vertical"], defaults: { minimum: 5 }, limits: { minimum: [0, 20] } },
+    { type: "workspaces", path: "modules/bar/widgets/Workspaces.qml", orientations: ["horizontal", "vertical"], defaults: { minimum: 5, scroll: true }, limits: { minimum: [0, 20] } },
     { type: "window-title", path: "modules/bar/widgets/ActiveWindow.qml", orientations: ["horizontal"], defaults: { maxWidth: 360, minWidth: 80 }, limits: { maxWidth: [40, 1200], minWidth: [0, 600] }, size: "maxWidth" },
     { type: "performance", path: "modules/bar/widgets/Performance.qml", orientations: ["horizontal", "vertical"], defaults: { cpu: true, memory: true, gpu: true } },
     { type: "updates", path: "modules/bar/widgets/Updates.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "notifications", path: "modules/bar/widgets/Notifications.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "tray", path: "modules/bar/widgets/Tray.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "dashboard", path: "modules/bar/widgets/DashboardButton.qml", orientations: ["horizontal", "vertical"], defaults: {} },
-    { type: "audio", path: "modules/bar/widgets/Audio.qml", orientations: ["horizontal", "vertical"], defaults: { output: true, input: true, percent: true } },
+    { type: "audio", path: "modules/bar/widgets/Audio.qml", orientations: ["horizontal", "vertical"], defaults: { output: true, input: true, percent: true, step: 5 }, limits: { step: [1, 20] } },
     { type: "network", path: "modules/bar/widgets/Network.qml", orientations: ["horizontal", "vertical"], defaults: { vpn: true } },
     { type: "bluetooth", path: "modules/bar/widgets/Bluetooth.qml", orientations: ["horizontal", "vertical"], defaults: { count: true } },
     { type: "media", path: "modules/bar/widgets/Media.qml", orientations: ["horizontal", "vertical"], defaults: { maxWidth: 260 }, limits: { maxWidth: [60, 1200] }, size: "maxWidth" }
