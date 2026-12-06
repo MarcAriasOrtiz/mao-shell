@@ -98,6 +98,17 @@ wait_for "settled on first palette" theme_is surface "#202121"
 write_palette "#0A3050"
 check "transition shows intermediate colours" intermediate_seen "#202121" "#0a3050"
 wait_for "transition ends on target" theme_is surface "#0a3050"
+# Held colours stay as they are until released, then blend to the palette.
+expect "hold" "$(ipc theme hold)" "ok"
+write_palette "#202121"
+wait_for "held: palette taken" bash -c "[[ \"\$(qs ipc --pid $qs_pid call theme targetColor surface)\" == '#202121' ]]"
+sleep 1.2
+expect "held: colours unchanged" "$(ipc theme get surface)" "#0a3050"
+expect "release" "$(ipc theme release)" "ok"
+check "released: blends" intermediate_seen "#0a3050" "#202121"
+wait_for "released: reaches the palette" theme_is surface "#202121"
+write_palette "#0A3050"
+wait_for "back to the second palette" theme_is surface "#0a3050"
 expect "reduced motion on" "$(ipc config set accessibility.reducedMotion true)" "ok"
 wait_for "durations are 0" theme_is durationSlow "0"
 # Reduced motion keeps a short colour fade (P5-005); animations off has none.

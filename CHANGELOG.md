@@ -5,7 +5,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 ## Unreleased
 
 - Wallpapers: images added to the wallpaper folder get their thumbnail and Wallust palette in the background a few seconds later, without opening the selector (also those added while mao-shell was off, at start).
-- Wallpaper selector: choosing an image keeps it on screen as it is, fades the carousel and toolbar away and sets it at once (no awww transition, the carousel no longer scrolls back to the start); only mao-shell's colours change, with their blend.
+- Wallpaper selector: choosing an image keeps it on screen as it is, fades the carousel and toolbar away and sets it at once (no awww transition, the carousel no longer scrolls back to the start); the bars come back with their colours as they were and only then blend to the new ones.
 - Launcher: results enter in a short cascade when it opens or changes mode and only brighten while you type; the calculator and command views fade in. Notifications: cards slide in from the bar, the others move up smoothly and a closed or expired card slides out. A new wallpaper's colours blend in over almost a second (a short fade with reduced motion).
 - Bars: the workspace indicator slides to the new workspace, stretching and catching up like a drop, instead of jumping; its duration is in Settings → Animations (450 ms by default).
 - Settings → Animations: the duration of panels, dashboards and subpanels opening, and of a panel moving to another widget's panel (800 ms by default; closing takes about a third). Subpanels now slide in with a soft settle.

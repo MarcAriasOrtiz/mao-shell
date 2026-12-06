@@ -116,6 +116,33 @@ Singleton {
     // selector uses the one it made beforehand for the image just applied;
     // the file, rewritten by Wallust a moment later, has the same colours).
     // Returns false when `raw` is not a valid palette.
+    // Holding the colours (P5-005, user request 2026-12-06): while held, a new
+    // palette is taken but the colours on screen stay as they are; when the
+    // hold is released they blend to it. The wallpaper selector holds them
+    // until it has gone, so the bars come back as they were and then change.
+    // A hold is released by itself after 5 s.
+    readonly property bool colorsHeld: d.held
+
+    function holdColors() {
+        d.held = true;
+        holdLimit.restart();
+    }
+
+    function releaseColors() {
+        holdLimit.stop();
+        if (!d.held)
+            return;
+        d.held = false;
+        transition.restart();
+    }
+
+    Timer {
+        id: holdLimit
+
+        interval: 5000
+        onTriggered: root.releaseColors()
+    }
+
     function adoptPalette(raw: var): bool {
         const r = Logic.validatePalette(raw);
         if (!r.ok) {
@@ -148,11 +175,17 @@ Singleton {
         property real progress: 1
         readonly property var shown: Logic.blendColors(d.from, d.built.colors, d.progress)
 
+        property bool held: false
+
         onBuiltChanged: {
             console.debug(log, `tokens rebuilt (palette: ${d.paletteSource}, motion: ${d.built.tokens.motion}, highContrast: ${root.highContrast})`);
-            // Start the transition from what is on screen now.
+            // Start the transition from what is on screen now; while the
+            // colours are held, stay there until they are released.
             d.from = d.shown;
-            transition.restart();
+            transition.stop();
+            d.progress = 0;
+            if (!d.held)
+                transition.restart();
         }
 
         function usePalette(palette, source) {
@@ -254,6 +287,18 @@ Singleton {
         // Target colour of a role, ignoring any running transition.
         function targetColor(name: string): string {
             return d.built.colors[name] ?? "";
+        }
+
+        // Holds or releases the colours on screen (as the wallpaper selector
+        // does while it closes).
+        function hold(): string {
+            root.holdColors();
+            return "ok";
+        }
+
+        function release(): string {
+            root.releaseColors();
+            return "ok";
         }
     }
 }

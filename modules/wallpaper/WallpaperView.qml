@@ -107,6 +107,8 @@ FocusScope {
         root.error = e === "" ? "" : TranslationService.tr(e);
         root.requested = e === "" ? path : "";
         if (e === "") {
+            // The bars keep their colours until the selector has gone.
+            ThemeService.holdColors();
             // Keep the carousel where it is, whatever changes now.
             carousel.currentIndex = carousel.currentIndex;
             root.committed = image;
@@ -180,6 +182,11 @@ FocusScope {
         root.cards = root.ring;
         root.reroll();
     }
+    // Gone (closed and its fade finished): the colours may change now.
+    Component.onDestruction: {
+        if (root.committing)
+            ThemeService.releaseColors();
+    }
 
     Connections {
         target: WallpaperService
@@ -194,6 +201,7 @@ FocusScope {
         // Applying failed: the selector comes back with the error.
         function onApplyErrorChanged() {
             if (WallpaperService.applyError !== "" && root.committing) {
+                ThemeService.releaseColors();
                 root.committing = false;
                 root.committed = null;
                 root.requested = "";
