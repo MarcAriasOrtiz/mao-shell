@@ -6,7 +6,9 @@
 // Each entry is { name, description, action, panel }:
 //   action "togglePanel" toggles the panel `panel` (a widget id) on the
 //   focused monitor; action "closePanel" closes the open panel; action
-//   "openSettings" opens the settings window.
+//   "openSettings" opens the settings window; "screenshot" starts a region
+//   screenshot and "openScreenshots" opens the screenshot folder
+//   (ScreenshotService).
 // The user binds them in Hyprland, for example
 //   hl.bind("SUPER + C", hl.dsp.global("mao-shell:panel-clock"))
 // mao-shell never adds binds to the user's configuration itself.
@@ -19,11 +21,13 @@ const SHORTCUTS = [
     { name: "power-menu", description: "Toggle the power menu", action: "togglePanel", panel: "power-menu" },
     { name: "dashboard", description: "Toggle the General Dashboard", action: "togglePanel", panel: "dashboard" },
     { name: "wallpapers", description: "Toggle the wallpaper selector", action: "togglePanel", panel: "wallpapers" },
+    { name: "screenshot", description: "Take a screenshot of a region with flameshot", action: "screenshot", panel: "" },
+    { name: "screenshot-folder", description: "Open the screenshot folder", action: "openScreenshots", panel: "" },
     { name: "panel-close", description: "Close the open panel", action: "closePanel", panel: "" },
     { name: "settings", description: "Open the settings window", action: "openSettings", panel: "" }
 ];
 
-const ACTIONS = ["togglePanel", "closePanel", "openSettings"];
+const ACTIONS = ["togglePanel", "closePanel", "openSettings", "screenshot", "openScreenshots"];
 
 // "" when the entry is valid, otherwise the reason.
 function validate(entry) {

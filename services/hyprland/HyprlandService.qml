@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import QtQuick
 import qs.services.config
 import qs.services.panels
+import qs.services.screenshot
 import Quickshell.Io
 import "shortcutLogic.js" as Shortcuts
 import "workspaceLogic.js" as Workspaces
@@ -111,6 +112,10 @@ Singleton {
             PanelService.close("");
         else if (entry.action === "openSettings")
             SettingsService.openSection("", "");
+        else if (entry.action === "screenshot")
+            ScreenshotService.take("region", 0);
+        else if (entry.action === "openScreenshots")
+            ScreenshotService.openFolder();
     }
 
     QtObject {

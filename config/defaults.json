@@ -45,6 +45,10 @@
     "paletteScript": "",
     "pathFile": ""
   },
+  "screenshot": {
+    "directory": "",
+    "copy": true
+  },
   "clipboard": {
     "recording": true,
     "maxItems": 750

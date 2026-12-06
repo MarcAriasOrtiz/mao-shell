@@ -54,6 +54,10 @@ const SECTIONS = [
         { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
         { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
     ] },
+    { id: "screenshot", icon: "camera", fields: [
+        { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
+        { path: "screenshot.copy", kind: "toggle" }
+    ] },
     { id: "icons", icon: "image", fields: [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }

@@ -23,6 +23,7 @@ import qs.services.media
 import qs.services.network
 import qs.services.notifications
 import qs.services.panels
+import qs.services.screenshot
 import qs.services.session
 import qs.services.system
 import qs.services.theme
@@ -80,6 +81,7 @@ ShellRoot {
     readonly property string commandsStatus: CommandModeService.status
     readonly property string clipboardStatus: ClipboardService.status
     readonly property string wallpaperStatus: WallpaperService.status
+    readonly property string screenshotStatus: ScreenshotService.status
 
     LoggingCategory {
         id: log
