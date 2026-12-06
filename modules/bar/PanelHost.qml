@@ -1,3 +1,6 @@
+pragma ComponentBehavior: Bound
+
+import Quickshell
 import QtQuick
 import qs.components.motion
 import qs.services.panels
@@ -8,7 +11,13 @@ import "barLogic.js" as Logic
 // frame as a tab that grows inward from the bar of the widget that owns it
 // (COMPONENT_SPECS.md §7.1, §7.2, §7.4). The frame draws its background, so
 // the panel joins the bar seamlessly; this item positions the panel, animates
-// it (`durationNormal`, instant with reduced motion) and hosts its content.
+// it and hosts its content.
+//
+// Motion (P5-004): the tab opens with an elastic grow (Openness: it passes its
+// size a little and settles) and closes quicker; the content then appears
+// from the bar outward (assets/shaders/reveal.frag). Moving from one widget's
+// panel to another's while open slides and resizes the tab and reveals the new
+// content again. All of it is instant below the full motion level.
 //
 // Hover panels close `PANEL_CLOSE_DELAY_MS` after the pointer has left both
 // the trigger and the panel, and never while a button pressed inside is held (a
@@ -31,12 +40,30 @@ FocusScope {
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
     readonly property real fullWidth: content.implicitWidth + 2 * ThemeService.spacingLg
     readonly property real fullHeight: content.implicitHeight + 2 * ThemeService.spacingLg
+    // The size shown at full openness: it follows a new content's size
+    // smoothly while the panel stays open.
+    property real shownWidth: root.fullWidth
+    property real shownHeight: root.fullHeight
+    readonly property bool settled: root.open && !opening.running
+
+    Behavior on shownWidth {
+        enabled: root.settled
+
+        MoveAnimation {}
+    }
+    Behavior on shownHeight {
+        enabled: root.settled
+
+        MoveAnimation {}
+    }
     readonly property real radius: Math.min(ThemeService.radiusLg, (root.vertical ? root.width : root.height) / 2)
 
-    property real openness: root.host !== null ? 1 : 0
+    readonly property real openness: opening.value
 
-    Behavior on openness {
-        MoveAnimation {}
+    Openness {
+        id: opening
+
+        open: root.host !== null
     }
 
     // Centre of the trigger widget in frame coordinates.
@@ -56,26 +83,61 @@ FocusScope {
 
     visible: root.openness > 0
     clip: true
-    width: root.vertical ? root.fullWidth * root.openness : root.fullWidth
-    height: root.vertical ? root.fullHeight : root.fullHeight * root.openness
+    width: root.vertical ? root.shownWidth * root.openness : root.shownWidth
+    height: root.vertical ? root.shownHeight : root.shownHeight * root.openness
     x: {
         if (root.edge === "left")
             return root.frame.leftShown;
         if (root.edge === "right")
             return root.frame.width - root.frame.rightShown - root.width;
-        return Logic.place(root.center.x, root.fullWidth, root.inner.x + ThemeService.radiusLg, root.inner.x + root.inner.width - ThemeService.radiusLg);
+        return Logic.place(root.center.x, root.shownWidth, root.inner.x + ThemeService.radiusLg, root.inner.x + root.inner.width - ThemeService.radiusLg);
     }
     y: {
         if (root.edge === "top")
             return root.frame.topShown;
         if (root.edge === "bottom")
             return root.frame.height - root.frame.bottomShown - root.height;
-        return Logic.place(root.center.y, root.fullHeight, root.inner.y + ThemeService.radiusLg, root.inner.y + root.inner.height - ThemeService.radiusLg);
+        return Logic.place(root.center.y, root.shownHeight, root.inner.y + ThemeService.radiusLg, root.inner.y + root.inner.height - ThemeService.radiusLg);
+    }
+
+    Behavior on x {
+        enabled: root.settled && !root.vertical
+
+        MoveAnimation {}
+    }
+    Behavior on y {
+        enabled: root.settled && root.vertical
+
+        MoveAnimation {}
     }
 
     onHostChanged: {
-        if (root.host !== null)
+        if (root.host !== null) {
+            if (root.host !== root.shownHost || !revealing.running && root.openness < 1)
+                root.reveal();
             root.shownHost = root.host;
+        }
+    }
+
+    // Content reveal, from the bar outward.
+    property real revealed: 1
+
+    function reveal() {
+        if (!ThemeService.moving)
+            return;
+        root.revealed = 0;
+        revealing.restart();
+    }
+
+    NumberAnimation {
+        id: revealing
+
+        target: root
+        property: "revealed"
+        from: 0
+        to: 1
+        duration: ThemeService.durationSlow + 4 * ThemeService.staggerDelay
+        easing.type: Easing.OutQuad
     }
     onPinnedChanged: {
         if (root.pinned)
@@ -94,6 +156,15 @@ FocusScope {
         active: root.open || root.openness > 0
         sourceComponent: root.shownHost?.panelComponent ?? null
         focus: true
+        layer.enabled: root.revealed < 1
+        layer.effect: ShaderEffect {
+            readonly property real progress: root.revealed
+            readonly property point direction: root.edge === "top" ? Qt.point(0, 1) : root.edge === "bottom" ? Qt.point(0, -1)
+                : root.edge === "left" ? Qt.point(1, 0) : Qt.point(-1, 0)
+            readonly property real softness: 0.35
+
+            fragmentShader: `file://${Quickshell.shellPath("assets/shaders/reveal.frag.qsb")}`
+        }
         x: {
             if (root.edge === "left")
                 return root.width - ThemeService.spacingLg - content.width;

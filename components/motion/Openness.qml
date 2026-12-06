@@ -1,0 +1,49 @@
+import QtQuick
+import qs.services.theme
+
+// How open a panel is, from 0 to 1, for panels, dashboards and overlays
+// (P5-004): opening is elastic (it may pass 1 a little and settle, so a shape
+// grows past its size and back), closing is quicker and accelerates out.
+// Below the "full" motion level both are instant. Bind `open`, read `value`.
+//
+//   Openness { id: openness; open: root.host !== null }
+//   width: fullWidth * openness.value
+QtObject {
+    id: root
+
+    property bool open: false
+    // Read it; the animations set it (no binding, which would jump ahead of
+    // them).
+    property real value: 0
+    // Whether it is still moving.
+    readonly property bool running: root.opening.running || root.closing.running
+
+    property NumberAnimation opening: NumberAnimation {
+        target: root
+        property: "value"
+        to: 1
+        duration: ThemeService.durationSlow
+        easing.type: ThemeService.easingElastic
+        easing.overshoot: ThemeService.elasticOvershoot
+    }
+
+    property NumberAnimation closing: NumberAnimation {
+        target: root
+        property: "value"
+        to: 0
+        duration: ThemeService.durationFast
+        easing.type: ThemeService.easingExit
+    }
+
+    onOpenChanged: {
+        root.opening.stop();
+        root.closing.stop();
+        if (!ThemeService.moving) {
+            root.value = root.open ? 1 : 0;
+            return;
+        }
+        (root.open ? root.opening : root.closing).start();
+    }
+
+    Component.onCompleted: root.value = root.open ? 1 : 0
+}

@@ -17,6 +17,9 @@ import qs.services.theme
 // The content fills the window and must accept clicks on what it draws. A
 // pending confirmation (PanelService.dialog) is drawn above it; the content
 // keeps its focus and gets it back afterwards.
+//
+// Motion (P5-004): it fades in while the content grows from slightly smaller
+// with an elastic settle, and closes quicker (Openness).
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -42,14 +45,16 @@ PanelWindow {
     visible: root.host !== null
 
     property bool ready: false
-    property real openness: root.open && root.ready ? 1 : 0
+    readonly property real openness: opening.value
 
     // Kept while the dialog fades with the window.
     property var shownDialog: null
     readonly property bool dialogOpen: root.open && PanelService.dialog !== null
 
-    Behavior on openness {
-        MoveAnimation {}
+    Openness {
+        id: opening
+
+        open: root.open && root.ready
     }
 
     function updateDialog() {
@@ -127,7 +132,7 @@ PanelWindow {
 
         anchors.fill: parent
         focus: true
-        opacity: root.openness
+        opacity: Math.min(1, root.openness)
         Keys.onEscapePressed: event => {
             if (root.open && !event.isAutoRepeat)
                 PanelService.back();
@@ -144,6 +149,7 @@ PanelWindow {
 
             anchors.fill: parent
             focus: true
+            scale: 0.96 + 0.04 * root.openness
 
             MouseArea {
                 anchors.fill: parent

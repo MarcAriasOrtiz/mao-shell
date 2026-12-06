@@ -242,7 +242,7 @@ Widgets react and change smoothly: animated values (volume, metrics, counts), ho
 
 ## P5-004 — Panel and Dashboard Motion
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -252,14 +252,19 @@ Organic, elastic opening and closing of panels, dashboards, subpanels and dialog
 
 **Acceptance criteria:**
 
-- [ ] Panels open from their bar with an elastic shape; content enters in order; closing is quicker than opening.
-- [ ] Switching views and subpanels is animated; focus and input work during the animation.
+- [x] Panels open from their bar with an elastic shape; content enters in order; closing is quicker than opening.
+- [x] Switching views and subpanels is animated; focus and input work during the animation.
+- [ ] User check.
 
 **Validation:**
 
 - Nested run with every panel; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `components/motion/Openness.qml` (elastic open in `durationSlow`, close in `durationFast` with `easingExit`, instant below full motion); `assets/shaders/reveal.frag` (+ `.qsb`, checked by `check.sh` `shaders`): a soft edge sweeping from the bar side.
+- `PanelHost`: the tab's size follows `Openness` (it grows past its size and settles), the content is revealed from the bar outward, and while open a new content's size and position slide (`shownWidth`, `shownHeight`, `x`, `y`). `SurfaceWindow` (dashboard, Control Center, launcher, power menu, wallpapers, settings, dialogs): fade plus a grow from 96 %, quicker close. `LateralPanel`: the shown view rises a little and is revealed from the top down on opening and on switching views; subpanels already faded and slid. Only visual: the content takes input during the animation.
+- Nested run (frames 70 to 80 ms apart, IPC): the clock panel grows to 937 px and settles at 917 px while its calendar appears row by row from the bar; the dashboard grows in and its Control view is revealed from the top down after switching (screenshots reviewed). Full `check.sh`: 73 passed (the new shader included).
 
 ## P5-005 — Launcher, Notifications and Wallpaper Transitions
 
