@@ -346,6 +346,16 @@ When disabled:
 - Editing controls disappear.
 - The desktop returns to its clean appearance.
 
+Implementation (P4-020, user decisions 2026-12-06):
+
+- It is entered from the dashboard quick action "Edit bars" or the button at the top of Settings → Bars, and left with Done or Escape. IPC: `qs ipc call editmode enter|leave|toggle|status`.
+- While it is on, every bar is shown (also hidden and auto-hide ones), widgets are outlined and open no panels, and the desktop area is dimmed. A panel in the middle of the monitor where it started holds the selected widget's actions (size, hide, remove, widget settings), each bar's visibility, "Add" (the types that fit the bar and its hidden widgets) and Done.
+- Widgets are moved by dragging them to any section of any bar of the same monitor; a bar the widget does not fit is marked and refuses the drop.
+- Keyboard: Tab and Shift+Tab select widgets, arrows move the selected one, Ctrl+arrow moves it to the bar on that side, Delete removes it, H hides it, + and − resize it, Enter opens its settings, A adds to its bar, V changes its bar's visibility, Ctrl+Z undoes a removal and Escape is Done.
+- Removing is immediate and can be undone for 8 seconds, with no dialog.
+- Only widgets with a width setting can be resized (window title and media), within that setting's limits.
+- Every change is checked and saved at once, like Settings → Bars, and shows on every monitor.
+
 ## 6.4 Layout Profiles
 
 Support multiple saved widget distributions.

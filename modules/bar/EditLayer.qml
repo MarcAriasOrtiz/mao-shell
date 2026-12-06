@@ -163,7 +163,8 @@ Item {
             id: ghostText
 
             anchors.centerIn: parent
-            text: drag.toEdge !== "" && !drag.allowed
+            text: !drag.active ? ""
+                : drag.toEdge !== "" && !drag.allowed
                 ? TranslationService.tr("edit.notHere", { widget: TranslationService.tr(`settings.widget.${drag.type}`) })
                 : TranslationService.tr(`settings.widget.${drag.type}`)
         }

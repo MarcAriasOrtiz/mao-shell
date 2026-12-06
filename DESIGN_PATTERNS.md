@@ -617,7 +617,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - It uses theme tokens and services, never its own persistence.
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
-- Edit Mode and drag-and-drop are Phase 4.
+- **Desktop Edit Mode** (P4-020, `services/layout/EditModeService.qml`; `modules/bar/EditLayer.qml`, `EditPanel.qml`, `editLogic.js`):
+  - The service holds whether edit mode is on, the monitor it started on (`screen`), the selected widget, the last removal (undo, 8 s) and the last refusal (`message`). Every edit goes through `SettingsService.editWidget`, so it is checked and saved like the Bars section; two more steps exist for it: `place` (drag-and-drop: a bar, a section and the widget it goes before) and `insert` (undo of a removal; refused when the id is used again). IPC `editmode`.
+  - `BarFrame` while editing: every bar is shown at full size (`shownModes`; `BarExclusion` keeps the configured reservation), the frame takes all input of its monitor, the desktop area is dimmed and notification cards are hidden. Only the monitor in `screen` shows `EditPanel` and takes the keyboard.
+  - `WidgetHost` opens no panels while editing and draws an outline (filled when selected). `EditLayer` is one pointer layer over the frame: a press selects the widget under it, a drag past 8 px shows the target bar's three sections and a marker, and the drop calls `place`. The section is the third of the bar under the pointer; the position comes from the widgets' centres (`editLogic.dropPoint`). A bar the widget does not fit is shown in the error colour and the drop is refused.
+  - Resizing changes the registry's `size` setting (window title and media: `maxWidth`) in steps of 20 px within its limits; other widgets keep their own size.
+  - Drag-and-drop works within one monitor; the distribution is the same on every monitor anyway.
 - **Panels** (`services/panels/PanelService.qml`, `modules/bar/PanelHost.qml`):
   - **State:** one panel is open at a time, named after the widget id that owns it.
     - `PanelService` holds `{ name, screen, mode }`; the logic is in `panelLogic.js`.
@@ -1105,6 +1110,7 @@ mao-shell/
 │   ├── clipboard/
 │   ├── weather/
 │   ├── files/
+│   ├── layout/
 │   ├── wallpaper/
 │   ├── updates/
 │   ├── tray/

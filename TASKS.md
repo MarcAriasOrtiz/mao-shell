@@ -885,7 +885,7 @@ Read-only list of mao-shell's global shortcuts and the user's Hyprland binds, wi
 
 ## P4-020 — Desktop Edit Mode
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-003, P4-019
 
@@ -899,16 +899,25 @@ Visual widget editing (§6.3).
 
 **Acceptance criteria:**
 
-- [ ] Entering and leaving is explicit; controls appear only in this mode.
-- [ ] Add, remove, enable, reorder, resize within limits and move widgets between bars, with drag-and-drop and a keyboard alternative.
-- [ ] Bars can be shown or hidden; widget settings are reachable.
-- [ ] Changes persist through the configuration service; an incompatible drop is refused.
+- [x] Entering and leaving is explicit; controls appear only in this mode.
+- [x] Add, remove, enable, reorder, resize within limits and move widgets between bars, with drag-and-drop and a keyboard alternative.
+- [x] Bars can be shown or hidden; widget settings are reachable.
+- [x] Changes persist through the configuration service; an incompatible drop is refused.
+- [ ] User check (drag-and-drop and keyboard on screen).
 
 **Validation:**
 
 - Unit tests of the list operations; nested run on two outputs; manual drag check by the user.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/layout/EditModeService.qml` (IPC `editmode`); `barSettingsLogic.js`: `place`, `reinsert`, `itemAt`, `sizeOption`, `selectionOrder`; registry `size` (window title and media); `SettingsService.editWidget` ops `place` and `insert`; `modules/bar/EditLayer.qml`, `EditPanel.qml`, `editLogic.js`; `BarFrame` (bars shown, full input, dimmed desktop, keyboard on the edit monitor), `WidgetHost` (outline, no panels), `BarEdge` (hit testing); quick action `editBars`; button in Settings → Bars; translations (en, es).
+- Unit: `tst_barSettingsLogic.qml` (+5: size option, place on the same bar and on another one with hidden widgets kept in place, refused drops, undo of a removal and its refusals, selection order), `tst_widgetRegistry.qml` (size validation), `tst_editLogic.qml` (5: bar under a point with its reach, sections by thirds, drop point with zero-size widgets, keys, visibility cycle), `tst_dashboardLogic.qml`.
+- Integration: `edit-mode.sh` (headless, default bars): edits refused outside edit mode with nothing saved, select and unknown widgets, place inside a bar and to another bar with the selection following, a bar the widget does not fit refused with nothing changed and the reason kept, remove with the next widget selected, undo back in its place, nothing more to undo, undo refused once the id is used again, leaving clears everything. Full `check.sh`: 69 passed.
+- Also fixed: the probe waits of `bluetooth-service.sh` and `network-service.sh` ran their IPC call once instead of on every retry (it failed when the shell started a little slower).
+- Nested run (screenshots reviewed): the panel in the middle of the monitor with the selected widget, size control for the window title (360 px), bar visibility, Add and "Player removed · Undo"; with a second (headless) output, its bars are outlined and dimmed without a panel. A removal not undone within the time stays removed (put back with Add).
+- Not verified by me: dragging with the pointer and the keys (they need real input), widget settings from the panel.
+
 
 ## P4-021 — Layout Profiles
 

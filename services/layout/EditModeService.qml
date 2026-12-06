@@ -33,7 +33,7 @@ import "../config/barSettingsLogic.js" as BarLogic
 Singleton {
     id: root
 
-    readonly property int undoMs: 6000
+    readonly property int undoMs: 8000
     readonly property int messageMs: 4000
 
     readonly property bool active: d.active
@@ -261,7 +261,7 @@ Singleton {
         }
 
         function status(): string {
-            return JSON.stringify({ active: root.active, selected: root.selected, undo: root.undoLabel, message: root.message });
+            return JSON.stringify({ active: root.active, screen: root.screen, selected: root.selected, undo: root.undoLabel, message: root.message });
         }
 
         function select(edge: string, id: string): string {
