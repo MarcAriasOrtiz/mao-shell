@@ -57,11 +57,47 @@ TestCase {
         compare(Logic.bulge("strong", "off").lift, 0);
     }
 
-    function test_bulgeCenter() {
-        compare(Logic.bulgeCenter(500, 20, 1000, 64), 500);
-        compare(Logic.bulgeCenter(10, 20, 1000, 64), 84);
-        compare(Logic.bulgeCenter(990, 20, 1000, 64), 936);
-        verify(isNaN(Logic.bulgeCenter(50, 20, 100, 64)));
-        verify(isNaN(Logic.bulgeCenter(NaN, 20, 1000, 64)));
+    // A 1000x600 desktop hole with 20 px corners.
+    readonly property var segs: Logic.perimeter({ x: 30, y: 40, width: 1000, height: 600 }, { tl: 20, tr: 20, br: 20, bl: 20 })
+
+    function near(a, b) {
+        return Math.abs(a - b) < 0.01;
     }
+
+    function test_perimeter() {
+        compare(segs.length, 8);
+        verify(near(Logic.perimeterLength(segs), 2 * (960 + 560) + 2 * Math.PI * 20));
+        const square = Logic.perimeter({ x: 0, y: 0, width: 100, height: 50 }, {});
+        verify(near(Logic.perimeterLength(square), 300));
+        // The end of each corner meets the next edge.
+        const end = Logic.segmentPoint(segs[1], segs[1].len);
+        verify(near(end.x, 1030) && near(end.y, 60));
+    }
+
+    function test_nearestOnPerimeter() {
+        // Above the middle of the top edge, on the top bar.
+        verify(near(Logic.nearestOnPerimeter(segs, 530, 10), 480));
+        // On the right bar, level with the middle of the right edge.
+        const s = Logic.nearestOnPerimeter(segs, 1045, 340);
+        verify(near(s, 960 + Math.PI * 10 + 280));
+        // In a corner of the frame: on the corner arc.
+        const c = Logic.nearestOnPerimeter(segs, 1040, 30);
+        verify(c > 960 && c < 960 + Math.PI * 10);
+    }
+
+    function test_holePoints() {
+        const flat = Logic.holePoints(segs, 0, 0, 0);
+        verify(flat.every(p => p.x >= 29.99 && p.x <= 1030.01 && p.y >= 39.99 && p.y <= 640.01));
+        // A swelling in the middle of the top edge goes down into the desktop.
+        const top = Logic.holePoints(segs, 480, 60, 10);
+        const deepest = top.reduce((m, p) => p.y > 40 && Math.abs(p.x - 530) < 60 ? Math.max(m, p.y) : m, 40);
+        verify(near(deepest, 50));
+        // Past its half width the edge is flat again.
+        verify(top.filter(p => Math.abs(p.x - 530) > 61 && p.x > 50 && p.x < 1010 && p.y < 100).every(p => near(p.y, 40)));
+        // It wraps around the start of the perimeter and bends around corners.
+        const wrapped = Logic.holePoints(segs, -5, 60, 10);
+        verify(wrapped.some(p => p.x < 60 && p.y > 40 && p.y < 60 && p.x > 30));
+        verify(wrapped.length > flat.length);
+    }
+
 }

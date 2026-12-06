@@ -77,10 +77,105 @@ function bulge(strength, motion) {
     return motion === "full" ? BULGES[chosen] : BULGES.off;
 }
 
-// The centre of a swelling at `t` along an edge whose straight part runs from
-// `from` to `to`, kept inside it. NaN when the straight part is too short.
-function bulgeCenter(t, from, to, half) {
-    if (!(to - from >= 2 * half) || !isFinite(t))
-        return NaN;
-    return Math.min(Math.max(t, from + half), to - half);
+// The desktop hole's border as one closed path, clockwise from the end of
+// the top-left corner: straight edges and corner arcs, each with its length
+// and the normal pointing into the desktop. rect { x, y, width, height },
+// radii { tl, tr, br, bl }.
+function perimeter(rect, radii) {
+    const x = rect.x, y = rect.y, w = rect.width, h = rect.height;
+    const r = { tl: Math.max(0, radii.tl || 0), tr: Math.max(0, radii.tr || 0), br: Math.max(0, radii.br || 0), bl: Math.max(0, radii.bl || 0) };
+    const line = (x0, y0, x1, y1, nx, ny) => ({ arc: false, x0: x0, y0: y0, x1: x1, y1: y1, nx: nx, ny: ny, len: Math.hypot(x1 - x0, y1 - y0) });
+    const arc = (cx, cy, rad, a0) => ({ arc: true, cx: cx, cy: cy, r: rad, a0: a0, len: rad * Math.PI / 2 });
+    return [
+        line(x + r.tl, y, x + w - r.tr, y, 0, 1),
+        arc(x + w - r.tr, y + r.tr, r.tr, -Math.PI / 2),
+        line(x + w, y + r.tr, x + w, y + h - r.br, -1, 0),
+        arc(x + w - r.br, y + h - r.br, r.br, 0),
+        line(x + w - r.br, y + h, x + r.bl, y + h, 0, -1),
+        arc(x + r.bl, y + h - r.bl, r.bl, Math.PI / 2),
+        line(x, y + h - r.bl, x, y + r.tl, 1, 0),
+        arc(x + r.tl, y + r.tl, r.tl, Math.PI)
+    ];
+}
+
+// Point and inward normal at distance `u` along one perimeter segment.
+function segmentPoint(seg, u) {
+    if (!seg.arc) {
+        const t = seg.len > 0 ? u / seg.len : 0;
+        return { x: seg.x0 + (seg.x1 - seg.x0) * t, y: seg.y0 + (seg.y1 - seg.y0) * t, nx: seg.nx, ny: seg.ny };
+    }
+    const a = seg.a0 + (seg.r > 0 ? u / seg.r : 0);
+    const c = Math.cos(a), s = Math.sin(a);
+    return { x: seg.cx + seg.r * c, y: seg.cy + seg.r * s, nx: -c, ny: -s };
+}
+
+function perimeterLength(segs) {
+    return segs.reduce((sum, seg) => sum + seg.len, 0);
+}
+
+// The position along the perimeter nearest to a point (the pointer on a bar).
+function nearestOnPerimeter(segs, px, py) {
+    let best = Infinity, bestS = 0, start = 0;
+    for (const seg of segs) {
+        let u;
+        if (!seg.arc) {
+            const dx = seg.x1 - seg.x0, dy = seg.y1 - seg.y0;
+            u = seg.len > 0 ? Math.min(Math.max(((px - seg.x0) * dx + (py - seg.y0) * dy) / seg.len, 0), seg.len) : 0;
+        } else {
+            let a = Math.atan2(py - seg.cy, px - seg.cx) - seg.a0;
+            a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            u = seg.r * (a > Math.PI * 1.25 ? 0 : Math.min(a, Math.PI / 2));
+        }
+        const p = segmentPoint(seg, u);
+        const d = Math.hypot(p.x - px, p.y - py);
+        if (d < best) {
+            best = d;
+            bestS = start + u;
+        }
+        start += seg.len;
+    }
+    return bestS;
+}
+
+// The hole's border as points [{ x, y }], with one swelling of `amplitude`
+// px into the desktop centred at `center` (any distance along the perimeter;
+// it wraps around) and `half` px each side, a smooth cosine bell. Corners
+// are drawn as arcs, and the swelling bends around them.
+function holePoints(segs, center, half, amplitude) {
+    const total = perimeterLength(segs);
+    const samples = [];
+    let start = 0;
+    for (const seg of segs) {
+        if (seg.len > 0 || !seg.arc) {
+            const n = seg.arc ? Math.max(2, Math.ceil(seg.len / 6)) : 1;
+            for (let k = 0; k < n; k++)
+                samples.push(start + seg.len * k / n);
+        }
+        start += seg.len;
+    }
+    const bulging = amplitude > 0 && half > 0 && total > 0;
+    const c = bulging ? ((center % total) + total) % total : 0;
+    if (bulging) {
+        for (let k = -24; k <= 24; k++)
+            samples.push((((c + half * k / 24) % total) + total) % total);
+    }
+    samples.sort((a, b) => a - b);
+    const points = [];
+    let i = 0, segStart = 0;
+    for (const sAt of samples) {
+        while (i < segs.length - 1 && sAt >= segStart + segs[i].len) {
+            segStart += segs[i].len;
+            i++;
+        }
+        const p = segmentPoint(segs[i], Math.min(sAt - segStart, segs[i].len));
+        let lift = 0;
+        if (bulging) {
+            let ds = Math.abs(sAt - c);
+            ds = Math.min(ds, total - ds);
+            if (ds < half)
+                lift = amplitude * (1 + Math.cos(Math.PI * ds / half)) / 2;
+        }
+        points.push({ x: p.x + p.nx * lift, y: p.y + p.ny * lift });
+    }
+    return points;
 }

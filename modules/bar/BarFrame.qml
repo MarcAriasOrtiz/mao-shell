@@ -29,9 +29,10 @@ import "barLogic.js" as Logic
 // keyboard focus and a Hyprland focus grab, so Escape or a click outside
 // closes it.
 //
-// Hover bulge (P5-002, setting `bars.hover`): the inner edge of the bar under
-// the pointer swells softly toward the desktop where the pointer is, as part of
-// the frame's own shape, and settles back when it leaves. The input region
+// Hover bulge (P5-002, setting `bars.hover`): one soft swelling of the
+// desktop hole's border, as part of the frame's own shape, follows the pointer
+// on any bar, sliding round the corners from one bar to the next, and settles
+// back when the pointer leaves. The input region
 // does not change, so the swelling never takes clicks from the windows below.
 //
 // Desktop Edit Mode (EditModeService, P4-020): every bar is shown at full
@@ -73,42 +74,43 @@ PanelWindow {
     readonly property real bottomLeftRadius: Logic.cornerRadius(root.bottomShown, ThemeService.barThickness, root.leftShown, ThemeService.barThickness, root.innerRadius)
     readonly property real bottomRightRadius: Logic.cornerRadius(root.bottomShown, ThemeService.barThickness, root.rightShown, ThemeService.barThickness, root.innerRadius)
 
-    // Hover bulge: its size for the setting and motion level, and one swelling
-    // per edge (frame coordinates along that edge).
+    // Hover bulge: its size for the setting and motion level.
     readonly property var bulgeSize: Logic.bulge(ConfigService.values.bars?.hover, ThemeService.motion)
 
-    component Swell: Item {
-        id: swell
+    // One swelling for the whole frame: it runs along the desktop hole's
+    // border, around the corners, to wherever the pointer is on any bar.
+    readonly property var holeSegments: Logic.perimeter(root.inner,
+        { tl: root.topLeftRadius, tr: root.topRightRadius, br: root.bottomRightRadius, bl: root.bottomLeftRadius })
+    readonly property var pointedBar: [root.topEdge, root.bottomEdge, root.leftEdge, root.rightEdge].find(e => e.visible && e.pointerOver) ?? null
 
-        required property var bar
-        // { amplitude, half } from barLogic.bulge, and whether edit mode is on.
-        property var size: ({ amplitude: 0, half: 0 })
-        property bool editing: false
-        // The straight part of the hole's edge, and where the bar starts, along it.
-        required property real from
-        required property real to
-        property real offset: 0
+    Item {
+        id: bulge
 
-        readonly property real half: swell.size.half
-        readonly property bool fits: swell.to - swell.from >= 2 * swell.half && swell.half > 0
-        readonly property real target: swell.bar.visible && !swell.editing && swell.fits
-            ? Logic.bulgeCenter(swell.offset + swell.bar.pointerAlong, swell.from, swell.to, swell.half) : NaN
-        property real center: (swell.from + swell.to) / 2
-        property real amplitude: isNaN(swell.target) ? 0 : swell.size.amplitude
-        // What the path draws: always a valid centre inside the straight part.
-        readonly property real c: swell.fits ? Math.min(Math.max(swell.center, swell.from + swell.half), swell.to - swell.half) : (swell.from + swell.to) / 2
-        readonly property real a: swell.fits ? swell.amplitude : 0
+        readonly property real total: Logic.perimeterLength(root.holeSegments)
+        // Where the pointer is along the border, or NaN.
+        readonly property real target: root.pointedBar !== null && !root.editing && root.bulgeSize.amplitude > 0
+            ? Logic.nearestOnPerimeter(root.holeSegments, root.pointedBar.pointerAt.x, root.pointedBar.pointerAt.y) : NaN
+        // Not wrapped: it moves the short way round from where it is.
+        property real center: 0
+        property real amplitude: isNaN(bulge.target) ? 0 : root.bulgeSize.amplitude
         property bool snap: true
+        readonly property var points: Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half, bulge.amplitude)
+            .map(p => Qt.point(p.x, p.y))
 
         visible: false
 
-        // A new swelling starts at the pointer; a running one follows it.
         onTargetChanged: {
-            if (isNaN(swell.target))
+            if (isNaN(bulge.target) || !(bulge.total > 0))
                 return;
-            swell.snap = swell.amplitude < 0.5;
-            swell.center = swell.target;
-            swell.snap = false;
+            let delta = (bulge.target - bulge.center) % bulge.total;
+            if (delta > bulge.total / 2)
+                delta -= bulge.total;
+            else if (delta < -bulge.total / 2)
+                delta += bulge.total;
+            // A new swelling starts at the pointer; a running one follows it.
+            bulge.snap = bulge.amplitude < 0.5;
+            bulge.center = bulge.center + delta;
+            bulge.snap = false;
         }
 
         Behavior on amplitude {
@@ -118,56 +120,10 @@ PanelWindow {
         }
 
         Behavior on center {
-            enabled: ThemeService.moving && !swell.snap
+            enabled: ThemeService.moving && !bulge.snap
 
             SpringFollow {}
         }
-    }
-
-    Swell {
-        id: topSwell
-
-        size: root.bulgeSize
-        editing: root.editing
-
-        bar: topEdge
-        from: root.inner.x + root.topLeftRadius
-        to: root.inner.x + root.inner.width - root.topRightRadius
-    }
-
-    Swell {
-        id: bottomSwell
-
-        size: root.bulgeSize
-        editing: root.editing
-
-        bar: bottomEdge
-        from: root.inner.x + root.bottomLeftRadius
-        to: root.inner.x + root.inner.width - root.bottomRightRadius
-    }
-
-    Swell {
-        id: leftSwell
-
-        size: root.bulgeSize
-        editing: root.editing
-
-        bar: leftEdge
-        offset: leftEdge.y
-        from: root.inner.y + root.topLeftRadius
-        to: root.inner.y + root.inner.height - root.bottomLeftRadius
-    }
-
-    Swell {
-        id: rightSwell
-
-        size: root.bulgeSize
-        editing: root.editing
-
-        bar: rightEdge
-        offset: rightEdge.y
-        from: root.inner.y + root.topRightRadius
-        to: root.inner.y + root.inner.height - root.bottomRightRadius
     }
 
     // The open panel's rectangle (empty when closed) and its corner radii,
@@ -299,151 +255,10 @@ PanelWindow {
                 height: root.height + 2
             }
 
-            // The desktop area, clockwise from the top-left corner, with a
-            // swelling on each edge (flat while its amplitude is 0).
-            PathMove {
-                x: root.inner.x + root.topLeftRadius
-                y: root.inner.y
-            }
-
-            PathLine {
-                x: topSwell.c - topSwell.half
-                y: root.inner.y
-            }
-
-            PathCubic {
-                x: topSwell.c
-                y: root.inner.y + topSwell.a
-                control1X: topSwell.c - topSwell.half / 2
-                control1Y: root.inner.y
-                control2X: topSwell.c - topSwell.half / 2
-                control2Y: root.inner.y + topSwell.a
-            }
-
-            PathCubic {
-                x: topSwell.c + topSwell.half
-                y: root.inner.y
-                control1X: topSwell.c + topSwell.half / 2
-                control1Y: root.inner.y + topSwell.a
-                control2X: topSwell.c + topSwell.half / 2
-                control2Y: root.inner.y
-            }
-
-            PathLine {
-                x: root.inner.x + root.inner.width - root.topRightRadius
-                y: root.inner.y
-            }
-
-            PathArc {
-                x: root.inner.x + root.inner.width
-                y: root.inner.y + root.topRightRadius
-                radiusX: root.topRightRadius
-                radiusY: root.topRightRadius
-            }
-
-            PathLine {
-                x: root.inner.x + root.inner.width
-                y: rightSwell.c - rightSwell.half
-            }
-
-            PathCubic {
-                x: root.inner.x + root.inner.width - rightSwell.a
-                y: rightSwell.c
-                control1X: root.inner.x + root.inner.width
-                control1Y: rightSwell.c - rightSwell.half / 2
-                control2X: root.inner.x + root.inner.width - rightSwell.a
-                control2Y: rightSwell.c - rightSwell.half / 2
-            }
-
-            PathCubic {
-                x: root.inner.x + root.inner.width
-                y: rightSwell.c + rightSwell.half
-                control1X: root.inner.x + root.inner.width - rightSwell.a
-                control1Y: rightSwell.c + rightSwell.half / 2
-                control2X: root.inner.x + root.inner.width
-                control2Y: rightSwell.c + rightSwell.half / 2
-            }
-
-            PathLine {
-                x: root.inner.x + root.inner.width
-                y: root.inner.y + root.inner.height - root.bottomRightRadius
-            }
-
-            PathArc {
-                x: root.inner.x + root.inner.width - root.bottomRightRadius
-                y: root.inner.y + root.inner.height
-                radiusX: root.bottomRightRadius
-                radiusY: root.bottomRightRadius
-            }
-
-            PathLine {
-                x: bottomSwell.c + bottomSwell.half
-                y: root.inner.y + root.inner.height
-            }
-
-            PathCubic {
-                x: bottomSwell.c
-                y: root.inner.y + root.inner.height - bottomSwell.a
-                control1X: bottomSwell.c + bottomSwell.half / 2
-                control1Y: root.inner.y + root.inner.height
-                control2X: bottomSwell.c + bottomSwell.half / 2
-                control2Y: root.inner.y + root.inner.height - bottomSwell.a
-            }
-
-            PathCubic {
-                x: bottomSwell.c - bottomSwell.half
-                y: root.inner.y + root.inner.height
-                control1X: bottomSwell.c - bottomSwell.half / 2
-                control1Y: root.inner.y + root.inner.height - bottomSwell.a
-                control2X: bottomSwell.c - bottomSwell.half / 2
-                control2Y: root.inner.y + root.inner.height
-            }
-
-            PathLine {
-                x: root.inner.x + root.bottomLeftRadius
-                y: root.inner.y + root.inner.height
-            }
-
-            PathArc {
-                x: root.inner.x
-                y: root.inner.y + root.inner.height - root.bottomLeftRadius
-                radiusX: root.bottomLeftRadius
-                radiusY: root.bottomLeftRadius
-            }
-
-            PathLine {
-                x: root.inner.x
-                y: leftSwell.c + leftSwell.half
-            }
-
-            PathCubic {
-                x: root.inner.x + leftSwell.a
-                y: leftSwell.c
-                control1X: root.inner.x
-                control1Y: leftSwell.c + leftSwell.half / 2
-                control2X: root.inner.x + leftSwell.a
-                control2Y: leftSwell.c + leftSwell.half / 2
-            }
-
-            PathCubic {
-                x: root.inner.x
-                y: leftSwell.c - leftSwell.half
-                control1X: root.inner.x + leftSwell.a
-                control1Y: leftSwell.c - leftSwell.half / 2
-                control2X: root.inner.x
-                control2Y: leftSwell.c - leftSwell.half / 2
-            }
-
-            PathLine {
-                x: root.inner.x
-                y: root.inner.y + root.topLeftRadius
-            }
-
-            PathArc {
-                x: root.inner.x + root.topLeftRadius
-                y: root.inner.y
-                radiusX: root.topLeftRadius
-                radiusY: root.topLeftRadius
+            // The desktop area with the hover swelling (one closed polyline;
+            // corners as short segments).
+            PathPolyline {
+                path: bulge.points
             }
         }
 

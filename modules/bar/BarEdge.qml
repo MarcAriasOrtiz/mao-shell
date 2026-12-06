@@ -18,9 +18,11 @@ Item {
     property var widgets: []
 
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
-    // The pointer along the bar while it is over it, else NaN (hover bulge,
-    // P5-002). A HoverHandler does not take events from the widgets.
-    readonly property real pointerAlong: pointer.hovered ? (root.vertical ? pointer.point.position.y : pointer.point.position.x) : NaN
+    // Where the pointer is while it is over the bar, in the parent's (the
+    // frame's) coordinates (hover bulge, P5-002). A HoverHandler does not take
+    // events from the widgets.
+    readonly property bool pointerOver: pointer.hovered
+    readonly property point pointerAt: Qt.point(root.x + pointer.point.position.x, root.y + pointer.point.position.y)
 
     HoverHandler {
         id: pointer

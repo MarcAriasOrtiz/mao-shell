@@ -206,6 +206,7 @@ The bar's edge bulges in a soft round shape toward the desktop where the pointer
 - Unit: `tst_barLogic.qml` (+2: sizes per strength and motion level, centre kept inside the straight part). Full `check.sh`: passed.
 - Nested run with a virtual pointer (nested compositor only; Hyprland's cursor warp gives no motion events): the swelling follows the pointer on the top, left and right bars and goes away when it leaves; on the bottom bar the player's hover panel opens over it. Screenshots reviewed.
 - Not verified yet: frame time on the real monitor; the capture stopped when the nested window was not shown on screen.
+- First user check (2026-12-06): it did not reach the corners and felt like one swelling per bar. Redone as one swelling for the whole frame: the hole's border is a closed path with its corner arcs, and the swelling slides along it, round the corners, from one bar to the next. Unit: `tst_barLogic.qml` (perimeter, nearest point, swelling shape, wrap-around). Nested run with a virtual pointer: the swelling follows on the right bar; the corner captures were covered by the clock's hover panel or stopped when the window was not shown.
 
 
 ## P5-003 — Bar Widget Animations
