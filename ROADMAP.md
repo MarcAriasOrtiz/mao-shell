@@ -214,6 +214,8 @@ Completion criteria:
 
 ### Phase 5 — Visual Refinement and Customization
 
+**Status:** IN PROGRESS (planned 2026-12-06). Tasks in `TASKS.md` §12.
+
 **Objective:** Develop the visual identity and customization capabilities of mao-shell.
 
 Scope:
@@ -223,7 +225,9 @@ Scope:
 - Custom saved palettes (`COMPONENT_SPECS.md` §8.3).
 - Per-application window effects through Hyprland rules (`COMPONENT_SPECS.md` §8.5).
 - Typography and spacing refinement.
-- A design pass over each section of the shell (user request, 2026-12-06): the visual changes the user leaves for later during the Phase 4 checks are collected in `TASKS.md` (§11, design notes) and done here, one section at a time, before `v1.0.0`.
+- Animations everywhere, above all in the bars, and a hover bulge of the bars (user request, 2026-12-06; `COMPONENT_SPECS.md` §5.4).
+- New bar widgets: power menu, weather, quick utilities, open applications and a quick application menu (user request, 2026-12-06; `COMPONENT_SPECS.md` §9).
+- A design pass over each section of the shell (user request, 2026-12-06): the visual changes the user leaves for later during the Phase 4 checks are collected in `TASKS.md` (§12, design notes) and done here, one section at a time, before `v1.0.0`.
 - Surface materials, transparency and blur.
 - Consistent component styling.
 - Animation and transition refinement.

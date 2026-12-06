@@ -273,6 +273,8 @@ When the pointer approaches a bar:
 
 This behaviour must be configurable and respect reduced-motion settings.
 
+User decision (2026-12-06): on hover, the bar's edge bulges in a soft round shape toward the desktop where the pointer is, and what is under it rises a little; it settles back when the pointer leaves. Strength: off, subtle or strong.
+
 ## 5.5 Multi-monitor Support
 
 Every connected monitor receives its own four perimeter bars.
@@ -584,6 +586,16 @@ The right bar also hosts:
 - System tray.
 - Additional configurable widgets.
 
+### Additional widgets (user decision, 2026-12-06)
+
+Available for any bar, placed by the user (Desktop Edit Mode):
+
+- Power menu button (top left in the default layout).
+- Weather: current conditions icon and temperature; hovering opens the weather card.
+- Quick utilities: screenshot, clipboard history, Do Not Disturb, keep the screen on (idle inhibition) and keyboard layout.
+- Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows its windows.
+- Quick application menu: a button with the user's favourite applications.
+
 ## 9.4 Workspaces
 
 Workspaces should use rounded pills or segments.
@@ -713,7 +725,7 @@ Default:
 - Asymmetric layout.
 - Fluid wave-like movement.
 - Subtle appearance.
-- CAVA-style bars on both sides of the media player (user decision, 2026-12-03).
+- CAVA-style bars on both sides of the media player (user decision, 2026-12-03), drawn as part of the bottom bar's own shape, so the bar itself seems to move with the sound (user decision, 2026-12-06).
 - Wallust-compatible colours.
 
 Configurable:
