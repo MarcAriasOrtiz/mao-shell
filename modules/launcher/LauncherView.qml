@@ -41,8 +41,28 @@ import "launcherActions.js" as Actions
 // Disturb, Bluetooth, Wi-Fi, audio devices, paired devices and the panels.
 // Each runs through its service; log out, reboot and shutdown ask for
 // confirmation in SessionService. No web results.
+//
+// Motion (P5-005): when the launcher opens or changes mode, the rows enter in
+// a short stagger; while typing, new rows only brighten quickly, so nothing
+// slows the typing. The calculator and command views fade in.
 FocusScope {
     id: root
+
+    // Rows created now enter fully (opened or new mode), else only brighten.
+    property bool fresh: true
+
+    onModeChanged: {
+        root.fresh = true;
+        freshTimer.restart();
+    }
+    Component.onCompleted: freshTimer.restart()
+
+    Timer {
+        id: freshTimer
+
+        interval: Math.max(1, ThemeService.durationNormal + 8 * ThemeService.staggerDelay)
+        onTriggered: root.fresh = false
+    }
 
     readonly property int rowHeight: ThemeService.textSize + ThemeService.textSizeSm + 2 * ThemeService.spacingMd + ThemeService.spacingSm
     readonly property real topSpace: Math.round(root.height * 0.2)
@@ -287,7 +307,10 @@ FocusScope {
         padding: ThemeService.spacingLg
 
         Behavior on height {
-            MoveAnimation { speed: "fast" }
+            NumberAnimation {
+                duration: ThemeService.durationNormal
+                easing.type: Easing.OutCubic
+            }
         }
 
         // Clicks on the box do not close the launcher.
@@ -324,6 +347,19 @@ FocusScope {
             id: commands
 
             visible: root.mode === "cmd"
+            onVisibleChanged: {
+                if (commands.visible)
+                    commandsFade.restart();
+            }
+
+            FadeAnimation {
+                id: commandsFade
+
+                target: commands
+                property: "opacity"
+                from: 0
+                to: 1
+            }
             anchors.top: field.bottom
             anchors.topMargin: ThemeService.spacingMd
             width: parent.width
@@ -336,6 +372,19 @@ FocusScope {
             id: calculator
 
             visible: root.mode === "calc"
+            onVisibleChanged: {
+                if (calculator.visible)
+                    calculatorFade.restart();
+            }
+
+            FadeAnimation {
+                id: calculatorFade
+
+                target: calculator
+                property: "opacity"
+                from: 0
+                to: 1
+            }
             anchors.top: field.bottom
             anchors.topMargin: ThemeService.spacingMd
             width: parent.width
@@ -412,6 +461,7 @@ FocusScope {
 
             delegate: LauncherRow {
                 height: root.rowHeight
+                entrance: root.fresh
                 onLaunched: root.launch(index)
                 onPointed: list.currentIndex = index
             }

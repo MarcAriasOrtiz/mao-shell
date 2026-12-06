@@ -6,6 +6,9 @@ import qs.services.theme
 
 // One result (an application, a setting, a file, an action or a clipboard item): icon, name and description. Signals: launched() - click;
 // pointed() - the pointer moved over it (not when the list scrolls below it).
+// `entrance`: set when it is created; true slides and fades it in after the
+// rows above it (the launcher opened or changed mode), false only brightens it
+// quickly (new results while typing). P5-005.
 Item {
     id: root
 
@@ -14,6 +17,47 @@ Item {
 
     signal launched()
     signal pointed()
+
+    property bool entrance: false
+
+    transform: Translate {
+        id: shift
+    }
+
+    Component.onCompleted: {
+        if (!ThemeService.moving)
+            return;
+        root.opacity = root.entrance ? 0 : 0.5;
+        shift.y = root.entrance ? ThemeService.spacingMd : 0;
+        appearPause.duration = Math.min(root.index, 8) * (root.entrance ? ThemeService.staggerDelay : 0);
+        appearFade.duration = root.entrance ? ThemeService.durationNormal : ThemeService.durationFast;
+        appear.start();
+    }
+
+    SequentialAnimation {
+        id: appear
+
+        PauseAnimation {
+            id: appearPause
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                id: appearFade
+
+                target: root
+                property: "opacity"
+                to: 1
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: shift
+                property: "y"
+                to: 0
+                duration: appearFade.duration
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
 
     // Everything but applications (settings, files, actions, clipboard items)
     // uses the shell's own icons.

@@ -182,8 +182,8 @@ Singleton {
         property: "progress"
         from: 0
         to: 1
-        duration: root.durationSlow
-        easing.type: root.easing
+        duration: d.built.tokens.paletteDuration
+        easing.type: Easing.InOutQuad
     }
 
     FileView {

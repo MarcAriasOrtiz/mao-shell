@@ -271,6 +271,9 @@ const BASE_TOKENS = {
     // The workspaces widget's indicator sliding to another workspace
     // (setting animations.workspaceDuration).
     workspaceDuration: 450,
+    // Blend from the old palette to the new one (a new wallpaper, P5-005);
+    // a fade, so it stays short with reduced motion.
+    paletteDuration: 900,
 
     surfaceOpacity: 0.88,
     overlayOpacity: 0.6,
@@ -319,6 +322,7 @@ function buildTokens(rawPalette, options) {
     tokens.workspaceDuration = durationSetting(opts.workspaceDuration, WORKSPACE_DURATION_LIMITS, BASE_TOKENS.workspaceDuration);
     if (tokens.motion !== "full") {
         tokens.workspaceDuration = 0;
+        tokens.paletteDuration = tokens.motion === "reduced" ? 120 : 0;
         tokens.panelDuration = 0;
         tokens.panelCloseDuration = 0;
         tokens.durationFast = 0;

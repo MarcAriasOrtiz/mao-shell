@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Launcher: results enter in a short cascade when it opens or changes mode and only brighten while you type; the calculator and command views fade in. Notifications: cards slide in from the bar, the others move up smoothly and a closed or expired card slides out. A new wallpaper's colours blend in over almost a second (a short fade with reduced motion).
 - Bars: the workspace indicator slides to the new workspace, stretching and catching up like a drop, instead of jumping; its duration is in Settings → Animations (450 ms by default).
 - Settings → Animations: the duration of panels, dashboards and subpanels opening, and of a panel moving to another widget's panel (800 ms by default; closing takes about a third). Subpanels now slide in with a soft settle.
 - Panels: a widget's panel grows out of the bar's hover swelling as part of the same shape, joined to the bar with soft curves, and one near the end of a bar joins the side bar and fills the corner; it opens with an elastic settle and closes quicker, its content appears from the bar outward, and moving to another widget's panel slides and resizes it; the dashboard, Control Center, launcher, power menu and other overlays fade in while growing a little and close quicker, and switching dashboard views shows the new view from the top down. Everything takes input at once, and nothing moves with reduced motion.

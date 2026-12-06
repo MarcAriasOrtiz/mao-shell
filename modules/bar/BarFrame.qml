@@ -422,7 +422,7 @@ PanelWindow {
     NotificationCards {
         id: cards
 
-        visible: cards.count > 0 && !panel.visible && !root.editing && PanelService.resolveScreen("") === (root.screenScope?.name ?? "")
+        visible: (cards.count > 0 || cards.leaving) && !panel.visible && !root.editing && PanelService.resolveScreen("") === (root.screenScope?.name ?? "")
         x: root.width - root.rightShown - cards.width
         y: root.height - root.bottomShown - root.innerRadius - cards.height
         maxHeight: root.inner.height - 2 * root.innerRadius

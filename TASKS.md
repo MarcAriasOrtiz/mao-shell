@@ -273,7 +273,7 @@ Organic, elastic opening and closing of panels, dashboards, subpanels and dialog
 
 ## P5-005 — Launcher, Notifications and Wallpaper Transitions
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -283,15 +283,21 @@ Animated launcher results, notification cards entering, stacking and leaving, an
 
 **Acceptance criteria:**
 
-- [ ] Launcher rows and modes animate without slowing typing.
-- [ ] Notification cards slide in, reflow and leave smoothly.
-- [ ] Palette changes blend between the old and new colours.
+- [x] Launcher rows and modes animate without slowing typing.
+- [x] Notification cards slide in, reflow and leave smoothly.
+- [x] Palette changes blend between the old and new colours.
+- [ ] User check.
 
 **Validation:**
 
 - Nested run; typing latency measured in the launcher; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Launcher (`LauncherView`, `LauncherRow`): rows enter in a stagger (fade and rise) when it opens or changes mode (`fresh` for one entrance time); while typing new rows only brighten in `durationFast` with no delay; the calculator and command views fade in; the box resizes in `durationNormal`.
+- Notification cards: a `ListView` keyed by application (`ScriptModel` of app names, newest at the bottom) with `add` (slide in from the bar with an elastic settle), `remove` (slide out, the card keeping its last content) and `displaced` transitions; the frame keeps them shown while one leaves (`leaving`); the height follows smoothly.
+- Palette: the existing blend now takes the token `paletteDuration` (900 ms, InOutQuad; 120 ms with reduced motion, being a fade; 0 with animations off). Unit: `tst_themeLogic.qml` (+1). Integration: `theme-service.sh` (reduced motion keeps a short blend, animations off has none).
+- Typing latency: a virtual keyboard for the nested compositor was written (scratchpad), but the nested window was not drawing during the measurement; through IPC, the launcher's frames took at most 7 ms (sync plus render, 1.7 ms average). Left for the user check, with the cards and the palette.
 
 ## P5-006 — Power Menu Widget
 
