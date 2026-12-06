@@ -1,6 +1,7 @@
 import QtQuick
 import qs.components.controls
 import qs.components.icons
+import qs.components.motion
 import qs.components.text
 import qs.services.config
 import qs.services.layout
@@ -68,7 +69,7 @@ Item {
         color: root.on ? ThemeService.primary : pointer.containsMouse ? ThemeService.surfaceHovered : ThemeService.surfaceElevated
 
         Behavior on color {
-            ColorAnimation { duration: ThemeService.durationFast }
+            ColorFade {}
         }
     }
 

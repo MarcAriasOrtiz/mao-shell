@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import qs.components.controls
 import qs.components.icons
+import qs.components.motion
 import qs.components.text
 import qs.services.applications
 import qs.services.panels
@@ -47,7 +48,7 @@ Item {
         color: pointer.containsMouse ? ThemeService.surfaceHovered : ThemeService.surface
 
         Behavior on color {
-            ColorAnimation { duration: ThemeService.durationFast }
+            ColorFade {}
         }
     }
 

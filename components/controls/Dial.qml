@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import qs.components.motion
 import qs.components.text
 import qs.services.theme
 import "rangeLogic.js" as Logic
@@ -26,10 +27,7 @@ RangeInput {
     property real arcValue: root.shownValue
 
     Behavior on arcValue {
-        NumberAnimation {
-            duration: ThemeService.durationFast
-            easing.type: ThemeService.easing
-        }
+        MoveAnimation { speed: "fast" }
     }
 
     Shape {

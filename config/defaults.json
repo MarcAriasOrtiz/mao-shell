@@ -3,6 +3,7 @@
   "language": "auto",
   "accessibility": {
     "reducedMotion": false,
+    "animations": true,
     "highContrast": false
   },
   "icons": {

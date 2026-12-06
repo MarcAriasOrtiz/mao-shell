@@ -252,9 +252,18 @@ const BASE_TOKENS = {
     textSizeLg: 16,
     textSizeXl: 20,
 
+    // Motion (P5-001). Durations move things (position, size, scale) and are
+    // 0 below the "full" level; fades keep a short duration with "reduced".
     durationFast: 120,
     durationNormal: 220,
     durationSlow: 400,
+    fadeDuration: 180,
+    // Organic motion: overshoot of elastic entrances (Easing.OutBack), spring
+    // settings for SpringAnimation, and the delay between staggered items.
+    elasticOvershoot: 1.3,
+    spring: 4,
+    damping: 0.3,
+    staggerDelay: 35,
 
     surfaceOpacity: 0.88,
     overlayOpacity: 0.6,
@@ -262,9 +271,17 @@ const BASE_TOKENS = {
     blurEnabled: true
 };
 
+// The motion level from the accessibility options: "off" when animations
+// are turned off, "reduced" with reduced motion, else "full" (§8.8).
+function motionLevel(opts) {
+    if (opts?.animations === false)
+        return "off";
+    return opts?.reducedMotion ? "reduced" : "full";
+}
+
 // Builds every token from a raw palette and the accessibility options
-// { reducedMotion, highContrast }. An invalid palette falls back to
-// FALLBACK_PALETTE. Returns { tokens, colors, paletteError }.
+// { reducedMotion, animations, highContrast }. An invalid palette falls back
+// to FALLBACK_PALETTE. Returns { tokens, colors, paletteError }.
 function buildTokens(rawPalette, options) {
     const opts = options || {};
     const checked = validatePalette(rawPalette);
@@ -272,10 +289,14 @@ function buildTokens(rawPalette, options) {
     const colors = mapPalette(palette, opts);
 
     const tokens = Object.assign({}, BASE_TOKENS);
-    if (opts.reducedMotion) {
+    tokens.motion = motionLevel(opts);
+    if (tokens.motion !== "full") {
         tokens.durationFast = 0;
         tokens.durationNormal = 0;
         tokens.durationSlow = 0;
+        tokens.elasticOvershoot = 0;
+        tokens.staggerDelay = 0;
+        tokens.fadeDuration = tokens.motion === "reduced" ? 120 : 0;
     }
     tokens.duration = tokens.durationNormal;
     if (opts.highContrast) {

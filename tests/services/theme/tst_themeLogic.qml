@@ -162,6 +162,24 @@ TestCase {
         compare(t.duration, 0);
     }
 
+    function test_motionLevels() {
+        const full = Logic.buildTokens(Logic.FALLBACK_PALETTE, {}).tokens;
+        compare(full.motion, "full");
+        verify(full.fadeDuration > 0 && full.elasticOvershoot > 0 && full.staggerDelay > 0);
+        const reduced = Logic.buildTokens(Logic.FALLBACK_PALETTE, { reducedMotion: true }).tokens;
+        compare(reduced.motion, "reduced");
+        // Nothing moves; short fades remain.
+        compare([reduced.durationNormal, reduced.elasticOvershoot, reduced.staggerDelay], [0, 0, 0]);
+        verify(reduced.fadeDuration > 0 && reduced.fadeDuration < full.fadeDuration);
+        for (const opts of [{ animations: false }, { animations: false, reducedMotion: true }]) {
+            const off = Logic.buildTokens(Logic.FALLBACK_PALETTE, opts).tokens;
+            compare(off.motion, "off");
+            compare([off.durationFast, off.durationNormal, off.durationSlow, off.fadeDuration, off.elasticOvershoot, off.staggerDelay], [0, 0, 0, 0, 0, 0]);
+        }
+        compare(Logic.motionLevel({ animations: true }), "full");
+        compare(Logic.motionLevel(undefined), "full");
+    }
+
     function test_highContrastOverrides() {
         const normal = Logic.buildTokens(Logic.FALLBACK_PALETTE, {});
         const hc = Logic.buildTokens(Logic.FALLBACK_PALETTE, { highContrast: true });

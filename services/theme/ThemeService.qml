@@ -31,6 +31,8 @@ Singleton {
     readonly property string errorString: d.paletteError
 
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
+    // false turns every animation off (accessibility.animations, P5-001).
+    readonly property bool animations: ConfigService.values.accessibility?.animations ?? true
     readonly property bool highContrast: ConfigService.values.accessibility?.highContrast ?? false
 
     // --- Colours ---------------------------------------------------------------
@@ -86,6 +88,17 @@ Singleton {
     readonly property int durationSlow: d.built.tokens.durationSlow
     readonly property int duration: d.built.tokens.duration
     readonly property int easing: Easing.OutCubic
+    // Motion (P5-001): "full", "reduced" (fades only, nothing moves) or "off".
+    // Use the components in components/motion rather than these directly.
+    readonly property string motion: d.built.tokens.motion
+    readonly property bool moving: root.motion === "full"
+    readonly property int fadeDuration: d.built.tokens.fadeDuration
+    readonly property real elasticOvershoot: d.built.tokens.elasticOvershoot
+    readonly property real spring: d.built.tokens.spring
+    readonly property real damping: d.built.tokens.damping
+    readonly property int staggerDelay: d.built.tokens.staggerDelay
+    readonly property int easingElastic: Easing.OutBack
+    readonly property int easingExit: Easing.InCubic
 
     // --- Opacity and effects ------------------------------------------------------
     readonly property real surfaceOpacity: d.built.tokens.surfaceOpacity
@@ -118,6 +131,7 @@ Singleton {
 
         readonly property var built: Logic.buildTokens(d.rawPalette, {
             reducedMotion: root.reducedMotion,
+            animations: root.animations,
             highContrast: root.highContrast
         })
 
@@ -127,7 +141,7 @@ Singleton {
         readonly property var shown: Logic.blendColors(d.from, d.built.colors, d.progress)
 
         onBuiltChanged: {
-            console.debug(log, `tokens rebuilt (palette: ${d.paletteSource}, reducedMotion: ${root.reducedMotion}, highContrast: ${root.highContrast})`);
+            console.debug(log, `tokens rebuilt (palette: ${d.paletteSource}, motion: ${d.built.tokens.motion}, highContrast: ${root.highContrast})`);
             // Start the transition from what is on screen now.
             d.from = d.shown;
             transition.restart();

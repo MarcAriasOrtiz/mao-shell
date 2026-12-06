@@ -33,6 +33,7 @@ const SECTIONS = [
     ] },
     { id: "accessibility", icon: "visibility", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
+        { path: "accessibility.animations", kind: "toggle" },
         { path: "accessibility.highContrast", kind: "toggle" }
     ] },
     { id: "notifications", icon: "bell", fields: [

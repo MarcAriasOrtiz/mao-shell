@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.components.inputs
 import qs.components.layouts
+import qs.components.motion
 import qs.components.panels
 import qs.components.text
 import qs.services.applications
@@ -286,10 +287,7 @@ FocusScope {
         padding: ThemeService.spacingLg
 
         Behavior on height {
-            NumberAnimation {
-                duration: ThemeService.durationFast
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation { speed: "fast" }
         }
 
         // Clicks on the box do not close the launcher.

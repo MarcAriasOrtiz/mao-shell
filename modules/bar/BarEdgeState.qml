@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 import "barLogic.js" as Logic
 
@@ -27,10 +28,7 @@ Item {
     enabled: root.mode === "autohide"
 
     Behavior on shown {
-        NumberAnimation {
-            duration: ThemeService.durationNormal
-            easing.type: ThemeService.easing
-        }
+        MoveAnimation {}
     }
 
     HoverHandler {

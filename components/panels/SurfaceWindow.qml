@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
+import qs.components.motion
 import qs.services.panels
 import qs.services.theme
 
@@ -48,10 +49,7 @@ PanelWindow {
     readonly property bool dialogOpen: root.open && PanelService.dialog !== null
 
     Behavior on openness {
-        NumberAnimation {
-            duration: ThemeService.durationNormal
-            easing.type: ThemeService.easing
-        }
+        MoveAnimation {}
     }
 
     function updateDialog() {

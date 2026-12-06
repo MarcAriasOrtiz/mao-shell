@@ -9,6 +9,7 @@ import qs.components.icons
 import qs.components.indicators
 import qs.components.inputs
 import qs.components.layouts
+import qs.components.motion
 import qs.components.panels
 import qs.components.text
 import qs.core

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components.icons
+import qs.components.motion
 import qs.components.text
 import qs.services.theme
 import "../buttons/buttonLogic.js" as Logic
@@ -71,10 +72,7 @@ Item {
             border.color: ThemeService.textMuted
 
             Behavior on x {
-                NumberAnimation {
-                    duration: ThemeService.durationFast
-                    easing.type: ThemeService.easing
-                }
+                MoveAnimation { speed: "fast" }
             }
 
             // Drawn in the surface colour, whose contrast with `primary` is

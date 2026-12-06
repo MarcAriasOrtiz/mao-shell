@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 import "rangeLogic.js" as Logic
 
@@ -58,10 +59,7 @@ RangeInput {
         border.color: ThemeService.surface
 
         Behavior on x {
-            NumberAnimation {
-                duration: ThemeService.durationFast
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation { speed: "fast" }
         }
     }
 

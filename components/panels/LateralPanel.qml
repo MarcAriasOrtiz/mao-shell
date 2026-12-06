@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import qs.components.buttons
+import qs.components.motion
 import qs.components.text
 import qs.services.config
 import qs.services.panels
@@ -256,17 +257,12 @@ Scope {
                     Behavior on x {
                         enabled: sub.opacity === 1
 
-                        NumberAnimation {
-                            duration: ThemeService.durationNormal
-                            easing.type: ThemeService.easing
-                        }
+                        MoveAnimation {}
                     }
 
-                    NumberAnimation on opacity {
+                    FadeAnimation on opacity {
                         from: 0
                         to: 1
-                        duration: ThemeService.durationNormal
-                        easing.type: ThemeService.easing
                     }
 
                     // Opaque: it may cover another panel.

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 
 // Read-only level bar.
@@ -42,19 +43,13 @@ Rectangle {
         Behavior on width {
             enabled: root.animated
 
-            NumberAnimation {
-                duration: ThemeService.durationNormal
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation {}
         }
 
         Behavior on height {
             enabled: root.animated
 
-            NumberAnimation {
-                duration: ThemeService.durationNormal
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation {}
         }
     }
 }

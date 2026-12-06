@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components.motion
 import qs.services.panels
 import qs.services.theme
 import "barLogic.js" as Logic
@@ -35,10 +36,7 @@ FocusScope {
     property real openness: root.host !== null ? 1 : 0
 
     Behavior on openness {
-        NumberAnimation {
-            duration: ThemeService.durationNormal
-            easing.type: ThemeService.easing
-        }
+        MoveAnimation {}
     }
 
     // Centre of the trigger widget in frame coordinates.

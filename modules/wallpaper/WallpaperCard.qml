@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components.icons
+import qs.components.motion
 import qs.services.config
 import qs.services.theme
 import qs.services.wallpaper
@@ -42,7 +43,7 @@ Item {
 
     Behavior on width {
         enabled: root.animated
-        NumberAnimation { duration: ThemeService.durationNormal; easing.type: ThemeService.easing }
+        MoveAnimation {}
     }
 
     Accessible.role: Accessible.ListItem
@@ -67,10 +68,10 @@ Item {
 
         Behavior on height {
             enabled: root.animated
-            NumberAnimation { duration: ThemeService.durationNormal; easing.type: ThemeService.easing }
+            MoveAnimation {}
         }
         Behavior on opacity {
-            NumberAnimation { duration: ThemeService.durationFast }
+            FadeAnimation {}
         }
 
         Rectangle {

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import QtQuick
+import qs.components.motion
 import qs.components.text
 import qs.services.config
 import qs.services.hyprland
@@ -80,13 +81,13 @@ Grid {
             Accessible.onPressAction: HyprlandService.focusWorkspace(segment.entry)
 
             Behavior on width {
-                NumberAnimation { duration: ThemeService.durationFast; easing.type: ThemeService.easing }
+                MoveAnimation { speed: "fast" }
             }
             Behavior on height {
-                NumberAnimation { duration: ThemeService.durationFast; easing.type: ThemeService.easing }
+                MoveAnimation { speed: "fast" }
             }
             Behavior on color {
-                ColorAnimation { duration: ThemeService.durationFast }
+                ColorFade {}
             }
 
             TextLabel {

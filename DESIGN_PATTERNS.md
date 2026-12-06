@@ -59,6 +59,7 @@ The theme system provides semantic tokens for:
 - `durationNormal`
 - `durationSlow`
 - `easing`
+- `motion`, `moving`, `fadeDuration`, `elasticOvershoot`, `spring`, `damping`, `staggerDelay`, `easingElastic`, `easingExit` (P5-001)
 
 **Opacity and effects**
 - Surface opacity
@@ -92,9 +93,11 @@ If a visual value becomes shared or repeated, promote it to the theme system.
   - The fallback palette is `FALLBACK_PALETTE` in `services/theme/themeLogic.js`, the only place literal colours exist.
   - `paletteSource` (`"wallust"` or `"fallback"`) says which palette is in use.
   - The service creates the `$XDG_CACHE_HOME/mao-shell/` directory at startup (`mkdir -p`), because a file can only be watched while its directory exists.
+- **Motion levels** (P5-001, `COMPONENT_SPECS.md` §8.8): `motion` is `full`, `reduced` (setting `accessibility.reducedMotion`) or `off` (`accessibility.animations` false). Below `full`, movement durations, the elastic overshoot and the stagger delay are 0, so nothing moves; with `reduced`, fades keep a short `fadeDuration`; with `off`, everything is instant. `moving` is true only at `full`.
+  - Animations use the types in `components/motion/` instead of their own durations: `MoveAnimation` (position, size, scale; `speed` fast, normal or slow), `FadeAnimation` (opacity), `ColorFade` (colours), `ElasticAnimation` (an entrance that overshoots and settles) and `SpringFollow` (a spring that follows a moving target; its `Behavior` is enabled only while `ThemeService.moving`, since a spring cannot be made instant).
 - **Transitions:**
   - Every colour change, including a new palette or an accessibility toggle, blends from the colours on screen to the new ones over `durationSlow` with `easing`.
-  - With reduced motion the duration is 0 and the change is immediate.
+  - Below the full motion level the duration is 0 and the change is immediate.
   - `qs ipc call theme targetColor <role>` returns the final colour, ignoring a running transition.
 - **Mapping:**
   - `surface` is `background`; elevated, hovered and border colours are blends of `background` and `foreground`.
@@ -1099,6 +1102,7 @@ mao-shell/
 │   ├── indicators/
 │   ├── controls/
 │   ├── layouts/
+│   ├── motion/
 │   └── text/
 ├── services/
 │   ├── applications/

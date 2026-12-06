@@ -152,7 +152,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 ## P5-001 — Motion Foundation
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P4-023
 
@@ -162,15 +162,21 @@ Shared motion tokens and helpers for every animation of the phase (`COMPONENT_SP
 
 **Acceptance criteria:**
 
-- [ ] Theme tokens for organic and elastic motion: durations, curves and spring settings, with "reduced" and "off" levels from the accessibility settings.
-- [ ] Reusable behaviours for the common cases (appear, disappear, value change, press, hover), used by components instead of their own numbers.
-- [ ] An animation setting (full, reduced, off) in Settings → Accessibility.
+- [x] Theme tokens for organic and elastic motion: durations, curves and spring settings, with "reduced" and "off" levels from the accessibility settings.
+- [x] Reusable behaviours for the common cases (appear, disappear, value change, press, hover), used by components instead of their own numbers.
+- [x] An animation setting (full, reduced, off) in Settings → Accessibility.
+- [ ] User check.
 
 **Validation:**
 
 - Unit tests of the token levels; nested run comparing the three levels; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `themeLogic.js`: `motionLevel` and the tokens `motion`, `fadeDuration`, `elasticOvershoot`, `spring`, `damping`, `staggerDelay`; `ThemeService` adds `animations`, `moving`, `easingElastic`, `easingExit`. Setting `accessibility.animations` (default true) beside `accessibility.reducedMotion`, which keeps its meaning (nothing moves), now with short fades.
+- `components/motion/`: `MoveAnimation`, `FadeAnimation`, `ColorFade`, `ElasticAnimation`, `SpringFollow`. Every existing animation in `components/` and `modules/` now uses them (16 files), except the wallpaper preview's cross-fade sequence.
+- Unit: `tst_themeLogic.qml` (+1: the three levels). Integration: `theme-service.sh` (reduced keeps 120 ms fades; full; animations off makes everything instant; back on). Full `check.sh`: 71 passed.
+
 
 ## P5-002 — Reactive Bars: Hover Bulge
 

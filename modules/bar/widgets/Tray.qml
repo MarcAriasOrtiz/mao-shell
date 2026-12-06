@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import qs.components.icons
+import qs.components.motion
 import qs.services.config
 import qs.services.panels
 import qs.services.theme
@@ -99,7 +100,7 @@ Item {
                 Accessible.onPressAction: TrayService.activate(cell.modelData)
 
                 Behavior on color {
-                    ColorAnimation { duration: ThemeService.durationFast }
+                    ColorFade {}
                 }
 
                 Image {

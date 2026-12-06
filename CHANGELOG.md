@@ -2,6 +2,10 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
+## Unreleased
+
+- Settings → Accessibility: an Animations switch turns every animation off; with reduced motion, short fades now remain while nothing moves.
+
 ## 0.4.0 — 2026-12-06
 
 Phase 4 (Core User Experience).
