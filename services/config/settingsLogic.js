@@ -38,6 +38,7 @@ const SECTIONS = [
     // Motion (P5-001, P5-002): numbers with `slider` show as sliders.
     { id: "animations", icon: "gauge", fields: [
         { path: "accessibility.animations", kind: "toggle" },
+        { path: "animations.panelDuration", kind: "number", min: 200, max: 2000, step: 50, unit: "ms", slider: true },
         { path: "bars.hover.swell", kind: "number", min: 0, max: 100, slider: true },
         { path: "bars.hover.lift", kind: "number", min: 0, max: 100, slider: true },
         { path: "bars.hover.zoom", kind: "number", min: 0, max: 100, slider: true },

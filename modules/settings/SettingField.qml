@@ -131,14 +131,14 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.round(ThemeService.textSize * 18)
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
-                step: 5 / Math.max(1, sliderRow.max - sliderRow.min)
+                step: (root.field?.step ?? 5) / Math.max(1, sliderRow.max - sliderRow.min)
                 value: typeof root.current === "number" ? (root.current - sliderRow.min) / Math.max(1, sliderRow.max - sliderRow.min) : 0
                 onCommitted: v => root.apply(Math.round(sliderRow.min + v * (sliderRow.max - sliderRow.min)))
             }
 
             TextLabel {
                 anchors.verticalCenter: parent.verticalCenter
-                text: `${Math.round(sliderRow.min + slider.target * (sliderRow.max - sliderRow.min))} %`
+                text: `${Math.round(sliderRow.min + slider.target * (sliderRow.max - sliderRow.min))} ${root.field?.unit ?? "%"}`
             }
         }
 

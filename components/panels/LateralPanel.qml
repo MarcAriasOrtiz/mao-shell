@@ -224,7 +224,7 @@ Scope {
                             property: "revealed"
                             from: 0
                             to: 1
-                            duration: Math.round(ThemeService.durationSlow * 1.5) + 4 * ThemeService.staggerDelay
+                            duration: ThemeService.panelDuration + 4 * ThemeService.staggerDelay
                             easing.type: Easing.OutQuad
                         }
 
@@ -295,15 +295,34 @@ Scope {
                         }
                     }
 
+                    // Subpanels slide in from the panel and fade in, timed like
+                    // panels (Settings → Animations).
                     Behavior on x {
                         enabled: sub.opacity === 1
 
-                        MoveAnimation {}
+                        NumberAnimation {
+                            duration: ThemeService.panelDuration
+                            easing.type: Easing.OutCubic
+                        }
                     }
 
-                    FadeAnimation on opacity {
+                    NumberAnimation on opacity {
                         from: 0
                         to: 1
+                        duration: ThemeService.moving ? ThemeService.panelDuration : ThemeService.fadeDuration
+                        easing.type: Easing.OutQuad
+                    }
+
+                    transform: Translate {
+                        id: slideIn
+
+                        NumberAnimation on x {
+                            from: ThemeService.spacingLg * 3
+                            to: 0
+                            duration: ThemeService.panelDuration
+                            easing.type: ThemeService.easingElastic
+                            easing.overshoot: ThemeService.elasticOvershoot
+                        }
                     }
 
                     // Opaque: it may cover another panel.

@@ -3,7 +3,7 @@ import qs.services.theme
 
 // How open a panel is, from 0 to 1, for panels, dashboards and overlays
 // (P5-004): opening is elastic (it may pass 1 a little and settle, so a shape
-// grows past its size and back), closing is quicker and accelerates out (600 and 220 ms at the full level).
+// grows past its size and back), closing is quicker and accelerates out (ThemeService.panelDuration, from Settings → Animations, and its closing share).
 // Below the "full" motion level both are instant. Bind `open`, read `value`.
 //
 //   Openness { id: openness; open: root.host !== null }
@@ -22,7 +22,7 @@ QtObject {
         target: root
         property: "value"
         to: 1
-        duration: Math.round(ThemeService.durationSlow * 1.5)
+        duration: ThemeService.panelDuration
         easing.type: ThemeService.easingElastic
         easing.overshoot: ThemeService.elasticOvershoot
     }
@@ -31,7 +31,7 @@ QtObject {
         target: root
         property: "value"
         to: 0
-        duration: ThemeService.durationNormal
+        duration: ThemeService.panelCloseDuration
         easing.type: ThemeService.easingExit
     }
 

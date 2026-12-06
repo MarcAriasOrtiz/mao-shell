@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Settings → Animations: the duration of panels, dashboards and subpanels opening (800 ms by default; closing takes about a third). Subpanels now slide in with a soft settle.
 - Panels: a widget's panel grows out of the bar's hover swelling as part of the same shape, joined to the bar with soft curves, and one near the end of a bar joins the side bar and fills the corner; it opens with an elastic settle and closes quicker, its content appears from the bar outward, and moving to another widget's panel slides and resizes it; the dashboard, Control Center, launcher, power menu and other overlays fade in while growing a little and close quicker, and switching dashboard views shows the new view from the top down. Everything takes input at once, and nothing moves with reduced motion.
 - Bars: numbers roll to their new value (volume, CPU, memory, GPU, updates, notifications, Bluetooth devices); clickable widgets get a soft backdrop under the pointer and shrink a little when pressed; buttons fade their highlight; widgets grow in when they appear and the others make room smoothly. None of it runs while a bar is hidden, and only the fades remain with reduced motion.
 - Bars: the mouse wheel over the sound widget changes the volume (the microphone's over its icon), in steps set in the widget's settings (5 % by default) and never above 100 %; over the workspaces it switches to the next or previous one (can be turned off).

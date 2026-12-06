@@ -143,7 +143,7 @@ FocusScope {
         property: "revealed"
         from: 0
         to: 1
-        duration: Math.round(ThemeService.durationSlow * 1.5) + 4 * ThemeService.staggerDelay
+        duration: ThemeService.panelDuration + 4 * ThemeService.staggerDelay
         easing.type: Easing.OutQuad
     }
     onPinnedChanged: {

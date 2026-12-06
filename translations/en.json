@@ -343,6 +343,8 @@
   "settings.field.accessibility.reducedMotion.description": "Animations become instant changes.",
   "settings.field.accessibility.animations.label": "Animations",
   "settings.field.accessibility.animations.description": "Off: nothing moves or fades. With reduced motion only short fades remain.",
+  "settings.field.animations.panelDuration.label": "Panel animation duration",
+  "settings.field.animations.panelDuration.description": "How long panels, dashboards and subpanels take to open (closing takes about a third). 800 ms is normal.",
   "settings.field.accessibility.highContrast.label": "High contrast",
   "settings.field.accessibility.highContrast.description": "Stronger text, borders and surfaces.",
   "settings.field.weather.enabled.label": "Weather",

@@ -6,6 +6,9 @@
     "animations": true,
     "highContrast": false
   },
+  "animations": {
+    "panelDuration": 800
+  },
   "icons": {
     "custom": true,
     "base": []

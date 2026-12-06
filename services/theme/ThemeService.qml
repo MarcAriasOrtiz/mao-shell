@@ -97,6 +97,10 @@ Singleton {
     readonly property real spring: d.built.tokens.spring
     readonly property real damping: d.built.tokens.damping
     readonly property int staggerDelay: d.built.tokens.staggerDelay
+    // Opening and closing of panels, dashboards and subpanels (P5-004,
+    // Settings → Animations); 0 below the full level.
+    readonly property int panelDuration: d.built.tokens.panelDuration
+    readonly property int panelCloseDuration: d.built.tokens.panelCloseDuration
     readonly property int easingElastic: Easing.OutBack
     readonly property int easingExit: Easing.InCubic
 
@@ -132,7 +136,8 @@ Singleton {
         readonly property var built: Logic.buildTokens(d.rawPalette, {
             reducedMotion: root.reducedMotion,
             animations: root.animations,
-            highContrast: root.highContrast
+            highContrast: root.highContrast,
+            panelDuration: ConfigService.values.animations?.panelDuration
         })
 
         // Colour transition: shown = blend(from, built.colors, progress).

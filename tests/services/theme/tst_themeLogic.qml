@@ -180,6 +180,17 @@ TestCase {
         compare(Logic.motionLevel(undefined), "full");
     }
 
+    function test_panelDuration() {
+        const at = v => Logic.buildTokens(Logic.FALLBACK_PALETTE, { panelDuration: v }).tokens;
+        compare([at(undefined).panelDuration, at(undefined).panelCloseDuration], [800, 296]);
+        compare([at(1000).panelDuration, at(1000).panelCloseDuration], [1000, 370]);
+        compare(at(50).panelDuration, 200);
+        compare(at(9000).panelDuration, 2000);
+        compare(at("slow").panelDuration, 800);
+        const reduced = Logic.buildTokens(Logic.FALLBACK_PALETTE, { panelDuration: 1000, reducedMotion: true }).tokens;
+        compare([reduced.panelDuration, reduced.panelCloseDuration], [0, 0]);
+    }
+
     function test_highContrastOverrides() {
         const normal = Logic.buildTokens(Logic.FALLBACK_PALETTE, {});
         const hc = Logic.buildTokens(Logic.FALLBACK_PALETTE, { highContrast: true });

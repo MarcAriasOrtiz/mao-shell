@@ -343,6 +343,8 @@
   "settings.field.accessibility.reducedMotion.description": "Las animaciones pasan a ser cambios instantáneos.",
   "settings.field.accessibility.animations.label": "Animaciones",
   "settings.field.accessibility.animations.description": "Desactivadas: nada se mueve ni se desvanece. Con movimiento reducido solo quedan fundidos cortos.",
+  "settings.field.animations.panelDuration.label": "Duración de la animación de los paneles",
+  "settings.field.animations.panelDuration.description": "Lo que tardan en abrirse los paneles, dashboards y subpaneles (cerrar tarda un tercio). 800 ms es lo normal.",
   "settings.field.accessibility.highContrast.label": "Alto contraste",
   "settings.field.accessibility.highContrast.description": "Texto, bordes y superficies más marcados.",
   "settings.field.weather.enabled.label": "Tiempo",
