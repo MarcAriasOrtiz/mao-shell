@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 93% (27 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 97% (28 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -921,7 +921,7 @@ Visual widget editing (§6.3).
 
 ## P4-021 — Layout Profiles
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-020
 
@@ -935,7 +935,7 @@ Saved widget distributions (§6.4).
 
 - [x] Save, rename, duplicate, delete, switch and restore the default.
 - [x] Names are validated; an invalid profile is never applied; deleting asks for confirmation.
-- [ ] User check.
+- [x] User check.
 
 **Validation:**
 
@@ -949,7 +949,7 @@ Saved widget distributions (§6.4).
 - Nested run (screenshot reviewed): Settings → Bars shows the layouts with "In use, changed", Save changes, Apply, rename, duplicate and delete, and the unsaved notice.
 - Not verified by me: the confirmations and renaming on screen (they need clicks and typing).
 - Fixes after the first user checks: two sample layouts were identical, so switching showed nothing, and Apply was off without saying why; a layout matching the bars now says "Same as the bars now". Applying a layout with the bottom bar hidden covered the whole desktop with the frame colour: the frame's hole touched the window edge and was filled (a Phase 2 bug, also with a bottom bar hidden from settings); the outer path now reaches one pixel past the window. Screenshots reviewed with the bottom bar hidden, and with top and bottom hidden.
-
+- User check (2026-12-06): switching, saving, renaming, duplicating and deleting work as they should.
 
 ## P4-022 — Screenshot Integration
 
