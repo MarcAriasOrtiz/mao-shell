@@ -153,5 +153,9 @@
         }
       ]
     }
+  },
+  "layouts": {
+    "active": "",
+    "profiles": []
   }
 }

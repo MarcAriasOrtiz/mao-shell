@@ -86,6 +86,7 @@ ShellRoot {
     readonly property string wallpaperStatus: WallpaperService.status
     readonly property string screenshotStatus: ScreenshotService.status
     readonly property bool editMode: EditModeService.active
+    readonly property string layoutError: LayoutService.error
 
     LoggingCategory {
         id: log
