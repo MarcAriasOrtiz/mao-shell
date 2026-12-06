@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 86% (25 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 90% (26 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -991,7 +991,7 @@ Clipboard interface on the installed cliphist (§26). Added 2026-12-02 (user dec
 
 ## P4-025 — Files and Trash
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-016
 
@@ -1004,7 +1004,7 @@ Files section in the dashboard (§25). Added 2026-12-02 (user decision).
 - [x] Recent files when a reliable source exists; open a file, its location and the default file manager.
 - [x] Trash list and restore following the freedesktop trash specification; permanent deletion needs confirmation and never leaves the trash directory.
 - [x] File names are data and are not logged.
-- [ ] User check.
+- [x] User check.
 
 **Validation:**
 
@@ -1017,8 +1017,8 @@ Files section in the dashboard (§25). Added 2026-12-02 (user decision).
 - Unit: `tst_recentLogic.qml` (4: xbel parsing with entities, escapes, hosts, schemes, duplicates and dates; paths; entries; existence output) and `tst_trashLogic.qml` (7: trash directory, names, original paths with `..` and control characters, directorysizes names, list parsing, errors, scripts guarded).
 - Integration: `files-trash.sh` on a temporary home and trash: recent files newest first with missing and remote ones left out and a `$(touch PWNED)` name as data; trash listed newest first with broken items left out; a folder and a hostile name restored into new folders, `info/` and `directorysizes` updated; restoring over an existing file refused with both kept; no original path and unknown names refused; delete and empty refused headless (no confirmation) with nothing deleted; then the delete and empty scripts read from `trashLogic.js` and run directly: `..` names and a directory that is not a trash refused (exit 5), one item deleted, the trash emptied, everything outside it kept. `check.sh --only qmllint,shell,unit,files-trash`: passed.
 - Not verified by me: the view on screen and the confirmations (they need a click).
-
-
+- Fix after the first user check: the view was 420 px wide inside a 380 px subpanel, so the row buttons were drawn outside it; it now takes the subpanel's width.
+- User check (2026-12-06): recent files, file manager, restore, delete and empty with confirmation: everything works.
 
 ## P4-023 — Phase 4 Review and Completion
 
