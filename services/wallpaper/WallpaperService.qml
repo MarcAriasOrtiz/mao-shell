@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import Qt.labs.folderlistmodel
 import qs.core
 import qs.services.config
 import qs.services.theme
@@ -23,7 +24,12 @@ import "wallpaperLogic.js" as Logic
 //   - status: "initializing", "ready" or "unavailable" (awww missing);
 //   - scanStatus: "idle", "scanning", "ready", "missing" (the root is not a
 //     folder), "unset" (no root) or "error"; refresh() scans again (views
-//     call it when they open; nothing is polled);
+//     call it when they open; nothing is polled). The root folder is watched
+//     (user request, 2026-12-06): when images are added or removed there it
+//     is scanned again WATCH_DELAY_MS later, also once at start, so the
+//     thumbnails and palettes of new images are made in the background
+//     without opening the selector. Subfolders are not watched; their new
+//     images are found at the next scan;
 //   - images: [{ path, rel, name, key }], sorted; truncated: more than
 //     MAX_IMAGES were found;
 //   - thumbnails are made in the background, two batches at a time and at a
@@ -566,6 +572,30 @@ Singleton {
                 return "wallpaper.error.notFound";
             const e = root.apply(path);
             return e === "" ? "ok" : e;
+        }
+    }
+
+    // Watches the root folder's images (Qt's file system watcher, no polling).
+    FolderListModel {
+        id: watch
+
+        folder: root.folder === "" ? "" : `file://${root.folder}`
+        nameFilters: Logic.nameFilters()
+        showDirs: false
+        showHidden: false
+        sortField: FolderListModel.Unsorted
+        onCountChanged: watchDelay.restart()
+    }
+
+    Timer {
+        id: watchDelay
+
+        interval: Logic.WATCH_DELAY_MS
+        onTriggered: {
+            if (watch.status === FolderListModel.Ready) {
+                console.debug(log, `wallpaper folder changed (${watch.count} images there), scanning`);
+                root.refresh();
+            }
         }
     }
 

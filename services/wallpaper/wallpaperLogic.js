@@ -6,6 +6,14 @@
 // as arguments, never inside a command line.
 
 const EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff"];
+// Wait (ms) after the folder changes before scanning it again, so a batch of
+// copied or downloaded images is scanned once.
+const WATCH_DELAY_MS = 3000;
+
+// Name filters (both cases) for a folder watch of the images.
+function nameFilters() {
+    return EXTENSIONS.map(e => `*.${e}`).concat(EXTENSIONS.map(e => `*.${e.toUpperCase()}`));
+}
 // Most images listed from one root, and the thumbnails made per batch.
 const MAX_IMAGES = 20000;
 const BATCH = 12;

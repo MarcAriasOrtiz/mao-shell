@@ -196,6 +196,16 @@ ipc wallpaper refresh >/dev/null
 wait_for "scanned once more" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r '.scan + \" \" + (.palettesPending|tostring)') == 'ready 0' ]]"
 expect "only the failed image, only once" "$(( $(wc -l <"$tmp/wallust-log") - calls_before ))" "1"
 check "made this time" test -s "$one.json" -a -s "$one.wallust" -a ! -e "$one.pbad"
+
+section "watched folder"
+# A new image in the root folder is found, with its thumbnail and palette,
+# without a refresh (the selector is never opened in this test).
+images_before=$(qs ipc --pid "$qs_pid" call wallpaper status | jq -r .images)
+magick -size 64x40 xc:'#0066aa' "$walls/new one.png"
+wait_for "new image found by the watch" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r '.scan + \" \" + (.images|tostring) + \" \" + (.pending|tostring) + \" \" + (.palettesPending|tostring)') == 'ready $((images_before + 1)) 0 0' ]]"
+expect "its palette made" "$(ipc wallpaper palette "$walls/new one.png" | jq -r 'has("color1")')" "true"
+rm "$walls/new one.png"
+wait_for "removed image dropped by the watch" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r '.scan + \" \" + (.images|tostring)') == 'ready $images_before' ]]"
 stop_shell
 
 section "folders"

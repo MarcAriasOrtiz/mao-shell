@@ -172,4 +172,11 @@ TestCase {
         for (const s of [Logic.SCAN_SCRIPT, Logic.THUMB_SCRIPT, Logic.PRUNE_SCRIPT, Logic.APPLY_SCRIPT, Logic.PATH_FILE_SCRIPT, Logic.PALETTE_SCRIPT])
             verify(s.includes("$1"));
     }
+
+    function test_watchFilters() {
+        const f = Logic.nameFilters();
+        verify(f.includes("*.jpg") && f.includes("*.JPG") && f.includes("*.webp"));
+        compare(f.length, 16);
+        verify(Logic.WATCH_DELAY_MS >= 1000);
+    }
 }
