@@ -390,6 +390,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.Wrap
                 text: EditModeService.message !== "" ? TranslationService.tr(EditModeService.message)
+                    : EditModeService.undoLabel === "" ? ""
                     : TranslationService.tr("edit.removed", { widget: root.widgetName(EditModeService.undoLabel) })
             }
 
