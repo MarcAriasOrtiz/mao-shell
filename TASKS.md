@@ -929,7 +929,7 @@ Saved widget distributions (§6.4).
 
 ## P4-022 — Screenshot Integration
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P4-016, P4-019
 
@@ -939,14 +939,23 @@ flameshot from the dashboard and a shortcut (§24).
 
 **Acceptance criteria:**
 
-- [ ] Dashboard action, configurable destination folder and open-folder shortcut.
-- [ ] Hidden when flameshot is missing; the user's flameshot configuration is not modified.
+- [x] Dashboard action, configurable destination folder and open-folder shortcut.
+- [x] Hidden when flameshot is missing; the user's flameshot configuration is not modified.
+- [ ] User check.
 
 **Validation:**
 
 - Integration test with a fake flameshot; manual check by the user.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/screenshot/` (`ScreenshotService.qml`, `screenshotLogic.js`); dashboard quick actions `screenshot` and `screenshotFolder`; global shortcuts `mao-shell:screenshot` and `mao-shell:screenshot-folder`; settings section `screenshot` (`screenshot.directory`, default empty; `screenshot.copy`, default true); IPC `screenshot`; translations (en, es, including the missing `settings.shortcut.wallpapers`).
+- Environment: flameshot 15.0.0 installed, no `~/.config/flameshot` (defaults); the user's Print binds run `flameshot gui -c`, `flameshot gui` and `flameshot full -c` and are not changed. `xdg-user-dir PICTURES` is `~/Imágenes`, so the default folder is `~/Imágenes/Screenshots` (it already exists).
+- Unit: `tst_screenshotLogic.qml` (3: folder default and setting, unusable settings not replaced, capture arguments and delay limits, scripts take arguments); `tst_settingsLogic.qml` catalogue updated.
+- Integration: `screenshot-service.sh` with a fake flameshot, xdg-open and xdg-user-dir: default folder from the pictures folder, region and full arguments with the folder as one argument, clipboard on and off, folder created, a `$(touch PWNED)` folder used as data, unknown mode refused, open with xdg-open and `~` expanded, no flameshot configuration created, unavailable without flameshot. `check.sh --only qmllint,shell,unit,screenshot-service`: passed.
+- Not verified by me: a real flameshot capture (it would open on the user's screen); the dashboard buttons on screen.
+
+
 
 ## P4-024 — Clipboard History
 

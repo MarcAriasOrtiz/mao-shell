@@ -10,6 +10,7 @@ function quickActions(caps) {
     const all = [
         { name: "lock", icon: "lock" },
         { name: "screenshot", icon: "camera" },
+        { name: "screenshotFolder", icon: "folder" },
         { name: "doNotDisturb", icon: "bell-off" },
         { name: "settings", icon: "settings" }
     ];

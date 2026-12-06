@@ -1565,6 +1565,13 @@ Provide:
 
 Allow changing the destination folder from mao-shell settings.
 
+As implemented (P4-022, 2026-12-06):
+
+- The dashboard has two quick actions, Screenshot (a region, after the dashboard closes) and Screenshots (opens the folder); both are hidden when flameshot is missing.
+- Global shortcuts `mao-shell:screenshot` (a region) and `mao-shell:screenshot-folder`. The user's own Print binds keep working unchanged.
+- Settings → Screenshots: the folder (empty: Screenshots in the user's pictures folder; created when needed) and whether each screenshot is also copied to the clipboard (on by default).
+- flameshot's own configuration is never changed: the folder and the clipboard copy are passed with each capture.
+
 ---
 
 # 25. Files and Trash

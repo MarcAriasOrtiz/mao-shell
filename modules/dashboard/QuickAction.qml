@@ -5,6 +5,7 @@ import qs.components.text
 import qs.services.config
 import qs.services.notifications
 import qs.services.panels
+import qs.services.screenshot
 import qs.services.theme
 
 // One quick action of the General Dashboard (COMPONENT_SPECS.md §21.4). Only
@@ -26,6 +27,13 @@ Item {
         if (root.name === "settings") {
             SettingsService.openSection("", "");
             PanelService.close("dashboard");
+        } else if (root.name === "screenshot") {
+            // The dashboard closes first, so it is not in the screenshot.
+            PanelService.close("dashboard");
+            ScreenshotService.take("region", 400);
+        } else if (root.name === "screenshotFolder") {
+            PanelService.close("dashboard");
+            ScreenshotService.openFolder();
         } else if (root.name === "doNotDisturb") {
             if (DoNotDisturbService.active)
                 DoNotDisturbService.turnOff();
