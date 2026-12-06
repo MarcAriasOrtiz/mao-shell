@@ -9,7 +9,7 @@ TestCase {
     readonly property string stat1: "cpu  5923225 30163 1132569 37224647 23366 338994 138423 0 0 0\ncpu0 492050 1784 94694 3053805 2040 25990 27527 0 0 0\nintr 1 2 3\n"
     readonly property string stat2: "cpu  5923825 30163 1132769 37225847 23366 338994 138423 0 0 0\ncpu0 492100 1784 94700 3053900 2040 25990 27527 0 0 0\n"
     readonly property string meminfo: "MemTotal:       32773632 kB\nMemFree:         7712976 kB\nMemAvailable:   24071104 kB\nBuffers:          123 kB\n"
-    readonly property string smi: "0, NVIDIA GeForce RTX 3060 Ti, 45, 1628, 8192, 55.31\n"
+    readonly property string smi: "0, NVIDIA GeForce RTX 3060 Ti, 45, 1628, 8192, 55.31, 30\n"
     readonly property string hwmon: [
         "/sys/class/hwmon/hwmon0/name:acpitz",
         "/sys/class/hwmon/hwmon1/name:nvme",
@@ -43,6 +43,27 @@ TestCase {
         compare(Logic.parseCpuStat(undefined), null);
     }
 
+    function test_cores() {
+        const a = Logic.parseCoreStat(stat1);
+        compare(Object.keys(a), ["0"]);
+        // 56 busy jiffies of 151.
+        compare(Logic.coreUsage(a, Logic.parseCoreStat(stat2)), [{ core: 0, usage: 37.1 }]);
+        compare(Logic.coreUsage(null, a), []);
+        // A core that comes online has no previous sample yet.
+        compare(Logic.coreUsage(a, Logic.parseCoreStat(stat2 + "cpu10 1 2 3 4\ncpu2 x\n")).length, 1);
+        compare(Logic.parseCoreStat(undefined), {});
+    }
+
+    function test_fans() {
+        const text = ["/sys/class/hwmon/hwmon10/fan1_input:700", "/sys/class/hwmon/hwmon2/fan2_input:0", "/sys/class/hwmon/hwmon2/fan1_label:cpu_fan",
+            "/sys/class/hwmon/hwmon2/fan1_input:1200", "/sys/class/hwmon/hwmon2/fan3_label:lonely", "/etc/fan1_input:5"].join("\n");
+        compare(Logic.parseFans(text).map(f => `${f.label}:${f.inputPath}`), ["cpu_fan:/sys/class/hwmon/hwmon2/fan1_input", ":/sys/class/hwmon/hwmon2/fan2_input", ":/sys/class/hwmon/hwmon10/fan1_input"]);
+        compare(Logic.parseFans(hwmon), []);
+        compare(Logic.parseRpm("1200\n"), 1200);
+        compare(Logic.parseRpm("-1"), null);
+        compare(Logic.parseRpm(""), null);
+    }
+
     function test_meminfo() {
         const m = Logic.parseMeminfo(meminfo);
         compare(m.totalKb, 32773632);
@@ -55,11 +76,13 @@ TestCase {
     }
 
     function test_nvidiaSmi() {
-        compare(Logic.parseNvidiaSmi(smi), [{ index: 0, name: "NVIDIA GeForce RTX 3060 Ti", utilization: 45, memoryUsedMiB: 1628, memoryTotalMiB: 8192, temperature: 55.31 }]);
-        const two = Logic.parseNvidiaSmi("0, A, 1, 2, 3, 40\n1, B, [N/A], 2, 3, [Not Supported]\n");
+        compare(Logic.parseNvidiaSmi(smi), [{ index: 0, name: "NVIDIA GeForce RTX 3060 Ti", utilization: 45, memoryUsedMiB: 1628, memoryTotalMiB: 8192, temperature: 55.31, fanPercent: 30 }]);
+        const two = Logic.parseNvidiaSmi("0, A, 1, 2, 3, 40, 0\n1, B, [N/A], 2, 3, [Not Supported], [N/A]\n");
         compare(two.length, 2);
         compare(two[1].utilization, null);
         compare(two[1].temperature, null);
+        compare(two[0].fanPercent, 0);
+        compare(two[1].fanPercent, null);
         compare(Logic.parseNvidiaSmi("NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver."), []);
         compare(Logic.parseNvidiaSmi("0, A, 1, 2"), []);
         compare(Logic.parseNvidiaSmi(""), []);

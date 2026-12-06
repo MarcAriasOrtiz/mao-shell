@@ -25,6 +25,23 @@ const TYPES = {
     "network-wireless": "network"
 };
 
+// Device types by category, in the order they are shown. A type in none of
+// them is "other".
+const CATEGORIES = [
+    { name: "audio", types: ["headset", "headphones", "speaker"] },
+    { name: "input", types: ["keyboard", "mouse", "gamepad", "tablet"] },
+    { name: "other", types: [] }
+];
+
+function category(type) {
+    return (CATEGORIES.find(c => c.types.includes(type)) ?? CATEGORIES[CATEGORIES.length - 1]).name;
+}
+
+// Keeps the order inside each category.
+function byCategory(devices) {
+    return CATEGORIES.reduce((all, c) => all.concat(devices.filter(d => d.category === c.name)), []);
+}
+
 function adapterStateName(value) {
     return ADAPTER_STATES[value] ?? "disabled";
 }
@@ -51,15 +68,23 @@ function batteryPercent(available, value) {
     return Math.round(Math.min(1, Math.max(0, n)) * 100);
 }
 
-// The devices worth showing: paired or connected ones (discovered strangers
-// are left out until the Phase 4 pairing flow), connected first, then by
-// name, then by address.
+// The user's devices: paired or connected ones, connected first, then by name,
+// then by address. Discovered strangers are in nearbyDevices.
 function visibleDevices(devices) {
     const list = Array.isArray(devices) ? devices : [];
     return list.filter(d => d && (d.paired || d.connected || d.state === "connecting"))
         .sort((a, b) => Number(b.connected) - Number(a.connected)
             || String(a.name).localeCompare(String(b.name))
             || String(a.address).localeCompare(String(b.address)));
+}
+
+// Discovered devices that can be paired. Those without a name (BlueZ gives
+// their address as the name) are left out: they cannot be recognized.
+function nearbyDevices(devices) {
+    const list = Array.isArray(devices) ? devices : [];
+    return list.filter(d => d && !d.paired && !d.connected && d.state !== "connecting" && d.name !== ""
+            && d.name.replace(/[-_]/g, ":").toUpperCase() !== String(d.address).toUpperCase())
+        .sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address));
 }
 
 // Why a request cannot be sent, or "" when it can.
@@ -82,7 +107,41 @@ function refusal(action, adapter, device) {
     }
     if (action === "disconnect")
         return device.connected ? "" : "not connected";
+    if (action === "pair")
+        return device.paired ? "already paired" : "";
+    if (action === "remove")
+        return device.paired ? "" : "the device is not paired";
     return `unknown action "${action}"`;
+}
+
+const TIMEOUTS = { connect: 40, disconnect: 15, remove: 10, enable: 10, disable: 10 };
+
+// How a request goes: "" (in progress), "done", or why it failed.
+//   request: { action, address, tried }: tried is true once the device was seen
+//   connecting. BlueZ's refusal of a connection shows only as its end.
+function outcome(request, adapter, device, seconds) {
+    const action = request.action;
+    if (!adapter)
+        return "failed";
+    if (action === "enable" || action === "disable") {
+        if (adapter.enabled === (action === "enable"))
+            return "done";
+        if (action === "enable" && adapter.state === "blocked")
+            return "blocked";
+    } else if (action === "remove") {
+        if (!device || !device.paired)
+            return "done";
+    } else if (!adapter.enabled || !device) {
+        return "failed";
+    } else if (action === "connect") {
+        if (device.connected)
+            return "done";
+        if (request.tried && device.state === "disconnected")
+            return "unreachable";
+    } else if (action === "disconnect" && !device.connected) {
+        return "done";
+    }
+    return seconds > (TIMEOUTS[action] ?? 10) ? "timeout" : "";
 }
 
 // Status: "initializing" until BlueZ reports an adapter or the grace period

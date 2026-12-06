@@ -137,6 +137,41 @@ sleep 0.5
 expect "no refused call reached alpha" "$(calls alpha Next)/$(calls alpha Pause)" "1/1"
 expect "unknown player" "$(ipc media play org.mpris.MediaPlayer2.nope)" "error: request refused"
 
+section "raise and selection"
+expect "raise refused" "$(ipc media raise org.mpris.MediaPlayer2.beta)" "error: request refused"
+tell beta "can CanRaise true"
+wait_for "canRaise seen" is "$(player beta .canRaise)" true
+expect "raise" "$(ipc media raise org.mpris.MediaPlayer2.beta)" "ok"
+wait_for "beta got Raise" test "$(calls beta Raise)" = 1
+expect "select alpha" "$(ipc media select org.mpris.MediaPlayer2.alpha)" "ok"
+expect "alpha active although beta plays" "$(snap .activeId)" "org.mpris.MediaPlayer2.alpha"
+tell beta "state Paused"
+sleep 0.3
+expect "selection kept" "$(snap .activeId)" "org.mpris.MediaPlayer2.alpha"
+tell beta "state Playing"
+wait_for "another player starting ends the selection" is .activeId org.mpris.MediaPlayer2.beta
+expect "unknown player not selected" "$(ipc media select nope)" "error: request refused"
+
+section "position"
+at_least() { [[ "$(ipc media position "$1" | cut -d. -f1)" -ge "$2" ]]; }
+tell beta "position 100"
+wait_for "seek seen" at_least org.mpris.MediaPlayer2.beta 100
+wait_for "advances while playing" at_least org.mpris.MediaPlayer2.beta 102
+check "not past the real time" bash -c "[[ '$(ipc media position org.mpris.MediaPlayer2.beta | cut -d. -f1)' -lt 110 ]]"
+expect "unknown player" "$(ipc media position nope)" "null"
+
+section "seek"
+expect "seek" "$(ipc media seek org.mpris.MediaPlayer2.beta 30)" "ok"
+wait_for "player moved" bash -c "qs ipc --pid $qs_pid call media position org.mpris.MediaPlayer2.beta | grep -qE '^3[0-9]'"
+check "request reached the player" grep -qE '^call (SetPosition|Seek)$' "$tmp/beta.out"
+expect "invalid position" "$(ipc media seek org.mpris.MediaPlayer2.beta abc)" "error: request refused"
+seeks="$(grep -cE '^call (SetPosition|Seek)$' "$tmp/beta.out")"
+tell beta "can CanSeek false"
+wait_for "canSeek false seen" is "$(player beta .canSeek)" false
+expect "seek refused" "$(ipc media seek org.mpris.MediaPlayer2.beta 60)" "error: request refused"
+sleep 0.3
+expect "refused seek not sent" "$(grep -cE '^call (SetPosition|Seek)$' "$tmp/beta.out")" "$seeks"
+
 section "art URL"
 tell beta "track Song|Singer|file:///tmp/cover.png"
 wait_for "file art kept" is "$(player beta .artUrl)" "file:///tmp/cover.png"

@@ -1,9 +1,9 @@
 import QtQuick
 import QtTest
-import "../../../modules/bar/widgetLogic.js" as Widgets
+import "../../core/widgetRegistry.js" as Widgets
 
 TestCase {
-    name: "WidgetLogic"
+    name: "WidgetRegistry"
 
     readonly property var clock: ({ type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm", seconds: false } })
     readonly property var wide: ({ type: "wide", path: "modules/bar/widgets/Wide.qml", orientations: ["horizontal"], defaults: {} })
@@ -23,10 +23,12 @@ TestCase {
             { type: "Bad", path: "x.qml", orientations: ["horizontal"], defaults: {} },
             { type: "abs", path: "/x.qml", orientations: ["horizontal"], defaults: {} },
             { type: "dir", path: "x.qml", orientations: ["diagonal"], defaults: {} },
-            { type: "nodef", path: "x.qml", orientations: ["vertical"] }
+            { type: "nodef", path: "x.qml", orientations: ["vertical"] },
+            { type: "nosize", path: "x.qml", orientations: ["vertical"], defaults: { w: 10 }, size: "w" },
+            { type: "sized", path: "x.qml", orientations: ["vertical"], defaults: { w: 10 }, limits: { w: [5, 50] }, size: "w" }
         ], Widgets.devWidget("tests/widgets/LabelWidget.qml"));
-        compare(Object.keys(built.types).sort(), ["clock", "dev"]);
-        compare(built.errors.length, 5);
+        compare(Object.keys(built.types).sort(), ["clock", "dev", "sized"]);
+        compare(built.errors.length, 6);
     }
 
     function test_devWidget() {

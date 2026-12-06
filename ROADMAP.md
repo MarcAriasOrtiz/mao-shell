@@ -179,6 +179,8 @@ Completion criteria:
 
 ### Phase 4 — Core User Experience
 
+**Status:** COMPLETED (2026-12-06). Evidence in `TASKS.md` P4-023.
+
 **Objective:** Deliver the main user-facing functionality of mao-shell.
 
 Scope:
@@ -193,6 +195,10 @@ Scope:
 - User-facing shell configuration.
 - Desktop Edit Mode and layout profiles (`COMPONENT_SPECS.md` §6.3–6.4).
 - Integration of the previously implemented system services.
+- Notifications interface and Do Not Disturb, system tray, and power menu.
+- Clock dashboard with calendar and weather.
+- Clipboard history, files and trash, and screenshot integration.
+- Spanish and English localization.
 
 Expected outcome:
 
@@ -217,12 +223,18 @@ Scope:
 - Custom saved palettes (`COMPONENT_SPECS.md` §8.3).
 - Per-application window effects through Hyprland rules (`COMPONENT_SPECS.md` §8.5).
 - Typography and spacing refinement.
+- A design pass over each section of the shell (user request, 2026-12-06): the visual changes the user leaves for later during the Phase 4 checks are collected in `TASKS.md` (§11, design notes) and done here, one section at a time, before `v1.0.0`.
 - Surface materials, transparency and blur.
 - Consistent component styling.
 - Animation and transition refinement.
 - Responsive layout improvements.
 - Accessibility and reduced-motion behavior.
 - High-contrast and scaling options.
+- Audio visualizer on both sides of the media player in the bottom bar (`COMPONENT_SPECS.md` §12).
+- Lock screen (`COMPONENT_SPECS.md` §30).
+- Activity profiles and automations (`COMPONENT_SPECS.md` §28).
+- Custom launcher actions (`COMPONENT_SPECS.md` §19.9).
+- Usage statistics (`COMPONENT_SPECS.md` §33).
 
 Expected outcome:
 
@@ -231,13 +243,36 @@ A visually cohesive, distinctive and customizable shell experience.
 Completion criteria:
 
 - Visual profiles are consistent across shell components.
+- Every section has had its design pass, with the user's check.
 - Theme changes propagate correctly.
 - Components remain usable at supported scaling levels.
 - Reduced-motion and accessibility settings are respected.
 - Visual effects do not introduce unnecessary performance overhead.
 - Customization does not compromise architectural consistency.
 
-### Phase 6 — Reliability, Compatibility and Optimization
+### Phase 6 — mao Assistant
+
+**Objective:** Deliver the mao Assistant (`COMPONENT_SPECS.md` §27). Added 2026-12-02 (user decision).
+
+Scope:
+
+- Assistant interface and conversation features.
+- Backend connection, authentication and transport, decided when the phase is planned.
+- Voice input and output, as far as the chosen backend and transcription allow.
+- Distinction between proposed, authorized and executed actions (`AGENTS.md` §13).
+
+Expected outcome:
+
+A usable assistant integrated with the shell, replaceable at the backend.
+
+Completion criteria:
+
+- The assistant works end to end with the chosen backend.
+- Credentials and conversations are handled safely and never logged.
+- Without a backend the assistant is unavailable and the rest of the shell is unaffected.
+- No action is executed without the required authorization.
+
+### Phase 7 — Reliability, Compatibility and Optimization
 
 **Objective:** Improve stability, performance and operational reliability before distribution.
 
@@ -254,6 +289,8 @@ Scope:
 - Security review.
 - Accessibility verification.
 - Compatibility testing against relevant Arch Linux environments.
+- System health and diagnostics (`COMPONENT_SPECS.md` §32).
+- Disk cleanup (`COMPONENT_SPECS.md` §42).
 
 Expected outcome:
 
@@ -269,7 +306,7 @@ Completion criteria:
 - Regression coverage protects established functionality.
 - Validation evidence is recorded.
 
-### Phase 7 — Installation, Maintenance and Release
+### Phase 8 — Installation, Maintenance and Release
 
 **Objective:** Prepare mao-shell for safe installation, maintenance and distribution.
 
@@ -324,10 +361,13 @@ Phase 4: Core User Experience
 Phase 5: Visual Refinement
         |
         v
-Phase 6: Reliability and Optimization
+Phase 6: mao Assistant
         |
         v
-Phase 7: Installation and Release
+Phase 7: Reliability and Optimization
+        |
+        v
+Phase 8: Installation and Release
 ```
 
 This is the default progression, not an absolute restriction.
@@ -418,22 +458,10 @@ The roadmap must be used together with:
 
 Features from `COMPONENT_SPECS.md` that are not yet assigned to a phase. Each item is assigned to a phase when that phase is planned.
 
-- Clipboard history.
-- Screenshot integration.
-- Files and trash shortcuts.
-- mao Assistant frontend.
-- Profiles and automation.
-- Global shortcut manager.
-- System tray.
-- Clock and weather dashboard.
-- Power menu.
-- Do Not Disturb.
+- Global shortcut manager: editing shortcuts (Phase 4 only lists them).
 - First-run setup assistant.
-- Diagnostics dashboard.
-- Usage statistics.
-- Spanish and English localization.
-- Audio visualizer.
-- Lock screen.
+- rEFInd and SDDM background editing from the settings (needs root; requested 2026-12-02).
+- Several bar panels open at once, for example audio and media pinned together (suggested by the user 2026-12-02, to decide after daily use; today only one panel is open at a time).
 
 ## 12. Guiding Principle
 

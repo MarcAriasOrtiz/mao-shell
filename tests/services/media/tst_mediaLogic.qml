@@ -46,15 +46,32 @@ TestCase {
         verify(Logic.canRequest(player({ canGoNext: false }), "previous"));
         // Nothing is allowed without canControl.
         verify(!Logic.canRequest(player({ canControl: false }), "pause"));
+        verify(Logic.canRequest(player({ canControl: false, canRaise: true }), "raise"));
+        verify(!Logic.canRequest(player({}), "raise"));
         verify(!Logic.canRequest(player({}), "quit"));
         verify(!Logic.canRequest(player({}), "toString"));
         verify(!Logic.canRequest(null, "play"));
+    }
+
+    function test_seek() {
+        verify(Logic.canRequest(player({ canSeek: true }), "seek"));
+        verify(!Logic.canRequest(player({}), "seek"));
+        compare(Logic.clampPosition(30, 180), 30);
+        compare(Logic.clampPosition(-3, 180), 0);
+        compare(Logic.clampPosition(500, 180), 180);
+        compare(Logic.clampPosition(500, null), 500);
+        compare(Logic.clampPosition(NaN, 180), null);
+        compare(Logic.clampPosition("5", 180), null);
     }
 
     function test_selectActive() {
         const a = player({ id: "a", state: "paused" });
         const b = player({ id: "b", state: "playing" });
         const c = player({ id: "c", state: "playing" });
+        // The user's selection wins while that player exists.
+        compare(Logic.selectActive([a, b], { a: 5, b: 1 }, "a"), "a");
+        compare(Logic.selectActive([a, b], { a: 5, b: 1 }, "gone"), "b");
+        compare(Logic.selectActive([a, b], { a: 5, b: 1 }, ""), "b");
         // Playing wins over more recent paused players.
         compare(Logic.selectActive([a, b], { a: 5, b: 1 }), "b");
         // Among playing players, the most recent.

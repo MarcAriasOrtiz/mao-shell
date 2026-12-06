@@ -5,20 +5,33 @@ import Quickshell.Io
 import QtQuick
 import qs.components.buttons
 import qs.components.controls
+import qs.components.icons
+import qs.components.indicators
+import qs.components.inputs
+import qs.components.layouts
 import qs.components.panels
 import qs.components.text
 import qs.core
+import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
+import qs.services.clipboard
 import qs.services.config
+import qs.services.files
 import qs.services.hyprland
+import qs.services.layout
 import qs.services.media
 import qs.services.network
 import qs.services.notifications
 import qs.services.panels
+import qs.services.screenshot
+import qs.services.session
 import qs.services.system
 import qs.services.theme
+import qs.services.tray
 import qs.services.updates
+import qs.services.wallpaper
+import qs.services.weather
 import "core/moduleRegistry.js" as Registry
 
 // mao-shell entry point.
@@ -48,8 +61,11 @@ ShellRoot {
 
     // Referencing the services here creates them before any module is loaded.
     readonly property string configStatus: ConfigService.status
+    readonly property string translationStatus: TranslationService.status
     readonly property string themeStatus: ThemeService.status
+    readonly property string iconsStatus: IconService.status
     readonly property string panelsStatus: PanelService.status
+    readonly property string applicationsStatus: ApplicationService.status
     readonly property string hyprlandStatus: HyprlandService.status
     readonly property string metricsStatus: SystemMetricsService.status
     readonly property string audioStatus: AudioService.status
@@ -57,7 +73,20 @@ ShellRoot {
     readonly property string networkStatus: NetworkService.status
     readonly property string bluetoothStatus: BluetoothService.status
     readonly property string notificationsStatus: NotificationService.status
+    readonly property string sessionStatus: SessionService.status
     readonly property string updatesStatus: UpdateService.status
+    readonly property string trayStatus: TrayService.status
+    readonly property string weatherStatus: WeatherService.status
+    readonly property string bindsStatus: BindService.status
+    readonly property string filesStatus: FileService.status
+    readonly property string trashStatus: TrashService.status
+    readonly property string recentStatus: RecentFileService.status
+    readonly property string commandsStatus: CommandModeService.status
+    readonly property string clipboardStatus: ClipboardService.status
+    readonly property string wallpaperStatus: WallpaperService.status
+    readonly property string screenshotStatus: ScreenshotService.status
+    readonly property bool editMode: EditModeService.active
+    readonly property string layoutError: LayoutService.error
 
     LoggingCategory {
         id: log

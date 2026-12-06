@@ -2,7 +2,7 @@ import Quickshell
 import QtQuick
 import qs.services.config
 import "barLogic.js" as BarLogic
-import "widgetLogic.js" as Widgets
+import "../../core/widgetRegistry.js" as Widgets
 
 // Perimeter bars for one monitor (COMPONENT_SPECS.md §5.1, §5.3, §5.5).
 //
@@ -13,7 +13,7 @@ import "widgetLogic.js" as Widgets
 // because the frame itself must not reserve the whole screen.
 //
 // Widgets come from the configuration (`bars.<edge>.widgets`, validated by
-// widgetLogic.js), so every monitor shows the same distribution and changes
+// core/widgetRegistry.js), so every monitor shows the same distribution and changes
 // apply live. Development only: MAO_SHELL_DEV_WIDGET adds the widget type
 // "dev" from a QML file inside the repository.
 Scope {

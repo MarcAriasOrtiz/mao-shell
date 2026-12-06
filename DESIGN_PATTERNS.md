@@ -106,6 +106,11 @@ If a visual value becomes shared or repeated, promote it to the theme system.
   - `accessibility.highContrast` makes muted text and borders equal to `text`, sets surfaces opaque and disables blur.
 - **Values:** the non-colour values are initial values, refined in Phase 5.
 - **IPC:** `qs ipc call theme get <token>|status`.
+- **Icons** (`IconService.qml`, logic in `iconOverrideLogic.js`):
+  - The base icons in `assets/icons/` are never changed. `$XDG_CONFIG_HOME/mao-shell/icons/<name>.svg` replaces a base icon, live.
+  - A file that is not a plain drawing (not an SVG, with scripts, or with references to other files) is ignored with a warning.
+  - Going back never deletes the user's files: `icons.custom` `false` uses the base icons everywhere, and `icons.base` lists names that keep the base icon.
+  - IPC: `qs ipc call icons list|source|reset <name>|restore <name>|resetAll <bool>|reload`. `reload` is needed when the directory is created while the shell runs.
 
 ---
 
@@ -163,10 +168,21 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 |---|---|---|
 | `Surface` | `qs.components.panels` | Themed container: `surface` or `surfaceElevated` (`elevated`), optional hairline `border` (`bordered`), optional `surfaceOpacity` on the background only (`translucent`), `radius` and a `padding` inset (default `spacingMd`). Without an explicit size it wraps its children's bounding box. |
 | `ActionButton` | `qs.components.buttons` | Push button: `text`, `emphasized` (primary outline, bold label), `busy` (ignores input, shows "…" until the action is confirmed), `enabled`. Signal `clicked()` comes from a pointer click or Enter/Return/Space while focused, and Tab takes focus. States are not shown by colour alone: hover adds an outline, a press moves the label down 1 px, focus draws the `FocusRing`, and a disabled button is dimmed with `disabledOpacity`. The label always uses text colours, whose contrast is guaranteed. State logic is in `buttonLogic.js`. |
+| `OptionRow` | `qs.components.buttons` | One choice of a short exclusive list: `text`, `detail`, `selected` (check mark and bold). Signal `clicked()`; the owner changes `selected`. |
+| `IconButton` | `qs.components.buttons` | Icon button with optional caption: `icon`, `iconSize`, `text`, `label`, `selected` (filled, edge mark and bold caption). `hoverStyle: false` with `pointed()` lets the pointer move the focus instead of adding a second highlight. Signals `clicked()`, `pointed()`. |
+| `OverlayHost`, `LateralPanel` | `qs.components.panels` | Main surfaces opened through `PanelService`; see "Surfaces" in §21. |
 | `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). |
 | `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
+| `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size; `md` in the bars), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG. Only the shape is used and the theme gives the colour. State variants are separate icons. |
+| `Toggle` | `qs.components.controls` | On/off switch: `checked` (reported state), `busy`, `text` or `label`. Signal `requested(value)`. |
+| `Slider`, `Dial` | `qs.components.controls` | Value 0..1 on the shared `RangeInput`: `value` (reported), `step`, `precision`, `label`. Signal `requested(value)`, repeated while dragging, and `committed(value)`, once at the end. An outline shows the requested value during a drag. Logic in `rangeLogic.js`. |
+| `Meter` | `qs.components.indicators` | Read-only level bar: `value` 0..1, `vertical`, `label`, `highAt` (from there the fill uses `warning`), `animated`. |
+| `TextField` | `qs.components.inputs` | Single-line input: `text`, `placeholder`, `icon`, `secret`, `error`. Signals `accepted()` and `edited()`. |
+| `ScrollList` | `qs.components.layouts` | List with keyboard selection, position bar and `emptyText`, `showCurrent`. Signal `activated(index)`. |
 
-Further interactive primitives (inputs, toggles) are added when a feature needs them.
+Controls never change the state they show: they emit `requested` and follow the value the owning service reports.
+
+Further interactive primitives are added when a feature needs them.
 
 ---
 
@@ -264,7 +280,7 @@ Configuration changes should propagate to affected modules without requiring a f
   - `config/defaults.json` in the repository holds every setting with its default value. It doubles as the schema.
   - User overrides live in `$XDG_CONFIG_HOME/mao-shell/config.json` (default `~/.config/mao-shell/config.json`), outside the code directory. The file holds only the settings the user changed, plus `version`.
 - **API:**
-  - `ConfigService` (`import qs.services.config`) exposes `values` (merged, read-only), `get(path)`, `set(path, value)`, `status` and `errorString`.
+  - `ConfigService` (`import qs.services.config`) exposes `values` (merged, read-only), `get(path)`, `set(path, value)`, `setAll([{ path, value }])` (several settings at once, all or none, one rebuild), `defaultValue(path)`, `status` and `errorString`.
   - Paths are dotted (`accessibility.reducedMotion`). `set()` returns `""` or the reason for rejecting the change.
   - Only settings defined in the defaults can be set, with the same type as the default. Groups cannot be set as a whole.
 - **Validation:**
@@ -280,6 +296,12 @@ Configuration changes should propagate to affected modules without requiring a f
   - Migrations map version `n` to `n+1` (`ConfigService.migrations`).
   - A migrated file is first backed up as `config.json.v<old>.bak`, then rewritten on the next save.
 - **IPC:** `qs ipc call config get|set|status` (`set <path> <json value>`), for scripts and diagnostics.
+- **Translations** (`TranslationService.qml`, logic in `translationLogic.js`):
+  - Every user-visible text, including accessible names, is a key in `translations/es.json` and `translations/en.json` (flat key → text, `{name}` placeholders). QML shows it with `TranslationService.tr(key, params)` inside a binding. Both files must have the same keys and placeholders.
+  - The setting `language` is `auto` (default), `es` or `en`. `auto` takes the first supported system language, and Spanish otherwise. Changes apply live.
+  - A missing key falls back to Spanish and then to the key, and is logged once. A missing or invalid file makes the service `degraded`.
+  - Dates and numbers use `TranslationService.locale`; `dateFormat` is its long date without the weekday. Log messages stay in English.
+  - IPC: `qs ipc call translation status|tr|date`. `MAO_SHELL_DEV_TRANSLATIONS_DIR` replaces the directory in tests.
 - **Limitation:** if `~/.config/mao-shell/` does not exist when the shell starts, a `config.json` created there by hand is not noticed until the next reload. Files written by the service, and edits to an existing file, are picked up.
 
 ---
@@ -339,6 +361,7 @@ services/
 ├── clipboard/
 ├── weather/
 ├── updates/
+├── tray/
 ├── system/
 └── assistant/
 ```
@@ -568,11 +591,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Adding it to the user's configuration is part of the authorized production switch.
 - Without Wayland (headless tests) there is no `PanelWindow` backend. The bar module fails there, and the failure is isolated.
 
-### Bar widgets (`modules/bar/widgetLogic.js`, `WidgetHost.qml`)
+### Bar widgets (`core/widgetRegistry.js`, `modules/bar/WidgetHost.qml`)
 
-- **Registry:** `WIDGETS` in `widgetLogic.js`. Each entry is `{ type, path, orientations, defaults }`.
+- **Registry:** `WIDGETS` in `core/widgetRegistry.js`, shared by the bar module and the settings (`services/config/barSettingsLogic.js`), since services never depend on modules. Each entry is `{ type, path, orientations, defaults, limits }`.
   - `orientations` is `horizontal` (top and bottom bars), `vertical` (left and right bars) or both.
   - `defaults` also define the allowed setting keys and their types.
+  - `limits` (optional) give the settings window a number setting's `[min, max]` or a text setting's maximum length.
   - Widget files live in `modules/bar/widgets/`.
 - **Distribution:** `bars.<edge>.widgets` in the configuration, a list of `{ type, id, section, enabled, settings }`.
   - `id` is unique across bars, and defaults to `<edge>-<index>`.
@@ -583,6 +607,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Warnings are logged when the set of errors changes, not on every configuration change.
 - **Changes:**
   - The whole list is changed through the config service, for example `qs ipc call config set bars.left.widgets ' [...]'`. That covers order, moving between bars, enabling and settings.
+  - The settings window's Bars section (P4-028) edits it through `SettingsService.editWidget(edge, op, id, arg)` (IPC `settings editWidget`): `add`, `remove`, `move`, `shown`, `option` and `bar`. `barSettingsLogic.check` refuses a list with unknown types, a type on a bar it does not fit, invalid options or an id used on another bar. The editor writes out missing ids and saves each list in section order.
   - Changes apply live on every monitor, since each bar instance reads the same configuration, and are persisted by the config service.
   - A section is rebuilt only when its own widget list changes.
 - **Widget contract:**
@@ -592,29 +617,107 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - It uses theme tokens and services, never its own persistence.
 - **Isolation:** `WidgetHost` compiles each widget from a `file://` URL. A widget that fails is logged under `mao.modules.bar`, takes no space, and the bar keeps working.
 - **Development:** `MAO_SHELL_DEV_WIDGET` (a relative `.qml` path) registers the extra type `dev`. Test widgets live in `tests/widgets/`.
-- Edit Mode and drag-and-drop are Phase 4.
+- **Layout profiles** (P4-021, `services/layout/LayoutService.qml`, `layoutLogic.js`; `modules/settings/LayoutEditor.qml`, field `layouts.profiles` of kind `layouts` at the top of Settings → Bars):
+  - A profile is `{ name, bars }`: each bar's visibility and widget list (ids written out). They are kept in `layouts.profiles`, with `layouts.active` naming the one applied last. Names are trimmed, 1 to 40 characters, unique without case; at most 20 profiles.
+  - A profile is checked in full before it is applied (visibility values, and each widget list with `barSettingsLogic.check` against the profile's own bars); an invalid one is listed and never applied. Applying writes the four bars and the active name with one `ConfigService.setAll`, so no mixed state is ever shown.
+  - `unsaved`: the bars show a layout kept in no profile and different from the default. Applying a profile or the default then asks first (`PanelService.confirm`); deleting always asks. The settings catalogue refuses `layouts.profiles` (read only): it changes only through `LayoutService`. IPC `layouts`.
+- **Desktop Edit Mode** (P4-020, `services/layout/EditModeService.qml`; `modules/bar/EditLayer.qml`, `EditPanel.qml`, `editLogic.js`):
+  - The service holds whether edit mode is on, the monitor it started on (`screen`), the selected widget, the last removal (undo, 8 s) and the last refusal (`message`). Every edit goes through `SettingsService.editWidget`, so it is checked and saved like the Bars section; two more steps exist for it: `place` (drag-and-drop: a bar, a section and the widget it goes before) and `insert` (undo of a removal; refused when the id is used again). IPC `editmode`.
+  - `BarFrame` while editing: every bar is shown at full size (`shownModes`; `BarExclusion` keeps the configured reservation), the frame takes all input of its monitor, the desktop area is dimmed and notification cards are hidden. Only the monitor in `screen` shows `EditPanel` and takes the keyboard.
+  - `WidgetHost` opens no panels while editing and draws an outline (filled when selected). `EditLayer` is one pointer layer over the frame: a press selects the widget under it, a drag past 8 px shows the target bar's three sections and a marker, and the drop calls `place`. The section is the third of the bar under the pointer; the position comes from the widgets' centres (`editLogic.dropPoint`). A bar the widget does not fit is shown in the error colour and the drop is refused.
+  - Resizing changes the registry's `size` setting (window title and media: `maxWidth`) in steps of 20 px within its limits; other widgets keep their own size.
+  - Drag-and-drop works within one monitor; the distribution is the same on every monitor anyway.
 - **Panels** (`services/panels/PanelService.qml`, `modules/bar/PanelHost.qml`):
   - **State:** one panel is open at a time, named after the widget id that owns it.
     - `PanelService` holds `{ name, screen, mode }`; the logic is in `panelLogic.js`.
-    - `hover` panels are contextual and information only. `pinned` panels come from a click or IPC.
+    - `hover` panels are contextual: opening one never changes state, but its controls work. `pinned` panels come from a click or IPC.
     - A hover panel never replaces a pinned one.
     - IPC: `qs ipc call panels open|close|toggle|status`.
   - **Opening:**
     - A widget offers a panel by declaring `property Component panel` (and optionally `panelOnHover: false`).
-    - `WidgetHost` opens it on hover and toggles it pinned on click.
+    - A widget whose parts take different clicks (the tray) sets `panelOnClick: false` and opens its panel itself with `PanelService.open`; a declared `property string widgetId` receives the id the panel is named after.
+    - `WidgetHost` opens it on hover and toggles it pinned on click. A control inside the widget takes its own clicks (`MouseArea`), so they do not pin.
+    - A widget that starts empty must not depend only on its children's `visible`: below a hidden host they get no visibility change, so also set their size to 0.
   - **Drawing:**
     - `PanelHost` draws the panel inside the bar frame as a tab that grows inward from its bar, centred on the widget and kept inside the desktop area.
     - The frame draws its background as a separate `ShapePath` and adds it to the input region. A single odd-even path with the extra rectangle mis-triangulated.
     - Growing and shrinking use `durationNormal`, instant with reduced motion.
     - An auto-hide bar stays revealed while its panel is open.
   - **Closing:**
-    - Hover panels close 300 ms after the pointer leaves both the trigger and the panel.
+    - Hover panels close 300 ms after the pointer leaves both the trigger and the panel. While a button pressed inside is held, the panel stays and the frame takes input everywhere, because the compositor ends a drag that leaves the input region.
     - While a pinned panel is open, the frame takes `WlrKeyboardFocus.Exclusive`; Escape closes the panel.
     - A `HyprlandFocusGrab` closes it on a click outside. The grab starts 50 ms after the panel opens, because it was cleared at once when it started together with the keyboard focus change.
   - The `BarEdgeState` strips are disabled unless their bar is `autohide`, so they do not take hover from the widgets.
   - **Keyboard:**
     - Inside a pinned panel, Tab moves through its focusable items in order (wrapping) and the `FocusRing` shows where focus is.
     - On close, Hyprland returns keyboard focus to the window that had it.
+- **Surfaces** (`components/panels/`, state in `PanelService`):
+  - **Types:**
+    - `OverlayHost` (`name`, content) is a full-screen overlay with a dimmed background.
+    - `LateralPanel` (`name`, `views`, `subpanels`) has a fixed sidebar. Its size depends only on the monitor (`lateralLogic.js`): main panel 720×640 at most, subpanels 412 wide, so the bar dashboards (380 px of content) fit as subpanels.
+    - Both register their name with `PanelService` and open on the focused monitor.
+  - **Window:** `SurfaceLoader` creates `SurfaceWindow` only while the surface is open, plus its closing animation. It loads it by URL, so modules also load headless. When the monitor is removed, `PanelService` closes the panel and the window goes at once.
+  - **State:** `view` and `subpanels` (oldest first) live in `PanelService`. A third subpanel closes the oldest; a view change closes them all. Visited views stay loaded while the panel is open, and the last view is remembered.
+  - **Closing:** `back()` (Escape, back arrow) closes the dialog, then the newest subpanel, then the panel. In a lateral panel, Escape closes the subpanel under the pointer first, and a click on an empty part of the main panel closes the subpanels. A click outside, or on another monitor (`HyprlandFocusGrab`), closes the surface. Escape auto-repeat is ignored. Content must accept clicks on what it draws.
+  - **Focus:** each level is a `FocusScope`, so closing a level returns the focus to the item that had it below. The root of the content gets the focus and chooses its first item with `focus: true`.
+  - **Confirmation:** `PanelService.confirm(request)` returns an id, and `answered(id, accepted)` follows exactly once. Requests are destructive unless they say `destructive: false`, and then the focus starts on Cancel. Tab stays inside. It is drawn by the open surface, or by `modules/dialogs` when none is open. Changing the panel or losing the monitor cancels it. IPC can cancel it but never accept it.
+  - **Namespaces:** `mao-shell-panel` (blurred) and `mao-shell-overlay`, on the overlay layer.
+- **Launcher** (`modules/launcher/`, `services/applications/ApplicationService.qml`):
+  - `apps` is a plain snapshot of `DesktopEntries`, sorted by local usage, then last use, then name. `search(query)` needs every word to match and ranks name prefix, word prefix, name, keywords and description.
+  - `launch(id)` passes the parsed argument array to `Quickshell.execDetached`. It returns "" or a translation key. "" means started: a detached process reports no result.
+  - Terminal applications get the setting `applications.terminal`, or the first of `$TERMINAL` and the known terminals that exists. Each terminal's way of taking a command is in `applicationLogic.js`.
+  - Usage is in `$XDG_STATE_HOME/mao-shell/usage.json` (state, not configuration), at most 500 entries.
+  - `settingsApps`: the installed applications whose desktop entry has the category `Settings`, by name. The Control Center opens them (`COMPONENT_SPECS.md` §21.8); the list is whatever is installed.
+  - `LauncherView` keeps the focus in the search field and forwards the list keys.
+  - **Modes** by prefix, with a space so typing an application never switches mode: `c ` is the calculator (`calculatorLogic.js`, its own recursive-descent parser, never `eval`; arithmetic, parentheses, powers, `%` and `a ± b%`; length and nesting limits). Enter keeps the result in the field and in a five-line history of that opening; nothing is copied. `f ` searches files through `FileService`.
+  - **Quick actions** (`launcherActions.js`, §19.6, §19.8): built from the services' state (session actions that logind allows, Do Not Disturb while mao-shell serves notifications, Bluetooth and its paired devices, Wi-Fi only with Wi-Fi hardware, audio devices that are not the current ones, the dashboard, Control Center, power menu and settings), searched by translated name and keywords (`launcher.action.<key>.keywords`) and shown after the first three applications. The view runs each one through its service after closing the launcher; log out, reboot and shutdown get SessionService's confirmation. No web results.
+  - **Command mode** (`!`, `services/applications/CommandModeService.qml`, `commandModeLogic.js`, §19.5): the allow-list agreed with the user on 2026-12-05 (system and network information: `uptime`, `date`, `cal`, `df`, `free`, `lsblk`, `uname`, `whoami`, `sensors`, `nvidia-smi`, `fastfetch`, `ip` read only, `ping` with at most 5 packets). Each command lists the options it accepts, with patterns for values and positional arguments; anything else is refused with the word at fault. The line is split into words (quotes keep spaces, nothing is expanded) and run through `CommandRunner` as an argument list, one at a time, with no input, stopped after 15 s, output cut at 64 KiB and escape sequences removed. Up/Down browse this shell session's commands; Esc or Ctrl+C stop the running one; `clear` and `help` are built in. Nothing is saved. IPC `commands`: `run`, `cancel`, `entries`.
+  - IPC `launcher open <text>` opens it with text already typed (the module's own `IpcHandler`: the text is launcher UI state, not a service's).
+- **Clipboard** (`services/clipboard/ClipboardService.qml`, logic in `clipboardLogic.js`, `COMPONENT_SPECS.md` §26), on the installed cliphist:
+  - Recording (decided 2026-12-05): mao-shell runs two watchers (`wl-paste --type text|image --watch <store script>`, `CommandStream`) while `clipboard.recording` is on, with `clipboard.maxItems` (10–5000) as cliphist's `-max-items`. cliphist skips copies marked sensitive by password managers (`CLIPBOARD_STATE=sensitive`, wl-clipboard ≥ 2.3). The store script skips the first call of each watcher (what was copied before it started, for example during a pause), using a mark per `wl-paste` process in the runtime directory.
+  - No duplicates: when another cliphist watcher serves the same Wayland display (found with `pgrep` and `/proc/<pid>/environ`, excluding the shell's own children), mao-shell starts none and `recorder` is `external`; that is the user's session until the production switch removes the two autostart lines (with authorization). No watcher without a Wayland display.
+  - `refresh()` reads `cliphist list` when a view opens; nothing is polled. `preview(id)` decodes one item (text in memory, images to a 0600 file under `$XDG_RUNTIME_DIR/mao-shell/clipboard`, removed when the launcher closes). `copy`, `remove` and the wipe after `PanelService.confirm` run fixed `sh -c` scripts with the database and a checked numeric id as arguments: contents only travel through pipes and are never logged.
+  - `MAO_SHELL_CLIPHIST_DB` and `MAO_SHELL_CLIPBOARD_PREVIEW_DIR` point tests and `run-nested.sh` at temporary files, so the user's history is never read or changed. IPC `clipboard`: `refresh`, `items`, `preview`, `previewState`, `copy`, `remove`, `clear`, `status`.
+  - The launcher's `v ` mode lists and searches it with a preview of the selected item (Enter copies, Shift+Delete removes); quick actions open it, pause or resume recording and clear it. Settings section `clipboard`.
+- **Wallpapers** (`services/wallpaper/WallpaperService.qml`, logic in `wallpaperLogic.js`; `modules/wallpaper/`; `COMPONENT_SPECS.md` §20):
+  - Scan: `find -L` below `wallpaper.directory` (`~` expanded; jpg, jpeg, png, gif, webp, bmp, tif, tiff), at most 20,000, run when the selector opens and never polled. One entry per file (device and inode): the file itself rather than a link to it. Natural order by path. Measured 2026-12-05 on 1,891 images: 0.34 s.
+  - Thumbnails: `vipsthumbnail` (else ImageMagick) at 400 px, JPEG, in `$XDG_CACHE_HOME/mao-shell/wallpapers/<device>-<inode>-<size>-<mtime>.jpg` (0600), so a changed image gets a new one. Two workers at `nice 10`, 12 images per run; each image is read through a link with a fixed name, so its name is never an option of the tool. A failure leaves `<key>.bad`: the image is left out and not tried again until it changes. After a complete, non-empty scan, files of keys no image has any more are deleted, at most 2,000 per scan and 64 names per argument (never after an empty scan, so an unmounted folder keeps the cache). Measured: 1,891 thumbnails in about 95 s in the background, 33 MB. Without a thumbnailer the grid shows the images scaled.
+  - Apply (decided 2026-12-02): `awww img` without `-o` (every monitor) with the user's own transition (none with reduced motion), starting `awww-daemon` first when `awww query` fails. Then the palette: with `wallpaper.paletteScript`, the path is written to `wallpaper.pathFile` (when set; atomically) and the script runs without arguments, which reuses the user's Wallust script unchanged; without one, `wallust run -s <path>`. ThemeService follows the palette file. rEFInd and SDDM are not touched. Paths only travel as arguments.
+  - Palettes (§20.5, 2026-12-06): one `nice 19` worker, 4 images per run, at most 400 images (`palettesStatus` `off` above, `unavailable` without Wallust). Each run writes its own Wallust configuration directory (the user's `wallust.toml` up to its first table, plus only the mao-shell template with a fixed target) and runs `wallust -d <dir> run -s -q --no-hooks` through a fixed-name link, with a temporary `XDG_CACHE_HOME` deleted after each image: Wallust's cache keeps 20 to 120 MB per image (user decision, 2026-12-06: keep only the result). Kept beside the thumbnails (0600): `<key>.json` (mao-shell's palette) and `<key>.wallust` (Wallust's final palette file, about 450 bytes), or `<key>.pbad`. A `.pbad` found by the first scan of a shell run is tried once more (a failure can be passing, such as a full disk); new failures wait for the next run. Without a palette script, applying runs `wallust cs -f wallust -s -q <key>.wallust` (measured 12 ms, no cache), else `wallust run -s <path>`. The scan reads the `.json` files back. Colour families (`wallpaperLogic.tonesOf`): a family with at least 3 of the 12 accents (color1-6, 9-14), else the most common. Swatches are each family's most vivid accent among the palettes. On apply, the precomputed palette goes to `ThemeService.adoptPalette` when awww is done.
+  - `MAO_SHELL_WALLPAPER_SCRIPT` and `MAO_SHELL_WALLPAPER_PATH_FILE` override the settings in tests and `run-nested.sh` (a fake script that records the path); `MAO_SHELL_AWWW_CACHE` gives awww a temporary cache; `MAO_SHELL_WALLPAPER_CACHE` and `MAO_SHELL_WALLUST_CONFIG` give thumbnails and palettes, and the Wallust settings, private places. IPC `wallpaper`: `refresh`, `status`, `images <query>`, `tone <family>`, `palette <path>`, `apply <path>`.
+  - The selector is the overlay surface `wallpapers` (global shortcut `mao-shell:wallpapers`, launcher action, `panels toggle wallpapers`). It closes once awww shows the chosen image (the palette follows in the background) and stays open with the error when applying fails; hovering only changes the full-size preview behind the carousel (it waits 120 ms for the pointer to settle, then cross-fades). The carousel is endless: the cards are repeated (enough copies to fill both sides) and each move first jumps, without animations, to the copy from which it ends in the middle one; a rebuilt list goes back to the wanted entry there. The cards are parallelograms: a `Matrix4x4` shear with `clip`, and the opposite shear inside, so the image stays upright. The first card is always "random" (`WallpaperService.randomImage(query, tone)`, `wallpaperLogic.pickRandom`: any shown image but the current one), and it shows its pick, made when the selector opens and again only when the search or filter leaves it out; IPC `wallpaper random <query>`. Settings section `wallpaper`.
+- **Screenshots** (`services/screenshot/ScreenshotService.qml`, logic in `screenshotLogic.js`, `COMPONENT_SPECS.md` §24, 2026-12-06):
+  - The installed flameshot does the capture: `flameshot gui` (region, with its own tools) or `flameshot full`, with `-p <folder> -d <ms>` and `-c` when `screenshot.copy`. Run through `CommandRunner` as `sh -c <fixed script> sh <folder> <args>`, which creates the folder first; the folder is only an argument. flameshot's configuration is never read or written. Timeout 10 min (the selection waits for the user).
+  - Folder: `screenshot.directory` (`~` expanded), else `$(xdg-user-dir PICTURES)/Screenshots`, else `~/Pictures/Screenshots`. `openFolder()` creates it and runs `xdg-open` detached.
+  - Unavailable without flameshot (checked once): the dashboard hides its two quick actions (screenshot, which closes the dashboard and waits 400 ms, and the folder). Global shortcuts `mao-shell:screenshot` and `mao-shell:screenshot-folder` (no bind proposed: the user's Print binds already run flameshot). IPC `screenshot`: `status`, `take <region|full>`, `folder`, `open`. Settings section `screenshot`.
+- **Files** (`services/files/FileService.qml`, logic in `fileSearchLogic.js`, `COMPONENT_SPECS.md` §19.3):
+  - `search(query)`: 200 ms after the last change; a newer query cancels the running one, and stale answers are dropped. `find` runs through `CommandRunner` as `sh -c <fixed script> sh <args>`: the query only reaches it as escaped glob arguments (`-iname`, or `-ipath` when it has `/`), substring and fuzzy (`*a*b*c*`). Hidden files are included; `-xdev`; at most 2000 matches (`head -z`), 50 shown, ranked by whole name, name start, name, path, then fuzzy, fewer folders first.
+  - Two passes: the first four folder levels (about 40 ms in a 660,000-entry home), then the whole tree (about 1.5 s), which completes the list. Measured 2026-12-04: first results about 100 ms and complete in about 1.7 s through IPC.
+  - `open(path)` accepts only a current result and runs `xdg-open <absolute path>` detached. File names and queries are never logged.
+  - `MAO_SHELL_FILES_ROOT` replaces `$HOME` in tests. IPC `files`: `search`, `results`, `open`.
+- **Recent files and trash** (`services/files/RecentFileService.qml` with `recentLogic.js`, `TrashService.qml` with `trashLogic.js`; `modules/dashboard/FilesView.qml`, subpanel `files`; `COMPONENT_SPECS.md` §25, 2026-12-06):
+  - Recent: `$XDG_DATA_HOME/recently-used.xbel` (GTK and KDE keep it; `MAO_SHELL_RECENT_FILE` overrides), read when the dashboard opens (at most 4 MB, no polling), local `file://` entries only, newest of modified/visited first, then a check that each still exists; 12 shown. Open, open the folder and the file manager go through `xdg-open`.
+  - Trash: the home trash only (`$XDG_DATA_HOME/Trash`, freedesktop layout, also Dolphin's; `MAO_SHELL_TRASH_DIR` overrides). gio cannot be used (no gvfs installed). Fixed scripts with names as arguments: list (`info/*.trashinfo` with its file), restore (`mv -n` to the decoded `Path=`, refusing an existing target and relative or `..` paths, parent created), delete one and empty (after `PanelService.confirm`). Every item script refuses names with `/`, `.` and `..` and works only on a `.../Trash` directory; the `directorysizes` line of the item is removed. Trashes of other drives are not shown.
+  - IPC `recent` (`refresh`, `list`, `open`, `folder`) and `trash` (`refresh`, `list`, `restore`, `remove`, `empty`; the last two only ask). File names are never logged.
+- **General Dashboard** (`modules/dashboard/`, `COMPONENT_SPECS.md` §21.4): the lateral panel `dashboard`, opened by the right bar's `dashboard` widget (`DashboardButton.qml`), the global shortcut `mao-shell:dashboard` or IPC (`panels open dashboard <screen>`).
+  - `GeneralView.qml`: two asymmetric columns (clock, date, calendar and quick actions; weather, performance, network and devices), then the monitor's workspaces and active window. Everything comes from existing services; the view holds a metrics consumer only while shown.
+  - A click on a block (`DashboardBlock.qml`; hover only highlights) opens its detail as a subpanel: `WeatherCard`, `PerformanceDashboard`, `NetworkDashboard` and `BluetoothDashboard`, reused from `modules/bar/widgets/` through a relative directory import (`qs.modules.bar.widgets` is not a Quickshell module).
+  - Quick actions (`QuickAction.qml`, `dashboardLogic.quickActions`) are created only when their integration exists: Do Not Disturb while mao-shell serves notifications; lock screen (Phase 5), screenshot (P4-022) and settings (P4-019) join later.
+- **Settings window** (`modules/settings/`, `services/config/SettingsService.qml`, logic in `settingsLogic.js`; `COMPONENT_SPECS.md` §34.2, §34.4). Decided 2026-12-04: a normal Hyprland window (`FloatingWindow`, class `org.quickshell`, title "mao-shell · Settings" translated), not a panel.
+  - The catalogue (`settingsLogic.SECTIONS`) lists the sections and their fields (`toggle`, `choice`, `number`, `text`). `validate(path, value, values)` checks options, ranges, lengths, coordinates and the low/critical battery order before `ConfigService.set`, which checks the type again. Settings outside the catalogue cannot be set through the window or its IPC.
+  - `SettingsService.apply(path, value)` saves at once (no save button) and returns "" or the translation key of the refusal; the field shows it and keeps the saved value. Text and numbers apply with Enter or when the field loses the focus.
+  - `openSection(section, path)` opens the window, on a field when `path` is given, and raises it when it is already open (the foreign toplevel list, `activate()`). Closing it from Hyprland closes it here. Opened from the Launcher search (settings after the first three applications), the dashboard's quick action, the Control Center, the shortcut `mao-shell:settings` and IPC `settings open <section>`; also `close`, `status`, `set <path> <json>`, `search <query>`.
+  - `search(query, max)` matches labels, descriptions, section titles and option texts in the current language.
+  - The `icons` section edits `icons.base` with `IconEditor.qml`; replacing an icon goes through `IconService.importFile(name, path)`, which reads the file, checks it like any user icon and only then writes `<name>.svg` in the user's icon directory.
+  - Field kinds also include `time` ("HH:mm"), `apps` (a list of application names) and `rules` (notification rules, checked with `notificationLogic.withRule`). Lists that pass through a typed QML argument arrive as list objects, so `settingsLogic.list()` turns them into arrays before checking. The applications offered are those in the notification history plus those already listed (`SettingsService.knownApps`).
+- **Control Center** (`modules/control-center/`, `COMPONENT_SPECS.md` §21.5–21.8): the second view (`control`) of the `dashboard` panel, `ControlView.qml`, imported by `Dashboard.qml` through a relative directory import (the directory name has a hyphen, so it is not a `qs.` module).
+  - Blocks: sound (output and microphone level and mute), screen (brightness, only while `BrightnessService.available`), network (primary connection, Ethernet devices, Wi-Fi switch when there is Wi-Fi hardware, VPNs), Bluetooth (power switch, connected devices) and system (battery, only with one, and `ApplicationService.settingsApps` as buttons, `SettingsApp.qml`).
+  - A click on a block's free space opens its subpanel (`AudioDashboard`, `NetworkDashboard`, `BluetoothDashboard`), where devices are chosen and managed; the controls inside a block act in place.
+  - The view holds a brightness consumer only while shown.
+- **Session** (`services/session/SessionService.qml`, `modules/power-menu/`):
+  - `request(name)` is the only way to act: suspend runs directly, and log out, reboot and shutdown go through `PanelService.confirm`.
+  - logind is called with `busctl --system` through `CommandRunner`; `CanSuspend` and the like decide what is offered. Log out uses `HyprlandService.exitSession()`.
+  - `MAO_SHELL_SESSION_DRY_RUN=1` only logs the actions. `run-nested.sh` always sets it, because logind is the real one there. Tests use `lib/fake_logind.py` on a private system bus.
 - **Hyprland service** (`services/hyprland/HyprlandService.qml`): all Hyprland-specific code goes here (AGENTS §9).
   - It exposes `focusedScreen`, the focused monitor's name.
   - It registers the global shortcuts in `shortcutLogic.js` (appid `mao-shell`, for example `mao-shell:panel-clock`). Each shortcut acts on the focused monitor.
@@ -626,8 +729,15 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Active window:** `windowTitle(screen)` is the title of the window last focused on that monitor. It is shown only while the window is on the monitor's visible workspace or its open special workspace; otherwise it is "".
   - IPC `hyprland`: `workspaces <screen>`, `focus <id>`, `toggleSpecial <name>`, `title <screen>`.
   - Without Hyprland its status is `unavailable`, nothing is registered and the models are empty.
+- **Bind review** (`services/hyprland/BindService.qml`, P4-029): read only, it never writes the Hyprland configuration.
+  - `refresh()` reads `hyprctl binds -j`. With a Lua configuration a live bind's argument is an opaque reference, so the keys of `mao-shell:*` shortcuts come from the configuration files: `MAO_SHELL_HYPR_CONFIG` (the nested session's) or `$XDG_CONFIG_HOME/hypr/hyprland.lua` and the files it `require`s (at most 40), read with `cat`. `shortcutLogic.scanLua` resolves string literals and `local` strings joined with `..`; other key expressions count as bound with unknown keys. With a hyprland.conf configuration the live argument names the shortcut and no file is read.
+  - `shortcuts` (`overview`): each shortcut's keys and state: `bound` (a live global bind on those keys), `conflict` (also bound to something else), `inactive` (in the files but not live) or `unbound`. `conflicts`: keys bound twice in the same submap and kind.
+  - Nothing is polled: the settings section refreshes when shown, and `HyprlandService` calls `BindService.configReloaded()` on Hyprland's `configreloaded` event.
+  - IPC `binds`: `refresh`, `snapshot`. Tested with a fake `hyprctl` (`tests/integration/bind-service.sh`).
   - The type information for `GlobalShortcut` misses its base type, so its linter warnings are suppressed in that file only.
 - **System metrics** (`services/system/SystemMetricsService.qml`, logic in `metricsLogic.js`):
+  - `coreUsage` is the use per online core. `fans` are the hwmon fans that have turned at least once, since an empty header also reads 0. NVIDIA fans come from `nvidia-smi` in percent.
+  - UI uses `MetricsConsumer { active: ... }` instead of calling `acquire` itself. Bar widgets bind it to `visible`, which is false while their bar is hidden or retracted.
   - **Consumers:** `acquire(key)` and `release(key)`. Polling runs only while at least one key is held; with none, nothing is read or run.
   - **CPU:** `cpuUsage`, in percent between two `/proc/stat` samples; idle includes iowait.
   - **Memory:** `memory` `{ totalKb, availableKb, usedKb, usedPercent }`, where used is `MemTotal − MemAvailable`.
@@ -638,6 +748,18 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
     - Sensors are discovered once and then read per file. Board and chipset sensors are not shown by default.
   - Each metric has its own status: `idle`, `ready`, `unavailable` or `error`. A missing `nvidia-smi` makes only the GPU `unavailable`.
   - IPC `metrics`: `snapshot`, `acquire <key>`, `release <key>`.
+- **Brightness** (`services/system/BrightnessService.qml`, logic in `brightnessLogic.js`), for backlights in `/sys/class/backlight` (laptop panels); external monitors without a backlight device are not covered (DDC/CI would need a new dependency).
+  - `devices`: `[{ name, value, max, fraction }]`. Without a backlight the status is `unavailable` and the Control Center hides the block.
+  - Reading: one fixed `grep` over the backlight directory through `CommandRunner`, at start and every 2 s while a consumer is held (`acquire(key)`/`release(key)`), so keys and other tools are followed.
+  - `set(name, fraction)`: logind's `Session.SetBrightness` with `busctl --system`, as the user (no root, udev rule or extra tool). Requests made while one runs are merged; only the newest is sent. The lowest step a slider can ask for is 1, never 0. A failure sets `errorString` and the value is read again.
+  - `MAO_SHELL_SYSFS_ROOT` (tests, `run-nested.sh --fake-power`) replaces `/sys` for reading only.
+  - IPC `brightness`: `snapshot`, `set <device> <percent>`, `acquire <key>`, `release <key>`.
+- **Power** (`services/system/PowerService.qml`, logic in `powerLogic.js`), through `Quickshell.Services.UPower`; event-driven, nothing is polled:
+  - `battery`: null without a laptop battery, else `{ percent, state, charging, onBattery, timeToEmpty, timeToFull, count }`. With more than one battery it uses UPower's combined display device. Quickshell gives `percentage` as 0..1.
+  - `runningOnBattery`: AC disconnected. (A property named `onBattery` would be read by QML as a signal handler.)
+  - Low battery alerts: one notification through `notify-send`, to whatever notification daemon the session has, when the level reaches `power.lowPercent` (default 15) and again at `power.criticalPercent` (default 5), only while discharging. Charging re-arms them; `power.alerts: false` turns them off.
+  - Status: `initializing` for 3 s, then `ready` when UPower answers, else `unavailable`.
+  - IPC `power`: `snapshot`. Tests use `lib/fake_upower.py` and `lib/fake_logind.py` (which also answers `SetBrightness`) on a private system bus.
 - **Audio** (`services/audio/AudioService.qml`, logic in `audioLogic.js`), through `Quickshell.Services.Pipewire`. Event-driven, nothing is polled; WirePlumber stays the authority:
   - `sink` and `source`: the default output and input as `{ id, name, description, volume, muted }`, or null. Volume and mute are null until the node is bound (`PwObjectTracker` on both defaults). A volume set louder than 100 % by another tool is reported as it is.
   - `sinks` and `sources`: every device (application streams excluded) as `{ id, name, description, isDefault }`.
@@ -645,12 +767,19 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Status: `initializing`, `ready`, or `unavailable` when no daemon answers within 5 s or the connection is lost. Quickshell reconnects by itself when PipeWire returns. Without a daemon Quickshell logs its own `ERROR ... Failed to connect pipewire context`.
   - IPC `audio`: `snapshot`, `setVolume <sink|source> <0.4|40%|+5%|-5%>`, `setMuted <kind> <true|false>`, `toggleMute <kind>`, `setDefault <kind> <node name>`.
 - **Media** (`services/media/MediaService.qml`, logic in `mediaLogic.js`), through `Quickshell.Services.Mpris`, with no per-player code:
-  - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
-  - **Active player** (`activeId`, `active`): among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
-  - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` and the matching capability. They return `true` when sent; the state changes only when the player reports it.
+  - `players`: `[{ id, identity, desktopEntry, title, artist, album, artUrl, state, lengthSeconds, canControl, canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious, canRaise, canSeek }]`. `id` is the D-Bus name. `state` is `playing`, `paused` or `stopped`. playerctld (`org.mpris.MediaPlayer2.playerctld*`) is left out, because it re-exports another player. `artUrl` keeps only `file:///` and `http(s)://` URLs (at most 4096 characters), else `""`.
+  - **Active player** (`activeId`, `active`): the one chosen with `select(id)`, until it goes away or another starts playing; else, among playing players the most recently active one, else the most recently active of all. A player becomes recently active when it appears, changes playback state or changes track.
+  - **Requests:** `play`, `pause`, `togglePlaying`, `next`, `previous`, `raise` take a player id, where `""` means the active player. A request is sent only if the player reports `canControl` (not needed by `raise`) and the matching capability. They return `true` when sent; the state changes only when the player reports it.
+  - `seek(id, seconds)`: kept inside the track; needs `canSeek`. IPC `seek <id or ""> <seconds>`. The dashboard sends it once, on release (`committed`).
+  - `position(id)`: seconds played, or null. MPRIS does not announce it as it advances, so the media dashboard reads it once per second while open.
   - Status is always `ready`: no players is a normal state.
-  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous <id or "">`.
-- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Read-only; connect and disconnect come with the Phase 4 controls:
+  - IPC `media`: `snapshot`, `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`.
+- **Network** (`services/network/NetworkService.qml`, logic in `networkLogic.js`), through `Quickshell.Networking` (NetworkManager is its only backend), and addresses through iproute2. Controls and traffic:
+  - **Wi-Fi:** `wifiNetworks`, `sortedWifi`; `setWifiEnabled`, `connectWifi(name, password)`, `disconnectWifi`, `forgetWifi`. They return `""` when sent, else the reason. One `request` at a time; it settles on the reported state, and the last `failure` keeps its reason. Quickshell lists unknown networks only while scanning.
+  - **Passwords** are never logged, stored or accepted by IPC. Tests use `tests/modules/NetworkProbe.qml`.
+  - **Consumers:** `NetworkConsumer { traffic; scan }`. Traffic comes from `/proc/net/dev` every `metrics.intervalMs`, only while consumed.
+  - **Aliases:** `network.aliases` (`[{ id, name }]`), through `displayName` and `setAlias`. NetworkManager is never changed.
+  - **VPN:** `vpns`, from the link kind (`ip -d`). State only.
   - `connectivity`: `unknown`, `none`, `portal`, `limited` or `full`.
   - `devices`: `[{ name, type, state, connected }]`, with `type` `wired` or `wifi`. Quickshell 0.3.2 lists only Ethernet and Wi-Fi devices: VPN, tun and bridge devices do not appear.
   - **Primary connection** (`primary`): the first connected device, wired before Wi-Fi, then by interface name: `{ type, device, name, signal, linkSpeed }`. `name` is the SSID for Wi-Fi. For wired it is the profile name when the device has exactly one profile, else the interface name, because Quickshell does not say which of several profiles is active. `signal` is a percentage (Wi-Fi only) and `linkSpeed` is in Mb/s (wired only). `ipv4` and `ipv6` are the device's first global addresses, or `null`.
@@ -661,10 +790,13 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - IPC `network`: `snapshot`.
 - **Bluetooth** (`services/bluetooth/BluetoothService.qml`, logic in `bluetoothLogic.js`), through `Quickshell.Bluetooth` (BlueZ on the system bus):
   - `adapter`: the default adapter, `{ id, name, enabled, state, discovering, discoverable, pairable }` or `null`. `state` is `disabled`, `enabled`, `enabling`, `disabling` or `blocked` (rfkill).
-  - `devices`: paired or connected devices only, `[{ address, name, type, icon, state, connected, paired, trusted, battery }]`. Discovered but unpaired devices wait for the Phase 4 pairing flow. `type` is mapped from BlueZ's icon (`headset`, `headphones`, `speaker`, `gamepad`, `keyboard`, `mouse`, `phone`, …, else `other`). `battery` is a percentage, or `null` without `Battery1`. Connected devices come first, then by name. `connectedCount` counts them.
-  - **Requests:** `setEnabled(bool)`, `connectDevice(address)`, `disconnectDevice(address)`. Refused with a logged reason (`refusal`) when there is no adapter, power-on is blocked by rfkill, Bluetooth is off, the address is malformed or unknown, the device is not paired, or it is already in the requested state. They return `true` when sent; the state changes only when BlueZ reports it.
+  - `devices`: paired or connected devices, `[{ address, name, type, icon, category, state, connected, paired, trusted, battery }]`. `type` is mapped from BlueZ's icon (`headset`, `mouse`, `phone`, …, else `other`) and `category` from the type (`CATEGORIES` in the logic: `audio`, `input`, `other`). `battery` is a percentage, or `null` without `Battery1`. Connected devices come first, then by name. `connectedCount` counts them.
+  - `nearby`: discovered, unpaired devices that have a name. BlueZ discovers only while a `BluetoothConsumer { scan: true }` exists; the dashboard asks for it only in its search.
+  - **Requests:** `setEnabled(bool)`, `connectDevice`, `disconnectDevice` and `removeDevice` (address). Refused with a logged reason (`refusal`). They return `true` when sent. One `request` at a time (power replaces it); it settles on the state BlueZ reports, and the last `failure` is `{ action, address, reason }`. A failed connect shows only as `connecting` → `disconnected`.
+  - **Pairing:** `pairDevice`, `answerPairing`, `cancelPairing` and `pairing` (`{ address, prompt: { kind, code }, paired }`). Quickshell 0.3.2 has no BlueZ agent, so `PairingAgent.qml` runs `bluetoothctl --agent KeyboardDisplay` (bluez-utils) for one pairing only and answers through stdin; `pairingLogic.js` reads its output (recorded from 5.88). Its output is not a stable interface: a change there makes a pairing fail or time out, nothing else. Answers are validated, never logged, and `XDG_CACHE_HOME=/dev/null` keeps them out of bluetoothctl's history. Stopping it cancels the pairing. The device is then trusted and connected by the same process: pairing opens only the link, which counts as connected but has no profiles (Quickshell refuses to connect it) and soon drops.
+  - **Pairing limits:** only pairings started in mao-shell (it is not the default agent); bluetoothctl's default adapter; legacy questions without the device's name are taken as the chosen device's. Without bluetoothctl `pairingAvailable` is false.
   - Status: `initializing` for up to 3 s, then `ready` with an adapter, else `unavailable`. Quickshell connects to BlueZ once at startup, so after a start without BlueZ the shell has to restart. When BlueZ stops cleanly, its adapter is removed and the status becomes `unavailable`. Device names and addresses are never logged.
-  - IPC `bluetooth`: `snapshot`, `setEnabled <true|false>`, `connect <address>`, `disconnect <address>`.
+  - IPC `bluetooth`: `snapshot`, `setEnabled <true|false>`, `connect <address>`, `disconnect <address>`, `cancelPairing`. Pairing and removal are not in IPC.
 - **Updates** (`services/updates/UpdateService.qml`, logic in `updatesLogic.js`): `checkupdates --nocolor` for the official repositories (pacman-contrib, which syncs a temporary copy of the databases) and `yay -Qua --color never` for AUR. Neither needs root, and nothing is ever installed:
   - `official` and `aur`: `{ status, count, packages: [{ name, from, to, ageHours }], checkedAt }`.
     - `status` is `unknown`, `ok`, `failed` (the packages keep the last valid result) or `unavailable` (the tool is missing).
@@ -673,7 +805,9 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - `count` counts distinct names across both sources. `checkFailed` is the indicator's red state. `lastCheck`, `nextCheck` and `checking` describe the schedule.
   - **Schedule:** every 3 h, with a 2-minute timeout per tool. After a failure the check is retried after 15 minutes, doubling up to 3 h. A due check waits 5 s after startup. `check()` checks now, and is refused while a check is running. The tools are looked up again before every check, so an installed or removed tool is noticed.
   - **Cache:** `$XDG_CACHE_HOME/mao-shell/updates.json` (version 1) holds the last result, the statuses, `lastCheck` and the failure count, so a restart does not check again before it is due. Cached package entries are validated again on load.
-  - IPC `updates`: `snapshot`, `check`.
+  - **Manual update:** `openTerminal()` opens the detected terminal (`ApplicationService.runInTerminal`) with `yay -Syu`, or `sudo pacman -Syu` without yay. Both ask before installing. The process is detached, so a shell restart never stops an update. `openError` is the translation key of why it could not open.
+  - pacman's log is watched (never read): 15 s after its last change the updates are checked again, so an update made anywhere is noticed.
+  - IPC `updates`: `snapshot`, `check`, `openTerminal`.
 - **Notifications** (`services/notifications/NotificationService.qml`, logic in `notificationLogic.js`), through Quickshell's `NotificationServer`:
   - **Safety gate:** Quickshell's server claims `org.freedesktop.Notifications` as soon as it exists, and claims it again whenever the name becomes free. So the server is created only when both conditions hold:
     - the shell is on a private session bus: `MAO_SHELL_PRIVATE_BUS=1`, and a bus address different from `MAO_SHELL_USER_BUS`, which `run-nested.sh --private-bus` sets;
@@ -681,11 +815,32 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
 
     Otherwise the status is `disabled`, `busy` (with the owner's process name, never fought over) or `unavailable` (no `busctl`). Serving the user's real session is the production switch, which needs authorization (`COMPONENT_SPECS.md` §22.1).
   - `notifications`: the active ones, `[{ id, appName, appIcon, summary, body, urgency, actions: [{ id, text }], expireTimeout, expiresInMs, resident, transient, desktopEntry, image, time }]`.
-  - **Expiry** (§22.4): a timeout the application sets above 0 is honoured. `0` means never. Otherwise normal and low notifications last 5 s and critical ones 10 s. One timer per notification is restarted when the notification is replaced (same id). Pausing on hover comes with the Phase 4 UI.
-  - `history`: the last 100 notifications, newest first, `{ id, appName, summary, body, urgency, time, read, closed }`. `closed` is `null`, `expired`, `dismissed` or `closed` (by the application). `unreadCount` counts the unread ones.
-  - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `markAllRead()`, `clearHistory()`.
+  - **Expiry** (§22.4): a timeout the application sets above 0 is honoured. `0` means never. Otherwise normal and low notifications last 5 s and critical ones 10 s. One timer per notification is restarted when the notification is replaced (same id). While `held` (the pointer is over the cards) nothing expires, and the timers start again afterwards.
+  - `popups`: the active ones that show a card; the others were silenced by Do Not Disturb or `notifications.popups` when they arrived. `NotificationCards` (in the bar frame, on the focused monitor) shows one card per application, at most `notifications.maxCards`.
+  - **Kind and importance:** `kind` (`info`, `warning`, `error`) comes from the category (`*.error`, `email.bounced`) or the icon name, never from the text, and decides the looks; an error lasts 10 s by default. `urgency` is the importance: time and Do Not Disturb. Rules by application (`notifications.rules`, `[{ app, urgency, kind }]`, `setRule`, IPC `setRule`) win over both.
+  - **Untrusted content:** texts are bounded, without control or bidirectional characters, and shown as plain text. Images come only from Quickshell's providers or local files, decoded at a bounded size.
+  - **On disk:** `$XDG_STATE_HOME/mao-shell/notifications.json`, mode 600, seven days, bodies included, only while the server runs. Transient notifications are not kept. Entries of an earlier session have id 0.
+  - **Do Not Disturb** (`DoNotDisturbService.qml`, `dndLogic.js`; settings `notifications.dnd`): `turnOn`, `turnOnFor(minutes)`, `turnOnUntilTomorrow`, `turnOff` (also skips the rest of a scheduled period), `setScheduled`, `toggleException`. Critical notifications (`allowCritical`) and excepted applications still show a card. IPC `doNotDisturb`: `status`, `set <on|off|minutes>`.
+  - `history`: the last 500 notifications, newest first, `{ id, appName, summary, body, urgency, time, read, closed }`. `closed` is `null`, `expired`, `dismissed` or `closed` (by the application). `unreadCount` counts the unread ones.
+  - **Requests:** `dismiss(id)`, `invokeAction(id, actionId)` (non-resident notifications close afterwards), `dismissApp(appName)`, `markAllRead()`, `clearHistory()`, `removeEntry(entry)`, `removeApp(appName)`.
   - Summaries and bodies are never logged; only ids, application names, urgency and close reasons.
   - IPC `notifications`: `snapshot`, `dismiss <id>`, `invokeAction <id> <action>`, `markAllRead`, `clearHistory`.
+- **Tray** (`services/tray/TrayService.qml`, logic in `trayLogic.js`), through Quickshell's `SystemTray` (StatusNotifierItem, menus through `com.canonical.dbusmenu`):
+  - **Safety gate:** Quickshell registers its own `org.kde.StatusNotifierWatcher` when the name is free, and otherwise joins the existing watcher as a host without taking the name over. So the tray starts on a private session bus (same rule as notifications), or on another bus only when `NameHasOwner` says a watcher already exists. Otherwise the status is `noWatcher`; becoming the watcher of the real session is part of the production switch and needs authorization. The owner is checked once at startup.
+  - `items`: `[{ key, id, title, status, category, icon, tooltipTitle, tooltipDescription, hasMenu, onlyMenu, shown }]`. `key` is the application id, with `#2`... for repeated ids. Texts are bounded and stripped of control characters and markup; icons are only Quickshell image URLs or local files.
+  - **Visibility:** `tray.hidden` (application ids) and `tray.showPassive` (default `false`, as the StatusNotifierItem spec suggests). `shown` is false for hidden items and passive ones; `setHidden(id, hide)` changes `tray.hidden`.
+  - **Requests:** `activate`, `secondaryActivate`, `scroll(key, delta, horizontal)` and `menu(key)` (a handle for `QsMenuOpener`). `entries(opener)` gives plain entry summaries (`text` without access-key underscores, `icon`, `enabled`, `separator`, `button`, `checked`, `hasChildren`).
+  - Titles and tooltips are never logged.
+  - IPC `tray`: `snapshot`, `activate`, `secondaryActivate`, `scroll`, `setHidden`, `menu <key>`, `submenu <index>`, `trigger <index>`, `triggerSubmenu <index>`.
+- **Weather** (`services/weather/WeatherService.qml`, logic in `weatherLogic.js`), through `curl` (argument array, HTTPS only, 15 s, 1 MB at most):
+  - **Details:** humidity, wind (speed, direction as a compass point, gusts; mph with Fahrenheit), pressure, cloud cover, UV index with the WHO level, visibility, today's precipitation sum, sunrise and sunset, from the same request. Each is bounded and null when missing; the card shows only the present ones, three per row.
+  - **Providers:** Open-Meteo for the forecast (`weather.provider`; a new provider is an entry of `PROVIDERS` with `url()` and `parse()`), ipwho.is for IP geolocation and Open-Meteo's geocoding for a city. No API keys.
+  - **Location** (`COMPONENT_SPECS.md` §16.4): with `weather.autoLocate` (default `true`), IP, then the last resolved location, then the manual settings; otherwise `weather.coordinates` (`"41.39, 2.17"`), else `weather.city`. An IP location is reused for a day, a city until it changes. Coordinates are rounded to two decimals. A location that no longer fits the settings is resolved again at startup.
+  - **Schedule:** every 30 minutes after a success; after failures 5 minutes, doubling up to 30. A due update waits 3 s after startup. Opening a view never requests. `refresh()` is refused while updating or within a minute of the last attempt. Data older than one hour is `stale`.
+  - **States:** `loading`, `ready`, `offline` (curl could not reach the host) and `error` keep the last data; also `noLocation`, `unavailable` (no curl) and `disabled` (`weather.enabled`). `weather.units` is `celsius` or `fahrenheit`; settings apply live.
+  - **Cache:** `$XDG_CACHE_HOME/mao-shell/weather.json`, mode 600, with the location and the last data, validated on load. The location is never logged, and IPC gives only its name and source.
+  - **Tests and development:** `MAO_SHELL_TEST_WEATHER_URL` replaces the hosts, only with `http://127.0.0.1:<port>`. The integration harness and `run-nested.sh` point it at a closed port, so no test or development run reaches the real services unless `run-nested.sh --real-weather` is given. `MAO_SHELL_WEATHER_CACHE_DIR` gives development runs their own cache.
+  - IPC `weather`: `snapshot`, `refresh`.
 - **Widgets:**
   - `workspaces` (`Workspaces.qml`, both orientations, setting `minimum`, default 5, range 0..20): the monitor's workspaces as rounded segments. States differ by shape and weight, not only colour:
     - active: twice as long, with a 2 px primary outline and a bold label;
@@ -700,7 +855,8 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Its `format` setting is a Qt date/time format, default `HH:mm`, limited to date and time letters and separators.
   - On vertical bars each group is shown on its own line.
   - It is placed at the end of the top bar by default.
-  - Its panel shows the weekday, the full date and the time with seconds.
+  - Its panel (`COMPONENT_SPECS.md` §16.2) shows the time with seconds, the weekday and the date, a month calendar (`CalendarView.qml`: six weeks from the locale's first weekday, today filled, arrows to change month, a click on the month's name returns to today's) and the weather card (`WeatherCard.qml`: now, eight hours, five days, place, age and a refresh button; without data it says why).
+  - `tray` (`Tray.qml`, both orientations, no settings; on the right bar by default): one icon per shown item. Left click activates the item (or opens its menu when it is only a menu), middle click is the secondary action, right click opens its menu and the wheel scrolls. An item that needs attention gets a warning outline. Hidden and passive items stay behind a chevron. The menu (`TrayMenu.qml`) is drawn in the bar's panel, not as a native menu, with submenus in place, check marks and radio states, and a last row that hides or shows the item. With no items the widget takes no space.
 
 ---
 
@@ -945,6 +1101,7 @@ mao-shell/
 │   ├── layouts/
 │   └── text/
 ├── services/
+│   ├── applications/
 │   ├── theme/
 │   ├── config/
 │   ├── panels/
@@ -956,7 +1113,12 @@ mao-shell/
 │   ├── media/
 │   ├── clipboard/
 │   ├── weather/
+│   ├── files/
+│   ├── layout/
+│   ├── wallpaper/
 │   ├── updates/
+│   ├── tray/
+│   ├── session/
 │   ├── system/
 │   └── assistant/
 ├── config/
@@ -977,6 +1139,7 @@ mao-shell/
 │   └── run-nested.sh
 ├── tests/
 ├── docs/
+│   ├── screenshots/
 │   └── validation/
 ├── ai_docs/
 │   └── skills/
@@ -990,6 +1153,7 @@ mao-shell/
 ├── CLAUDE.md
 ├── ROADMAP.md
 ├── TASKS.md
+├── TASKS_ARCHIVE.md
 ├── COMPONENT_SPECS.md
 ├── DESIGN_PATTERNS.md
 └── CHANGELOG.md
@@ -999,7 +1163,7 @@ mao-shell/
 
 - The layout is flat. "Core UI" and "feature components" are conventions expressed through the dependency rules in §4 and §2, not through extra directories.
 - Listed directories are reserved locations. Create a directory only when the phase that needs it begins, and only with content.
-- `core/` holds shell infrastructure only: the module registry (`moduleRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`), per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11) and the command runner that services use for external commands (`CommandRunner.qml`, `commandLogic.js`, §9). It contains no feature logic, no visual components and no integration with a specific system service.
+- `core/` holds shell infrastructure only: the module and bar widget registries (`moduleRegistry.js`, `widgetRegistry.js`), module loading and failure isolation (`ModuleLoader.qml`), per-monitor scopes (`ScreenScopes.qml`, `ScreenScope.qml`, §11) and the command runner that services use for external commands (`CommandRunner.qml`, `commandLogic.js`, §9). It contains no feature logic, no visual components and no integration with a specific system service.
 - Typography, spacing, radius and animation tokens belong to `services/theme/`, not to `components/`.
 - Hardware metrics and sensors belong to `services/system/`.
 - `docs/HYPRLAND_INTEGRATION.md` lists proposed changes to the user's Hyprland configuration (binds, layer rules). Nothing in it is applied without authorization.
@@ -1012,6 +1176,7 @@ mao-shell/
 - `VERSION` holds the single SemVer version string (`COMPONENT_SPECS.md` §41), without the `v` prefix. It was created with `v0.1.0`.
 - `opencode.json` is the OpenCode entry point. Like `CLAUDE.md`, it only points to the project documents.
 - Validation documents belong in `docs/validation/`. Large evidence artifacts (screenshots, benchmarks, raw logs) are stored outside the repository in `~/.local/share/mao-shell/evidence/` and are never committed.
+- Exception (user request, 2026-12-04): a few showcase screenshots for the README live in `docs/screenshots/<date>/`. They come from the nested session with every `--fake-*` option, are checked to show no personal data, and are kept small (a handful per date). Validation evidence still stays outside the repository.
 - Changes to this structure must be made in this section first. Other documents follow it.
 
 ---
@@ -1066,9 +1231,9 @@ These conventions apply to all code and documentation.
   - Feature branches are optional and branch from `develop`.
 - Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.1.0`, following SemVer (`COMPONENT_SPECS.md` §41). A release is made only when the user decides the state is worth releasing.
 - Versions before `1.0.0` (user decision, 2026-12-01):
-  - A completed ROADMAP phase raises the minor version. `v0.1.0` is Phases 0 and 1; Phase 2 gives `0.2.0`, and so on up to Phase 5.
+  - A completed ROADMAP phase raises the minor version. `v0.1.0` is Phases 0 and 1; Phase 2 gives `0.2.0`, and so on up to Phase 6.
   - Fixes released between phases raise the patch version (`0.1.1`).
-  - `1.0.0` is the first stable release after Phase 6 (`COMPONENT_SPECS.md` §41).
+  - `1.0.0` is the first stable release after Phase 7 (`COMPONENT_SPECS.md` §41).
 - Release steps:
   1. On `develop`, set `VERSION` and turn the changelog's `Unreleased` section into `X.Y.Z — YYYY-MM-DD`. Commit as `Add: release X.Y.Z`.
   2. Merge `develop` into `main` with `--no-ff`.
@@ -1083,7 +1248,7 @@ These conventions apply to all code and documentation.
 
 ### 21.5 Validation tooling
 
-- Entry point: `scripts/check.sh` (static) and `scripts/check.sh --runtime` (static plus isolated runtime).
+- Entry point: `scripts/check.sh` (static) and `scripts/check.sh --runtime` (static plus isolated runtime). `--only` runs some checks (`qmllint`, `shell`, `unit`, `integration` or one integration test by name); the full output is also written to a log (default `${TMPDIR:-/tmp}/mao-shell-check.log`) and the summary names the failed checks.
 - QML and JavaScript: Qt 6 `qmllint` at `/usr/lib/qt6/bin/qmllint`, with warnings treated as failures. `/usr/bin/qmllint` is the Qt 5 tool and must not be used.
 - Scripts: `bash -n` and ShellCheck.
 - Runtime: `scripts/run-nested.sh`, a nested Hyprland isolated from the user's session.

@@ -1,12 +1,74 @@
 {
   "version": 1,
+  "language": "auto",
   "accessibility": {
     "reducedMotion": false,
     "highContrast": false
   },
+  "icons": {
+    "custom": true,
+    "base": []
+  },
   "metrics": {
     "intervalMs": 2000,
     "slowIntervalMs": 5000
+  },
+  "network": {
+    "aliases": []
+  },
+  "notifications": {
+    "popups": true,
+    "maxCards": 3,
+    "dnd": {
+      "enabled": false,
+      "until": 0,
+      "allowCritical": true,
+      "exceptions": [],
+      "scheduled": false,
+      "from": "23:00",
+      "to": "08:00",
+      "skipUntil": 0
+    },
+    "rules": []
+  },
+  "power": {
+    "alerts": true,
+    "lowPercent": 15,
+    "criticalPercent": 5
+  },
+  "tray": {
+    "hidden": [],
+    "showPassive": false
+  },
+  "wallpaper": {
+    "directory": "~/Pictures/Wallpapers",
+    "paletteScript": "",
+    "pathFile": ""
+  },
+  "screenshot": {
+    "directory": "",
+    "copy": true
+  },
+  "clipboard": {
+    "recording": true,
+    "maxItems": 750
+  },
+  "weather": {
+    "enabled": true,
+    "provider": "open-meteo",
+    "autoLocate": true,
+    "city": "",
+    "coordinates": "",
+    "units": "celsius"
+  },
+  "usage": {
+    "enabled": true
+  },
+  "applications": {
+    "terminal": "auto"
+  },
+  "launcher": {
+    "widthPercent": 45
   },
   "modules": {
     "disabled": []
@@ -15,6 +77,11 @@
     "top": {
       "visibility": "always",
       "widgets": [
+        {
+          "type": "updates",
+          "id": "updates",
+          "section": "start"
+        },
         {
           "type": "workspaces",
           "id": "workspaces",
@@ -26,6 +93,26 @@
           "section": "center"
         },
         {
+          "type": "performance",
+          "id": "performance",
+          "section": "end"
+        },
+        {
+          "type": "audio",
+          "id": "audio",
+          "section": "end"
+        },
+        {
+          "type": "bluetooth",
+          "id": "bluetooth",
+          "section": "end"
+        },
+        {
+          "type": "network",
+          "id": "network",
+          "section": "end"
+        },
+        {
           "type": "clock",
           "id": "clock",
           "section": "end"
@@ -34,7 +121,13 @@
     },
     "bottom": {
       "visibility": "always",
-      "widgets": []
+      "widgets": [
+        {
+          "type": "media",
+          "id": "media",
+          "section": "center"
+        }
+      ]
     },
     "left": {
       "visibility": "always",
@@ -42,7 +135,27 @@
     },
     "right": {
       "visibility": "always",
-      "widgets": []
+      "widgets": [
+        {
+          "type": "dashboard",
+          "id": "dashboard",
+          "section": "start"
+        },
+        {
+          "type": "tray",
+          "id": "tray",
+          "section": "end"
+        },
+        {
+          "type": "notifications",
+          "id": "notifications",
+          "section": "end"
+        }
+      ]
     }
+  },
+  "layouts": {
+    "active": "",
+    "profiles": []
   }
 }

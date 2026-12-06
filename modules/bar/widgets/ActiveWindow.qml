@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components.text
+import qs.services.config
 import qs.services.hyprland
 
 // Active window title (COMPONENT_SPECS.md §9.5): the title of the window last
@@ -33,5 +34,5 @@ TextLabel {
     // TextLabel elides on the right; middle elision keeps the application name
     // at the end of most titles visible.
     elide: Text.ElideMiddle
-    Accessible.name: root.title === "" ? "" : `Active window: ${root.title}`
+    Accessible.name: root.title === "" ? "" : TranslationService.tr("window.active", { title: root.title })
 }

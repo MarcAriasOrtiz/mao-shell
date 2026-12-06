@@ -20,8 +20,10 @@ Singleton {
     // "wallust" when the Wallust palette is in use, otherwise "fallback".
     readonly property string paletteSource: d.paletteSource
 
-    // File written by the mao-shell Wallust template.
-    readonly property string palettePath: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mao-shell/wallust.json`
+    // File written by the mao-shell Wallust template. MAO_SHELL_THEME_PALETTE
+    // replaces it (development sessions, with a Wallust of their own).
+    readonly property string palettePath: Quickshell.env("MAO_SHELL_THEME_PALETTE")
+        || `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mao-shell/wallust.json`
 
     // "ready", or "degraded" when the Wallust file exists but is invalid (the
     // fallback palette is then in use). A missing file is not an error.
@@ -90,6 +92,21 @@ Singleton {
     readonly property real overlayOpacity: d.built.tokens.overlayOpacity
     readonly property real disabledOpacity: d.built.tokens.disabledOpacity
     readonly property bool blurEnabled: d.built.tokens.blurEnabled
+
+    // Shows a Wallust palette now, ahead of the palette file (the wallpaper
+    // selector uses the one it made beforehand for the image just applied;
+    // the file, rewritten by Wallust a moment later, has the same colours).
+    // Returns false when `raw` is not a valid palette.
+    function adoptPalette(raw: var): bool {
+        const r = Logic.validatePalette(raw);
+        if (!r.ok) {
+            console.warn(log, `adoptPalette: ${r.error}`);
+            return false;
+        }
+        d.paletteError = "";
+        d.usePalette(r.palette, "wallust");
+        return true;
+    }
 
     QtObject {
         id: d

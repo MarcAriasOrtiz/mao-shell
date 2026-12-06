@@ -9,11 +9,25 @@ import "panelLogic.js" as Logic
 // monitor, and in which mode ("hover" or "pinned"; see panelLogic.js). Bars
 // and modules read it and request changes; they never keep their own copy.
 //
-// A panel is named after the widget id that owns it. An empty screen name
-// means the first monitor.
+// A bar panel is named after the widget id that owns it. Surfaces (OverlayHost
+// and LateralPanel in components/panels) register their name and have
+// priority over a widget with the same id. Only one panel or surface is open
+// at a time. An empty screen name means the focused monitor (preferredScreen,
+// set by HyprlandService), or the first one.
 //
-// IPC: `qs ipc call panels open <name> [screen]`, `close`,
-// `toggle <name> [screen]` and `status` (JSON { name, screen, mode }).
+// Subpanels: openSubpanel, closeSubpanel and back (Escape or back arrow).
+// Views: showView selects the main view of the open surface.
+//
+// Confirmations: confirm(request) with { title, confirmText, message?, icon?,
+// destructive? (default true) } returns an id, or 0 when it is refused (invalid,
+// or another one is open). answered(id, accepted) follows exactly once; any
+// change of panel or the loss of the monitor answers it with false. It is
+// shown by the open surface, or on its own (modules/dialogs).
+//
+// IPC: `qs ipc call panels open <name> <screen>`, `close`, `toggle <name>
+// <screen>`, `view <name>`, `subpanel <name>`, `back` and `status` (JSON
+// { name, screen, mode, view, subpanels, dialog }). A dialog can be cancelled
+// (`back`) but not accepted by IPC.
 Singleton {
     id: root
 
@@ -24,13 +38,96 @@ Singleton {
     readonly property string activeScreen: d.state.screen
     readonly property string mode: d.state.mode
 
+    readonly property string view: d.state.view
+    readonly property var subpanels: d.state.subpanels
+    // The pending confirmation, or null.
+    readonly property var dialog: d.dialog
+    // Whether the open surface shows the dialog itself.
+    readonly property bool surfaceOpen: root.mode === "pinned" && root.isSurface(root.activeName)
+    property string preferredScreen: ""
+
+    signal answered(id: int, accepted: bool)
+
+    function isSurface(name: string): bool {
+        return d.surfaces.includes(name);
+    }
+
+    function registerSurface(name: string) {
+        if (!Logic.isValidName(name) || d.surfaces.includes(name)) {
+            console.warn(log, `cannot register surface "${name}": invalid or duplicate name`);
+            return;
+        }
+        d.surfaces = d.surfaces.concat([name]);
+    }
+
+    function unregisterSurface(name: string) {
+        root.close(name);
+        d.surfaces = d.surfaces.filter(n => n !== name);
+    }
+
+    function showView(view: string) {
+        d.apply(Logic.setView(d.state, view), `view ${view}`);
+    }
+
+    function openSubpanel(name: string) {
+        d.apply(Logic.openSubpanel(d.state, name), `subpanel ${name}`);
+    }
+
+    function closeSubpanel(name: string) {
+        d.apply(Logic.closeSubpanel(d.state, name), `close subpanel ${name}`);
+    }
+
+    function closeSubpanels() {
+        d.apply(Logic.closeSubpanels(d.state), "close subpanels");
+    }
+
+    // Dialog, then newest subpanel, then the panel.
+    function back() {
+        if (d.dialog !== null)
+            root.answer(d.dialog.id, false);
+        else
+            d.apply(Logic.back(d.state), "back");
+    }
+
+    function confirm(request): int {
+        if (d.dialog !== null) {
+            console.warn(log, "confirmation refused: another one is open");
+            return 0;
+        }
+        const screen = root.surfaceOpen ? root.activeScreen : root.resolveScreen("");
+        const built = Logic.buildDialog(request, d.nextId, screen);
+        if (!built.ok) {
+            console.warn(log, `confirmation refused: ${built.error}`);
+            return 0;
+        }
+        if (!root.surfaceOpen)
+            root.close("");
+        d.nextId += 1;
+        d.dialog = built.dialog;
+        console.debug(log, `confirmation ${built.dialog.id} on "${screen}"`);
+        return built.dialog.id;
+    }
+
+    function answer(id: int, accepted: bool) {
+        if (d.dialog === null || d.dialog.id !== id)
+            return;
+        d.dialog = null;
+        console.debug(log, `confirmation ${id}: ${accepted ? "accepted" : "cancelled"}`);
+        root.answered(id, accepted);
+    }
+
     function resolveScreen(screen: string): string {
         if (screen !== "")
             return screen;
+        if (root.preferredScreen !== "")
+            return root.preferredScreen;
         return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
     }
 
     function open(name: string, screen: string, mode: string) {
+        // Hovering a bar never cancels a pending confirmation.
+        if (mode === "hover" && d.dialog !== null)
+            return;
         d.apply(Logic.open(d.state, name, root.resolveScreen(screen), mode), `open ${name}`);
     }
 
@@ -54,12 +151,29 @@ Singleton {
         id: d
 
         property var state: Logic.CLOSED
+        property var surfaces: []
+        property var dialog: null
+        property int nextId: 1
+        property var screenNames: Quickshell.screens.map(s => s.name)
+        property var lastScreenNames: []
+
+        onScreenNamesChanged: {
+            const before = d.lastScreenNames;
+            d.lastScreenNames = d.screenNames;
+            if (d.dialog !== null && Logic.screenRemoved(d.dialog.screen, before, d.screenNames))
+                root.answer(d.dialog.id, false);
+            d.apply(Logic.screensChanged(d.state, before, d.screenNames), "monitor removed");
+        }
 
         function apply(next, reason) {
             if (Logic.same(next, d.state))
                 return;
+            // Before the change, so the dialog is not shown again elsewhere.
+            if (!Logic.samePanel(next, d.state) && d.dialog !== null)
+                root.answer(d.dialog.id, false);
             d.state = next;
-            console.debug(log, `${reason}: ${next.name === "" ? "closed" : `${next.name} on "${next.screen}" (${next.mode})`}`);
+            const extra = [next.view].concat(next.subpanels).filter(n => n !== "").join(", ");
+            console.debug(log, `${reason}: ${next.name === "" ? "closed" : `${next.name} on "${next.screen}" (${next.mode})`}${extra === "" ? "" : ` [${extra}]`}`);
         }
     }
 
@@ -91,8 +205,30 @@ Singleton {
             return "ok";
         }
 
+        function view(name: string): string {
+            root.showView(name);
+            return root.view === name ? "ok" : "error: not shown";
+        }
+
+        function subpanel(name: string): string {
+            root.openSubpanel(name);
+            return root.subpanels.includes(name) ? "ok" : "error: not opened";
+        }
+
+        function back(): string {
+            root.back();
+            return "ok";
+        }
+
         function status(): string {
-            return JSON.stringify({ name: root.activeName, screen: root.activeScreen, mode: root.mode });
+            return JSON.stringify({
+                name: root.activeName,
+                screen: root.activeScreen,
+                mode: root.mode,
+                view: root.view,
+                subpanels: root.subpanels,
+                dialog: root.dialog !== null ? root.dialog.id : 0
+            });
         }
     }
 }

@@ -33,7 +33,7 @@ The following documents are mandatory project-level references:
 4. `COMPONENT_SPECS.md`
 5. `DESIGN_PATTERNS.md`
 
-Read `CHANGELOG.md` when it exists and when historical implementation context is relevant. Read applicable skills under `ai_docs/skills/` before performing specialized work.
+Read `CHANGELOG.md` when it exists and when historical implementation context is relevant. `TASKS_ARCHIVE.md` holds the tasks of completed phases; read it only when the history of one of them is needed. Read applicable skills under `ai_docs/skills/` before performing specialized work.
 
 All agent-support material (skills and other AI-facing documentation) lives in `ai_docs/`. Tool-specific entry points (`CLAUDE.md`, `.claude/skills` → `ai_docs/skills`, `opencode.json`) only point to these documents and must not duplicate their content.
 
@@ -46,6 +46,7 @@ All agent-support material (skills and other AI-facing documentation) lives in `
 | `TASKS.md` | Defines actionable work, task status, priorities, dependencies and acceptance criteria. |
 | `COMPONENT_SPECS.md` | Defines product requirements and expected component behavior. |
 | `DESIGN_PATTERNS.md` | Defines architecture, implementation patterns and conventions. |
+| `TASKS_ARCHIVE.md` | Keeps the tasks of completed phases, moved unchanged from `TASKS.md` when the next phase starts. |
 | `CHANGELOG.md` | Records meaningful changes that have actually been implemented. |
 | `ai_docs/skills/` | Provides specialized procedures and technical guidance for relevant tasks. |
 
@@ -686,7 +687,7 @@ Verify:
 - Accessibility.
 - Configuration persistence.
 
-Run `scripts/check.sh` when available.
+Run `scripts/check.sh` when available. While working on one area, run only the relevant checks with `--only` (for example `--only qmllint,wallpaper-service`) and read the log it writes instead of running the full suite again; run the full suite before committing.
 
 Never claim a test passed if it was not actually executed.
 
@@ -723,7 +724,7 @@ Use Git to keep development changes understandable and reversible.
 
 - Make focused changes.
 - Avoid unrelated modifications.
-- Keep commits logically grouped.
+- Keep commits logically grouped. Commit large tasks in steps (for example service, then interface, then documentation) as each step passes its checks, so that little work is left uncommitted.
 - Do not overwrite unrelated user changes.
 - Inspect the working tree before making broad modifications.
 - Do not discard uncommitted user work.

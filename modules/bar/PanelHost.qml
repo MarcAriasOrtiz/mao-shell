@@ -10,7 +10,8 @@ import "barLogic.js" as Logic
 // it (`durationNormal`, instant with reduced motion) and hosts its content.
 //
 // Hover panels close `PANEL_CLOSE_DELAY_MS` after the pointer has left both
-// the trigger and the panel. Pinned panels take keyboard focus here; Escape
+// the trigger and the panel, and never while a button pressed inside is held (a
+// drag may leave the panel). Pinned panels take keyboard focus here; Escape
 // closes them (click-outside is handled by the frame's focus grab).
 FocusScope {
     id: root
@@ -20,7 +21,7 @@ FocusScope {
     required property var screenScope
 
     readonly property bool open: PanelService.activeName !== "" && PanelService.activeScreen === (root.screenScope?.name ?? "")
-    readonly property var host: root.open ? root.frame.findHost(PanelService.activeName) : null
+    readonly property var host: root.open && !PanelService.isSurface(PanelService.activeName) ? root.frame.findHost(PanelService.activeName) : null
     readonly property bool pinned: root.host !== null && PanelService.mode === "pinned"
     // The last host shown, kept while the panel animates closed.
     property var shownHost: null
@@ -82,7 +83,10 @@ FocusScope {
         if (root.pinned)
             root.forceActiveFocus();
     }
-    Keys.onEscapePressed: PanelService.close("")
+    Keys.onEscapePressed: event => {
+        if (!event.isAutoRepeat)
+            PanelService.back();
+    }
 
     // Content stays at the bar's far side of the panel, so it slides in with
     // the panel instead of being squeezed.
@@ -112,7 +116,20 @@ FocusScope {
         id: hover
     }
 
-    readonly property bool pointerInside: hover.hovered || (root.shownHost?.hovered ?? false)
+    // A button pressed inside the panel is still down.
+    readonly property alias held: press.active
+
+    // Above the content, so it sees every press; it never takes one.
+    Item {
+        anchors.fill: parent
+        z: 1
+
+        PointHandler {
+            id: press
+        }
+    }
+
+    readonly property bool pointerInside: hover.hovered || root.held || (root.shownHost?.hovered ?? false)
 
     function updateCloseDelay() {
         if (root.open && PanelService.mode === "hover" && !root.pointerInside)

@@ -8,8 +8,32 @@
 // idle includes iowait. Counters are cumulative since boot.
 function parseCpuStat(text) {
     const line = String(text ?? "").split("\n").find(l => /^cpu\s/.test(l));
-    if (!line)
-        return null;
+    return line ? parseCpuLine(line) : null;
+}
+
+// /proc/stat: { <core number>: { total, idle } } for every online core.
+function parseCoreStat(text) {
+    const cores = {};
+    for (const line of String(text ?? "").split("\n")) {
+        const match = /^cpu(\d+)\s/.exec(line);
+        const sample = match ? parseCpuLine(line) : null;
+        if (sample !== null)
+            cores[match[1]] = sample;
+    }
+    return cores;
+}
+
+// [{ core, usage }] between two parseCoreStat samples, in core order. A core
+// that was offline in either one is left out.
+function coreUsage(previous, current) {
+    if (!previous || !current)
+        return [];
+    return Object.keys(current).map(Number).sort((a, b) => a - b)
+        .map(core => ({ core: core, usage: cpuUsage(previous[core], current[core]) }))
+        .filter(c => c.usage !== null);
+}
+
+function parseCpuLine(line) {
     const fields = line.trim().split(/\s+/).slice(1).map(Number);
     if (fields.length < 4 || fields.some(n => !Number.isFinite(n) || n < 0))
         return null;
@@ -49,11 +73,11 @@ function parseMeminfo(text) {
 }
 
 // nvidia-smi --query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu
-//            --format=csv,noheader,nounits
+//            (and fan.speed) --format=csv,noheader,nounits
 // One GPU per line: { index, name, utilization, memoryUsedMiB, memoryTotalMiB,
-// temperature }. Fields nvidia-smi reports as "[N/A]" or "[Not Supported]"
+// temperature, fanPercent }. Fields nvidia-smi reports as "[N/A]" or "[Not Supported]"
 // are null. Malformed lines are skipped.
-const GPU_QUERY = "index,name,utilization.gpu,memory.used,memory.total,temperature.gpu";
+const GPU_QUERY = "index,name,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed";
 
 function parseNvidiaSmi(text) {
     const gpus = [];
@@ -61,7 +85,7 @@ function parseNvidiaSmi(text) {
         if (line.trim() === "")
             continue;
         const f = line.split(",").map(s => s.trim());
-        if (f.length !== 6 || !/^\d+$/.test(f[0]))
+        if (f.length !== 7 || !/^\d+$/.test(f[0]))
             continue;
         gpus.push({
             index: Number(f[0]),
@@ -69,18 +93,20 @@ function parseNvidiaSmi(text) {
             utilization: number(f[2]),
             memoryUsedMiB: number(f[3]),
             memoryTotalMiB: number(f[4]),
-            temperature: number(f[5])
+            temperature: number(f[5]),
+            fanPercent: number(f[6])
         });
     }
     return gpus;
 }
 
 // Output of HWMON_SCRIPT: "<path>:<content>" lines for every hwmon chip's
-// name, temp*_label and temp*_input file. Returns the temperature sensors:
+// name, temp* and fan* label and input file. parseHwmonListing returns the
+// temperature sensors, parseFans the fans:
 // [{ chip, index, label, inputPath, celsius }] ordered by chip path and index.
 // A fixed script (no interpolated values): `find` cannot walk sysfs reliably
 // (symlink loops), so the shell expands the globs and grep prints each file.
-const HWMON_SCRIPT = 'grep -Hs "" /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp*_label /sys/class/hwmon/hwmon*/temp*_input; exit 0';
+const HWMON_SCRIPT = 'grep -Hs "" /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp*_label /sys/class/hwmon/hwmon*/temp*_input /sys/class/hwmon/hwmon*/fan*_label /sys/class/hwmon/hwmon*/fan*_input; exit 0';
 
 function parseHwmonListing(text) {
     const chips = {};
@@ -114,6 +140,31 @@ function parseHwmonListing(text) {
         }
     }
     return sensors;
+}
+
+// The fans of the same output: [{ id, label, inputPath }]. label is "" when the
+// chip gives none.
+function parseFans(text) {
+    const fans = {};
+    for (const line of String(text ?? "").split("\n")) {
+        const match = /^((\/sys\/class\/hwmon\/hwmon\d+)\/fan(\d+))_(label|input):(.*)$/.exec(line);
+        if (!match)
+            continue;
+        const fan = fans[match[1]] ?? (fans[match[1]] = { dir: match[2], number: Number(match[3]), label: "", input: "" });
+        if (match[4] === "label")
+            fan.label = match[5].trim();
+        else
+            fan.input = `${match[1]}_input`;
+    }
+    return Object.values(fans).filter(f => f.input !== "")
+        .sort((a, b) => byHwmonNumber(a.dir, b.dir) || a.number - b.number)
+        .map(f => ({ id: f.input, label: f.label, inputPath: f.input }));
+}
+
+// A fan*_input value in RPM, or null.
+function parseRpm(text) {
+    const value = String(text ?? "").trim();
+    return /^\d+$/.test(value) ? Number(value) : null;
 }
 
 // The sensors shown by default, as [{ id, kind, label, inputPath }]:

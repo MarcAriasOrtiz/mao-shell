@@ -17,6 +17,15 @@ prints "done <command>" when handled:
     device <hci0> <address> <icon> <paired> <name>   add a device
     connected <address> <true|false>                 change from outside
     battery <address> <0..100|none>                  add, change or remove Battery1
+    pairing <address> <mode>                         how Pair goes (default "simple"):
+                                                     simple, fail, confirm (123456),
+                                                     passkey (the right one is 654321),
+                                                     pin (the right one is 0000),
+                                                     show-passkey (123456), show-pin (4321),
+                                                     authorize. The show modes end with
+    typed <address>                                  the code typed on the device
+    connecting <address> <ok|fail>                   how Connect goes (default "ok")
+    nearby <address> <icon> <name>                   appears while discovering
     remove <address>                                 remove a device
     stop                                             remove everything, then quit
     quit                                             quit at once
@@ -34,6 +43,7 @@ BLUEZ = "org.bluez"
 OM = "org.freedesktop.DBus.ObjectManager"
 PROPS = "org.freedesktop.DBus.Properties"
 ADAPTER, DEVICE, BATTERY = "org.bluez.Adapter1", "org.bluez.Device1", "org.bluez.Battery1"
+AGENTS, AGENT = "org.bluez.AgentManager1", "org.bluez.Agent1"
 
 SIGNATURES = {
     ADAPTER: {"Address": "s", "Name": "s", "Alias": "s", "Powered": "b", "PowerState": "s",
@@ -43,6 +53,7 @@ SIGNATURES = {
              "Paired": "b", "Bonded": "b", "Trusted": "b", "Blocked": "b", "WakeAllowed": "b",
              "Adapter": "o"},
     BATTERY: {"Percentage": "y"},
+    AGENTS: {},
 }
 WRITABLE = {"Powered", "Discoverable", "DiscoverableTimeout", "Pairable", "PairableTimeout",
             "Alias", "Trusted", "Blocked", "WakeAllowed"}
@@ -51,6 +62,9 @@ METHODS = {
              '<method name="RemoveDevice"><arg direction="in" type="o"/></method>',
     DEVICE: '<method name="Connect"/><method name="Disconnect"/><method name="Pair"/>'
             '<method name="CancelPairing"/>',
+    AGENTS: '<method name="RegisterAgent"><arg direction="in" type="o"/><arg direction="in" type="s"/></method>'
+            '<method name="UnregisterAgent"><arg direction="in" type="o"/></method>'
+            '<method name="RequestDefaultAgent"><arg direction="in" type="o"/></method>',
 }
 
 
@@ -74,7 +88,16 @@ class Fake:
         self.conn = conn
         self.objects = {}   # path -> {iface: {prop: value}}
         self.ids = {}       # (path, iface) -> registration id
+        self.modes = {}     # address -> pairing mode
+        self.connects = {}  # address -> "ok" or "fail"
+        self.nearby = []    # (address, icon, name), added while discovering
+        self.agents = {}    # sender -> agent path
+        self.pairing = {}   # device path -> (invocation, sender)
         conn.register_object("/", OM_INFO, self.on_om_call, None, None)
+        self.add("/org/bluez", AGENTS, {})
+        # As BlueZ does, a client that leaves the bus loses its agent and its pairing.
+        conn.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+                              "/org/freedesktop/DBus", None, Gio.DBusSignalFlags.NONE, self.on_owner)
 
     # Object manager --------------------------------------------------------
     def variants(self, path, iface):
@@ -125,11 +148,34 @@ class Fake:
         self.change(path, iface, **changes)
         return True
 
-    def on_call(self, _conn, _sender, path, iface, method, _params, invocation):
+    def on_call(self, _conn, sender, path, iface, method, params, invocation):
         target = self.objects[path][DEVICE]["Address"] if iface == DEVICE else path.rsplit("/", 1)[-1]
         print(f"call {method} {target}", flush=True)
-        if method in ("Connect", "Disconnect"):
-            GLib.timeout_add(100, self.finish, path, method == "Connect")
+        if iface == AGENTS:
+            if method == "RegisterAgent":
+                self.agents[sender] = params.unpack()[0]
+            elif method == "UnregisterAgent":
+                self.agents.pop(sender, None)
+        elif method == "Pair":
+            self.pair(path, sender, invocation)
+            return
+        elif method == "CancelPairing":
+            self.cancel(path)
+        elif method == "Connect":
+            GLib.timeout_add(100, self.finish_connect, path, invocation)
+            return
+        elif method == "Disconnect":
+            GLib.timeout_add(100, self.finish, path, False)
+        elif method == "StartDiscovery":
+            self.change(path, ADAPTER, Discovering=True)
+            for address, icon, name in self.nearby:
+                if not [p for p in self.objects if self.objects[p].get(DEVICE, {}).get("Address") == address]:
+                    self.add_device(path, address, icon, False, name)
+        elif method == "StopDiscovery":
+            self.change(path, ADAPTER, Discovering=False)
+        elif method == "RemoveDevice":
+            removed = params.unpack()[0]
+            self.drop(removed, list(self.objects[removed]))
         invocation.return_value(None)
 
     def finish(self, path, connected):
@@ -137,12 +183,92 @@ class Fake:
             self.change(path, DEVICE, Connected=connected)
         return False
 
+    def finish_connect(self, path, invocation):
+        if path not in self.objects or self.connects.get(self.objects[path][DEVICE]["Address"]) == "fail":
+            invocation.return_dbus_error("org.bluez.Error.Failed", "br-connection-page-timeout")
+        else:
+            self.finish(path, True)
+            invocation.return_value(None)
+        return False
+
+    # Pairing -----------------------------------------------------------------
+    def pair(self, path, sender, invocation):
+        mode = self.modes.get(self.objects[path][DEVICE]["Address"], "simple")
+        agent = self.agents.get(sender) or next(iter(self.agents.values()), None)
+        owner = sender if sender in self.agents else next(iter(self.agents), None)
+        self.pairing[path] = (invocation, sender)
+        print(f"agent {'none' if agent is None else 'own' if owner == sender else 'default'}", flush=True)
+        if mode == "simple":
+            GLib.timeout_add(100, self.end_pair, path, "")
+        elif mode == "fail":
+            GLib.timeout_add(100, self.end_pair, path, "AuthenticationFailed")
+        elif agent is None:
+            self.end_pair(path, "AuthenticationRejected")
+        else:
+            args = {
+                "confirm": ("RequestConfirmation", "(ou)", (path, 123456), None, lambda r: True),
+                "authorize": ("RequestAuthorization", "(o)", (path,), None, lambda r: True),
+                "passkey": ("RequestPasskey", "(o)", (path,), "(u)", lambda r: r == (654321,)),
+                "pin": ("RequestPinCode", "(o)", (path,), "(s)", lambda r: r == ("0000",)),
+                "show-passkey": ("DisplayPasskey", "(ouq)", (path, 123456, 0), None, None),
+                "show-pin": ("DisplayPinCode", "(os)", (path, "4321"), None, None),
+            }[mode]
+            method, signature, values, reply, right = args
+            self.conn.call(owner, agent, AGENT, method, GLib.Variant(signature, values),
+                           GLib.VariantType(reply) if reply else None, Gio.DBusCallFlags.NONE, -1, None,
+                           self.on_agent, (path, right))
+
+    def on_agent(self, conn, result, data):
+        path, right = data
+        try:
+            reply = conn.call_finish(result)
+        except GLib.Error:
+            self.end_pair(path, "AuthenticationRejected")
+            return
+        if right is not None:
+            self.end_pair(path, "" if right(reply.unpack() if reply else ()) else "AuthenticationFailed")
+
+    def end_pair(self, path, error):
+        invocation, _sender = self.pairing.pop(path, (None, None))
+        if invocation is None:
+            return False
+        if error:
+            invocation.return_dbus_error(f"org.bluez.Error.{error}", error)
+        else:
+            self.change(path, DEVICE, Paired=True, Bonded=True, Connected=True)
+            invocation.return_value(None)
+        return False
+
+    def cancel(self, path):
+        sender = self.pairing.get(path, (None, None))[1]
+        for owner, agent in self.agents.items():
+            if owner == sender or sender not in self.agents:
+                self.conn.call(owner, agent, AGENT, "Cancel", None, None, Gio.DBusCallFlags.NONE, -1, None, None)
+                break
+        self.end_pair(path, "AuthenticationCanceled")
+
+    def on_owner(self, _conn, _sender, _path, _iface, _signal, params):
+        name, _old, new = params.unpack()
+        if new != "":
+            return
+        self.agents.pop(name, None)
+        for path, (_invocation, sender) in list(self.pairing.items()):
+            if sender == name:
+                print("pairing abandoned", flush=True)
+                self.pairing.pop(path)
+
     # Commands from the test ---------------------------------------------------
     def devices(self, adapter):
         return [p for p in self.objects if p.startswith(adapter + "/")]
 
     def device_path(self, address):
         return [p for p in self.objects if self.objects[p].get(DEVICE, {}).get("Address") == address][0]
+
+    def add_device(self, adapter, address, icon, paired, name):
+        self.add(f"{adapter}/dev_{address.replace(':', '_')}", DEVICE, {
+            "Address": address, "Name": name, "Alias": name, "Icon": icon, "Connected": False,
+            "Paired": paired, "Bonded": paired, "Trusted": False, "Blocked": False,
+            "WakeAllowed": False, "Adapter": adapter})
 
     def command(self, line):
         cmd, *args = line.split()
@@ -156,11 +282,7 @@ class Fake:
             self.change(f"/org/bluez/{args[0]}", ADAPTER, Powered=state == "on", PowerState=state)
         elif cmd == "device":
             adapter, address, icon, paired, name = args[0], args[1], args[2], args[3] == "true", " ".join(args[4:])
-            path = f"/org/bluez/{adapter}/dev_{address.replace(':', '_')}"
-            self.add(path, DEVICE, {
-                "Address": address, "Name": name, "Alias": name, "Icon": icon, "Connected": False,
-                "Paired": paired, "Bonded": paired, "Trusted": False, "Blocked": False,
-                "WakeAllowed": False, "Adapter": f"/org/bluez/{adapter}"})
+            self.add_device(f"/org/bluez/{adapter}", address, icon, paired, name)
         elif cmd == "connected":
             self.change(self.device_path(args[0]), DEVICE, Connected=args[1] == "true")
         elif cmd == "battery":
@@ -171,6 +293,14 @@ class Fake:
                 self.change(path, BATTERY, Percentage=int(args[1]))
             else:
                 self.add(path, BATTERY, {"Percentage": int(args[1])})
+        elif cmd == "pairing":
+            self.modes[args[0]] = args[1]
+        elif cmd == "typed":
+            self.end_pair(self.device_path(args[0]), "")
+        elif cmd == "connecting":
+            self.connects[args[0]] = args[1]
+        elif cmd == "nearby":
+            self.nearby.append((args[0], args[1], " ".join(args[2:])))
         elif cmd == "remove":
             path = self.device_path(args[0])
             self.drop(path, list(self.objects[path]))

@@ -1,0 +1,239 @@
+.pragma library
+.import "../weather/weatherLogic.js" as Weather
+.import "../notifications/dndLogic.js" as Dnd
+.import "../notifications/notificationLogic.js" as Notifications
+.import "barSettingsLogic.js" as BarSettings
+
+// Settings catalogue of the settings window (COMPONENT_SPECS.md §34.2): its
+// sections, their fields and how each value is checked before ConfigService
+// saves it. Pure, so it can be unit tested.
+//
+// A field is { path, kind, ... }:
+//   kind "toggle": a boolean;
+//   kind "choice": one of `options` (strings);
+//   kind "number": an integer between `min` and `max`;
+//   kind "text":   a string of at most `max` characters, checked by `check`
+//                  ("coordinates", "path": absolute or "~/...", or none);
+//   kind "time":   "HH:mm";
+//   kind "apps":   a list of application names (Do Not Disturb exceptions);
+//   kind "rules":  the notification rules by application,
+//                  [{ app, urgency?, kind? }] (notificationLogic.js);
+//   kind "icons":  icon names that keep the base icon (the icon editor);
+//   kind "widgets": the widget list of the bar `edge` (barSettingsLogic.js,
+//                  edited by the widget editor);
+//   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
+//                  (BindService); `path` is not a setting and nothing is saved.
+// Its texts are the translation keys settings.field.<path>.label and
+// .description; a choice's option texts are settings.option.<path>.<value>.
+// ConfigService checks the type again; ranges and options are checked here.
+
+const SECTIONS = [
+    { id: "language", icon: "language", fields: [
+        { path: "language", kind: "choice", options: ["auto", "es", "en"] }
+    ] },
+    { id: "accessibility", icon: "visibility", fields: [
+        { path: "accessibility.reducedMotion", kind: "toggle" },
+        { path: "accessibility.highContrast", kind: "toggle" }
+    ] },
+    { id: "notifications", icon: "bell", fields: [
+        { path: "notifications.popups", kind: "toggle" },
+        { path: "notifications.maxCards", kind: "number", min: 1, max: 6 },
+        { path: "notifications.dnd.scheduled", kind: "toggle" },
+        { path: "notifications.dnd.from", kind: "time" },
+        { path: "notifications.dnd.to", kind: "time" },
+        { path: "notifications.dnd.allowCritical", kind: "toggle" },
+        { path: "notifications.dnd.exceptions", kind: "apps" },
+        { path: "notifications.rules", kind: "rules" }
+    ] },
+    { id: "clipboard", icon: "clipboard", fields: [
+        { path: "clipboard.recording", kind: "toggle" },
+        { path: "clipboard.maxItems", kind: "number", min: 10, max: 5000 }
+    ] },
+    { id: "wallpaper", icon: "image", fields: [
+        { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
+    ] },
+    { id: "screenshot", icon: "camera", fields: [
+        { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
+        { path: "screenshot.copy", kind: "toggle" }
+    ] },
+    { id: "icons", icon: "image", fields: [
+        { path: "icons.custom", kind: "toggle" },
+        { path: "icons.base", kind: "icons" }
+    ] },
+    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
+        { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
+        { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
+    ])) },
+    { id: "shortcuts", icon: "keyboard", fields: [
+        { path: "shortcuts", kind: "shortcuts" }
+    ] },
+    { id: "weather", icon: "weather-partly", fields: [
+        { path: "weather.enabled", kind: "toggle" },
+        { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
+        { path: "weather.autoLocate", kind: "toggle" },
+        { path: "weather.city", kind: "text", max: 100 },
+        { path: "weather.coordinates", kind: "text", max: 40, check: "coordinates" }
+    ] },
+    { id: "system", icon: "battery", fields: [
+        { path: "power.alerts", kind: "toggle" },
+        { path: "power.lowPercent", kind: "number", min: 5, max: 50 },
+        { path: "power.criticalPercent", kind: "number", min: 1, max: 30 }
+    ] }
+];
+
+function sectionIds() {
+    return SECTIONS.map(s => s.id);
+}
+
+function section(id) {
+    return SECTIONS.find(s => s.id === id) ?? null;
+}
+
+function field(path) {
+    for (const s of SECTIONS) {
+        const f = s.fields.find(x => x.path === path);
+        if (f)
+            return f;
+    }
+    return null;
+}
+
+function sectionOf(path) {
+    return SECTIONS.find(s => s.fields.some(f => f.path === path))?.id ?? "";
+}
+
+// A list as a plain array: values that went through a typed QML function
+// argument arrive as list objects without Array.isArray. null otherwise.
+function list(value) {
+    if (Array.isArray(value))
+        return value;
+    return value !== null && typeof value === "object" && typeof value.length === "number" ? Array.from(value) : null;
+}
+
+// Checks a new value of the field at `path`, given the current settings
+// `values`. Returns { value, error }: the value to save (text trimmed, a
+// number rounded) and "" — or a translation key (settings.error.*) with the
+// value unchanged.
+function validate(path, value, values) {
+    const f = field(path);
+    if (f === null)
+        return { value: value, error: "settings.error.unknown" };
+    if (f.kind === "toggle")
+        return typeof value === "boolean" ? { value: value, error: "" } : { value: value, error: "settings.error.type" };
+    if (f.kind === "choice")
+        return f.options.includes(value) ? { value: value, error: "" } : { value: value, error: "settings.error.option" };
+    if (f.kind === "number") {
+        const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+        if (typeof n !== "number" || !isFinite(n))
+            return { value: value, error: "settings.error.number" };
+        const rounded = Math.round(n);
+        if (rounded < f.min || rounded > f.max)
+            return { value: value, error: "settings.error.range" };
+        if (path === "power.criticalPercent" && rounded >= Number(values?.power?.lowPercent ?? 15))
+            return { value: value, error: "settings.error.criticalAboveLow" };
+        if (path === "power.lowPercent" && rounded <= Number(values?.power?.criticalPercent ?? 5))
+            return { value: value, error: "settings.error.lowBelowCritical" };
+        return { value: rounded, error: "" };
+    }
+    if (f.kind === "text") {
+        if (typeof value !== "string")
+            return { value: value, error: "settings.error.type" };
+        // eslint-disable-next-line no-control-regex
+        const text = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+        if (text.length > f.max)
+            return { value: value, error: "settings.error.tooLong" };
+        // A folder or file: absolute, or below the home directory ("~/...").
+        if (f.check === "path" && text !== "" && !/^(\/|~\/|~$)/.test(text))
+            return { value: value, error: "settings.error.path" };
+        if (f.check === "coordinates" && text !== "" && Weather.parseCoordinates(text) === null)
+            return { value: value, error: "settings.error.coordinates" };
+        return { value: text, error: "" };
+    }
+    if (f.kind === "time")
+        return typeof value === "string" && Dnd.minutes(value.trim()) !== null ? { value: value.trim(), error: "" } : { value: value, error: "settings.error.time" };
+    if (f.kind === "apps") {
+        const items = list(value);
+        if (items === null || items.length > 100)
+            return { value: value, error: "settings.error.type" };
+        const apps = [];
+        for (const item of items) {
+            const app = typeof item === "string" ? Notifications.text(item, Notifications.MAX_APP, false) : "";
+            if (app === "")
+                return { value: value, error: "settings.error.app" };
+            if (!apps.includes(app))
+                apps.push(app);
+        }
+        return { value: apps, error: "" };
+    }
+    if (f.kind === "icons") {
+        const items = list(value);
+        if (items === null || items.length > 500)
+            return { value: value, error: "settings.error.type" };
+        if (!items.every(n => typeof n === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(n)))
+            return { value: value, error: "settings.error.icon" };
+        return { value: Array.from(new Set(items)), error: "" };
+    }
+    // Layout profiles change through LayoutService only (P4-021).
+    if (f.kind === "shortcuts" || f.kind === "layouts")
+        return { value: value, error: "settings.error.readOnly" };
+    if (f.kind === "widgets")
+        return BarSettings.check(values?.bars, f.edge, value);
+    if (f.kind === "rules") {
+        const items = list(value);
+        if (items === null || items.length > Notifications.MAX_RULES)
+            return { value: value, error: "settings.error.type" };
+        let rules = [];
+        for (const r of items) {
+            if (r === null || typeof r !== "object" || typeof r.app !== "string")
+                return { value: value, error: "settings.error.rule" };
+            const next = Notifications.withRule(rules, r.app, r.urgency ?? "", r.kind ?? "");
+            if (next === null)
+                return { value: value, error: "settings.error.rule" };
+            rules = next;
+        }
+        return { value: rules, error: "" };
+    }
+    return { value: value, error: "settings.error.unknown" };
+}
+
+// Applications to offer in the notification settings: those seen in the
+// history and those already in the exceptions or rules, once each, by name.
+function knownApps(historyApps, exceptions, rules) {
+    const names = [].concat(historyApps ?? [], exceptions ?? [], (rules ?? []).map(r => r?.app))
+        .filter(a => typeof a === "string" && a.trim() !== "");
+    return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
+}
+
+// The rule of an application: { urgency, kind }, "" for what it says itself.
+function ruleOf(rules, app) {
+    const r = Notifications.rule(rules, app);
+    return { urgency: r?.urgency ?? "", kind: r?.kind ?? "" };
+}
+
+// Lower case without accents, for comparison.
+function normalize(text) {
+    return String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+// Searches translated entries [{ section, path, label, description, sectionTitle, keywords }]
+// (path "" for a whole section; keywords: the option texts): every word of
+// `query` must appear in the label, the description, the section title or the
+// keywords. Labels that start with the
+// query come first; order is kept otherwise. At most `max` results.
+function search(entries, query, max) {
+    const words = normalize(query).split(/\s+/).filter(w => w !== "");
+    if (words.length === 0)
+        return [];
+    const scored = [];
+    entries.forEach((e, i) => {
+        const label = normalize(e.label);
+        const all = `${label} ${normalize(e.description)} ${normalize(e.sectionTitle)} ${normalize(e.keywords)}`;
+        if (!words.every(w => all.includes(w)))
+            return;
+        scored.push({ entry: e, rank: label.startsWith(words.join(" ")) ? 0 : words.every(w => label.includes(w)) ? 1 : 2, i: i });
+    });
+    scored.sort((a, b) => a.rank - b.rank || a.i - b.i);
+    return scored.slice(0, max ?? 8).map(s => s.entry);
+}

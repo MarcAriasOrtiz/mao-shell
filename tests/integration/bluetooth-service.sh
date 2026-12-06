@@ -8,7 +8,10 @@
 #   battery, follow changes live;
 # - power, connect and disconnect requests reach BlueZ, and refused requests
 #   do not;
-# - device names and addresses are not logged.
+# - discovery runs only while consumed, and devices can be paired (every kind of
+#   question, through bluetoothctl), connected with a reported failure, and removed;
+# - device names, addresses and codes are not logged, and bluetoothctl keeps no
+#   history.
 
 set -euo pipefail
 
@@ -90,7 +93,7 @@ expect "connect refused when already connected" "$(ipc bluetooth connect $PAD)" 
 expect "disconnect headset (lower case address)" "$(ipc bluetooth disconnect "${PAD,,}")" "ok"
 wait_for "headset disconnected" is "$(dev $PAD .state)" '"disconnected"'
 expect "disconnect refused when not connected" "$(ipc bluetooth disconnect $PAD)" "error: request refused"
-expect "unpaired device refused (pairing is Phase 4)" "$(ipc bluetooth connect $NEW)" "error: request refused"
+expect "unpaired device refused" "$(ipc bluetooth connect $NEW)" "error: request refused"
 expect "unknown device refused" "$(ipc bluetooth connect 02:00:00:00:00:99)" "error: request refused"
 expect "malformed address refused" "$(ipc bluetooth connect 'hci0; rm')" "error: request refused"
 expect "bad power value" "$(ipc bluetooth setEnabled maybe)" 'error: expected true or false, got "maybe"'
@@ -103,7 +106,103 @@ wait_for "rfkill block followed" is .adapter.state '"blocked"'
 expect "power on refused while blocked" "$(ipc bluetooth setEnabled true)" "error: request refused"
 expect "blocked write never sent" "$(grep -c '^set Powered' "$tmp/bluez.out")" "2"
 
+section "discovery and pairing"
+stop_shell
+fake bluez "power hci0 on"
+home_dir="$tmp/home"; mkdir -p "$home_dir/.cache"
+start_shell MAO_SHELL_DEV_MODULE=tests/modules/BluetoothProbe.qml HOME="$home_dir"
+wait_for "ready again" is .status '"ready"'
+wait_for "probe ready" bash -c "[[ \$(qs ipc --pid $qs_pid call probe scan false) == ok ]]"
+FAR=02:00:00:00:00:04
+fake bluez "nearby $FAR input-keyboard Nearby Keyboard"
+expect "nothing discovered yet" "$(calls bluez "StartDiscovery .*")" "0"
+expect "scan" "$(ipc probe scan true)" "ok"
+wait_for "BlueZ discovers" is .adapter.discovering true
+wait_for "nearby devices listed, apart from the paired ones" is '[[.nearby[].name], [.devices[].name]]' '[["Nearby Keyboard","Stranger Phone"],["Test Headset","Test Mouse"]]'
+expect "category" "$(snap '[.nearby[].category]')" '["input","other"]'
+ipc probe scan false >/dev/null
+wait_for "discovery stops with its consumer" is .adapter.discovering false
+expect "stopped once" "$(calls bluez "StopDiscovery .*")" "1"
+
+new() { snap ".devices[] | select(.address == \"$FAR\") | $1"; }
+paired() { [[ "$(snap "[.devices[] | select(.address == \"$FAR\" and .paired and .connected and .trusted)] | length")" == 1 ]]; }
+asked() { [[ "$(snap .pairing.prompt)" == "$1" ]]; }
+# again: forget the device and see it again, unpaired.
+again() {
+    wait_for "settled" is '[.request, .pairing]' '[null,null]'
+    if [[ "$(new .paired)" == true ]]; then
+        expect "remove" "$(ipc probe remove $FAR)" "ok"
+        wait_for "removed from BlueZ" is "[.devices[] | select(.address == \"$FAR\")] | length" 0
+        fake bluez "device hci0 $FAR input-keyboard false Nearby Keyboard"
+        wait_for "seen again" is "[.nearby[] | select(.address == \"$FAR\")] | length" 1
+    fi
+    fake bluez "pairing $FAR $1"
+    expect "pair ($1)" "$(ipc probe pair $FAR)" "ok"
+}
+expect "a paired device is refused" "$(ipc probe pair $PAD)" "refused"
+again simple
+expect "second request refused meanwhile" "$(ipc probe pair $NEW)/$(ipc bluetooth connect $PAD)" "refused/error: request refused"
+wait_for "paired, connected and trusted" paired
+wait_for "its profiles are connected too, not only the link" grep -q "^call Connect $FAR" "$tmp/bluez.out"
+check "through the shell's own agent" bash -c "[[ \$(grep '^agent' '$tmp/bluez.out' | tail -1) == 'agent own' ]]"
+again confirm
+wait_for "code to compare" asked '{"code":"123456","kind":"confirm"}'
+expect "invalid answer refused" "$(ipc probe answer maybe)" "refused"
+expect "yes" "$(ipc probe answer yes)" "ok"
+wait_for "paired" paired
+again confirm
+wait_for "asked" asked '{"code":"123456","kind":"confirm"}'
+ipc probe answer no >/dev/null
+wait_for "a rejected code is reported" is .failure "{\"action\":\"pair\",\"address\":\"$FAR\",\"reason\":\"rejected\"}"
+again passkey
+wait_for "asked" asked '{"code":"","kind":"passkey"}'
+ipc probe answer 111222 >/dev/null
+wait_for "a wrong passkey is reported" is .failure.reason '"auth"'
+again passkey
+wait_for "asked" asked '{"code":"","kind":"passkey"}'
+ipc probe answer 654321 >/dev/null
+wait_for "paired" paired
+again pin
+wait_for "asked" asked '{"code":"","kind":"pin"}'
+ipc probe answer 0000 >/dev/null
+wait_for "paired" paired
+again authorize
+wait_for "asked" asked '{"code":"","kind":"authorize"}'
+ipc probe answer yes >/dev/null
+wait_for "paired" paired
+again show-passkey
+wait_for "shown" asked '{"code":"123456","kind":"show"}'
+fake bluez "typed $FAR"
+wait_for "paired" paired
+again show-pin
+wait_for "shown" asked '{"code":"4321","kind":"show"}'
+fake bluez "typed $FAR"
+wait_for "paired" paired
+again fail
+wait_for "a failure is reported" is .failure.reason '"auth"'
+again pin
+wait_for "asked" asked '{"code":"","kind":"pin"}'
+ipc bluetooth cancelPairing >/dev/null
+expect "cancelled" "$(snap '[.pairing, .failure]')" '[null,null]'
+wait_for "bluetoothctl is gone" bash -c "! pgrep -P $qs_pid -x bluetoothctl"
+again pin
+wait_for "asked" asked '{"code":"","kind":"pin"}'
+ipc bluetooth setEnabled false >/dev/null
+wait_for "power off cancels it" is '[.pairing, .adapter.enabled]' '[null,false]'
+ipc bluetooth setEnabled true >/dev/null
+wait_for "on again" is '[.request, .adapter.enabled]' '[null,true]'
+
+section "failed connection"
+fake bluez "connecting $PAD fail"
+expect "connect" "$(ipc bluetooth connect $PAD)" "ok"
+wait_for "reported" is .failure "{\"action\":\"connect\",\"address\":\"$PAD\",\"reason\":\"unreachable\"}"
+fake bluez "connecting $FAR fail"
+again simple
+wait_for "a paired device that does not connect is reported" is .failure "{\"action\":\"connect\",\"address\":\"$FAR\",\"reason\":\"unreachable\"}"
+expect "no history of bluetoothctl" "$(find "$tmp" -name '*bluetoothctl*')" ""
+
 section "removal"
+fake bluez "remove $FAR"
 fake bluez "remove $MOUSE"
 wait_for "removed device disappears" is '[.devices[].name]' '["Test Headset"]'
 stop_fake bluez stop
@@ -112,7 +211,7 @@ wait_for "status unavailable" is .status '"unavailable"'
 expect "no devices" "$(snap .devices)" "[]"
 
 section "isolation"
-check "names and addresses are not logged" bash -c "! grep -qE 'Test Headset|Test Mouse|Stranger|02:00:00' '$log'"
+check "names and addresses are not logged" bash -c "! grep -qE 'Test Headset|Test Mouse|Stranger|Nearby|02:00:00|123456|654321|111222' '$log'"
 check "fake BlueZ refuses to run without the private-bus marker" bash -c "! env -u MAO_SHELL_TEST_PRIVATE_BUS python3 '$repo_root/tests/integration/lib/fake_bluez.py' </dev/null"
 expect "the user's adapter state is unchanged" "$(user_bt)" "$user_bt_before"
 

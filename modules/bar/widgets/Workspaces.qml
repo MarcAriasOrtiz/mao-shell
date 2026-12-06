@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import qs.components.text
+import qs.services.config
 import qs.services.hyprland
 import qs.services.theme
 
@@ -40,7 +41,7 @@ Grid {
     visible: HyprlandService.available
 
     Accessible.role: Accessible.List
-    Accessible.name: "Workspaces"
+    Accessible.name: TranslationService.tr("workspaces.label")
 
     Repeater {
         // Keyed by workspace, so a state change updates a segment in place
@@ -75,7 +76,7 @@ Grid {
                 : segment.active ? ThemeService.primary : ThemeService.border
 
             Accessible.role: Accessible.Button
-            Accessible.name: `Workspace ${segment.entry?.label ?? ""}${segment.active ? ", active" : segment.occupied ? ", occupied" : ", empty"}`
+            Accessible.name: TranslationService.tr(segment.active ? "workspaces.active" : segment.occupied ? "workspaces.occupied" : "workspaces.empty", { name: segment.entry?.label ?? "" })
             Accessible.onPressAction: HyprlandService.focusWorkspace(segment.entry)
 
             Behavior on width {

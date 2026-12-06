@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A fake MPRIS player for integration tests (tests/integration/media-service.sh).
 
-Run only on a private session bus. It owns org.mpris.MediaPlayer2.<name> and
+Usage: mpris_player.py <name> [desktop entry]. Run only on a private session
+bus. It owns org.mpris.MediaPlayer2.<name> and
 implements the MediaPlayer2 and MediaPlayer2.Player interfaces as far as the
 shell uses them.
 
@@ -12,11 +13,13 @@ its state, as another application would:
     state Playing|Paused|Stopped
     track <title>|<artist>|<art url>
     can <Property> true|false        e.g. "can CanGoNext false"
+    position <seconds>
     quit
 """
 
 import os
 import sys
+import time
 
 import gi
 
@@ -76,6 +79,10 @@ class Player:
     def __init__(self, name):
         self.name = name
         self.status = "Stopped"
+        self.entry = sys.argv[2] if len(sys.argv) > 2 else f"mao-test-{name}"
+        self.raisable = False
+        self.base = 0.0
+        self.since = time.monotonic()
         self.track = ("Track 1", "Artist 1", "")
         self.number = 1
         self.can = {
@@ -83,10 +90,20 @@ class Player:
             "CanGoPrevious": True,
             "CanPlay": True,
             "CanPause": True,
-            "CanSeek": False,
+            "CanSeek": True,
             "CanControl": True,
         }
         self.connection = None
+
+    def position(self):
+        played = time.monotonic() - self.since if self.status == "Playing" else 0
+        return int((self.base + played) * 1_000_000)
+
+    def seek(self, seconds):
+        self.base = seconds
+        self.since = time.monotonic()
+        self.connection.emit_signal(
+            None, PATH, PLAYER, "Seeked", GLib.Variant("(x)", (int(seconds * 1_000_000),)))
 
     def metadata(self):
         title, artist, art = self.track
@@ -107,7 +124,7 @@ class Player:
             "Rate": GLib.Variant("d", 1.0),
             "Metadata": GLib.Variant("a{sv}", self.metadata()),
             "Volume": GLib.Variant("d", 1.0),
-            "Position": GLib.Variant("x", 0),
+            "Position": GLib.Variant("x", self.position()),
             "MinimumRate": GLib.Variant("d", 1.0),
             "MaximumRate": GLib.Variant("d", 1.0),
         }
@@ -118,10 +135,10 @@ class Player:
     def root_props(self):
         return {
             "CanQuit": GLib.Variant("b", False),
-            "CanRaise": GLib.Variant("b", False),
+            "CanRaise": GLib.Variant("b", self.raisable),
             "HasTrackList": GLib.Variant("b", False),
             "Identity": GLib.Variant("s", f"Test Player {self.name}"),
-            "DesktopEntry": GLib.Variant("s", f"mao-test-{self.name}"),
+            "DesktopEntry": GLib.Variant("s", self.entry),
             "SupportedUriSchemes": GLib.Variant("as", []),
             "SupportedMimeTypes": GLib.Variant("as", []),
         }
@@ -135,6 +152,8 @@ class Player:
 
     def set_status(self, status):
         if status != self.status:
+            self.base = self.position() / 1_000_000
+            self.since = time.monotonic()
             self.status = status
             self.changed(["PlaybackStatus"])
 
@@ -157,6 +176,10 @@ class Player:
             self.skip(1)
         elif method == "Previous":
             self.skip(-1)
+        elif method == "SetPosition":
+            self.seek(_params.unpack()[1] / 1_000_000)
+        elif method == "Seek":
+            self.seek(self.position() / 1_000_000 + _params.unpack()[0] / 1_000_000)
         invocation.return_value(None)
 
     def on_get(self, _conn, _sender, _path, iface, prop):
@@ -178,8 +201,17 @@ class Player:
             self.changed(["Metadata"])
         elif command == "can":
             key, _, value = rest.partition(" ")
+            if key == "CanRaise":
+                self.raisable = value == "true"
+                self.connection.emit_signal(
+                    None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                    GLib.Variant("(sa{sv}as)", (ROOT, {key: GLib.Variant("b", self.raisable)}, [])))
+                print("done can", flush=True)
+                return True
             self.can[key] = value == "true"
             self.changed([key])
+        elif command == "position":
+            self.seek(float(rest))
         elif command == "quit":
             loop.quit()
             return False

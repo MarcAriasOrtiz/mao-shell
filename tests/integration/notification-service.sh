@@ -123,13 +123,92 @@ section "history"
 expect "mark all read" "$(ipc notifications markAllRead)" "ok"
 expect "nothing unread" "$(snap .unreadCount)" "0"
 for i in $(seq 1 105); do notify -a bulk -u low -t 0 "Bulk $i" "SECRET-BODY bulk" >/dev/null; done
-wait_for "history bounded to 100" is '.history | length' 100
+wait_for "all in the history" is '[.history[] | select(.appName == "bulk")] | length' 105
 expect "newest first" "$(snap '.history[0].summary')" '"Bulk 105"'
 expect "clear history" "$(ipc notifications clearHistory)" "ok"
 expect "history empty" "$(snap '.history | length')" "0"
 
+section "history on disk"
+hist="$tmp/state/mao-shell/notifications.json"
+notify -a kept "Kept summary" "SECRET-BODY kept" >/dev/null
+notify -a gone -e "Transient" "SECRET-BODY transient" >/dev/null
+wait_for "saved" bash -c "jq -e '.entries | map(.summary) == [\"Kept summary\"]' '$hist'"
+expect "readable only by the user" "$(stat -c '%a' "$hist")" "600"
+stop_shell
+now="$(date +%s)000"
+jq -c --argjson old "$((now - 8 * 86400000))" '.entries += [{appName: "old", summary: "Too old", body: "", urgency: "low", time: $old, read: false, closed: "expired"}]' "$hist" >"$tmp/h.json" && cat "$tmp/h.json" >"$hist"
+start_shell MAO_SHELL_PRIVATE_BUS=1 MAO_SHELL_USER_BUS="$user_bus_address" MAO_SHELL_DEV_MODULE=tests/modules/NotificationProbe.qml
+wait_for "read back; entries older than seven days are gone" is '[.history[] | [.id, .summary, .closed]]' '[[0,"Kept summary","closed"]]'
+wait_for "serving again" owned
+
+section "untrusted content"
+notify -a "$(printf 'bad\tapp')" -t 0 -i http://example.invalid/x.png "$(printf 'A%.0s' {1..300})" "<b>x</b>" >/dev/null
+wait_for "bounded, kept as plain text, control characters removed" is '.notifications[0] | [(.summary | length), .body, .appName]' '[200,"<b>x</b>","bad app"]'
+expect "no remote images" "$(snap '.notifications[0].image | startswith("http")')" "false"
+ipc notifications dismiss "$(snap '.notifications[0].id')" >/dev/null
+
+section "expiry pause"
+ipc probe hold true >/dev/null
+idh="$(notify -a hold -t 600 "Held" "x")"
+sleep 1.5
+expect "not expired while held" "$(active)" "[$idh]"
+ipc probe hold false >/dev/null
+wait_for "expires after it" is '[.notifications[].id]' '[]'
+
+section "do not disturb"
+dnd() { ipc doNotDisturb status | jq -c "$1"; }
+expect "off at first" "$(dnd '[.active, .reason]')" '[false,""]'
+idn="$(notify -a chat -t 0 "Shown" "x")"
+wait_for "a card" is '.popups' "[$idn]"
+ipc doNotDisturb set on >/dev/null
+wait_for "on" bash -c "[[ \$(qs ipc --pid $qs_pid call doNotDisturb status | jq -r .reason) == manual ]]"
+notify -a chat -t 0 "Silenced" "x" >/dev/null
+idc="$(notify -a chat -t 0 -u critical "Important" "x")"
+wait_for "no card, except the critical one" is '.popups' "[$idc,$idn]"
+expect "all in the history" "$(snap '[.history[] | select(.appName == "chat")] | length')" "3"
+ipc probe toggleException boss >/dev/null
+idb="$(notify -a boss -t 0 "Boss" "x")"
+wait_for "an excepted application shows its card" is '.popups' "[$idb,$idc,$idn]"
+ipc doNotDisturb set 30 >/dev/null
+expect "temporary, about 30 min" "$(dnd '[.reason, (.endsAt / 1000 - now | . > 1700 and . <= 1800)]')" '["temporary",true]'
+wait_for "kept in the settings" bash -c "jq -e '.notifications.dnd.until > 0' '$cfg'"
+stop_shell
+private_shell
+wait_for "still on after a restart" bash -c "[[ \$(qs ipc --pid $qs_pid call doNotDisturb status | jq -r .reason) == temporary ]]"
+ipc doNotDisturb set off >/dev/null
+expect "off" "$(dnd .active)" "false"
+expect "bad value" "$(ipc doNotDisturb set maybe)" "error: expected on, off or minutes"
+ipc config set notifications.dnd.from "\"$(date -d '-1 hour' +%H:%M)\"" >/dev/null
+ipc config set notifications.dnd.to "\"$(date -d '+1 hour' +%H:%M)\"" >/dev/null
+ipc config set notifications.dnd.scheduled true >/dev/null
+expect "scheduled" "$(dnd .reason)" '"schedule"'
+ipc doNotDisturb set off >/dev/null
+expect "turned off for the rest of the period" "$(dnd .active)" "false"
+
+section "kind and rules"
+one() { snap ".notifications[] | select(.id == $1) | [.urgency, .kind, .expiresInMs]"; }
+now_is() { [[ "$(one "$1")" == "$2" ]]; }
+ide="$(notify -a disk -c device.error "Error by category" "x")"
+wait_for "category" now_is "$ide" '["normal","error",10000]'
+idw="$(notify -a disk -i dialog-warning "Warning by icon" "x")"
+wait_for "icon" now_is "$idw" '["normal","warning",5000]'
+idt="$(notify -a chat -t 0 "error failed critical" "error")"
+wait_for "never the text" now_is "$idt" '["normal","info",0]'
+ipc doNotDisturb set on >/dev/null
+idd="$(notify -a disk -c device.error -t 0 "Silenced error" "x")"
+wait_for "listed" now_is "$idd" '["normal","error",0]'
+expect "an error does not get through Do Not Disturb" "$(snap ".popups | index($idd)")" "null"
+expect "rule" "$(ipc notifications setRule Backup critical -)" "ok"
+idr="$(notify -a backup -t 0 "Ruled" "x")"
+wait_for "the rule makes it important" now_is "$idr" '["critical","info",0]'
+expect "so it gets through" "$(snap ".popups | index($idr) != null")" "true"
+expect "bad rule" "$(ipc notifications setRule backup huge -)" "error: invalid rule"
+expect "rule removed" "$(ipc notifications setRule backup - -)" "ok"
+wait_for "as the application says again" now_is "$idr" '["normal","info",0]'
+ipc doNotDisturb set off >/dev/null
+
 section "isolation"
-check "bodies and summaries are not logged" bash -c "! grep -qE 'SECRET-BODY|Summary one|Persistent' '$log'"
+check "bodies and summaries are not logged" bash -c "! grep -qE 'SECRET-BODY|Summary one|Persistent|Silenced|Kept summary' '$log'"
 check "name holder refuses to run without the private-bus marker" bash -c "! env -u MAO_SHELL_TEST_PRIVATE_BUS python3 '$repo_root/tests/integration/lib/name_holder.py' $NAME </dev/null"
 expect "the user's notification daemon is unchanged" "$(user_owner)" "$user_owner_before"
 

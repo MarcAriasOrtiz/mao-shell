@@ -11,13 +11,27 @@ mao-shell registers these global shortcuts with Hyprland under the appid `mao-sh
 | Shortcut | Action |
 |---|---|
 | `mao-shell:panel-clock` | Toggle the clock panel on the focused monitor. |
+| `mao-shell:launcher` | Toggle the launcher on the focused monitor (P4-004). |
+| `mao-shell:power-menu` | Toggle the power menu on the focused monitor (P4-007). |
+| `mao-shell:dashboard` | Toggle the General Dashboard on the focused monitor (P4-016). |
+| `mao-shell:settings` | Open the settings window, or bring it to the front (P4-019). No bind is proposed yet. |
+| `mao-shell:screenshot` | A region screenshot with flameshot, saved in the screenshot folder (P4-022). No bind is proposed: the user's `Print` binds already run flameshot directly. |
+| `mao-shell:screenshot-folder` | Open the screenshot folder (P4-022). No bind is proposed yet. |
+| `mao-shell:wallpapers` | Toggle the wallpaper selector on the focused monitor (P4-018). No bind is proposed yet: `SUPER + D` runs the user's own Rofi selector, and `SUPER + W` (§29.3) is to be checked at the production switch. The nested test config uses F4. |
 | `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
 
 Proposed binds, added to `configs/keybindings.lua`:
 
 ```lua
 hl.bind(mainMod .. " + ALT + C", hl.dsp.global("mao-shell:panel-clock"))
+hl.bind(mainMod .. " + SPACE", hl.dsp.global("mao-shell:launcher"))
+hl.bind(mainMod .. " + ALT + P", hl.dsp.global("mao-shell:power-menu"))
+hl.bind(mainMod .. " + ALT + D", hl.dsp.global("mao-shell:dashboard"))
 ```
+
+- `SUPER + ALT + P` is not bound in the user's configuration; `SUPER + P` is (pseudo-tiling). The nested test config uses F1 (launcher), F2 (power menu) and F3 (dashboard).
+- `SUPER + ALT + D` was free and was added to the user's `keybindings.lua` at their request (2026-12-04, after `SUPER + D`; backup in `~/.local/state/mao-shell/backups/`). `SUPER + D` stays the user's wallpaper selector script. It does nothing until mao-shell runs in the real session.
+- `SUPER + SPACE` is not bound in the user's configuration (checked 2026-12-02); Rofi keeps its own bind.
 
 - `SUPER + C` is not proposed. The user's configuration already binds it to closing the window (`keybindings.lua`, line 17). The nested test config uses it only because that config has no other binds.
 - `SUPER + ALT + C` is not bound in the user's configuration.
@@ -29,6 +43,8 @@ The frame's blur needs a layer rule. It is added next to the existing ones in `c
 
 ```lua
 layerrule("mao-shell-frame", { blur = true, ignore_alpha = 0 })
+layerrule("mao-shell-overlay", { blur = true, ignore_alpha = 0.7 }) -- launcher box, not its dimmed background (P4-004)
+layerrule("mao-shell-panel", { blur = true, ignore_alpha = 0 }) -- lateral panels (P4-003)
 ```
 
 ## Not proposed yet

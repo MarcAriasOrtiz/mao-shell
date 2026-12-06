@@ -7,6 +7,8 @@
 # - both sources are counted without double counting, and the result is cached;
 # - a restart reads the cache and does not check again before it is due;
 # - a failed check keeps the last valid result and is retried sooner;
+# - an update made elsewhere (pacman's log changes) is followed by a check;
+# - the terminal runs yay, or pacman without it, and a missing terminal is reported;
 # - "no updates", failures and missing tools are told apart.
 
 set -euo pipefail
@@ -35,7 +37,15 @@ mode yay updates
 user_cache="${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell/updates.json"
 user_cache_before="$(stat -c %Y "$user_cache" 2>/dev/null || echo none)"
 
-shell() { start_shell PATH="$bin" MAO_SHELL_TEST_FAKE_DIR="$fakes"; }
+shell() { start_shell PATH="$bin" TERMINAL="$bin/myterm" MAO_SHELL_PACMAN_LOG="$tmp/pacman.log" MAO_SHELL_TEST_FAKE_DIR="$fakes"; }
+echo start >"$tmp/pacman.log"
+# A terminal that runs its command ("-e" first) and keeps the output.
+cat >"$bin/myterm" <<EOF
+#!/bin/sh
+shift
+"\$@" </dev/null >"$fakes/terminal.out" 2>&1
+EOF
+chmod +x "$bin/myterm"
 snap() { ipc updates snapshot | jq -c "$1"; }
 is() { [[ "$(snap "$1")" == "$2" ]]; }
 checked() { [[ "$(snap .lastCheck)" != "0" && "$(snap .checking)" == "false" ]]; }
@@ -116,6 +126,37 @@ remove_tool yay
 remove_tool checkupdates
 ipc updates check >/dev/null
 wait_for "unavailable without both tools" is .status '"unavailable"'
+stop_shell
+
+section "terminal"
+shell
+wait_for "ready from the cache" is .checking false
+install_tool checkupdates
+install_tool yay
+install_tool sudo
+wait_for "terminal found" bash -c "qs ipc --pid $qs_pid call applications status | grep -q myterm"
+expect "opened" "$(ipc updates openTerminal)" "ok"
+wait_for "yay asked to update, then it waits" grep -q "Pulsa Intro\|Press Enter" "$fakes/terminal.out"
+expect "command" "$(head -1 "$fakes/terminal.out")" "fake update: yay -Syu"
+remove_tool yay
+rm "$fakes/terminal.out"
+ipc updates openTerminal >/dev/null
+wait_for "pacman without yay" grep -q "fake update: sudo pacman -Syu" "$fakes/terminal.out"
+install_tool yay
+ipc config set applications.terminal '"missing-terminal"' >/dev/null
+no_terminal() { [[ "$(ipc updates openTerminal)" == "error: launcher.error.terminal" ]]; }
+wait_for "a missing terminal is reported" no_terminal
+ipc config set applications.terminal '"auto"' >/dev/null
+
+section "update made elsewhere"
+mode checkupdates none
+mode yay none
+ipc updates check >/dev/null
+wait_for "checked" is .checking false
+before="$(snap .lastCheck)"
+echo "[ALPM] upgraded" >>"$tmp/pacman.log"
+for _ in $(seq 200); do [[ "$(snap .lastCheck)" != "$before" ]] && break; sleep 0.1; done
+check "checked again by itself" test "$(snap .lastCheck)" != "$before"
 stop_shell
 
 section "invalid cache"

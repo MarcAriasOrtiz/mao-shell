@@ -3,7 +3,9 @@ pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
+import qs.services.config
 import qs.services.panels
+import qs.services.screenshot
 import Quickshell.Io
 import "shortcutLogic.js" as Shortcuts
 import "workspaceLogic.js" as Workspaces
@@ -31,6 +33,12 @@ Singleton {
     readonly property string errorString: ""
 
     readonly property string focusedScreen: root.available ? (Hyprland.focusedMonitor?.name ?? "") : ""
+
+    Binding {
+        target: PanelService
+        property: "preferredScreen"
+        value: root.focusedScreen
+    }
 
     // Valid shortcuts; invalid entries are logged and skipped.
     readonly property var shortcuts: Shortcuts.SHORTCUTS.filter(entry => {
@@ -75,6 +83,15 @@ Singleton {
         return true;
     }
 
+    // Ends the Hyprland session. Only SessionService calls it, after the user
+    // has confirmed. False without Hyprland.
+    function exitSession(): bool {
+        if (!root.available)
+            return false;
+        Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit");
+        return true;
+    }
+
     // Title of the window last focused on a monitor, while it is on that
     // monitor's visible workspace (or its open special workspace); "" otherwise.
     function windowTitle(screen: string): string {
@@ -93,6 +110,12 @@ Singleton {
             PanelService.toggle(entry.panel, root.focusedScreen);
         else if (entry.action === "closePanel")
             PanelService.close("");
+        else if (entry.action === "openSettings")
+            SettingsService.openSection("", "");
+        else if (entry.action === "screenshot")
+            ScreenshotService.take("region", 0);
+        else if (entry.action === "openScreenshots")
+            ScreenshotService.openFolder();
     }
 
     QtObject {
@@ -138,6 +161,8 @@ Singleton {
         }
 
         function onRawEvent(event) {
+            if (event.name === "configreloaded")
+                BindService.configReloaded();
             if (event.name !== "activespecial")
                 return;
             const parsed = Workspaces.parseActiveSpecial(event.data);

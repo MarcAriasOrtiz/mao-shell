@@ -12,14 +12,21 @@ import "mediaLogic.js" as Logic
 //
 //   - players: [{ id, identity, desktopEntry, title, artist, album, artUrl,
 //     state ("playing", "paused", "stopped"), lengthSeconds, canControl,
-//     canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious }].
+//     canPlay, canPause, canTogglePlaying, canGoNext, canGoPrevious,
+//     canRaise, canSeek }].
 //     id is the player's D-Bus name. playerctld, which re-exports another
 //     player, is left out. artUrl is a file:// or http(s) URL, else "".
 //   - active / activeId: the player shown by default. Rule: among playing
 //     players the most recently active one, else the most recently active
 //     of all. A player becomes "recently active" when it appears, changes
 //     playback state or changes track.
-//   - Requests: play, pause, togglePlaying, next and previous, for a player id
+//   - select(id): the user's choice of active player. It holds until that player
+//     goes away or another one starts playing; select("") returns to the rule.
+//   - position(id): seconds played, or null. MPRIS does not announce it as it
+//     advances, so whoever shows it reads it again while it is visible.
+//   - seek(id, seconds): jumps inside the track, kept to its length.
+//   - Requests: play, pause, togglePlaying, next, previous and raise (shows the
+//     application), for a player id
 //     ("" means the active player). They are sent only when the player
 //     advertises the capability, and return true when sent; the state above
 //     changes only when the player reports it.
@@ -28,7 +35,8 @@ import "mediaLogic.js" as Logic
 // normal state.
 //
 // IPC: `qs ipc call media snapshot` (JSON) and
-// `play|pause|togglePlaying|next|previous <id or "">`.
+// `play|pause|togglePlaying|next|previous|raise|select|position <id or "">`,
+// `seek <id or ""> <seconds>`.
 Singleton {
     id: root
 
@@ -41,7 +49,7 @@ Singleton {
     readonly property var sources: Mpris.players.values.filter(p => !Logic.isProxy(p.dbusName))
     // qmllint enable missing-property
     readonly property var players: root.sources.map(p => d.summary(p))
-    readonly property string activeId: Logic.selectActive(root.players, d.activity)
+    readonly property string activeId: Logic.selectActive(root.players, d.activity, d.selected)
     readonly property var active: root.players.find(p => p.id === root.activeId) ?? null
 
     function play(id: string): bool {
@@ -64,8 +72,43 @@ Singleton {
         return d.request("previous", id);
     }
 
+    function position(id: string): var {
+        const target = id === "" ? root.activeId : id;
+        const player = root.sources.find(p => p.dbusName === target) ?? null;
+        return player !== null && player.positionSupported ? player.position : null;
+    }
+
+    function seek(id: string, seconds: real): bool {
+        const target = id === "" ? root.activeId : id;
+        const player = root.sources.find(p => p.dbusName === target) ?? null;
+        const summary = player === null ? null : d.summary(player);
+        const at = Logic.clampPosition(seconds, summary?.lengthSeconds);
+        if (at === null || !Logic.canRequest(summary, "seek")) {
+            console.info(log, `seek: refused for ${target || "no player"}`);
+            return false;
+        }
+        player.position = at;
+        console.debug(log, `seek request to ${target}`);
+        return true;
+    }
+
+    function raise(id: string): bool {
+        return d.request("raise", id);
+    }
+
+    function select(id: string): bool {
+        if (id !== "" && !root.sources.some(p => p.dbusName === id)) {
+            console.warn(log, `select: no player "${id}"`);
+            return false;
+        }
+        d.selected = id;
+        return true;
+    }
+
     QtObject {
         id: d
+
+        property string selected: ""
 
         // Player id -> activity counter (Logic.selectActive).
         property var activity: ({})
@@ -79,6 +122,8 @@ Singleton {
         }
 
         function forget(id: string) {
+            if (d.selected === id)
+                d.selected = "";
             if (!(id in d.activity))
                 return;
             const next = Object.assign({}, d.activity);
@@ -102,7 +147,9 @@ Singleton {
                 canPause: p.canPause,
                 canTogglePlaying: p.canTogglePlaying,
                 canGoNext: p.canGoNext,
-                canGoPrevious: p.canGoPrevious
+                canGoPrevious: p.canGoPrevious,
+                canRaise: p.canRaise,
+                canSeek: p.canSeek && p.positionSupported
             };
         }
 
@@ -125,6 +172,8 @@ Singleton {
                 player.togglePlaying();
             else if (action === "next")
                 player.next();
+            else if (action === "raise")
+                player.raise();
             else
                 player.previous();
             console.debug(log, `${action} request to ${target}`);
@@ -149,6 +198,8 @@ Singleton {
 
             function onPlaybackStateChanged() {
                 d.touch(watcher.playerId);
+                if (watcher.modelData.playbackState === MprisPlaybackState.Playing && d.selected !== watcher.playerId)
+                    d.selected = "";
             }
 
             function onPostTrackChanged() {
@@ -203,6 +254,23 @@ Singleton {
 
         function previous(id: string): string {
             return root.previous(id) ? "ok" : "error: request refused";
+        }
+
+        function position(id: string): string {
+            return JSON.stringify(root.position(id));
+        }
+
+        function seek(id: string, seconds: string): string {
+            const value = /^\d+(\.\d+)?$/.test(seconds) ? Number(seconds) : NaN;
+            return root.seek(id, value) ? "ok" : "error: request refused";
+        }
+
+        function raise(id: string): string {
+            return root.raise(id) ? "ok" : "error: request refused";
+        }
+
+        function select(id: string): string {
+            return root.select(id) ? "ok" : "error: request refused";
         }
     }
 }

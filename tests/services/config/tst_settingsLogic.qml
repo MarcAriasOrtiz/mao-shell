@@ -1,0 +1,112 @@
+import QtQuick
+import QtTest
+import "../../../services/config/settingsLogic.js" as Logic
+
+TestCase {
+    name: "SettingsLogic"
+
+    readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
+
+    function test_catalogue() {
+        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "clipboard", "wallpaper", "screenshot", "icons", "bars", "shortcuts", "weather", "system"]);
+        compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
+        compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
+        compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });
+        compare(Logic.sectionOf("layouts.profiles"), "bars");
+        compare(Logic.validate("layouts.profiles", [], {}).error, "settings.error.readOnly");
+        compare(Logic.field("bars.top.visibility").options, ["always", "autohide", "hidden"]);
+        compare(Logic.section("nope"), null);
+        compare(Logic.field("weather.units").kind, "choice");
+        compare(Logic.field("nope"), null);
+        compare(Logic.sectionOf("power.alerts"), "system");
+        compare(Logic.sectionOf("nope"), "");
+        const paths = [];
+        for (const s of Logic.SECTIONS)
+            for (const f of s.fields)
+                paths.push(f.path);
+        compare(new Set(paths).size, paths.length);
+    }
+
+    function test_toggleAndChoice() {
+        compare(Logic.validate("accessibility.reducedMotion", true, defaults), { value: true, error: "" });
+        compare(Logic.validate("accessibility.reducedMotion", "yes", defaults).error, "settings.error.type");
+        compare(Logic.validate("language", "es", defaults).error, "");
+        compare(Logic.validate("language", "fr", defaults).error, "settings.error.option");
+        compare(Logic.validate("unknown.path", 1, defaults).error, "settings.error.unknown");
+    }
+
+    function test_numbers() {
+        compare(Logic.validate("power.lowPercent", 20, defaults), { value: 20, error: "" });
+        compare(Logic.validate("power.lowPercent", "20", defaults), { value: 20, error: "" });
+        compare(Logic.validate("power.lowPercent", 19.6, defaults).value, 20);
+        compare(Logic.validate("power.lowPercent", 60, defaults).error, "settings.error.range");
+        compare(Logic.validate("power.lowPercent", "x", defaults).error, "settings.error.number");
+        compare(Logic.validate("power.lowPercent", "", defaults).error, "settings.error.number");
+        compare(Logic.validate("power.lowPercent", 5, defaults).error, "settings.error.lowBelowCritical");
+        compare(Logic.validate("power.criticalPercent", 15, defaults).error, "settings.error.criticalAboveLow");
+        compare(Logic.validate("power.criticalPercent", 10, defaults).error, "");
+    }
+
+    function test_text() {
+        compare(Logic.validate("weather.city", "  Sant   Cugat ", defaults), { value: "Sant Cugat", error: "" });
+        compare(Logic.validate("weather.city", "x".repeat(101), defaults).error, "settings.error.tooLong");
+        compare(Logic.validate("weather.city", 3, defaults).error, "settings.error.type");
+        compare(Logic.validate("weather.coordinates", "41.39, 2.17", defaults).error, "");
+        compare(Logic.validate("weather.coordinates", "", defaults).error, "");
+        compare(Logic.validate("weather.coordinates", "95, 2", defaults).error, "settings.error.coordinates");
+        compare(Logic.validate("weather.coordinates", "Barcelona", defaults).error, "settings.error.coordinates");
+    }
+
+    function test_notifications() {
+        compare(Logic.validate("notifications.maxCards", 3, defaults).error, "");
+        compare(Logic.validate("notifications.maxCards", 9, defaults).error, "settings.error.range");
+        compare(Logic.validate("notifications.dnd.from", " 23:00 ", defaults), { value: "23:00", error: "" });
+        compare(Logic.validate("notifications.dnd.to", "24:00", defaults).error, "settings.error.time");
+        compare(Logic.validate("notifications.dnd.to", "8:00", defaults).error, "settings.error.time");
+        compare(Logic.validate("notifications.dnd.exceptions", ["Spotify", "Spotify", "Signal"], defaults), { value: ["Spotify", "Signal"], error: "" });
+        compare(Logic.validate("notifications.dnd.exceptions", ["", "x"], defaults).error, "settings.error.app");
+        compare(Logic.validate("notifications.dnd.exceptions", "Spotify", defaults).error, "settings.error.type");
+        compare(Logic.validate("notifications.rules", [{ app: "Steam", urgency: "low" }, { app: "mail", kind: "error" }], defaults),
+            { value: [{ app: "Steam", urgency: "low" }, { app: "mail", kind: "error" }], error: "" });
+        compare(Logic.validate("notifications.rules", [{ app: "Steam", urgency: "loud" }], defaults).error, "settings.error.rule");
+        compare(Logic.validate("notifications.rules", [{ app: "Steam" }], defaults).value, []);
+        compare(Logic.validate("notifications.rules", [{ urgency: "low" }], defaults).error, "settings.error.rule");
+        compare(Logic.validate("notifications.rules", [{ app: "a", urgency: "low" }, { app: "A", kind: "info" }], defaults).value, [{ app: "A", kind: "info" }]);
+    }
+
+    function test_listLike() {
+        // What a typed QML argument turns an array into: an indexed object.
+        const listLike = { length: 2, 0: "Signal", 1: "Steam" };
+        compare(Logic.validate("notifications.dnd.exceptions", listLike, defaults), { value: ["Signal", "Steam"], error: "" });
+        compare(Logic.list("x"), null);
+        compare(Logic.list(null), null);
+    }
+
+    function test_icons() {
+        compare(Logic.validate("icons.base", ["volume", "wifi", "volume"], defaults), { value: ["volume", "wifi"], error: "" });
+        compare(Logic.validate("icons.base", ["../x"], defaults).error, "settings.error.icon");
+        compare(Logic.validate("icons.base", "volume", defaults).error, "settings.error.type");
+        compare(Logic.validate("icons.custom", false, defaults).error, "");
+    }
+
+    function test_knownApps() {
+        compare(Logic.knownApps(["Steam", "mail", "Steam"], ["Signal"], [{ app: "Discord" }, null]), ["Discord", "mail", "Signal", "Steam"]);
+        compare(Logic.knownApps(null, null, null), []);
+        compare(Logic.ruleOf([{ app: "steam", urgency: "low" }], "Steam"), { urgency: "low", kind: "" });
+        compare(Logic.ruleOf([], "x"), { urgency: "", kind: "" });
+    }
+
+    function test_search() {
+        const entries = [
+            { section: "weather", path: "", label: "Tiempo", description: "Previsión", sectionTitle: "Tiempo" },
+            { section: "weather", path: "weather.units", label: "Unidades", description: "Temperatura", sectionTitle: "Tiempo", keywords: "Celsius y km/h Fahrenheit y mph" },
+            { section: "accessibility", path: "accessibility.reducedMotion", label: "Reducir animaciones", description: "Menos movimiento", sectionTitle: "Accesibilidad" }
+        ];
+        compare(Logic.search(entries, "", 8), []);
+        compare(Logic.search(entries, "tiempo", 8).map(e => e.path), ["", "weather.units"]);
+        compare(Logic.search(entries, "fahrenheit", 8).map(e => e.path), ["weather.units"]);
+        compare(Logic.search(entries, "ANIMACION", 8).map(e => e.path), ["accessibility.reducedMotion"]);
+        compare(Logic.search(entries, "tiempo unidades", 8).map(e => e.path), ["weather.units"]);
+        compare(Logic.search(entries, "tiempo", 1).length, 1);
+    }
+}

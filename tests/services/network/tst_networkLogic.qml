@@ -56,6 +56,83 @@ TestCase {
         compare(Logic.selectPrimary([{ name: "tun0", type: "none", connected: true }]), null);
     }
 
+    function test_vpn() {
+        const text = JSON.stringify([
+            { ifname: "ts0", operstate: "UNKNOWN", linkinfo: { info_kind: "tun", info_data: { type: "tun" } }, addr_info: [{ family: "inet", scope: "global", local: "100.64.0.1", prefixlen: 32 }] },
+            { ifname: "wg0", operstate: "DOWN", linkinfo: { info_kind: "wireguard" }, addr_info: [] },
+            { ifname: "tap0", operstate: "UP", linkinfo: { info_kind: "tun", info_data: { type: "tap" } }, addr_info: [] },
+            { ifname: "eth0", operstate: "UP", addr_info: [] }]);
+        compare(Logic.vpns(Logic.parseAddresses(text)), [
+            { name: "ts0", kind: "tun", connected: true, ipv4: "100.64.0.1" },
+            { name: "wg0", kind: "wireguard", connected: false, ipv4: null }]);
+        compare(Logic.vpns(null), []);
+    }
+
+    function test_traffic() {
+        const text = "Inter-| Receive | Transmit\n face |bytes\n    lo: 10 1 0 0 0 0 0 0 10 1 0 0 0 0 0 0\n  eth0:1000 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n";
+        const a = Logic.parseCounters(text);
+        compare(a, { lo: { rx: 10, tx: 10 }, eth0: { rx: 1000, tx: 500 } });
+        compare(Logic.parseCounters("nothing"), null);
+        compare(Logic.rates(a, { eth0: { rx: 5000, tx: 1500 } }, 2), { eth0: { rx: 2000, tx: 500 } });
+        compare(Logic.rates(a, { eth0: { rx: 0, tx: 0 }, new0: { rx: 1, tx: 1 } }, 2), {});
+        compare(Logic.rates(null, a, 2), {});
+        compare(Logic.rates(a, null, 2), {});
+        compare(Logic.rates(a, a, 0), {});
+    }
+
+    function test_wifi() {
+        compare([1, 3, 5].map(Logic.securityName), ["password", "password", "password"]);
+        compare(Logic.securityName(10), "open");
+        compare([0, 2, 6, 11, 99].map(Logic.securityName), ["unsupported", "unsupported", "unsupported", "unsupported", "unsupported"]);
+        const n = (name, connected, known, signal) => ({ name: name, connected: connected, known: known, signal: signal });
+        compare(Logic.sortNetworks([n("weak", false, false, 10), n("strong", false, false, 90), n("", false, false, 99), n("saved", false, true, 5), n("now", true, true, 1)]).map(x => x.name), ["now", "saved", "strong", "weak"]);
+        compare(Logic.passwordProblem("12345678"), "");
+        compare(Logic.passwordProblem("a".repeat(63)), "");
+        compare(Logic.passwordProblem("a".repeat(64)), "");
+        compare(Logic.passwordProblem("z".repeat(64)), "invalid");
+        compare(Logic.passwordProblem("short"), "invalid");
+        compare(Logic.passwordProblem(""), "invalid");
+        compare(Logic.failure(1), "password");
+        compare(Logic.failure(5), "lost");
+        compare(Logic.failure(77), "failed");
+    }
+
+    function test_aliases() {
+        const one = Logic.withAlias([], "wired:eth0", "  Casa   fibra ", "Wired connection 1");
+        compare(one, [{ id: "wired:eth0", name: "Casa fibra" }]);
+        compare(Logic.aliasOf(one, "wired:eth0"), "Casa fibra");
+        compare(Logic.aliasOf(one, "wifi:eth0"), "");
+        compare(Logic.aliasOf("junk", "x"), "");
+        compare(Logic.withAlias(one, "wired:eth0", "Otra", "").length, 1);
+        compare(Logic.withAlias(one, "wired:eth0", "", "x"), []);
+        compare(Logic.withAlias(one, "wired:eth0", "original", "original"), []);
+        compare(Logic.withAlias([null, 3, { id: "vpn:a", name: 1 }], "vpn:t", "T", "t"), [{ id: "vpn:t", name: "T" }]);
+        compare(Logic.withAlias([], "other:x", "T", ""), null);
+        compare(Logic.withAlias([], "wifi:", "T", ""), null);
+        compare(Logic.withAlias([], "wifi:x", "a".repeat(65), ""), null);
+        compare(Logic.primaryId({ type: "wifi", name: "Net", device: "wlan0" }), "wifi:Net");
+        compare(Logic.primaryId({ type: "wired", name: "Net", device: "eth0" }), "wired:eth0");
+        compare(Logic.primaryId(null), "");
+    }
+
+    function test_outcome() {
+        const off = { connected: false, known: true, state: "disconnected" };
+        const going = { connected: false, known: true, state: "connecting" };
+        const on = { connected: true, known: true, state: "connected" };
+        compare(Logic.outcome({ action: "connect" }, off, true, 5), "");
+        compare(Logic.outcome({ action: "connect" }, off, true, 11), "failed");
+        compare(Logic.outcome({ action: "connect" }, going, true, 30), "");
+        compare(Logic.outcome({ action: "connect" }, going, true, 60), "timeout");
+        compare(Logic.outcome({ action: "connect" }, on, true, 1), "done");
+        compare(Logic.outcome({ action: "disconnect" }, on, true, 1), "");
+        compare(Logic.outcome({ action: "disconnect" }, on, true, 10), "timeout");
+        compare(Logic.outcome({ action: "disconnect" }, off, true, 1), "done");
+        compare(Logic.outcome({ action: "forget" }, off, true, 1), "");
+        compare(Logic.outcome({ action: "forget" }, null, true, 1), "done");
+        compare(Logic.outcome({ action: "disable", value: false }, null, true, 1), "");
+        compare(Logic.outcome({ action: "disable", value: false }, null, false, 1), "done");
+    }
+
     function test_status() {
         compare(Logic.status(true), "ready");
         compare(Logic.status(false), "unavailable");

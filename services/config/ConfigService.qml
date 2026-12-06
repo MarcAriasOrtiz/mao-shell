@@ -46,9 +46,38 @@ Singleton {
         return "";
     }
 
+    // Changes several settings at once, [{ path, value }]: all of them or
+    // none, with one rebuild (for example the four bars of a layout).
+    // Returns "" on success or the reason the first refused one was rejected.
+    function setAll(changes) {
+        if (d.status === "initializing" || d.status === "failed")
+            return d.reject(`config is ${d.status}`);
+        if (d.userState === "invalid" || d.userState === "newer")
+            return d.reject(`user config at ${root.userConfigPath} is not writable by this version (${d.userState}); fix or remove it first`);
+        let user = d.user;
+        for (const change of changes ?? []) {
+            const r = Logic.setPath(user, d.defaults, root.currentVersion, change?.path, change?.value);
+            if (!r.ok)
+                return d.reject(r.error);
+            user = r.user;
+        }
+        d.user = user;
+        d.rebuild();
+        saveTimer.restart();
+        console.info(log, `set ${(changes ?? []).map(c => c.path).join(", ")}`);
+        return "";
+    }
+
     // Reads one merged setting by dotted path; undefined if it does not exist.
     function get(path) {
         return Logic.getPath(d.values, path);
+    }
+
+    // Reads one default setting by dotted path (a copy); undefined if it does
+    // not exist.
+    function defaultValue(path) {
+        const value = Logic.getPath(d.defaults ?? {}, path);
+        return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
     }
 
     // Migrations from one format version to the next: { 1: user => user }.

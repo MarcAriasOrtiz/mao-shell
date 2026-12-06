@@ -5,6 +5,9 @@
 # gets its own Wayland socket and Hyprland instance. Quickshell is started on
 # that socket only, so the user's desktop and any running shell are untouched.
 #
+# Power actions (suspend, reboot...) are never executed: logind is the real one,
+# so the shell runs with MAO_SHELL_SESSION_DRY_RUN=1.
+#
 # By default the shell shares the user's session D-Bus. With --private-bus it
 # gets its own bus, so services that claim a bus name (notification server,
 # tray watcher) can be tested without touching the user's desktop.
@@ -30,10 +33,10 @@ Options:
                     global (default) or screen: a screen development module
                     gets one instance per monitor (MAO_SHELL_DEV_MODULE_KIND).
                     With --hotplug, its instances must follow the monitors.
-  --temp-config     Give the shell a temporary XDG_CONFIG_HOME inside the log
+  --temp-config     Give the shell temporary XDG_CONFIG_HOME and XDG_STATE_HOME inside the log
                     directory, so settings changed during the run (for example
                     through qs ipc call config set) never touch the user's
-                    ~/.config/mao-shell. The real Wallust palette is still used.
+                    ~/.config/mao-shell.
   --private-bus     Run the shell on its own session D-Bus (dbus-run-session with
                     a minimal config in the log directory, no activatable
                     services). Names the shell claims stay off the user's bus.
@@ -41,12 +44,47 @@ Options:
                     the user's notification daemon are not visible to the shell.
                     With --check, the shell must have no connection on the
                     user's bus and every name it owns must be on the private bus.
+  --fake-media      Private PipeWire with test devices and two fake MPRIS players,
+                    so audio and media controls never reach the real ones. Implies
+                    --private-bus.
+  --fake-network    Private system bus with a fake NetworkManager (Ethernet, Wi-Fi and
+                    networks), so network controls never reach the real one. Other
+                    system services (Bluetooth, power) are not visible either.
+  --fake-bluetooth  The same with a fake BlueZ (devices to pair with every kind of
+                    question), so Bluetooth controls never reach the real one. Can be
+                    combined with --fake-network; without it, there is no network.
+  --fake-power      The same with a fake UPower (a laptop battery at 42 %, discharging,
+                    AC unplugged) and logind, and a fake backlight read from a
+                    temporary sysfs tree, so brightness never reaches a real one.
+                    Can be combined with --fake-network and --fake-bluetooth.
+  --fake-tray       Two fake tray items (one with a menu and submenu, one drawn
+                    from pixels) on the private bus. Implies --private-bus.
+  --fake-weather    A local fake weather and geolocation server and a temporary
+                    cache. Without it (or --real-weather) weather requests go to
+                    a closed local port, so nothing leaves the machine.
+  --real-weather    Let the shell ask ipwho.is and Open-Meteo for real, with a
+                    temporary cache. Only with the user's agreement.
+  --fake-updates    Fake checkupdates and yay (a few pending packages) and a temporary
+                    cache, so no real check or update runs. Change their result with
+                    the files in <log directory>/updates (see fake-update-tool).
   --hotplug         With --check: add a virtual output to the nested Hyprland,
                     change its scale, remove it, and check that the shell's
                     per-monitor scopes follow (qs ipc call screens ...).
   --screenshot FILE With --check: capture the nested output with grim into FILE
                     (PNG) before stopping. Only the nested compositor is captured.
   --dry-run         Print what would be done without starting anything.
+
+The clipboard history of a nested session is a temporary cliphist database
+in the log directory: the user's own history is never read or changed.
+Wallpapers applied in a nested session are shown only in its window (its own
+awww-daemon, with a temporary cache). The colour script is a stand-in: it
+runs Wallust with the user's settings but only the mao-shell template, into a
+palette of the nested shell's own (a copy of the user's at start), so the
+user's wallpaper, palette, templates, terminals and Waybar never change.
+The selector's thumbnails and palettes are temporary too (in the log
+directory).
+The files view (dashboard) shows a sample trash and sample recent files in
+the log directory, never the user's own.
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -63,6 +101,14 @@ screenshot=""
 hotplug=0
 temp_config=0
 private_bus=0
+fake_media=0
+fake_network=0
+fake_power=0
+fake_bluetooth=0
+fake_updates=0
+fake_tray=0
+fake_weather=0
+real_weather=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -75,6 +121,14 @@ while [[ $# -gt 0 ]]; do
         --hotplug) hotplug=1; shift ;;
         --temp-config) temp_config=1; shift ;;
         --private-bus) private_bus=1; shift ;;
+        --fake-network) fake_network=1; shift ;;
+        --fake-power) fake_power=1; shift ;;
+        --fake-updates) fake_updates=1; shift ;;
+        --fake-bluetooth) fake_bluetooth=1; shift ;;
+        --fake-media) fake_media=1; private_bus=1; shift ;;
+        --fake-tray) fake_tray=1; private_bus=1; shift ;;
+        --fake-weather) fake_weather=1; shift ;;
+        --real-weather) real_weather=1; shift ;;
         --dev-module)
             [[ $# -ge 2 && -n "$2" ]] || { echo "error: --dev-module needs a path" >&2; exit 2; }
             dev_module="$2"
@@ -127,6 +181,23 @@ if [[ $private_bus -eq 1 ]]; then
         command -v "$tool" >/dev/null 2>&1 || fail "--private-bus needs $tool (install it manually; this script never installs packages)"
     done
 fi
+if [[ $fake_media -eq 1 ]]; then
+    for tool in pipewire wireplumber wpctl pw-dump python3; do
+        command -v "$tool" >/dev/null 2>&1 || fail "--fake-media needs $tool (install it manually; this script never installs packages)"
+    done
+fi
+[[ $fake_weather -eq 1 && $real_weather -eq 1 ]] && fail "--fake-weather and --real-weather cannot be combined"
+if [[ $fake_weather -eq 1 || $real_weather -eq 1 ]]; then
+    command -v curl >/dev/null 2>&1 || fail "the weather needs curl (install it manually; this script never installs packages)"
+fi
+if [[ $fake_tray -eq 1 || $fake_weather -eq 1 ]]; then
+    command -v python3 >/dev/null 2>&1 || fail "--fake-tray needs python3 (install it manually; this script never installs packages)"
+fi
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
+    for tool in dbus-daemon python3; do
+        command -v "$tool" >/dev/null 2>&1 || fail "--fake-network, --fake-bluetooth and --fake-power need $tool (install it manually; this script never installs packages)"
+    done
+fi
 user_bus="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 if [[ -n "$screenshot" ]]; then
     [[ -n "$check_seconds" ]] || fail "--screenshot needs --check"
@@ -143,6 +214,15 @@ if [[ $dry_run -eq 1 ]]; then
     [[ -n "$dev_module" ]] && log "would load the development module $dev_module as a $dev_module_kind module (MAO_SHELL_DEV_MODULE)"
     [[ $temp_config -eq 1 ]] && log "would use a temporary XDG_CONFIG_HOME in the log directory"
     [[ $private_bus -eq 1 ]] && log "would start qs under dbus-run-session with a private bus config in the log directory"
+    [[ $fake_media -eq 1 ]] && log "would start a private PipeWire and two fake MPRIS players on the private bus"
+    [[ $fake_tray -eq 1 ]] && log "would start two fake tray items on the private bus"
+    [[ $fake_weather -eq 1 ]] && log "would start a local fake weather server and use a temporary weather cache"
+    [[ $real_weather -eq 1 ]] && log "would let the shell ask ipwho.is and Open-Meteo, with a temporary weather cache"
+    [[ $fake_weather -eq 0 && $real_weather -eq 0 ]] && log "would send weather requests to a closed local port"
+    [[ $fake_network -eq 1 ]] && log "would start a private system bus with a fake NetworkManager"
+    [[ $fake_bluetooth -eq 1 ]] && log "would start a private system bus with a fake BlueZ"
+    [[ $fake_power -eq 1 ]] && log "would start a private system bus with a fake UPower and logind, and a fake backlight in the log directory"
+    [[ $fake_updates -eq 1 ]] && log "would use fake update tools and a temporary cache"
     [[ $hotplug -eq 1 ]] && log "would add, rescale and remove the virtual output $hotplug_output on the nested Hyprland only (hyprctl -i <nested instance>)"
     [[ -n "$screenshot" ]] && log "would capture the nested output with grim into $screenshot"
     if [[ -n "$check_seconds" ]]; then
@@ -155,6 +235,13 @@ fi
 
 # --- Setup -------------------------------------------------------------------
 
+# A run that was killed (SIGKILL) could not delete its weather cache, which
+# holds a location: remove those of runs whose nested Hyprland is gone.
+for old_weather in "$XDG_RUNTIME_DIR"/mao-shell-dev.*/weather; do
+    [[ -d "$old_weather" ]] || continue
+    old_dir="${old_weather%/weather}"
+    pgrep -f -- "$old_dir/hyprland.lua" >/dev/null 2>&1 || rm -rf -- "$old_weather"
+done
 work_dir="$(mktemp -d "$XDG_RUNTIME_DIR/mao-shell-dev.XXXXXX")"
 hypr_config="$work_dir/hyprland.lua"
 hypr_log="$work_dir/hyprland.log"
@@ -164,6 +251,8 @@ qs_pid=""
 bus_pid=""
 bus_config="$work_dir/session-bus.conf"
 success=0
+player_pids=()
+weather_pid=""
 
 cat >"$hypr_config" <<'EOF'
 -- Minimal nested Hyprland config generated by mao-shell scripts/run-nested.sh.
@@ -187,16 +276,45 @@ hl.config({
     },
 })
 
+-- Keep windows tiled, as the user's configuration does: some applications ask
+-- to be maximized and would cover the others.
+hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+
 -- Blur behind mao-shell's frame, as a layer rule would do in the user's
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
+hl.layer_rule({ name = "mao-shell-overlay-blur", match = { namespace = "mao-shell-overlay" }, blur = true, ignore_alpha = 0.7 })
+hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-panel" }, blur = true, ignore_alpha = 0 })
 
 -- Test binds for mao-shell's global shortcuts (nested instance only). The
 -- user's own binds are a separate proposal (docs/HYPRLAND_INTEGRATION.md);
 -- SUPER + C is only used here, the user's config binds it to closing windows.
 hl.bind("SUPER + C", hl.dsp.global("mao-shell:panel-clock"))
+hl.bind("SUPER + SPACE", hl.dsp.global("mao-shell:launcher"))
+-- Plain keys: the outer session takes its own SUPER binds first.
+hl.bind("F1", hl.dsp.global("mao-shell:launcher"))
+hl.bind("F2", hl.dsp.global("mao-shell:power-menu"))
+hl.bind("F3", hl.dsp.global("mao-shell:dashboard"))
+hl.bind("F4", hl.dsp.global("mao-shell:wallpapers"))
 hl.bind("SUPER + ESCAPE", hl.dsp.global("mao-shell:panel-close"))
 EOF
+
+# The same keyboard layout as the user's session, read (never changed) with
+# hyprctl getoption. Values outside a safe character set are left out, since
+# they are written into Lua.
+keyboard_config() {
+    local option value json lines=()
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+    for option in kb_layout kb_variant kb_model kb_options kb_rules; do
+        json="$(hyprctl getoption "input:$option" -j 2>/dev/null)" || continue
+        value="$(jq -r '.str // empty' <<<"$json" 2>/dev/null)" || continue
+        [[ "$value" =~ ^[A-Za-z0-9_,:+().-]*$ ]] || { log "warning: ignoring the session's $option: unexpected characters"; continue; }
+        lines+=("        $option = \"$value\",")
+    done
+    [[ ${#lines[@]} -gt 0 ]] || return 0
+    printf '%s\n' "" "-- Keyboard layout copied from the user's session." "hl.config({" "    input = {" "${lines[@]}" "    }," "})"
+}
+keyboard_config >>"$hypr_config"
 
 # Stop a process we started: SIGTERM, wait, report if it does not exit.
 stop_pid() {
@@ -217,17 +335,47 @@ cleanup() {
     local status=$?
     trap - EXIT INT TERM
     [[ -n "$qs_pid" ]] && stop_pid "$qs_pid" "quickshell" || true
+    for pid in "${player_pids[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
+    [[ -n "$weather_pid" ]] && kill -TERM "$weather_pid" 2>/dev/null || true
+    # The weather cache holds a location: never kept, whatever the outcome.
+    [[ $fake_weather -eq 1 || $real_weather -eq 1 ]] && rm -rf "${work_dir:?}/weather" || true
+    [[ $fake_media -eq 1 ]] && stop_pipewire || true
+    [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]] && { stop_fakes; stop_private_bus; } || true
     [[ -n "$bus_pid" ]] && stop_pid "$bus_pid" "dbus-run-session" || true
     [[ -n "$hypr_pid" ]] && stop_pid "$hypr_pid" "nested Hyprland" || true
     if [[ $success -eq 1 && -n "$check_seconds" && $keep_logs -eq 0 ]]; then
         rm -f "$hypr_config" "$hypr_log" "$qs_log" "$bus_config"
         [[ $temp_config -eq 1 ]] && rm -rf "${work_dir:?}/config"
+        [[ $fake_media -eq 1 ]] && rm -rf "${work_dir:?}/pw" "${work_dir:?}"/player-* "${work_dir:?}/cover.png"
+        [[ $fake_tray -eq 1 ]] && rm -f "${work_dir:?}"/tray-*
+        rm -rf "${work_dir:?}/weather" "${work_dir:?}"/weather.*
+        [[ $fake_updates -eq 1 ]] && rm -rf "${work_dir:?}/updates"
+        [[ $fake_power -eq 1 ]] && rm -rf "${work_dir:?}/sysfs"
         rmdir "$work_dir" 2>/dev/null || true
     else
         log "logs: $work_dir"
     fi
     exit "$status"
 }
+if [[ $fake_media -eq 1 || $fake_tray -eq 1 || $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
+    # What the files in tests/integration/lib expect from their caller.
+    tmp="$work_dir"
+    wait_for() {
+        local name="$1"; shift
+        for _ in $(seq 1 50); do "$@" >/dev/null 2>&1 && return 0; sleep 0.1; done
+        fail "$name (timed out)"
+    }
+fi
+if [[ $fake_media -eq 1 ]]; then
+    # shellcheck source=tests/integration/lib/pipewire.sh
+    source "$repo_root/tests/integration/lib/pipewire.sh"
+fi
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
+    # shellcheck source=tests/integration/lib/dbus.sh
+    source "$repo_root/tests/integration/lib/dbus.sh"
+    # shellcheck source=tests/integration/lib/fakes.sh
+    source "$repo_root/tests/integration/lib/fakes.sh"
+fi
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
@@ -278,10 +426,154 @@ if [[ $temp_config -eq 1 ]]; then
     mkdir -p "$config_home"
     log "temporary config: $config_home"
 fi
-qs_command=(env XDG_CONFIG_HOME="$config_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+[[ $temp_config -eq 1 ]] && state_home="$work_dir/config/state"
+# Stands in for the user's Wallust script: records the path it was given and,
+# when Wallust is installed, runs it with a configuration of its own: the
+# user's settings (backend, palette...), but only the mao-shell template, a
+# private cache (emptied after each run: Wallust keeps 20 to 120 MB per image
+# there, and this directory is in RAM) and no terminal sequences. Its palette is the nested shell's
+# (MAO_SHELL_THEME_PALETTE), so the colours change inside the nested session
+# only; the user's palette, templates and terminals are untouched.
+# Files and trash (P4-025): a sample trash and list of recent files in the log
+# directory, so the files view never restores or deletes the user's own.
+sample="$work_dir/files-sample"
+mkdir -p "$sample/Documentos" "$sample/Trash/files/Carpeta borrada" "$sample/Trash/info"
+for name in "informe.txt" "notas de clase.md" "presupuesto.csv"; do
+    printf 'mao-shell sample file\n' >"$sample/Documentos/$name"
+done
+{
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0">\n'
+    printf '  <bookmark href="file://%s/Documentos/informe.txt" modified="2026-12-06T10:00:00Z"/>\n' "$sample"
+    printf '  <bookmark href="file://%s/Documentos/notas%%20de%%20clase.md" modified="2026-12-05T10:00:00Z"/>\n' "$sample"
+    printf '  <bookmark href="file://%s/Documentos/presupuesto.csv" modified="2026-12-04T10:00:00Z"/>\n' "$sample"
+    printf '</xbel>\n'
+} >"$sample/recently-used.xbel"
+trash_sample() {
+    printf '[Trash Info]\nPath=%s\nDeletionDate=%s\n' "$2" "$3" >"$sample/Trash/info/$1.trashinfo"
+}
+for name in "foto vieja.jpg" "borrador.txt"; do
+    printf 'mao-shell sample file\n' >"$sample/Trash/files/$name"
+done
+printf 'mao-shell sample file\n' >"$sample/Trash/files/Carpeta borrada/dentro.txt"
+trash_sample "foto vieja.jpg" "$sample/Documentos/foto%20vieja.jpg" "2026-12-06T09:00:00"
+trash_sample "borrador.txt" "$sample/Documentos/borrador.txt" "2026-12-05T18:30:00"
+trash_sample "Carpeta borrada" "$sample/Carpeta%20borrada" "2026-12-01T12:00:00"
+
+wallust_dir="$work_dir/wallust"
+mkdir -p "$wallust_dir/templates" "$wallust_dir/cache"
+user_wallust="${XDG_CONFIG_HOME:-$HOME/.config}/wallust/wallust.toml"
+{
+    [[ -r "$user_wallust" ]] && sed '/^[[:space:]]*\[/,$d' "$user_wallust"
+    printf '\n[templates]\nmao-shell.template = "mao-shell.json"\nmao-shell.target = "%s"\n' "$work_dir/palette.json"
+} >"$wallust_dir/wallust.toml"
+cp "$repo_root/config/wallust/mao-shell.json" "$wallust_dir/templates/"
+# Starts with the user's current colours.
+cp "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell/wallust.json" "$work_dir/palette.json" 2>/dev/null || true
+cat >"$work_dir/fake-wallpaper-colors" <<FAKE
+#!/bin/sh
+path=\$(cat "$work_dir/wallpaper-path")
+printf '%s colours for: %s\\n' "\$(date +%T)" "\$path" >>"$work_dir/wallpaper-colors.log"
+command -v wallust >/dev/null 2>&1 || exit 0
+XDG_CACHE_HOME="$wallust_dir/cache" wallust -d "$wallust_dir" run -s -q "\$path" >>"$work_dir/wallpaper-colors.log" 2>&1
+status=\$?
+rm -rf "$wallust_dir/cache"
+exit \$status
+FAKE
+chmod +x "$work_dir/fake-wallpaper-colors"
+# Variables removed from the shell's environment. Kept apart, because every
+# addition below prepends assignments after a bare "env".
+qs_unset=()
+qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
+    MAO_SHELL_SESSION_DRY_RUN=1 MAO_SHELL_HYPR_CONFIG="$hypr_config"
+    MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
+    MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
+    MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
+    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml"
+    MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
+    MAO_SHELL_TRASH_DIR="$sample/Trash" MAO_SHELL_RECENT_FILE="$sample/recently-used.xbel"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
+if [[ $fake_media -eq 1 ]]; then
+    start_pipewire
+    qs_unset+=(-u PIPEWIRE_REMOTE)
+    qs_command=(env "${pw_shell_env[@]}" "${qs_command[@]:1}")
+    log "private PipeWire: $pw_dir (wpctl: PIPEWIRE_RUNTIME_DIR=$pw_dir wpctl status)"
+fi
+if [[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]]; then
+    launch_bus system
+    system_bus="$launched_address"
+    qs_command=(env DBUS_SYSTEM_BUS_ADDRESS="$system_bus" "${qs_command[@]:1}")
+fi
+if [[ $fake_network -eq 1 ]]; then
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 \
+        start_fake nm fake_networkmanager.py org.freedesktop.NetworkManager
+    for command in "connectivity 4" "wired eth-test Red de prueba" "wifi wlan-test" "ap wlan-test Casa 82" \
+        "ap wlan-test Vecino 45" "ap wlan-test Cafeteria 30 open"; do
+        fake nm "$command"
+    done
+    log "fake NetworkManager: the Wi-Fi password is correct-password; commands: echo 'wired-state eth-test down' > $work_dir/nm.in"
+fi
+if [[ $fake_power -eq 1 ]]; then
+    sysfs_dir="$work_dir/sysfs"
+    mkdir -p "$sysfs_dir/class/backlight/fake_backlight"
+    echo 1000 >"$sysfs_dir/class/backlight/fake_backlight/max_brightness"
+    echo 600 >"$sysfs_dir/class/backlight/fake_backlight/brightness"
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 start_fake upower fake_upower.py org.freedesktop.UPower
+    fake upower "ac false"
+    fake upower "battery 42 2 5400"
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 FAKE_SYSFS_ROOT="$sysfs_dir" \
+        start_fake logind fake_logind.py org.freedesktop.login1
+    qs_command=(env MAO_SHELL_SYSFS_ROOT="$sysfs_dir" "${qs_command[@]:1}")
+    log "fake power: echo 'battery 12 2 900' > $work_dir/upower.in (or 'ac true', 'battery 60 1 1800', 'no-battery'); backlight in $sysfs_dir"
+fi
+if [[ $fake_updates -eq 1 ]]; then
+    updates_dir="$work_dir/updates"
+    mkdir -p "$updates_dir/bin" "$updates_dir/cache/mao-shell"
+    for tool in checkupdates yay sudo; do ln -s "$repo_root/tests/integration/lib/fake-update-tool" "$updates_dir/bin/$tool"; done
+    cp "${XDG_CACHE_HOME:-$HOME/.cache}/mao-shell/wallust.json" "$updates_dir/cache/mao-shell/" 2>/dev/null || true
+    printf '%s\n' "linux 6.1-1 -> 6.2-1" "mesa 1:25.0-1 -> 1:25.1-1" "a-package-with-a-rather-long-name 1.0.0.r120.gabcdef-1 -> 1.0.0.r124.g123456-1" >"$updates_dir/checkupdates.list"
+    printf '%s\n' "brave-bin 1:1.0-1 -> 1:1.1-1 [7d4h]" "yay 12.0-1 -> 12.1-1 [5h]" >"$updates_dir/yay.list"
+    echo updates | tee "$updates_dir/checkupdates.mode" >"$updates_dir/yay.mode"
+    : >"$updates_dir/pacman.log"
+    qs_command=(env PATH="$updates_dir/bin:$PATH" XDG_CACHE_HOME="$updates_dir/cache" MAO_SHELL_PACMAN_LOG="$updates_dir/pacman.log"
+        MAO_SHELL_TEST_FAKE_DIR="$updates_dir" "${qs_command[@]:1}")
+    log "fake update tools: $updates_dir"
+fi
+weather_dir="$work_dir/weather"
+if [[ $fake_weather -eq 1 ]]; then
+    mkdir -p "$weather_dir"
+    mkfifo "$work_dir/weather.in"
+    python3 "$repo_root/tests/integration/lib/fake_weather_server.py" <>"$work_dir/weather.in" >"$work_dir/weather.out" 2>&1 &
+    weather_pid=$!
+    for _ in $(seq 1 50); do grep -q '^port ' "$work_dir/weather.out" && break; sleep 0.1; done
+    weather_url="http://127.0.0.1:$(sed -n 's/^port //p' "$work_dir/weather.out")"
+    [[ "$weather_url" != "http://127.0.0.1:" ]] || fail "the fake weather server did not start (see $work_dir/weather.out)"
+    qs_command=(env MAO_SHELL_TEST_WEATHER_URL="$weather_url" MAO_SHELL_WEATHER_CACHE_DIR="$weather_dir" "${qs_command[@]:1}")
+    log "fake weather server: $weather_url; commands: echo 'forecast fail' > $work_dir/weather.in"
+elif [[ $real_weather -eq 1 ]]; then
+    mkdir -p "$weather_dir"
+    qs_command=(env MAO_SHELL_WEATHER_CACHE_DIR="$weather_dir" "${qs_command[@]:1}")
+    log "real weather requests (ipwho.is, Open-Meteo), cache in $weather_dir"
+else
+    qs_command=(env MAO_SHELL_TEST_WEATHER_URL="http://127.0.0.1:1" "${qs_command[@]:1}")
+fi
+if [[ $fake_bluetooth -eq 1 ]]; then
+    DBUS_SYSTEM_BUS_ADDRESS="$system_bus" MAO_SHELL_TEST_PRIVATE_BUS=1 start_fake bluez fake_bluez.py org.bluez
+    for command in "adapter hci0" "device hci0 02:00:00:00:00:01 audio-headset true Cascos de prueba" \
+        "device hci0 02:00:00:00:00:02 input-gaming true Mando de prueba" "battery 02:00:00:00:00:02 70" \
+        "connected 02:00:00:00:00:02 true" "device hci0 02:00:00:00:00:03 input-mouse true Ratón apagado" \
+        "connecting 02:00:00:00:00:03 fail" \
+        "nearby 02:00:00:00:00:11 audio-headphones Sin código" "nearby 02:00:00:00:00:12 phone Teléfono (comparar)" \
+        "pairing 02:00:00:00:00:12 confirm" "nearby 02:00:00:00:00:13 input-keyboard Teclado (código en pantalla)" \
+        "pairing 02:00:00:00:00:13 show-passkey" "nearby 02:00:00:00:00:14 audio-card Altavoz (PIN 0000)" \
+        "pairing 02:00:00:00:00:14 pin" "nearby 02:00:00:00:00:15 computer Ordenador (número 654321)" \
+        "pairing 02:00:00:00:00:15 passkey"; do
+        fake bluez "$command"
+    done
+    log "fake BlueZ: the keyboard's code is accepted with: echo 'typed 02:00:00:00:00:13' > $work_dir/bluez.in"
+fi
 if [[ $private_bus -eq 1 ]]; then
     # Minimal session bus: no service directories, so nothing can be
     # bus-activated on it (no second notification daemon, for example). The
@@ -300,7 +592,7 @@ if [[ $private_bus -eq 1 ]]; then
   </policy>
 </busconfig>
 EOF
-    dbus-run-session --config-file="$bus_config" -- "${qs_command[@]}" >"$qs_log" 2>&1 &
+    dbus-run-session --config-file="$bus_config" -- env "${qs_unset[@]}" "${qs_command[@]}" >"$qs_log" 2>&1 &
     bus_pid=$!
     for ((i = 0; i < startup_timeout * 10; i++)); do
         qs_pid="$(pgrep -x -P "$bus_pid" qs || true)"
@@ -314,7 +606,7 @@ EOF
         || fail "private bus: quickshell is not on a separate bus (address '${private_bus_address}')"
     log "private session bus: $private_bus_address"
 else
-    "${qs_command[@]}" >"$qs_log" 2>&1 &
+    env "${qs_unset[@]}" "${qs_command[@]}" >"$qs_log" 2>&1 &
     qs_pid=$!
 fi
 
@@ -330,11 +622,60 @@ if [[ $loaded -eq 0 ]]; then
 fi
 log "quickshell pid $qs_pid: configuration loaded"
 
+# start_player NAME DESKTOP_ENTRY COMMAND...: a fake player; its commands can be
+# sent later to $work_dir/player-NAME.in.
+start_player() {
+    local name="$1" entry="$2" fd; shift 2
+    mkfifo "$work_dir/player-$name.in"
+    DBUS_SESSION_BUS_ADDRESS="$private_bus_address" MAO_SHELL_TEST_PRIVATE_BUS=1 \
+        python3 "$repo_root/tests/integration/lib/mpris_player.py" "$name" "$entry" <>"$work_dir/player-$name.in" >"$work_dir/player-$name.out" 2>&1 &
+    player_pids+=($!)
+    wait_for "fake player $name" grep -q owned "$work_dir/player-$name.out"
+    exec {fd}<>"$work_dir/player-$name.in"
+    printf '%s\n' "$@" >&"$fd"
+}
+
+if [[ $fake_media -eq 1 ]]; then
+    # A cover larger than it is ever shown.
+    python3 - "$work_dir/cover.png" <<'PY'
+import struct, sys, zlib
+n = 1200
+rows = b"".join(b"\0" + bytes(c for x in range(n) for c in (x * 255 // n, y * 255 // n, 160)) for y in range(n))
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", n, n, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+PY
+    start_player one kitty "track Una canción de prueba|Artista de prueba|file://$work_dir/cover.png" "can CanRaise true" "position 45" "state Playing"
+    start_player two mao-test-two "track Sin carátula|Otro artista|file://$work_dir/missing.png" "can CanGoNext false" "can CanSeek false"
+    log "fake players: one and two; send commands with: echo 'state Paused' > $work_dir/player-one.in"
+fi
+
+# start_tray_item NAME [pixmap]: a fake tray item; its commands
+# (tests/integration/lib/fake_tray_item.py) can be sent later to
+# $work_dir/tray-NAME.in.
+start_tray_item() {
+    local name="$1"
+    mkfifo "$work_dir/tray-$name.in"
+    DBUS_SESSION_BUS_ADDRESS="$private_bus_address" MAO_SHELL_TEST_PRIVATE_BUS=1 \
+        python3 "$repo_root/tests/integration/lib/fake_tray_item.py" "$@" <>"$work_dir/tray-$name.in" >"$work_dir/tray-$name.out" 2>&1 &
+    player_pids+=($!)
+    wait_for "fake tray item $name" grep -q registered "$work_dir/tray-$name.out"
+}
+
+if [[ $fake_tray -eq 1 ]]; then
+    start_tray_item one
+    start_tray_item two pixmap
+    log "fake tray items: one and two; send commands with: echo 'status NeedsAttention' > $work_dir/tray-one.in"
+fi
+
 # --- Interactive mode ----------------------------------------------------------
 
 if [[ -z "$check_seconds" ]]; then
     log "running; close the nested Hyprland window or press Ctrl+C to stop"
     log "follow the shell log with: tail -f $qs_log"
+    log "keys in the window: F1 launcher, F2 power menu, F3 dashboard, F4 wallpapers"
+    log "wallpapers: colours into $work_dir/palette.json, log in $work_dir/wallpaper-colors.log"
+    log "IPC from another terminal: qs ipc --pid $qs_pid call panels toggle power-menu \"\""
     log "virtual outputs (nested only): hyprctl -i $instance_sig output create headless NAME | output remove NAME"
     wait "$hypr_pid" || true
     hypr_pid=""
@@ -350,9 +691,15 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 
 # Any warning or error fails the check, except known noise that does not come
 # from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
-known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::disableSurface'
+known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::(disable|enable)Surface|WARN scene: QML Image at \S+/CoverArt\.qml'
 # The private bus has no desktop portal, so Qt's theme lookup gets no answer.
 [[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
+# The fake system bus has no logind, and only the fakes asked for.
+[[ $fake_network -eq 1 || $fake_bluetooth -eq 1 || $fake_power -eq 1 ]] && known_noise+='|WARN mao\.core\.command: can '
+[[ ($fake_network -eq 1 || $fake_power -eq 1) && $fake_bluetooth -eq 0 ]] && known_noise+='|WARN quickshell\.dbus\.objectmanager: .*org\.bluez|WARN mao\.services\.bluetooth: '
+[[ ($fake_bluetooth -eq 1 || $fake_power -eq 1) && $fake_network -eq 0 ]] && known_noise+='|quickshell\.network: Network will not work|WARN mao\.services\.network: NetworkManager is not available'
+# Weather requests sent to the closed local port fail on purpose.
+[[ $fake_weather -eq 0 && $real_weather -eq 0 ]] && known_noise+='|WARN mao\.core\.command: weather: failed \(exit 7\): curl: \(7\) Failed to connect to 127\.0\.0\.1|WARN mao\.services\.weather: forecast request failed'
 problems="$(grep -E ' (WARN|ERROR|CRIT|FATAL)( |:)' "$qs_log" | grep -Ev "$known_noise" || true)"
 if [[ -n "$problems" ]]; then
     printf '%s\n' "$problems" >&2

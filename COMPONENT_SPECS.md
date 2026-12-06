@@ -346,6 +346,16 @@ When disabled:
 - Editing controls disappear.
 - The desktop returns to its clean appearance.
 
+Implementation (P4-020, user decisions 2026-12-06):
+
+- It is entered from the dashboard quick action "Edit bars" or the button at the top of Settings → Bars, and left with Done or Escape. IPC: `qs ipc call editmode enter|leave|toggle|status`.
+- While it is on, every bar is shown (also hidden and auto-hide ones), widgets are outlined and open no panels, and the desktop area is dimmed. A panel in the middle of the monitor where it started holds the selected widget's actions (size, hide, remove, widget settings), each bar's visibility, "Add" (the types that fit the bar and its hidden widgets) and Done.
+- Widgets are moved by dragging them to any section of any bar of the same monitor; a bar the widget does not fit is marked and refuses the drop.
+- Keyboard: Tab and Shift+Tab select widgets, arrows move the selected one, Ctrl+arrow moves it to the bar on that side, Delete removes it, H hides it, + and − resize it, Enter opens its settings, A adds to its bar, V changes its bar's visibility, Ctrl+Z undoes a removal and Escape is Done.
+- Removing is immediate and can be undone for 8 seconds, with no dialog.
+- Only widgets with a width setting can be resized (window title and media), within that setting's limits.
+- Every change is checked and saved at once, like Settings → Bars, and shows on every monitor.
+
 ## 6.4 Layout Profiles
 
 Support multiple saved widget distributions.
@@ -358,6 +368,8 @@ Users can:
 - Delete layouts.
 - Restore the default layout.
 - Switch between saved layouts.
+
+Implementation (P4-021): a layout is the four bars' visibility and widgets. They are managed at the top of Settings → Bars: save the current bars under a name, save later changes into the layout in use, apply, rename, duplicate, delete (after a confirmation) and restore the default layout. When the bars show a layout that is saved nowhere, applying another one or the default asks first, since it would be lost. Names are 1 to 40 characters and unique; a layout that is not valid (for example edited by hand) is marked and never applied. IPC: `qs ipc call layouts list|save|update|rename|duplicate|apply|restoreDefault|remove`.
 
 ---
 
@@ -416,6 +428,8 @@ A maximum of two simultaneous subpanels is allowed.
 When a third subpanel is opened, close the oldest one.
 
 Provide a visible back-navigation control.
+
+Escape closes the subpanel under the pointer, or the newest one when the pointer is on none. A click on an empty part of the main panel closes its subpanels.
 
 ---
 
@@ -501,6 +515,7 @@ The initial release uses a consistent custom icon style.
 - Warning and error variants.
 - Wallust-compatible accent colours.
 - No icon-pack selector in the initial release.
+- The user can replace individual icons, and can always return to the base icons, one by one or all at once (decided 2026-12-02).
 
 Future customization may be added.
 
@@ -553,8 +568,8 @@ mao Assistant may also be placed on a bar.
 
 Suggested widgets:
 
-- Media player.
-- Audio visualizer.
+- Media player, in the center.
+- Audio visualizer, as moving bars on both sides of the media player (§12).
 - Additional configurable widgets.
 
 ## 9.3 Left and Right Bars
@@ -698,6 +713,7 @@ Default:
 - Asymmetric layout.
 - Fluid wave-like movement.
 - Subtle appearance.
+- CAVA-style bars on both sides of the media player (user decision, 2026-12-03).
 - Wallust-compatible colours.
 
 Configurable:
@@ -927,6 +943,8 @@ Display:
 - Weather condition and icon.
 - Daily high and low.
 - Precipitation probability.
+- Humidity, wind speed, direction and gusts, pressure, UV index with its level, visibility and cloud cover (user request, 2026-12-04).
+- Today's precipitation amount, sunrise and sunset (user request, 2026-12-04).
 - Hourly forecast.
 - Five-day forecast.
 
@@ -1010,7 +1028,7 @@ Behaviour:
 - Suspend executes directly.
 - Reboot requires a shell-native confirmation dialog.
 - Shutdown requires a shell-native confirmation dialog.
-- Logout is available as an action.
+- Log out requires a shell-native confirmation dialog, because it closes every application (user decision, 2026-12-02).
 - Lock screen is a separate quick action.
 
 Hover must never execute destructive actions.
@@ -1246,14 +1264,14 @@ mao Assistant is responsible for external information and web searches.
 
 ## 20.1 Appearance
 
-A large, near-fullscreen panel.
+A full-screen view (redesigned at the user's request, 2026-12-06):
 
-Include:
+- Behind everything, the previewed image (the one under the pointer, else the selected one) at full size, dimmed and cross-faded.
+- A carousel of slanted cards, the selected one large in the middle. It is endless (user request, 2026-12-06): the last card is followed by the first, and there are cards on both sides of the selected one.
+- A toolbar with the previewed image's name, the search and a colour filter.
+- The previewed image's Wallust palette (§20.5).
 
-- Image grid.
-- Search.
-- Filenames.
-- Larger hover preview.
+Left and Right move through the carousel, Up and Down change the colour filter, Enter applies, Escape or a click outside closes.
 
 ## 20.2 Wallpaper Source
 
@@ -1277,6 +1295,10 @@ A single click applies the selected wallpaper to all monitors.
 
 No additional confirmation or Apply button.
 
+The first entry of the carousel is always "Random" (user decision, 2026-12-06): it applies any image of those shown (every image, or the matches of the search and the colour filter), other than the current one. It shows the image it will apply, and that is the one applied: the image is picked when the selector opens, and again only when the search or filter leaves it out; it does not change when the selection passes over it (user decision, 2026-12-06). The selection starts on it; a search or filter moves it to the first match.
+
+The selector closes once the wallpaper is shown (user decision, 2026-12-06); when applying fails it stays open and shows the error.
+
 The Wallust palette is regenerated by the existing wallpaper-change script at the same moment the wallpaper changes (see §8.2).
 
 No per-monitor wallpaper selection in the initial design.
@@ -1289,9 +1311,19 @@ Reuse cached thumbnails when opening the selector.
 
 Regenerate thumbnails when the original image changes.
 
-Hover displays a larger preview.
+Hover previews the image full size behind the carousel.
 
 Hover never applies a wallpaper.
+
+## 20.5 Wallust Palettes
+
+Requested by the user on 2026-12-06. The folder is meant to hold a chosen set of wallpapers rather than a large collection.
+
+- The Wallust palette of every image in the folder is made ahead of time, in the background, with the user's own Wallust settings (without their templates), up to 400 images. Only the resulting palette is kept, next to the thumbnails (a few hundred bytes per image): Wallust's own cache, 20 to 120 MB per image, is not kept (user decision, 2026-12-06). Palettes are made again when an image changes and removed with it; one that failed is tried again once each time mao-shell starts.
+- Without a palette script, applying uses the kept palette (`wallust cs`), so the user's Wallust templates are updated at once without working out the palette again. A user's own script still runs Wallust on the image.
+- The selector shows the previewed image's palette.
+- The colour filter has one swatch per colour family found in those palettes (red, orange, yellow, green, cyan, blue, purple, pink, grey). Every swatch takes its colour from the palettes, and choosing one shows the images that have that family.
+- When the applied image already has its palette, mao-shell's colours change as soon as the wallpaper is shown. The palette script still runs as in §20.3.
 
 ---
 
@@ -1460,6 +1492,8 @@ Hover pauses the timer.
 
 Priority classification must be based on reliable notification metadata.
 
+What a notification is (information, warning or error) comes from its category or icon and decides its looks. Its importance is the urgency the application declares, and decides its time and whether it passes Do Not Disturb. The user's rules by application win over both. The text is never used (user decision, 2026-12-04).
+
 ## 22.5 Notification Indicator
 
 Keep a permanent notification indicator in the right bar.
@@ -1543,6 +1577,13 @@ Provide:
 
 Allow changing the destination folder from mao-shell settings.
 
+As implemented (P4-022, 2026-12-06):
+
+- The dashboard has two quick actions, Screenshot (a region, after the dashboard closes) and Screenshots (opens the folder); both are hidden when flameshot is missing.
+- Global shortcuts `mao-shell:screenshot` (a region) and `mao-shell:screenshot-folder`. The user's own Print binds keep working unchanged.
+- Settings → Screenshots: the folder (empty: Screenshots in the user's pictures folder; created when needed) and whether each screenshot is also copied to the clipboard (on by default).
+- flameshot's own configuration is never changed: the folder and the clipboard copy are passed with each capture.
+
 ---
 
 # 25. Files and Trash
@@ -1561,6 +1602,12 @@ Include:
 Reuse the installed file manager and desktop infrastructure.
 
 Do not build a complete file manager.
+
+As implemented (P4-025, 2026-12-06):
+
+- A Files block in the General Dashboard (the three newest recent files and the number of items in the trash) opens the Files subpanel.
+- Recent files come from the freedesktop `recently-used.xbel` that the user's applications keep; files that no longer exist are not shown. Each can be opened or have its folder opened; a button opens the default file manager.
+- The trash is the home trash (the one Dolphin uses). Items can be restored to where they were, never over an existing file, or deleted for good; the trash can be emptied. Deleting and emptying always ask first. Trashes of other drives are not shown.
 
 ---
 
@@ -2263,7 +2310,6 @@ They should not block the initial architectural work. Decisions already taken ar
 ## Weather
 - Exact dashboard layout.
 - Refresh interval.
-- IP geolocation provider.
 - Cache lifetime and storage.
 
 ## Updates
@@ -2580,10 +2626,13 @@ Advanced functionality should be added progressively without compromising the sh
 | Notification daemon | mao-shell replaces dunst, using Quickshell's `NotificationServer`. Stopping dunst requires authorization when it happens (§22.1). |
 | Screenshot tool | flameshot (§24.1). |
 | Clipboard manager | cliphist, installed, with `wl-clipboard` (installed, TASKS P0-001) (§26.2). |
-| Versioning | SemVer (`MAJOR.MINOR.PATCH`). Development versions are `0.x.y`. `1.0.0` is the first stable release after Phase 6. The version lives in a single `VERSION` file (§35.8). |
+| Versioning | SemVer (`MAJOR.MINOR.PATCH`). Development versions are `0.x.y`. `1.0.0` is the first stable release after Phase 7 (Reliability). The version lives in a single `VERSION` file (§35.8). |
 | Version source | The GitHub repository `git@github.com:MarcAriasOrtiz/mao-shell.git`, using release tags `vX.Y.Z` on `main`. The 24-hour check reads the latest tag (§35.8). Development happens on `develop` (DESIGN_PATTERNS §21.4). |
 | AUR helper and updates | yay. The check runs without root; applying updates requires root and is started by the user in a terminal (§17). |
 | Update check interval | Every 24 hours for mao-shell versions (§35.8). OS checks remain every 3 hours (§17.4). |
+| Weather providers | ipwho.is over HTTPS for IP geolocation (2026-12-04; replaces ip-api.com, whose free endpoint is plain HTTP only). Open-Meteo by default for weather, and the user can switch to another provider (2026-12-02; §16.3–16.4). Refresh every 30 minutes; data is stale after 1 hour (2026-12-04). |
+| Icons | Our own SVG set in `assets/icons/`, coloured by the theme (2026-12-02; §8.7). |
+| Wallpaper apply | `awww` and the Wallust script, without updating rEFInd or SDDM for now (2026-12-02; §20.3). |
 | Weather geolocation | Automatic IP geolocation enabled by default, and the user can disable it (§16.4). |
 | Lock screen | Built in mao-shell with `WlSessionLock` and `PamContext`. Chosen over hyprlock because it shares the theme, weather and config services and keeps the design inside the repository instead of in `~/.config/hypr/`. hyprlock remains as a fallback (§30). |
 | Translations | JSON files loaded through the configuration service (§34.9). |
@@ -2596,4 +2645,29 @@ Advanced functionality should be added progressively without compromising the sh
 | Quickshell | 0.3.2 installed. APIs are verified against this version (AGENTS §6). |
 | Licence | MIT (`LICENSE`). |
 
-Still pending: performance budgets, which are set by measurement in Phase 6 and not invented in advance (project-validation §12.2).
+Still pending: performance budgets, which are set by measurement in Phase 7 and not invented in advance (project-validation §12.2).
+
+---
+
+# 42. Disk Cleanup
+
+Requested by the user on 2026-12-02. Planned in detail with Phase 7.
+
+Find and free disk space, visually and safely:
+
+- Application caches, logs, temporary files, trash and thumbnails.
+- pacman and yay caches, and orphaned packages.
+- Large files in the home directory.
+
+Presentation:
+
+- A map of small squares, coloured by file type or location, showing what uses the disk.
+- Each category shows its size and content before anything is removed.
+
+Safety:
+
+- Nothing is removed without an explicit selection and confirmation.
+- Personal files go to the trash instead of being deleted.
+- Files in use, configuration and user data are never selected automatically.
+- Operations that need root run only in a terminal that the user opens.
+- The freed space is measured, not estimated, once the cleanup ends.
