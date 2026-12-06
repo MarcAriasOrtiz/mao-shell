@@ -1255,7 +1255,7 @@ mao Assistant is responsible for external information and web searches.
 A full-screen view (redesigned at the user's request, 2026-12-06):
 
 - Behind everything, the previewed image (the one under the pointer, else the selected one) at full size, dimmed and cross-faded.
-- A carousel of slanted cards, the selected one large in the middle.
+- A carousel of slanted cards, the selected one large in the middle. It is endless (user request, 2026-12-06): the last card is followed by the first, and there are cards on both sides of the selected one.
 - A toolbar with the previewed image's name, the search and a colour filter.
 - The previewed image's Wallust palette (§20.5).
 

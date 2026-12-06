@@ -713,6 +713,7 @@ Wallpaper service and selector (§20).
 - [x] Persistent thumbnails, refreshed when the original changes; generation is bounded and asynchronous, checked with about 1,900 images.
 - [x] One click applies to all monitors and the palette follows.
 - [x] Redesign (user request, 2026-12-06; §20.1, §20.5): full-screen preview behind a carousel of slanted cards, Wallust palettes made ahead of time and shown, colour filter from them, theme change as soon as the wallpaper is shown; the Random card shows the image it will apply.
+- [x] Endless carousel (user request, 2026-12-06).
 - [ ] User check of the redesign.
 
 **Validation:**
@@ -733,6 +734,7 @@ Wallpaper service and selector (§20).
 - Redesign (2026-12-06, user request with a reference screenshot; user chose: palette shown and used as a filter, theme follows at once, palettes kept in Wallust's own cache). `modules/wallpaper/WallpaperView.qml` rewritten, `WallpaperCard.qml` replaces `WallpaperCell.qml`; `WallpaperService` palette worker, `filter(query, tone)`, `randomImage`, `paletteOf`, `tonesOf`, `swatches`, IPC `tone` and `palette`; `ThemeService.adoptPalette`; `wallpaperLogic` palette script, palette parsing, colour families and swatches. Fixed on the way: stale thumbnails were never deleted when there were more than 64 (CommandRunner's argument limits); now in chunks, at most 2,000 per scan. `run-nested.sh` now gives thumbnails, palettes and Wallust's cache private places.
 - Unit tests: `tst_wallpaperLogic.qml` 12 passed (new: palettes, tones and swatches, pruning in chunks). `wallpaper-service.sh` passed with a fake Wallust: palettes made with the user's settings but not their templates, the cache given, 0600 files, failures marked and not retried, only a changed image sent again, 140 leftover files with real-length names deleted, colour families over IPC, the theme takes the palette before the palette script writes its file.
 - Nested run (`run-nested.sh --temp-config`, 16 links to the user's images, read only): 16 palettes in about 95 s in the background; the carousel, full-size preview, filter swatches and palette strip on screen (screenshots); the Random card shows its pick and a new one after reopening; an applied 5780×4624 image went through awww, theme and the Wallust stand-in in under 1 s (Wallust cache hit). The user's thumbnail cache was checked unchanged (1,891 thumbnails).
+- User check (2026-12-06): liked; asked for an endless carousel. Done in `WallpaperView.qml` (copies of the cards, unseen jumps, `WallpaperCard.animated`). `check.sh --only qmllint,unit,wallpaper-service` passed. While checking, `/run/user/1000` was full: Wallust's cache keeps 30 to 90 MB per large image, and two earlier nested runs had left 1.3 GB each there; their folders were deleted. A full disk made the path file write fail ("could not save its path") in the nested run.
 
 ## P4-019 — Settings Window
 

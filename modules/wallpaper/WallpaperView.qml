@@ -35,11 +35,30 @@ FocusScope {
     property var randomPick: null
     readonly property var randomEntry: ({ random: true, path: "", key: "", name: "", rel: "" })
     readonly property var entries: root.shown.length > 0 ? [root.randomEntry].concat(root.shown) : []
+    // The carousel is endless (user request, 2026-12-06): the cards are
+    // repeated `copies` times and the selection is kept in the middle copy,
+    // so there are always cards on both sides and the last one is followed
+    // by the first. Enough copies to fill the sides when there are few cards.
+    readonly property int copies: root.entries.length < 2 ? 1 : 2 * Math.ceil(8 / root.entries.length) + 1
+    readonly property int middle: Math.floor(root.copies / 2) * root.entries.length
+    readonly property var ring: {
+        let out = [];
+        for (let i = 0; i < root.copies; i++)
+            out = out.concat(root.entries);
+        return out;
+    }
+    // The selected entry, whichever copy is on screen.
+    readonly property int selected: carousel.currentIndex < 0 || root.entries.length === 0 ? -1 : carousel.currentIndex % root.entries.length
+    // True while the selection jumps to another copy, without animations.
+    property bool jumping: false
+    // The entry to keep selected when the cards are rebuilt (a new scan,
+    // search or filter puts the view back at its first copy).
+    property int wanted: 0
     property var hovered: null
     // Where the pointer was at the last keyboard move: cards moving under a
     // still pointer do not take over the preview until the pointer moves.
     property point keyPointer: Qt.point(-1, -1)
-    readonly property var previewedEntry: root.hovered ?? root.entries[carousel.currentIndex] ?? null
+    readonly property var previewedEntry: root.hovered ?? root.entries[root.selected] ?? null
     readonly property bool previewRandom: root.previewedEntry?.random === true
     // The image itself (the pick for the random card).
     readonly property var previewed: root.previewRandom ? root.randomPick : root.previewedEntry
@@ -58,11 +77,14 @@ FocusScope {
         root.randomPick = WallpaperService.randomImage(field.text, root.tone);
     }
 
-    function applyAt(index: int) {
+    // `index` is the entry's; `at` the card clicked, when there is one.
+    function applyAt(index: int, at: int) {
         const entry = root.entries[index] ?? null;
         if (entry === null)
             return;
-        carousel.currentIndex = index;
+        if (at !== undefined && at >= 0)
+            carousel.currentIndex = at;
+        root.wanted = index;
         const path = entry.random ? (root.randomPick?.path ?? "") : entry.path;
         const e = path === "" ? "wallpaper.error.notFound" : WallpaperService.apply(path);
         root.error = e === "" ? "" : TranslationService.tr(e);
@@ -70,8 +92,16 @@ FocusScope {
     }
 
     function move(step: int) {
-        if (carousel.count > 0)
-            carousel.currentIndex = Math.max(0, Math.min(carousel.count - 1, carousel.currentIndex + step));
+        const n = root.entries.length;
+        if (n === 1)
+            carousel.currentIndex = 0;
+        else if (n > 1) {
+            // Jump unseen to the copy from which the move ends in the middle one.
+            const target = root.middle + (((root.selected + step) % n) + n) % n;
+            root.wanted = target - root.middle;
+            root.jumpTo(target - step);
+            carousel.currentIndex = target;
+        }
         root.keyPointer = pointer.point.position;
         root.hovered = null;
     }
@@ -88,6 +118,22 @@ FocusScope {
         id: pointer
     }
 
+    // Back to the wanted entry in the middle copy.
+    function recentre() {
+        const n = root.entries.length;
+        root.jumpTo(n === 0 ? -1 : root.middle + Math.min(root.wanted, n - 1));
+    }
+
+    // Select card `index` at once, without the move and resize animations.
+    function jumpTo(index: int) {
+        if (index === carousel.currentIndex)
+            return;
+        root.jumping = true;
+        carousel.currentIndex = index;
+        carousel.positionViewAtIndex(index, ListView.Center);
+        root.jumping = false;
+    }
+
     function cycleTone(step: int) {
         const i = root.tones.indexOf(root.tone);
         root.tone = root.tones[(Math.max(0, i) + step + root.tones.length) % root.tones.length];
@@ -96,7 +142,8 @@ FocusScope {
     // A new search or filter: the selection goes back to the start (the
     // first match when searching) and the pick must be among the matches.
     function restart() {
-        carousel.currentIndex = root.shown.length === 0 ? -1 : field.text.trim() === "" && root.tone === "" ? 0 : 1;
+        root.wanted = field.text.trim() === "" && root.tone === "" ? 0 : 1;
+        root.recentre();
         if (root.randomPick === null || !root.shown.some(i => i.path === root.randomPick.path))
             root.reroll();
     }
@@ -305,7 +352,7 @@ FocusScope {
                 error: root.error
                 onEdited: root.error = ""
                 onTextChanged: root.restart()
-                onAccepted: root.applyAt(carousel.currentIndex)
+                onAccepted: root.applyAt(root.selected)
             }
 
             // Colour filter: every image, then one swatch per colour family.
@@ -378,17 +425,18 @@ FocusScope {
             orientation: ListView.Horizontal
             spacing: ThemeService.spacing
             interactive: false
-            model: root.entries
-            currentIndex: root.entries.length > 0 ? 0 : -1
+            model: root.ring
+            currentIndex: root.entries.length > 0 ? root.middle : -1
+            onModelChanged: Qt.callLater(root.recentre)
             highlightRangeMode: ListView.StrictlyEnforceRange
             preferredHighlightBegin: (width - root.cardWidth) / 2
             preferredHighlightEnd: (width + root.cardWidth) / 2
-            highlightMoveDuration: ThemeService.durationNormal
-            highlightResizeDuration: ThemeService.durationNormal
+            highlightMoveDuration: root.jumping ? 0 : ThemeService.durationNormal
+            highlightResizeDuration: root.jumping ? 0 : ThemeService.durationNormal
             cacheBuffer: root.sideWidth * 4
             keyNavigationEnabled: false
             onCurrentIndexChanged: {
-                if (carousel.currentIndex === 0 && root.entries.length > 0)
+                if (root.selected === 0 && !root.jumping)
                     root.reroll();
             }
 
@@ -398,10 +446,11 @@ FocusScope {
             delegate: WallpaperCard {
                 image: modelData.random ? root.randomPick : modelData
                 current: ListView.isCurrentItem
+                animated: !root.jumping
                 fullWidth: root.cardWidth
                 fullHeight: root.cardHeight
                 sideWidth: root.sideWidth
-                onApplied: root.applyAt(index)
+                onApplied: root.applyAt(index % root.entries.length, index)
                 onPointed: root.point(modelData)
                 onHoveredChanged: {
                     if (!hovered && root.hovered === modelData)

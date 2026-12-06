@@ -25,6 +25,9 @@ Item {
     // Horizontal slant: how far the top edge sits right of the bottom one,
     // per pixel of height.
     property real slant: 0.32
+    // Off while the carousel jumps between copies of itself, so the jump
+    // does not show.
+    property bool animated: true
 
     readonly property alias hovered: mouse.containsMouse
     readonly property bool random: root.modelData.random === true
@@ -38,6 +41,7 @@ Item {
     height: root.fullHeight
 
     Behavior on width {
+        enabled: root.animated
         NumberAnimation { duration: ThemeService.durationNormal; easing.type: ThemeService.easing }
     }
 
@@ -62,6 +66,7 @@ Item {
         }
 
         Behavior on height {
+            enabled: root.animated
             NumberAnimation { duration: ThemeService.durationNormal; easing.type: ThemeService.easing }
         }
         Behavior on opacity {
