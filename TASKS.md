@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 97% (28 of 29 tasks) |
+| P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -1046,7 +1046,7 @@ Files section in the dashboard (§25). Added 2026-12-02 (user decision).
 
 ## P4-023 — Phase 4 Review and Completion
 
-- **Status:** PENDING
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P4-001 to P4-022, P4-024 to P4-029
 
@@ -1056,16 +1056,29 @@ Verify the ROADMAP Phase 4 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] All P4 tasks are completed with evidence.
-- [ ] ROADMAP Phase 4 completion criteria are verified one by one.
-- [ ] `check.sh --runtime` passes on a clean tree.
-- [ ] Phase 5 prerequisites are confirmed.
+- [x] All P4 tasks are completed with evidence.
+- [x] ROADMAP Phase 4 completion criteria are verified one by one.
+- [x] `check.sh --runtime` passes on a clean tree.
+- [x] Phase 5 prerequisites are confirmed.
 
 **Validation:**
 
 - Clean validation run and review of all P4 evidence.
 
-**Evidence:** —
+**Evidence:** Phase 4 completion report (2026-12-06; Quickshell 0.3.2, Qt 6.12.0, Hyprland 0.57.2).
+
+- **Tasks:** P4-001 to P4-022 and P4-024 to P4-029 are `COMPLETED`, each with recorded evidence; every one with a surface has a check by the user on screen (P4-001, translations, was validated with a nested screenshot). Their evidence was reviewed, not re-executed beyond the runs below.
+- **Clean validation run:** the working tree was clean at `ed7dd5d`. `scripts/check.sh --runtime` gave 72 passed, 0 failed: qmllint (192 QML, 54 JS), `bash -n` ×37, ShellCheck (37 scripts), 485 unit test results in 56 files, 31 integration tests and the runtime check (nested Hyprland, hotplug).
+- **Found during the review and fixed first:** the probe waits of `bluetooth-service.sh` and `network-service.sh` called IPC once instead of on every retry (`85677ab`); a hidden bottom bar filled the desktop with the frame colour (`08fab42`, from Phase 2); a translation lookup with an empty widget type in the edit panel (`ed7dd5d`).
+- **Completion criteria:**
+  - *Core interactions work end to end:* launcher, overlays and panels, dashboard and Control Center, bar dashboards (performance, audio and media, network, Bluetooth, updates, notifications, tray, clock and weather), power menu, settings window and its sections, wallpapers, command mode, quick actions, clipboard, screenshots, files and trash, edit mode and layouts: each through its service, with an integration test and the user's check.
+  - *UI state stays synchronized with the system:* services follow events (PipeWire, MPRIS, NetworkManager, BlueZ, notifications and tray on D-Bus, Hyprland events, file changes); the integration tests change the fake or private backend from outside and see the shell follow; lists that are not watched (recent files, trash) are read again when shown.
+  - *User actions give feedback:* confirmations before every destructive or session action (log out, power, trash, clipboard clear, layout loss and deletion), translated error messages for refusals, busy states, undo for widget removal.
+  - *Errors and missing capabilities are communicated:* tests without BlueZ, NetworkManager, logind, UPower, cliphist, flameshot, awww, xdg-open, Wallust or network access show "unavailable" states or hidden actions, and the shell keeps working.
+  - *Monitor configurations:* the runtime check adds and removes outputs; P4-003 was checked with hotplug, edit mode with a second output, and bars, panels and the dashboard follow the focused monitor.
+- **Phase 5 prerequisites:** Phase 4 is complete; the design notes the user left for later are in §11 ("Design notes for Phase 5"); the features moved to Phase 5 on 2026-12-02 are listed in ROADMAP Phase 5. Phase 5 is planned in detail when it starts.
+- **Left for the production switch** (out of scope, authorized separately): replacing Waybar, rofi and dunst, becoming the tray watcher, the user's cliphist watchers and the real wallpaper colour script, the proposed binds, and rechecking in the real session the arrow flicker seen only in the nested one (P4-007).
+
 
 ---
 

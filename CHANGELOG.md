@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Milestone: Phase 4 (Core User Experience) completed. The launcher, panels and dashboards, Control Center, settings window, wallpapers, notifications, tray, clipboard, screenshots, files and trash, Desktop Edit Mode and layout profiles are in place and checked by the user. Replacing the current desktop tools in the real session is still a separate, authorized step.
 - Bars: hiding the bottom bar no longer covers the whole desktop with the frame colour.
 - Layout profiles in Settings → Bars: save the bars as they are under a name, apply a saved layout or the default one, save changes into the layout in use, rename, duplicate and delete (with a confirmation). Applying asks first when the current layout is saved nowhere, and a layout that is not valid is never applied.
 - Desktop Edit Mode for the bars, from the dashboard ("Edit bars") or Settings → Bars: every bar is shown with its widgets outlined, widgets are dragged to any place of any bar (a bar a widget does not fit refuses it), and a panel holds the selected widget's size, hide, remove (with undo) and settings, each bar's visibility and adding widgets. Everything also works with the keyboard, and every change is saved at once.
