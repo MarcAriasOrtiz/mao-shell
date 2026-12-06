@@ -33,9 +33,10 @@ import "wallpaperLogic.js" as Logic
 //     invalid(key): the image could not be read; thumbsPending;
 //   - palettes: the Wallust palette of each image is made ahead of time in
 //     the background (one batch at a time, lowest priority, at most
-//     MAX_PALETTES images) with the user's Wallust settings, into Wallust's
-//     own cache too (so the palette script's run is instant), and kept next
-//     to the thumbnails as <key>.json. paletteOf(key), tonesOf(key) (colour
+//     MAX_PALETTES images) with the user's Wallust settings and a temporary
+//     Wallust cache, and kept next to the thumbnails as <key>.json (for
+//     mao-shell) and <key>.wallust (Wallust's own, for `wallust cs`). A
+//     palette that failed is tried again once per shell run. paletteOf(key), tonesOf(key) (colour
 //     families, for the filter) and swatches (the filter's colours, from
 //     those palettes); bind palettesVersion. palettesPending;
 //     palettesStatus: "ready", "off" (too many images) or "unavailable" (no
@@ -68,10 +69,6 @@ Singleton {
     readonly property string wallustConfig: Quickshell.env("MAO_SHELL_WALLUST_CONFIG")
         || `${Quickshell.env("XDG_CONFIG_HOME") || `${root.home}/.config`}/wallust/wallust.toml`
     readonly property string wallustTemplate: Quickshell.shellPath("config/wallust/mao-shell.json")
-    // XDG_CACHE_HOME for those Wallust runs: "" (Wallust's own cache, so the
-    // palette script finds the palette ready); tests and nested sessions set
-    // MAO_SHELL_WALLUST_CACHE to a private one.
-    readonly property string wallustCache: Quickshell.env("MAO_SHELL_WALLUST_CACHE") || ""
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
 
     readonly property string status: d.awww === null ? "initializing" : d.awww ? "ready" : "unavailable"
@@ -192,6 +189,9 @@ Singleton {
         property int inFlight: 0
         property var palettes: new Map()
         property var paletteBad: new Set()
+        // Failed palettes already tried again in this shell run (a failure
+        // can be passing, such as a full disk).
+        property var paletteRetried: new Set()
         property var paletteQueue: []
         property int paletteInFlight: 0
         property int palettesVersion: 0
@@ -255,7 +255,7 @@ Singleton {
             d.paletteQueue = d.paletteQueue.slice(Logic.PALETTE_BATCH);
             paletter.keys = batch.map(i => i.key);
             paletter.command = ["nice", "-n", "19", "sh", "-c", Logic.PALETTE_SCRIPT, "sh"]
-                .concat(Logic.paletteArgs(root.thumbDir, root.wallustConfig, root.wallustTemplate, root.wallustCache, batch));
+                .concat(Logic.paletteArgs(root.thumbDir, root.wallustConfig, root.wallustTemplate, batch));
             if (paletter.run())
                 d.paletteInFlight = batch.length;
             else
@@ -295,7 +295,9 @@ Singleton {
                 palette.command = [root.paletteScript];
             } else {
                 d.applyStep = "palette";
-                palette.command = ["wallust", "run", "-s", d.applying];
+                const image = d.images.find(i => i.path === d.applying);
+                palette.command = ["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh", d.applying,
+                    image ? `${root.thumbDir}/${image.key}.wallust` : ""];
             }
             if (!palette.run())
                 d.end("wallpaper.error.palette");
@@ -345,7 +347,9 @@ Singleton {
             d.bad = scan.bad;
             // Palettes being made now are kept; they arrive with their batch.
             d.palettes = scan.palettes;
-            d.paletteBad = scan.paletteBad;
+            d.paletteBad = new Set(Array.from(scan.paletteBad).filter(k => d.paletteRetried.has(k)));
+            for (const k of scan.paletteBad)
+                d.paletteRetried.add(k);
             d.truncated = scan.truncated;
             d.setImages(scan.images);
             d.queue = Logic.missing(scan.images, scan.thumbs, scan.bad).filter(i => !inFlight.has(i.key));
@@ -416,8 +420,10 @@ Singleton {
                 const done = Logic.parsePaletteBatch(result.stdout);
                 for (const k of done.ok.keys())
                     d.palettes.set(k, done.ok.get(k));
-                for (const k of done.bad)
+                for (const k of done.bad) {
                     d.paletteBad.add(k);
+                    d.paletteRetried.add(k);
+                }
                 if (done.bad.length > 0)
                     console.info(log, `${done.bad.length} palette(s) could not be made`);
                 d.palettesUpdated();

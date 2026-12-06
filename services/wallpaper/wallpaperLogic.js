@@ -48,7 +48,7 @@ const THUMB_SCRIPT = 'dir=$1; size=$2; q=$3; shift 3; umask 077; mkdir -p "$dir"
 // Removes from $1 the files named in $2, $3..., one per line in each (names
 // from staleFiles: keys and fixed extensions only). Several names per
 // argument, so many files fit the command limits (pruneArgs).
-const PRUNE_SCRIPT = 'cd "$1" 2>/dev/null || exit 0; shift; printf "%s\\n" "$@" | grep -E "^[0-9_-]+\\.(jpg|bad|json|pbad)$" | xargs -r rm -f --';
+const PRUNE_SCRIPT = 'cd "$1" 2>/dev/null || exit 0; shift; printf "%s\\n" "$@" | grep -E "^[0-9_-]+\\.(jpg|bad|json|wallust|pbad)$" | xargs -r rm -f --';
 // Most file names removed per scan (the rest go with the next ones), and
 // names per argument (CommandRunner takes 64 arguments of 4096 characters).
 const MAX_PRUNE = 2000;
@@ -57,22 +57,24 @@ const PRUNE_CHUNK = 64;
 // Wallust palettes made ahead of time, so the selector can show them and the
 // theme can follow at once. $1 the thumbnail directory, $2 the user's
 // wallust.toml (its settings, without its templates, are used, so the palette
-// is the one the user's own run makes), $3 the mao-shell template, $4 the
-// XDG_CACHE_HOME for Wallust ("" for the usual one, so Wallust's own cache
-// gets each palette and the user's later `wallust run` of that image is
-// instant), then pairs of <image path> <key>. Each run has a configuration of
-// its own with only the mao-shell template, no terminal sequences and no
-// hooks; the image is read through a link with a fixed name.
+// is the one the user's own run makes), $3 the mao-shell template, then pairs
+// of <image path> <key>. Each run has a configuration of its own with only
+// the mao-shell template, no terminal sequences and no hooks; the image is
+// read through a link with a fixed name. Wallust's cache keeps 20 to 120 MB
+// per image, so each image gets a temporary one, deleted after it (user
+// decision, 2026-12-06); only Wallust's final palette is kept, as
+// "<key>.wallust" (about 450 bytes), which `wallust cs` applies at once.
 // Prints "pal <key> <palette JSON on one line>" or "nopal <key>" per image;
 // a failure leaves "<key>.pbad". Exit 3: Wallust is not installed.
-const PALETTE_SCRIPT = 'dir=$1; conf=$2; tpl=$3; cache=$4; shift 4; umask 077; command -v wallust >/dev/null 2>&1 || exit 3; '
+const PALETTE_SCRIPT = 'dir=$1; conf=$2; tpl=$3; shift 3; umask 077; command -v wallust >/dev/null 2>&1 || exit 3; '
     + 'cfg="${dir:?}/.wallust-$$"; trap \'rm -rf "${cfg:?}"\' EXIT; mkdir -p "$cfg/templates" || exit 1; '
     + '{ if [ -r "$conf" ]; then sed "/^[[:space:]]*\\[/,\\$d" "$conf"; fi; printf "\\n[templates]\\nmao-shell.template = \\"mao-shell.json\\"\\nmao-shell.target = \\"%s/out.json\\"\\n" "$cfg"; } > "$cfg/wallust.toml" || exit 1; '
     + 'cp "$tpl" "$cfg/templates/mao-shell.json" || exit 1; link="$cfg/source"; '
     + 'while [ $# -ge 2 ]; do src=$1; key=$2; shift 2; rm -f "${cfg:?}/out.json"; ln -sfn "$src" "$link" || continue; '
-    + 'env ${cache:+"XDG_CACHE_HOME=$cache"} wallust -d "$cfg" run -s -q --no-hooks "$link" >/dev/null 2>&1; '
-    + 'if [ -s "$cfg/out.json" ] && mv -f "$cfg/out.json" "$dir/$key.json"; then rm -f "${dir:?}/${key:?}.pbad"; printf "pal %s " "$key"; tr -d "\\n" < "$dir/$key.json"; echo; '
-    + 'else : > "$dir/$key.pbad"; echo "nopal $key"; fi; done';
+    + 'XDG_CACHE_HOME="$cfg/cache" wallust -d "$cfg" run -s -q --no-hooks "$link" >/dev/null 2>&1; '
+    + 'w=$(find "$cfg/cache" -type f -name "*_*_*_*" 2>/dev/null | head -n 1); '
+    + 'if [ -s "$cfg/out.json" ] && [ -s "$w" ] && cp -f "$w" "$dir/$key.wallust" && mv -f "$cfg/out.json" "$dir/$key.json"; then rm -f "${dir:?}/${key:?}.pbad"; printf "pal %s " "$key"; tr -d "\\n" < "$dir/$key.json"; echo; '
+    + 'else rm -f "${dir:?}/${key:?}.wallust"; : > "$dir/$key.pbad"; echo "nopal $key"; fi; rm -rf "${cfg:?}/cache"; done';
 
 // Most images whose palettes are made ahead of time (about two seconds each):
 // above it, palettes are left to the moment an image is applied.
@@ -87,6 +89,11 @@ const APPLY_SCRIPT = 'command -v awww >/dev/null 2>&1 || exit 3; '
     + 'if ! awww query >/dev/null 2>&1; then command -v awww-daemon >/dev/null 2>&1 || exit 3; '
     + '(setsid awww-daemon >/dev/null 2>&1 &); i=0; until awww query >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 50 ] && exit 4; sleep 0.1; done; fi; '
     + 'awww img --transition-type "$2" --transition-duration "$3" --transition-fps "$4" --transition-bezier "$5" "$1"';
+
+// The palette step without a palette script: Wallust's palette kept for the
+// image ($2, "<key>.wallust") through `wallust cs`, at once; without one,
+// `wallust run` on the image ($1).
+const WALLUST_APPLY_SCRIPT = 'if [ -s "$2" ]; then exec wallust cs -f wallust -s -q "$2"; fi; exec wallust run -s "$1"';
 
 // Writes $1 to the file $2 (the path the user's palette script reads),
 // replacing it at once.
@@ -237,7 +244,7 @@ function staleFiles(images, thumbs, bad, paletteFiles, paletteBad) {
     const out = [];
     for (const k of (paletteFiles ?? []))
         if (!keys.has(k))
-            out.push(`${k}.json`);
+            out.push(`${k}.json`, `${k}.wallust`);
     for (const k of (paletteBad ?? []))
         if (!keys.has(k))
             out.push(`${k}.pbad`);
@@ -354,8 +361,8 @@ function parsePalette(text) {
 }
 
 // PALETTE_SCRIPT's arguments for a batch of images.
-function paletteArgs(dir, userConfig, template, cacheHome, images) {
-    const args = [dir, userConfig, template, String(cacheHome ?? "")];
+function paletteArgs(dir, userConfig, template, images) {
+    const args = [dir, userConfig, template];
     for (const i of images)
         args.push(i.path, i.key);
     return args;

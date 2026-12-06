@@ -81,8 +81,8 @@ awww-daemon, with a temporary cache). The colour script is a stand-in: it
 runs Wallust with the user's settings but only the mao-shell template, into a
 palette of the nested shell's own (a copy of the user's at start), so the
 user's wallpaper, palette, templates, terminals and Waybar never change.
-The selector's thumbnails and palettes, and Wallust's cache, are temporary
-too (in the log directory).
+The selector's thumbnails and palettes are temporary too (in the log
+directory).
   -h, --help        Show this help.
 
 Logs are written to a temporary directory under $XDG_RUNTIME_DIR, printed at
@@ -429,7 +429,8 @@ state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 # Stands in for the user's Wallust script: records the path it was given and,
 # when Wallust is installed, runs it with a configuration of its own: the
 # user's settings (backend, palette...), but only the mao-shell template, a
-# private cache and no terminal sequences. Its palette is the nested shell's
+# private cache (emptied after each run: Wallust keeps 20 to 120 MB per image
+# there, and this directory is in RAM) and no terminal sequences. Its palette is the nested shell's
 # (MAO_SHELL_THEME_PALETTE), so the colours change inside the nested session
 # only; the user's palette, templates and terminals are untouched.
 wallust_dir="$work_dir/wallust"
@@ -447,7 +448,10 @@ cat >"$work_dir/fake-wallpaper-colors" <<FAKE
 path=\$(cat "$work_dir/wallpaper-path")
 printf '%s colours for: %s\\n' "\$(date +%T)" "\$path" >>"$work_dir/wallpaper-colors.log"
 command -v wallust >/dev/null 2>&1 || exit 0
-XDG_CACHE_HOME="$wallust_dir/cache" exec wallust -d "$wallust_dir" run -s -q "\$path" >>"$work_dir/wallpaper-colors.log" 2>&1
+XDG_CACHE_HOME="$wallust_dir/cache" wallust -d "$wallust_dir" run -s -q "\$path" >>"$work_dir/wallpaper-colors.log" 2>&1
+status=\$?
+rm -rf "$wallust_dir/cache"
+exit \$status
 FAKE
 chmod +x "$work_dir/fake-wallpaper-colors"
 # Variables removed from the shell's environment. Kept apart, because every
@@ -459,7 +463,7 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
     MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
     MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
-    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml" MAO_SHELL_WALLUST_CACHE="$wallust_dir/cache"
+    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml"
     MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")

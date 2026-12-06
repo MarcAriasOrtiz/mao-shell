@@ -76,6 +76,10 @@ img=$(readlink "$last")
 printf '%s\n' "$XDG_CACHE_HOME" >>"$WALLUST_LOG"
 cp "$dir/wallust.toml" "$WALLUST_LOG.toml"
 case "$img" in *city* | *broken*) exit 1 ;; *Montaña*) a='#3060C0' ;; *) a='#D02020' ;; esac
+# Wallust's cache: a large backend file and the small final palette.
+mkdir -p "$XDG_CACHE_HOME/wallust/k_1.7"
+head -c 100000 /dev/zero >"$XDG_CACHE_HOME/wallust/k_1.7/Kmeans"
+printf '{"color1":"%s"}' "$a" >"$XDG_CACHE_HOME/wallust/k_1.7/Kmeans_LabMixed_11_Dark16"
 target=$(sed -n 's/^mao-shell.target = "\(.*\)"$/\1/p' "$dir/wallust.toml")
 sed -e "s/{{background}}/#101010/; s/{{foreground}}/#EEEEEE/; s/{{color0}}/#101010/; s/{{color7}}/#CCCCCC/; s/{{color8}}/#808080/; s/{{color15}}/#CCCCCC/" \
     -e "s/{{color[0-9]*}}/$a/" "$dir/templates/mao-shell.json" >"$target"
@@ -89,7 +93,7 @@ mkdir -p "$(dirname "$cfg")"
 jq -n --arg d "$walls" '{ version: 1, wallpaper: { directory: $d } }' >"$cfg"
 
 start_shell PATH="$bin:$PATH" MAO_SHELL_WALLPAPER_SCRIPT="$tmp/palette.sh" MAO_SHELL_WALLPAPER_PATH_FILE="$pathfile" \
-    MAO_SHELL_WALLUST_CACHE="$tmp/wallust-cache" WALLUST_LOG="$tmp/wallust-log"
+    WALLUST_LOG="$tmp/wallust-log"
 st() { ipc wallpaper status | jq -r "$1"; }
 wait_for "ready" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status 2>/dev/null | jq -r .status) == ready ]]"
 
@@ -111,7 +115,10 @@ expect "palettes status" "$(st .palettesStatus)" "ready"
 expect "kept as files" "$(find "$thumbs" -name '*.json' | wc -l)" "3"
 expect "palettes private" "$(stat -c %a "$(find "$thumbs" -name '*.json' -print -quit)")" "600"
 expect "failures marked" "$(find "$thumbs" -name '*.pbad' | wc -l)" "2"
-expect "Wallust cache given" "$(sort -u "$tmp/wallust-log")" "$tmp/wallust-cache"
+check "a temporary Wallust cache" bash -c "sort -u '$tmp/wallust-log' | grep -q '^$thumbs/.wallust-[0-9]*/cache\$'"
+check "Wallust's cache not kept" bash -c "! find '$tmp' -name Kmeans 2>/dev/null | grep -q ."
+expect "Wallust's palette kept" "$(find "$thumbs" -name '*.wallust' | wc -l)" "3"
+expect "Wallust's palette is the small one" "$(cat "$(find "$thumbs" -name '*.wallust' -print -quit)" | head -c 10)" '{"color1":'
 check "the user's settings" grep -qx 'backend = "kmeans"' "$tmp/wallust-log.toml"
 check "not the user's templates" bash -c "! grep -q nowhere '$tmp/wallust-log.toml'"
 check "only the mao-shell template" grep -q '^mao-shell.template = "mao-shell.json"' "$tmp/wallust-log.toml"
@@ -170,6 +177,25 @@ wait_for "idle again" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status 
 expect "random with no match" "$(ipc wallpaper random 'zzz')" "wallpaper.error.notFound"
 expect "random, any" "$(ipc wallpaper random '')" "ok"
 wait_for "another one than the current" bash -c "[[ \$(cat '$pathfile') != '$walls/nature/deep/Montaña 10.jpg' ]]"
+stop_shell
+
+section "failed palettes are tried again once per run"
+stop_shell
+# A palette that failed for a passing reason in an earlier run (say, a full disk).
+one="$(find "$thumbs" -name '*.wallust' -print -quit)"
+one="${one%.wallust}"
+rm -f "$one.json" "$one.wallust"
+: >"$one.pbad"
+calls_before=$(wc -l <"$tmp/wallust-log")
+start_shell PATH="$bin:$PATH" MAO_SHELL_WALLPAPER_SCRIPT="$tmp/palette.sh" MAO_SHELL_WALLPAPER_PATH_FILE="$pathfile" \
+    WALLUST_LOG="$tmp/wallust-log"
+wait_for "ready again" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status 2>/dev/null | jq -r .status) == ready ]]"
+ipc wallpaper refresh >/dev/null
+wait_for "failed one tried again" bash -c "[[ \$(( \$(wc -l <'$tmp/wallust-log') - $calls_before )) -ge 1 && \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .palettesPending) == 0 ]]"
+ipc wallpaper refresh >/dev/null
+wait_for "scanned once more" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r '.scan + \" \" + (.palettesPending|tostring)') == 'ready 0' ]]"
+expect "only the failed image, only once" "$(( $(wc -l <"$tmp/wallust-log") - calls_before ))" "1"
+check "made this time" test -s "$one.json" -a -s "$one.wallust" -a ! -e "$one.pbad"
 stop_shell
 
 section "folders"

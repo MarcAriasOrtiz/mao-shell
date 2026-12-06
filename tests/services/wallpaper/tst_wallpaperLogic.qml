@@ -62,7 +62,7 @@ TestCase {
             "p1-2-5-2.json\t", "t1-2-5-9.pbad", "t3-3-3-3.pbad"]), "/w");
         // An invalid palette file goes too.
         compare(Logic.staleFiles(r.images, r.thumbs, r.bad, r.paletteFiles, r.paletteBad).sort(),
-            ["1-2-5-1.json", "1-2-5-2.json", "1-2-5-8.jpg", "3-3-3-3.pbad", "7-7-7-7.bad"]);
+            ["1-2-5-1.json", "1-2-5-1.wallust", "1-2-5-2.json", "1-2-5-2.wallust", "1-2-5-8.jpg", "3-3-3-3.pbad", "7-7-7-7.bad"]);
         // Without palettes, as before.
         compare(Logic.staleFiles(r.images, r.thumbs, r.bad).sort(), ["1-2-5-8.jpg", "7-7-7-7.bad"]);
     }
@@ -96,8 +96,8 @@ TestCase {
         compare(Array.from(batch.ok.keys()), ["1-2-3-4"]);
         compare(batch.bad, ["1-2-3-5", "1-2-3-6"]);
 
-        compare(Logic.paletteArgs("/c", "/u/w.toml", "/t.json", "", [{ path: "/w/-x.png", key: "1-2-3-4" }]),
-            ["/c", "/u/w.toml", "/t.json", "", "/w/-x.png", "1-2-3-4"]);
+        compare(Logic.paletteArgs("/c", "/u/w.toml", "/t.json", [{ path: "/w/-x.png", key: "1-2-3-4" }]),
+            ["/c", "/u/w.toml", "/t.json", "/w/-x.png", "1-2-3-4"]);
         verify(Logic.paletteDirOk("/home/u/.cache/mao-shell/wallpapers"));
         verify(!Logic.paletteDirOk("/home/u/a\"b"));
         verify(!Logic.paletteDirOk("relative"));
