@@ -109,6 +109,7 @@ The full list and the proposed binds are in [docs/HYPRLAND_INTEGRATION.md](docs/
 ```sh
 scripts/check.sh            # qmllint, shellcheck, unit tests and headless integration tests
 scripts/check.sh --runtime  # plus a nested Hyprland run with monitor hotplug
+scripts/check.sh --only qmllint,wallpaper-service  # only some checks
 ```
 
 Integration tests start the shell headless, with temporary XDG directories, private D-Bus buses and fake services. They never touch your audio, network, Bluetooth or configuration.

@@ -16,6 +16,11 @@ Runs the static checks for mao-shell:
     temporary XDG directories.
 
 Options:
+  --only LIST          Run only these checks, comma-separated: qmllint, shell,
+                       unit, integration, or the name of one integration test
+                       (e.g. wallpaper-service).
+  --log FILE           Where the full output is also written (default
+                       ${TMPDIR:-/tmp}/mao-shell-check.log, replaced each run).
   --runtime [SECONDS]  Also run the isolated runtime check (scripts/run-nested.sh
                        --check SECONDS --hotplug, default 10). Opens a nested
                        Hyprland window and adds and removes a virtual output on it.
@@ -33,6 +38,8 @@ EOF
 
 runtime_seconds=""
 dry_run=0
+only=""
+log_file="${TMPDIR:-/tmp}/mao-shell-check.log"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -44,6 +51,14 @@ while [[ $# -gt 0 ]]; do
             fi
             [[ "$runtime_seconds" -gt 0 ]] || { echo "error: --runtime needs a positive number of seconds" >&2; exit 2; }
             ;;
+        --only)
+            [[ $# -ge 2 && -n "$2" ]] || { echo "error: --only needs a list of checks" >&2; exit 2; }
+            only="$2"; shift 2
+            ;;
+        --log)
+            [[ $# -ge 2 && -n "$2" ]] || { echo "error: --log needs a file" >&2; exit 2; }
+            log_file="$2"; shift 2
+            ;;
         --dry-run) dry_run=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "error: unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -51,10 +66,39 @@ while [[ $# -gt 0 ]]; do
 done
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -n "$only" ]]; then
+    IFS=',' read -ra only_items <<<"$only"
+    for item in "${only_items[@]}"; do
+        case "$item" in
+            qmllint|shell|unit|integration) ;;
+            *) [[ -f "$repo_root/tests/integration/$item.sh" ]] \
+                || { echo "error: unknown check for --only: $item" >&2; exit 2; } ;;
+        esac
+    done
+fi
+
 qmllint="${QMLLINT:-/usr/lib/qt6/bin/qmllint}"
 qmltestrunner="${QMLTESTRUNNER:-/usr/lib/qt6/bin/qmltestrunner}"
 failures=0
 passes=0
+failed_names=()
+
+# Whether a group (or an integration test name) was selected with --only.
+selected() {
+    [[ -z "$only" ]] && return 0
+    local item
+    local -a items
+    IFS=',' read -ra items <<<"$only"
+    for item in "${items[@]}"; do
+        [[ "$item" == "$1" || ( -n "${2:-}" && "$item" == "$2" ) ]] && return 0
+    done
+    return 1
+}
+
+if [[ $dry_run -eq 0 ]]; then
+    : >"$log_file" || { echo "error: cannot write the log $log_file" >&2; exit 2; }
+    exec > >(tee -a "$log_file") 2>&1
+fi
 
 # Run one named check, report PASS/FAIL, and keep going.
 run_check() {
@@ -68,14 +112,16 @@ run_check() {
         printf 'PASS %s\n' "$name"
         passes=$((passes + 1))
     else
-        printf 'FAIL %s\n' "$name"
+        printf 'FAIL %s (exit %d)\n' "$name" "$?"
         failures=$((failures + 1))
+        failed_names+=("$name")
     fi
 }
 
 report_missing() {
     printf 'FAIL %s: %s not found (%s)\n' "$1" "$2" "$3"
     failures=$((failures + 1))
+    failed_names+=("$1")
 }
 
 # Collect tracked and untracked project files, never .git.
@@ -124,7 +170,9 @@ build_qs_imports() {
 
 # --- QML and JavaScript ---------------------------------------------------------
 
-if [[ ! -x "$qmllint" ]]; then
+if ! selected qmllint; then
+    :
+elif [[ ! -x "$qmllint" ]]; then
     report_missing "qmllint" "$qmllint" "provided by qt6-declarative"
 elif [[ ${#qml_files[@]} -eq 0 && ${#js_files[@]} -eq 0 ]]; then
     printf 'SKIP qmllint: no QML or JavaScript files\n'
@@ -154,7 +202,9 @@ fi
 
 # --- Shell scripts -----------------------------------------------------------------
 
-if [[ ${#sh_files[@]} -eq 0 ]]; then
+if ! selected shell; then
+    :
+elif [[ ${#sh_files[@]} -eq 0 ]]; then
     printf 'SKIP shell scripts: none found\n'
 else
     for file in "${sh_files[@]}"; do
@@ -174,7 +224,9 @@ run_unit_tests() {
 }
 
 mapfile -d '' test_files < <(find "$repo_root/tests" -type f -name 'tst_*.qml' -print0 2>/dev/null | sort -z)
-if [[ ${#test_files[@]} -eq 0 ]]; then
+if ! selected unit; then
+    :
+elif [[ ${#test_files[@]} -eq 0 ]]; then
     printf 'SKIP unit tests: no tests/**/tst_*.qml files\n'
 elif [[ ! -x "$qmltestrunner" ]]; then
     report_missing "unit tests" "$qmltestrunner" "provided by qt6-declarative"
@@ -187,12 +239,19 @@ fi
 # They never open windows or touch the user's configuration.
 
 mapfile -d '' integration_tests < <(find "$repo_root/tests/integration" -maxdepth 1 -type f -name '*.sh' -print0 2>/dev/null | sort -z)
-if [[ ${#integration_tests[@]} -eq 0 ]]; then
+integration_selected=0
+for test_script in "${integration_tests[@]}"; do
+    selected integration "$(basename "$test_script" .sh)" && integration_selected=1
+done
+if [[ $integration_selected -eq 0 ]]; then
+    :
+elif [[ ${#integration_tests[@]} -eq 0 ]]; then
     printf 'SKIP integration tests: none found\n'
 elif ! command -v qs >/dev/null 2>&1; then
     report_missing "integration tests" "qs" "package quickshell"
 else
     for test_script in "${integration_tests[@]}"; do
+        selected integration "$(basename "$test_script" .sh)" || continue
         run_check "integration ${test_script#"$repo_root"/}" bash "$test_script"
     done
 fi
@@ -210,4 +269,8 @@ if [[ $dry_run -eq 1 ]]; then
     exit 0
 fi
 printf '\n%d passed, %d failed\n' "$passes" "$failures"
+for name in "${failed_names[@]}"; do
+    printf '  failed: %s\n' "$name"
+done
+printf 'Full output: %s\n' "$log_file"
 [[ $failures -eq 0 ]]
