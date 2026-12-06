@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 83% (24 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 86% (25 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -929,7 +929,7 @@ Saved widget distributions (§6.4).
 
 ## P4-022 — Screenshot Integration
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-016, P4-019
 
@@ -941,7 +941,7 @@ flameshot from the dashboard and a shortcut (§24).
 
 - [x] Dashboard action, configurable destination folder and open-folder shortcut.
 - [x] Hidden when flameshot is missing; the user's flameshot configuration is not modified.
-- [ ] User check.
+- [x] User check.
 
 **Validation:**
 
@@ -954,8 +954,7 @@ flameshot from the dashboard and a shortcut (§24).
 - Unit: `tst_screenshotLogic.qml` (3: folder default and setting, unusable settings not replaced, capture arguments and delay limits, scripts take arguments); `tst_settingsLogic.qml` catalogue updated.
 - Integration: `screenshot-service.sh` with a fake flameshot, xdg-open and xdg-user-dir: default folder from the pictures folder, region and full arguments with the folder as one argument, clipboard on and off, folder created, a `$(touch PWNED)` folder used as data, unknown mode refused, open with xdg-open and `~` expanded, no flameshot configuration created, unavailable without flameshot. `check.sh --only qmllint,shell,unit,screenshot-service`: passed.
 - Not verified by me: a real flameshot capture (it would open on the user's screen); the dashboard buttons on screen.
-
-
+- User check (2026-12-06): works. The capture takes a moment longer from the dashboard: the 400 ms wait for the dashboard to close plus flameshot's cold start (no flameshot running in the background).
 
 ## P4-024 — Clipboard History
 
