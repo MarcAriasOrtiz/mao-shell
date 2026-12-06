@@ -921,13 +921,15 @@ Visual widget editing (§6.3).
 
 ## P4-021 — Layout Profiles
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** LOW
 - **Dependencies:** P4-020
 
 **Description:**
 
 Saved widget distributions (§6.4).
+
+**Plan:** a profile is a copy of the four bars (visibility and widgets), kept in the configuration as `layouts.profiles` with `layouts.active`; `services/layout/layoutLogic.js` and `LayoutService.qml` (IPC `layouts`). Managed at the top of Settings → Bars. Applying a profile or the default replaces the bars at once; when the bars show a layout that is saved nowhere it asks first, since it would be lost.
 
 **Acceptance criteria:**
 
