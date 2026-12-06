@@ -114,11 +114,39 @@ FocusScope {
             }
         }
 
+        // Number with `slider`: a slider and its value (applied when it is
+        // released or a key is pressed, so a drag saves once).
+        Row {
+            id: sliderRow
+
+            readonly property real min: root.field?.min ?? 0
+            readonly property real max: root.field?.max ?? 100
+
+            visible: root.field?.kind === "number" && root.field?.slider === true
+            spacing: ThemeService.spacingMd
+
+            Slider {
+                id: slider
+
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.round(ThemeService.textSize * 18)
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                step: 5 / Math.max(1, sliderRow.max - sliderRow.min)
+                value: typeof root.current === "number" ? (root.current - sliderRow.min) / Math.max(1, sliderRow.max - sliderRow.min) : 0
+                onCommitted: v => root.apply(Math.round(sliderRow.min + v * (sliderRow.max - sliderRow.min)))
+            }
+
+            TextLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                text: `${Math.round(sliderRow.min + slider.target * (sliderRow.max - sliderRow.min))} %`
+            }
+        }
+
         // Number: minus, value, plus.
         Row {
             id: number
 
-            visible: root.field?.kind === "number"
+            visible: root.field?.kind === "number" && root.field?.slider !== true
             spacing: ThemeService.spacingSm
 
             IconButton {

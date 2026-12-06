@@ -273,7 +273,7 @@ When the pointer approaches a bar:
 
 This behaviour must be configurable and respect reduced-motion settings.
 
-User decision (2026-12-06): on hover, the bar's edge bulges in a soft round shape toward the desktop where the pointer is, and what is under it rises a little; it settles back when the pointer leaves. Strength: off, subtle or strong.
+User decisions (2026-12-06): on hover, one soft swelling of the frame follows the pointer along every bar and round the corners; every icon and character next to the pointer rises toward the desktop and grows a little, each on its own; it settles back when the pointer leaves. Settings → Animations sets how far the edge swells, how far icons rise and grow, and how wide it spreads, with sliders; with reduced motion nothing moves.
 
 ## 5.5 Multi-monitor Support
 

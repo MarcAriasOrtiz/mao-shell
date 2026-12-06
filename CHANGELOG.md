@@ -4,8 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
-- Bars: one soft swelling of the frame follows the pointer along every bar and round the corners, and the icons and characters next to the pointer grow a little and rise toward the desktop, each on its own (Settings → Bars → Hover effect: off, subtle or strong; off with reduced motion).
-- Settings → Accessibility: an Animations switch turns every animation off; with reduced motion, short fades now remain while nothing moves.
+- Bars: one soft swelling of the frame follows the pointer along every bar and round the corners, and the icons and characters next to the pointer grow a little and rise toward the desktop, each on its own (Settings → Animations: how far the edge swells, how far icons rise and grow and how wide it spreads; nothing moves with reduced motion).
+- Settings → Animations: a new section with a switch that turns every animation off and sliders for the bars' hover effect; with reduced motion (Accessibility), short fades now remain while nothing moves.
 
 ## 0.4.0 — 2026-12-06
 

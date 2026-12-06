@@ -47,14 +47,22 @@ TestCase {
     }
 
     function test_bulge() {
-        compare(Logic.bulge("subtle", "full"), { amplitude: 7, half: 64, lift: 3, zoom: 0.12 });
-        compare(Logic.bulge("strong", "full").amplitude, 13);
-        compare(Logic.bulge("off", "full").amplitude, 0);
-        compare(Logic.bulge("nope", "full"), Logic.bulge("subtle", "full"));
-        compare(Logic.bulge(undefined, "full"), Logic.bulge("subtle", "full"));
+        const d = Logic.bulge(undefined, "full");
+        compare([d.amplitude, d.half, d.on], [7, 72, true]);
+        verify(Math.abs(d.lift - 2.1) < 1e-9 && Math.abs(d.zoom - 0.09) < 1e-9);
+        compare(d.lensHalf, 108);
+        const full = Logic.bulge({ swell: 100, lift: 100, zoom: 100, width: 200 }, "full");
+        compare([full.amplitude, full.half, full.lift, full.zoom], [14, 144, 6, 0.3]);
+        // Out of range and wrong types fall back to limits and defaults.
+        compare(Logic.bulge({ swell: 500, width: 10, lift: "x" }, "full").amplitude, 14);
+        compare(Logic.bulge({ width: 10 }, "full").half, 36);
+        // Only the lens: the swelling is flat but the effect is on.
+        const lensOnly = Logic.bulge({ swell: 0 }, "full");
+        compare([lensOnly.amplitude, lensOnly.on], [0, true]);
+        compare(Logic.bulge({ swell: 0, lift: 0, zoom: 0 }, "full").on, false);
         // Nothing moves below the full motion level.
-        compare(Logic.bulge("strong", "reduced"), { amplitude: 0, half: 0, lift: 0, zoom: 0 });
-        compare(Logic.bulge("strong", "off").lift, 0);
+        const reduced = Logic.bulge(undefined, "reduced");
+        compare([reduced.amplitude, reduced.lift, reduced.zoom, reduced.on], [0, 0, 0, false]);
     }
 
     // A 1000x600 desktop hole with 20 px corners.
@@ -114,6 +122,5 @@ TestCase {
         verify(Logic.lensWeight("top", corner, rect, 60) > 0.8);
         verify(Logic.lensWeight("right", corner, rect, 60) > 0.6);
         compare(Logic.lensWeight("top", { x: 0, y: 0 }, rect, 0), 0);
-        compare(Logic.bulge("strong", "full").zoom, 0.22);
     }
 }

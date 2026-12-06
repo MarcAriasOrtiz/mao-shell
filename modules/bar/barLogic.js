@@ -59,23 +59,39 @@ function cornerRadius(a, fullA, b, fullB, radius) {
     return radius * ratio;
 }
 
-// Hover bulge (P5-002, COMPONENT_SPECS.md §5.4): the bar's inner edge swells
-// toward the desktop where the pointer is. Strength "off", "subtle" or
-// "strong" (setting `bars.hover`); nothing below the full motion level.
-const BULGE_STRENGTHS = ["off", "subtle", "strong"];
-const DEFAULT_BULGE = "subtle";
-const BULGES = {
-    off: { amplitude: 0, half: 0, lift: 0, zoom: 0 },
-    subtle: { amplitude: 7, half: 64, lift: 3, zoom: 0.12 },
-    strong: { amplitude: 13, half: 84, lift: 5, zoom: 0.22 }
-};
+// Hover bulge and bar lens (P5-002, COMPONENT_SPECS.md §5.4), from the
+// settings `bars.hover.*` (percentages, Settings → Animations): `swell` (how
+// far the frame's edge swells), `lift` and `zoom` (how far the icons and
+// characters next to the pointer rise and grow) and `width` (how wide it all
+// spreads, 100 = normal). Nothing moves below the full motion level.
+const HOVER_DEFAULTS = { swell: 50, lift: 35, zoom: 30, width: 100 };
+const HOVER_LIMITS = { swell: [0, 100], lift: [0, 100], zoom: [0, 100], width: [50, 200] };
+// What 100 % means: px of swelling, half width (px), px of lift, extra scale.
+const HOVER_FULL = { amplitude: 14, half: 72, lift: 6, zoom: 0.3 };
+// The lens spreads wider than the swelling, so the change is gradual.
+const LENS_SPREAD = 1.5;
 
-// { amplitude, half, lift, zoom }: how far the edge swells (px), half the
-// width of the swelling (px), and how far the icons and characters near the
-// pointer rise (px) and grow (extra scale) through the bar lens.
-function bulge(strength, motion) {
-    const chosen = BULGE_STRENGTHS.includes(strength) ? strength : DEFAULT_BULGE;
-    return motion === "full" ? BULGES[chosen] : BULGES.off;
+function hoverSetting(hover, key) {
+    const v = hover?.[key];
+    const [min, max] = HOVER_LIMITS[key];
+    return typeof v === "number" && isFinite(v) ? Math.min(max, Math.max(min, v)) : HOVER_DEFAULTS[key];
+}
+
+// { amplitude, half, lift, zoom, lensHalf, on } for the settings and motion
+// level; `on` is false when nothing would move.
+function bulge(hover, motion) {
+    const half = HOVER_FULL.half * hoverSetting(hover, "width") / 100;
+    const size = {
+        amplitude: HOVER_FULL.amplitude * hoverSetting(hover, "swell") / 100,
+        half: half,
+        lift: HOVER_FULL.lift * hoverSetting(hover, "lift") / 100,
+        zoom: HOVER_FULL.zoom * hoverSetting(hover, "zoom") / 100,
+        lensHalf: half * LENS_SPREAD
+    };
+    size.on = motion === "full" && (size.amplitude > 0 || size.lift > 0 || size.zoom > 0);
+    if (!size.on)
+        return { amplitude: 0, half: half, lift: 0, zoom: 0, lensHalf: size.lensHalf, on: false };
+    return size;
 }
 
 // The desktop hole's border as one closed path, clockwise from the end of

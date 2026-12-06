@@ -33,8 +33,15 @@ const SECTIONS = [
     ] },
     { id: "accessibility", icon: "visibility", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
-        { path: "accessibility.animations", kind: "toggle" },
         { path: "accessibility.highContrast", kind: "toggle" }
+    ] },
+    // Motion (P5-001, P5-002): numbers with `slider` show as sliders.
+    { id: "animations", icon: "gauge", fields: [
+        { path: "accessibility.animations", kind: "toggle" },
+        { path: "bars.hover.swell", kind: "number", min: 0, max: 100, slider: true },
+        { path: "bars.hover.lift", kind: "number", min: 0, max: 100, slider: true },
+        { path: "bars.hover.zoom", kind: "number", min: 0, max: 100, slider: true },
+        { path: "bars.hover.width", kind: "number", min: 50, max: 200, slider: true }
     ] },
     { id: "notifications", icon: "bell", fields: [
         { path: "notifications.popups", kind: "toggle" },
@@ -63,7 +70,7 @@ const SECTIONS = [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }
     ] },
-    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }, { path: "bars.hover", kind: "choice", options: ["off", "subtle", "strong"] }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
+    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
         { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
     ])) },

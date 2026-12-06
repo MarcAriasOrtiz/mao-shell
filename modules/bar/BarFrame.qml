@@ -29,7 +29,7 @@ import "barLogic.js" as Logic
 // keyboard focus and a Hyprland focus grab, so Escape or a click outside
 // closes it.
 //
-// Hover bulge (P5-002, setting `bars.hover`): one soft swelling of the
+// Hover bulge (P5-002, settings `bars.hover.*`, Settings → Animations): one soft swelling of the
 // desktop hole's border, as part of the frame's own shape, follows the pointer
 // on any bar, sliding round the corners from one bar to the next, and settles
 // back when the pointer leaves. The input region
@@ -88,11 +88,14 @@ PanelWindow {
 
         readonly property real total: Logic.perimeterLength(root.holeSegments)
         // Where the pointer is along the border, or NaN.
-        readonly property real target: root.pointedBar !== null && !root.editing && root.bulgeSize.amplitude > 0
+        readonly property real target: root.pointedBar !== null && !root.editing && root.bulgeSize.on
             ? Logic.nearestOnPerimeter(root.holeSegments, root.pointedBar.pointerAt.x, root.pointedBar.pointerAt.y) : NaN
         // Not wrapped: it moves the short way round from where it is.
         property real center: 0
-        property real amplitude: isNaN(bulge.target) ? 0 : root.bulgeSize.amplitude
+        // 0 to 1 (a little more while the spring overshoots): how present the
+        // effect is; the swelling and the lens follow it.
+        property real presence: isNaN(bulge.target) ? 0 : 1
+        readonly property real amplitude: bulge.presence * root.bulgeSize.amplitude
         property bool snap: true
         readonly property var points: Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half, bulge.amplitude)
             .map(p => Qt.point(p.x, p.y))
@@ -102,7 +105,7 @@ PanelWindow {
             const p = Logic.pointOnPerimeter(root.holeSegments, bulge.center);
             return Qt.point(p.x, p.y);
         }
-        readonly property real grown: root.bulgeSize.amplitude > 0 ? Math.max(0, bulge.amplitude / root.bulgeSize.amplitude) : 0
+        readonly property real grown: Math.max(0, bulge.presence)
 
         visible: false
 
@@ -115,12 +118,12 @@ PanelWindow {
             else if (delta < -bulge.total / 2)
                 delta += bulge.total;
             // A new swelling starts at the pointer; a running one follows it.
-            bulge.snap = bulge.amplitude < 0.5;
+            bulge.snap = bulge.presence < 0.05;
             bulge.center = bulge.center + delta;
             bulge.snap = false;
         }
 
-        Behavior on amplitude {
+        Behavior on presence {
             enabled: ThemeService.moving
 
             SpringFollow {}
@@ -314,8 +317,8 @@ PanelWindow {
         screenScope: root.screenScope
         widgets: root.widgets.top
         lensAlong: bulge.at.x - x
-        lensWeight: bulge.grown * Logic.lensWeight("top", bulge.at, root.inner, root.bulgeSize.half)
-        lensHalf: root.bulgeSize.half
+        lensWeight: bulge.grown * Logic.lensWeight("top", bulge.at, root.inner, root.bulgeSize.lensHalf)
+        lensHalf: root.bulgeSize.lensHalf
         lensLift: root.bulgeSize.lift
         lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
@@ -332,8 +335,8 @@ PanelWindow {
         screenScope: root.screenScope
         widgets: root.widgets.bottom
         lensAlong: bulge.at.x - x
-        lensWeight: bulge.grown * Logic.lensWeight("bottom", bulge.at, root.inner, root.bulgeSize.half)
-        lensHalf: root.bulgeSize.half
+        lensWeight: bulge.grown * Logic.lensWeight("bottom", bulge.at, root.inner, root.bulgeSize.lensHalf)
+        lensHalf: root.bulgeSize.lensHalf
         lensLift: root.bulgeSize.lift
         lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
@@ -350,8 +353,8 @@ PanelWindow {
         screenScope: root.screenScope
         widgets: root.widgets.left
         lensAlong: bulge.at.y - y
-        lensWeight: bulge.grown * Logic.lensWeight("left", bulge.at, root.inner, root.bulgeSize.half)
-        lensHalf: root.bulgeSize.half
+        lensWeight: bulge.grown * Logic.lensWeight("left", bulge.at, root.inner, root.bulgeSize.lensHalf)
+        lensHalf: root.bulgeSize.lensHalf
         lensLift: root.bulgeSize.lift
         lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
@@ -368,8 +371,8 @@ PanelWindow {
         screenScope: root.screenScope
         widgets: root.widgets.right
         lensAlong: bulge.at.y - y
-        lensWeight: bulge.grown * Logic.lensWeight("right", bulge.at, root.inner, root.bulgeSize.half)
-        lensHalf: root.bulgeSize.half
+        lensWeight: bulge.grown * Logic.lensWeight("right", bulge.at, root.inner, root.bulgeSize.lensHalf)
+        lensHalf: root.bulgeSize.lensHalf
         lensLift: root.bulgeSize.lift
         lensZoom: root.bulgeSize.zoom
         visible: root.shownModes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness

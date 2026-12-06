@@ -191,7 +191,7 @@ The bar's edge bulges in a soft round shape toward the desktop where the pointer
 **Acceptance criteria:**
 
 - [x] The frame shape, its input region and blur follow the bulge on every bar and orientation, without covering windows beyond it.
-- [x] Strength configurable (off, subtle, strong); off with reduced motion.
+- [x] Intensity configurable in Settings → Animations (swelling, icon rise and growth, width); off with reduced motion.
 - [ ] No cost while the pointer is away; smooth on the target monitor (frame time measured).
 - [ ] User check.
 
@@ -206,6 +206,7 @@ The bar's edge bulges in a soft round shape toward the desktop where the pointer
 - Unit: `tst_barLogic.qml` (+2: sizes per strength and motion level, centre kept inside the straight part). Full `check.sh`: passed.
 - Nested run with a virtual pointer (nested compositor only; Hyprland's cursor warp gives no motion events): the swelling follows the pointer on the top, left and right bars and goes away when it leaves; on the bottom bar the player's hover panel opens over it. Screenshots reviewed.
 - Not verified yet: frame time on the real monitor; the capture stopped when the nested window was not shown on screen.
+- Third request (2026-12-06): a softer deformation and a panel to choose the intensity. New settings section Animations (the Animations switch moved there from Accessibility) with sliders `bars.hover.swell`, `lift`, `zoom` (0 to 100 %) and `width` (50 to 200 %), replacing the off/subtle/strong choice; softer defaults (2.1 px rise, 9 % growth) and a lens 1.5 times wider than the swelling; one presence value drives swelling and lens. Settings fields `number` with `slider: true` show a slider. Unit: `tst_barLogic.qml` (settings to sizes, limits, lens without swelling), `tst_settingsLogic.qml` (section). Nested run: the new section and the softer lens on the top bar (screenshots reviewed).
 - Second request (2026-12-06): the effect on each icon and character instead of whole widgets. A bar lens shader (`assets/shaders/barlens.frag`, compiled `.qsb` committed, checked by `check.sh` `shaders`) lifts and magnifies every pixel near the pointer; `WidgetHost`'s widget lift was removed. Unit: `tst_barLogic.qml` (+1: point on the perimeter, lens weight on each bar and in a corner). Nested run with a virtual pointer: on the top bar, the icons and percentages next to the pointer grow and drop toward the desktop and the rest stay as they were (screenshot reviewed).
 - First user check (2026-12-06): it did not reach the corners and felt like one swelling per bar. Redone as one swelling for the whole frame: the hole's border is a closed path with its corner arcs, and the swelling slides along it, round the corners, from one bar to the next. Unit: `tst_barLogic.qml` (perimeter, nearest point, swelling shape, wrap-around). Nested run with a virtual pointer: the swelling follows on the right bar; the corner captures were covered by the clock's hover panel or stopped when the window was not shown.
 

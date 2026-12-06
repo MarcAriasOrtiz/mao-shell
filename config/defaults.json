@@ -75,7 +75,12 @@
     "disabled": []
   },
   "bars": {
-    "hover": "subtle",
+    "hover": {
+      "swell": 50,
+      "lift": 35,
+      "zoom": 30,
+      "width": 100
+    },
     "top": {
       "visibility": "always",
       "widgets": [
