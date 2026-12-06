@@ -298,6 +298,8 @@ Animated launcher results, notification cards entering, stacking and leaving, an
 - Notification cards: a `ListView` keyed by application (`ScriptModel` of app names, newest at the bottom) with `add` (slide in from the bar with an elastic settle), `remove` (slide out, the card keeping its last content) and `displaced` transitions; the frame keeps them shown while one leaves (`leaving`); the height follows smoothly.
 - Palette: the existing blend now takes the token `paletteDuration` (900 ms, InOutQuad; 120 ms with reduced motion, being a fade; 0 with animations off). Unit: `tst_themeLogic.qml` (+1). Integration: `theme-service.sh` (reduced motion keeps a short blend, animations off has none).
 - Typing latency: a virtual keyboard for the nested compositor was written (scratchpad), but the nested window was not drawing during the measurement; through IPC, the launcher's frames took at most 7 ms (sync plus render, 1.7 ms average). Left for the user check, with the cards and the palette.
+- First user check (2026-12-06): choosing a wallpaper scrolled the carousel back to the start and played awww's transition before the colours changed. Now, since the preview already shows the image full size: the toolbar, carousel, palette row and dimming fade away at once and the image stays still; the cards are frozen while applying (`cards`, not rebuilt by a rescan); awww sets it without a transition (`WallpaperService.applyNow`; `apply` keeps the transition for the other callers) and the panel closes when awww shows it, while the colours blend. A failure brings the selector back with the error. Full `check.sh`: 73 passed.
+
 
 ## P5-006 — Power Menu Widget
 

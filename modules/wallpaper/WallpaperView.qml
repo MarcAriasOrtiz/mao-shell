@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.components.icons
 import qs.components.inputs
+import qs.components.motion
 import qs.components.panels
 import qs.components.text
 import qs.services.config
@@ -22,8 +23,13 @@ import qs.services.wallpaper
 // applies a card to every monitor; hovering only previews. The first card is
 // always "random": it shows the image it will apply, picked when the panel
 // opens and again only when the search or filter leaves it out (user
-// decision, 2026-12-06: it does not change when the selection passes it). The panel closes once awww shows the image (done); when applying
-// fails it stays open with the error. Escape or a click outside closes it.
+// decision, 2026-12-06: it does not change when the selection passes it).
+// Applying (P5-005, user request 2026-12-06): the image is already on screen
+// as the preview, so the carousel and the toolbar fade away at once, leaving
+// it alone and still; awww sets it without a transition and the panel closes
+// once awww shows it (done), while mao-shell's colours blend to its palette.
+// When applying fails the selector comes back with the error. Escape or a
+// click outside closes it.
 FocusScope {
     id: root
 
@@ -60,8 +66,18 @@ FocusScope {
     property point keyPointer: Qt.point(-1, -1)
     readonly property var previewedEntry: root.hovered ?? root.entries[root.selected] ?? null
     readonly property bool previewRandom: root.previewedEntry?.random === true
+    // Applying: the image chosen, kept on screen while the rest fades away.
+    property bool committing: false
+    property var committed: null
     // The image itself (the pick for the random card).
-    readonly property var previewed: root.previewRandom ? root.randomPick : root.previewedEntry
+    readonly property var previewed: root.committed ?? (root.previewRandom ? root.randomPick : root.previewedEntry)
+    // The cards shown; frozen while applying, so a rescan does not move them.
+    property var cards: []
+
+    onRingChanged: {
+        if (!root.committing)
+            root.cards = root.ring;
+    }
     readonly property var shownPalette: root.previewed === null ? null : WallpaperService.paletteOf(root.previewed.key)
     readonly property var tones: [""].concat(WallpaperService.swatches.map(s => s.tone))
     property string error: ""
@@ -82,13 +98,20 @@ FocusScope {
         const entry = root.entries[index] ?? null;
         if (entry === null)
             return;
-        if (at !== undefined && at >= 0)
-            carousel.currentIndex = at;
+        if (root.committing)
+            return;
         root.wanted = index;
-        const path = entry.random ? (root.randomPick?.path ?? "") : entry.path;
-        const e = path === "" ? "wallpaper.error.notFound" : WallpaperService.apply(path);
+        const image = entry.random ? root.randomPick : entry;
+        const path = image?.path ?? "";
+        const e = path === "" ? "wallpaper.error.notFound" : WallpaperService.applyNow(path);
         root.error = e === "" ? "" : TranslationService.tr(e);
         root.requested = e === "" ? path : "";
+        if (e === "") {
+            // Keep the carousel where it is, whatever changes now.
+            carousel.currentIndex = carousel.currentIndex;
+            root.committed = image;
+            root.committing = true;
+        }
     }
 
     function move(step: int) {
@@ -153,7 +176,10 @@ FocusScope {
         if (root.randomPick === null || !root.shown.some(i => i.path === root.randomPick.path))
             root.reroll();
     }
-    Component.onCompleted: root.reroll()
+    Component.onCompleted: {
+        root.cards = root.ring;
+        root.reroll();
+    }
 
     Connections {
         target: WallpaperService
@@ -164,9 +190,23 @@ FocusScope {
                 root.done();
             }
         }
+
+        // Applying failed: the selector comes back with the error.
+        function onApplyErrorChanged() {
+            if (WallpaperService.applyError !== "" && root.committing) {
+                root.committing = false;
+                root.committed = null;
+                root.requested = "";
+                root.cards = root.ring;
+            }
+        }
     }
 
     Keys.onPressed: event => {
+        if (root.committing) {
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Right)
             root.move(1);
         else if (event.key === Qt.Key_Left)
@@ -288,13 +328,24 @@ FocusScope {
             anchors.fill: parent
             z: 2
             color: ThemeService.scrim
-            opacity: 0.45
+            opacity: root.committing ? 0 : 0.45
+
+            Behavior on opacity {
+                FadeAnimation {}
+            }
         }
     }
 
     // --- Toolbar --------------------------------------------------------------
     Surface {
         id: toolbar
+
+        opacity: root.committing ? 0 : 1
+        enabled: !root.committing
+
+        Behavior on opacity {
+            FadeAnimation {}
+        }
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: stage.top
@@ -407,7 +458,13 @@ FocusScope {
     Item {
         id: stage
 
+        opacity: root.committing ? 0 : 1
+        enabled: !root.committing
         anchors.verticalCenter: parent.verticalCenter
+
+        Behavior on opacity {
+            FadeAnimation {}
+        }
         width: parent.width
         height: root.cardHeight
 
@@ -425,7 +482,7 @@ FocusScope {
             orientation: ListView.Horizontal
             spacing: ThemeService.spacing
             interactive: false
-            model: root.ring
+            model: root.cards
             currentIndex: root.entries.length > 0 ? root.middle : -1
             onModelChanged: Qt.callLater(root.recentre)
             highlightRangeMode: ListView.StrictlyEnforceRange
@@ -469,6 +526,12 @@ FocusScope {
 
     // --- Palette and state ------------------------------------------------------
     Column {
+        opacity: root.committing ? 0 : 1
+
+        Behavior on opacity {
+            FadeAnimation {}
+        }
+
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: stage.bottom
         anchors.topMargin: ThemeService.spacingXl

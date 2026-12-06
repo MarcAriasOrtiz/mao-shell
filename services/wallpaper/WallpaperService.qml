@@ -153,6 +153,16 @@ Singleton {
     }
 
     function apply(path: string): string {
+        return root.start(path, false);
+    }
+
+    // As apply, without awww's transition: for the selector, which already
+    // shows the image full size (P5-005, user request 2026-12-06).
+    function applyNow(path: string): string {
+        return root.start(path, true);
+    }
+
+    function start(path: string, instant: bool): string {
         if (root.status !== "ready")
             return "wallpaper.error.unavailable";
         if (!d.images.some(i => i.path === path) || d.bad.has(d.images.find(i => i.path === path).key))
@@ -162,7 +172,7 @@ Singleton {
         d.applyError = "";
         d.applying = path;
         d.applyStep = "awww";
-        applier.command = d.withCache(["sh", "-c", Logic.APPLY_SCRIPT, "sh"].concat(Logic.applyArgs(path, root.reducedMotion)));
+        applier.command = d.withCache(["sh", "-c", Logic.APPLY_SCRIPT, "sh"].concat(Logic.applyArgs(path, root.reducedMotion || instant)));
         if (!applier.run()) {
             d.end("wallpaper.error.failed");
             return "wallpaper.error.failed";
