@@ -98,7 +98,7 @@ The following table provides a high-level overview of project progression.
 | P1 | Core Architecture | COMPLETED | 100% (8 of 8 tasks) |
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
-| P4 | Core User Experience | IN PROGRESS | 90% (26 of 29 tasks) |
+| P4 | Core User Experience | IN PROGRESS | 93% (27 of 29 tasks) |
 | P5 | Visual Refinement | NOT PLANNED | — |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
@@ -885,7 +885,7 @@ Read-only list of mao-shell's global shortcuts and the user's Hyprland binds, wi
 
 ## P4-020 — Desktop Edit Mode
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-003, P4-019
 
@@ -903,7 +903,7 @@ Visual widget editing (§6.3).
 - [x] Add, remove, enable, reorder, resize within limits and move widgets between bars, with drag-and-drop and a keyboard alternative.
 - [x] Bars can be shown or hidden; widget settings are reachable.
 - [x] Changes persist through the configuration service; an incompatible drop is refused.
-- [ ] User check (drag-and-drop and keyboard on screen).
+- [x] User check (drag-and-drop and keyboard on screen).
 
 **Validation:**
 
@@ -917,7 +917,7 @@ Visual widget editing (§6.3).
 - Also fixed: the probe waits of `bluetooth-service.sh` and `network-service.sh` ran their IPC call once instead of on every retry (it failed when the shell started a little slower).
 - Nested run (screenshots reviewed): the panel in the middle of the monitor with the selected widget, size control for the window title (360 px), bar visibility, Add and "Player removed · Undo"; with a second (headless) output, its bars are outlined and dimmed without a panel. A removal not undone within the time stays removed (put back with Add).
 - Not verified by me: dragging with the pointer and the keys (they need real input), widget settings from the panel.
-
+- User check (2026-12-06): drag-and-drop, the panel and the keys work as described.
 
 ## P4-021 — Layout Profiles
 
