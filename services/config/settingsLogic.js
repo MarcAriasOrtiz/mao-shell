@@ -68,6 +68,10 @@ const SECTIONS = [
         { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
         { path: "screenshot.copy", kind: "toggle" }
     ] },
+    { id: "favorites", icon: "apps", fields: [
+        { path: "favorites.apps", kind: "favorites", max: 12 },
+        { path: "favorites.icons", kind: "toggle" }
+    ] },
     { id: "timer", icon: "timer", fields: [
         { path: "timer.defaultMinutes", kind: "number", min: 1, max: 1439, step: 1, unit: "min" },
         { path: "timer.withClock", kind: "toggle" },
@@ -182,6 +186,14 @@ function validate(path, value, values) {
                 apps.push(app);
         }
         return { value: apps, error: "" };
+    }
+    // Desktop entry ids, in order, without repeats.
+    if (f.kind === "favorites") {
+        const items = list(value);
+        if (items === null || !items.every(id => typeof id === "string" && id.trim() !== "" && id.length <= 200))
+            return { value: value, error: "settings.error.type" };
+        const ids = Array.from(new Set(items.map(id => id.trim())));
+        return ids.length > f.max ? { value: value, error: "settings.error.tooMany" } : { value: ids, error: "" };
     }
     if (f.kind === "icons") {
         const items = list(value);

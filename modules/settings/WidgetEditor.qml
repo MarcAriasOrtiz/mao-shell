@@ -286,20 +286,16 @@ Column {
                         optionField.text = Qt.binding(() => String(option.value));
                     }
 
-                    readonly property bool apps: option.modelData.kind === "apps"
-
                     width: rowColumn.width
-                    height: option.apps ? optionLabel.height + ThemeService.spacingSm + picker.height
-                        : Math.max(optionLabel.height, optionToggle.visible ? optionToggle.height : optionField.height)
+                    height: Math.max(optionLabel.height, optionToggle.visible ? optionToggle.height : optionField.height)
 
                     TextLabel {
                         id: optionLabel
 
                         anchors.left: parent.left
-                        anchors.right: option.apps ? parent.right : optionToggle.visible ? optionToggle.left : optionField.left
-                        anchors.rightMargin: option.apps ? 0 : ThemeService.spacingMd
-                        anchors.verticalCenter: option.apps ? undefined : parent.verticalCenter
-                        anchors.top: option.apps ? parent.top : undefined
+                        anchors.right: optionToggle.visible ? optionToggle.left : optionField.left
+                        anchors.rightMargin: ThemeService.spacingMd
+                        anchors.verticalCenter: parent.verticalCenter
                         wrapMode: Text.Wrap
                         text: option.title
                     }
@@ -318,7 +314,7 @@ Column {
                     TextField {
                         id: optionField
 
-                        visible: option.modelData.kind !== "toggle" && !option.apps
+                        visible: option.modelData.kind !== "toggle"
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.round(ThemeService.textSize * (option.modelData.kind === "number" ? 6 : 10))
@@ -329,19 +325,6 @@ Column {
                         Component.onCompleted: optionField.text = Qt.binding(() => String(option.value))
                     }
 
-                    // A list of applications (kind "apps").
-                    AppPicker {
-                        id: picker
-
-                        visible: option.apps
-                        anchors.top: optionLabel.bottom
-                        anchors.topMargin: ThemeService.spacingSm
-                        width: parent.width
-                        value: option.apps ? (option.value ?? []) : []
-                        max: option.modelData.max ?? 12
-                        label: option.title
-                        onRequested: list => root.run("option", row.entry.id, { key: option.modelData.key, value: list }, "")
-                    }
                 }
             }
 

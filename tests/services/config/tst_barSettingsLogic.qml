@@ -78,18 +78,6 @@ TestCase {
         compare(Logic.setOption(perf, "top", "p", "gpu", "no").error, "settings.error.type");
     }
 
-    function test_appsOption() {
-        const menu = { top: { widgets: [{ type: "app-menu", id: "m" }] } };
-        compare(Logic.entries(menu, "top")[0].options, [{ key: "apps", kind: "apps", max: 12 }, { key: "icons", kind: "toggle" }]);
-        compare(Logic.setOption(menu, "top", "m", "apps", ["firefox.desktop", "kitty.desktop"]).list[0].settings, { apps: ["firefox.desktop", "kitty.desktop"] });
-        compare(Logic.setOption(menu, "top", "m", "apps", ["a", "a"]).error, "settings.error.duplicate");
-        compare(Logic.setOption(menu, "top", "m", "apps", ["a", ""]).error, "settings.error.type");
-        compare(Logic.setOption(menu, "top", "m", "apps", "a").error, "settings.error.type");
-        compare(Logic.setOption(menu, "top", "m", "apps", Array.from({ length: 13 }, (_, i) => `a${i}`)).error, "settings.error.tooMany");
-        // The default (empty list) removes the setting.
-        compare(Logic.setOption({ top: { widgets: [{ type: "app-menu", id: "m", settings: { apps: ["a"] } }] } }, "top", "m", "apps", []).list[0].settings, undefined);
-    }
-
     function test_moveToBar() {
         const moved = Logic.moveToBar(bars, "top", "clock", "left");
         compare(moved.error, "");

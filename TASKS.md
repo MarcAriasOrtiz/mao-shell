@@ -426,7 +426,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 
 **Acceptance criteria:**
 
-- [x] Favourites chosen in its options from the installed applications; launched through `ApplicationService`.
+- [x] Favourites chosen in Settings (Favourite applications) from the installed applications; launched through `ApplicationService`.
 - [x] Keyboard use; missing applications left out.
 
 **Validation:**
@@ -440,6 +440,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 - Unit: `tst_barSettingsLogic.qml` (`test_appsOption`).
 - Nested run (2026-12-07): favourites `kitty`, `firefox` and a missing id saved through `settings editWidget`; a duplicate refused; the panel and Settings → Bars opened without warnings.
 - User request (2026-12-07): see the favourites' icons. New setting `icons` (default true): the bar shows each installed favourite's icon (generic icon without one); a click launches it, a right click pins the panel, hovering shows it. With icons off or no favourites, the single button as before. Nested: favourites kitty and firefox set, panel opened, no warnings.
+- User request (2026-12-07): the favourites in a Settings section of their own, Bars only for which widgets each bar has. Settings → Favourite applications (`favorites.apps`, kind `favorites`: installed applications searched and added, moved up or down and removed, up to 12, validated in `settingsLogic.validate`; `favorites.icons`), shared by every `app-menu` widget, which has no options now. The widget option kind `apps` and its editor in Bars were removed. The panel's button opens that section. Unit: `tst_settingsLogic.qml` (`test_favorites`). Nested: favourites set through `settings set`, the section and the panel opened without warnings.
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 

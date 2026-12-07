@@ -12,7 +12,7 @@ import qs.services.theme
 // that are installed, each with its icon and name; a click, Enter or Space
 // launches it through ApplicationService and closes the panel. Up and Down
 // (or Tab) move between them; pinned, the first one has the keyboard. With
-// a button to choose or change them in Settings → Bars.
+// a button to choose or change them in Settings → Favourite applications.
 Column {
     id: root
 
@@ -120,7 +120,7 @@ Column {
         text: TranslationService.tr(root.entries.length === 0 ? "appMenu.choose" : "appMenu.edit")
         onClicked: {
             PanelService.close("");
-            SettingsService.openSection("bars", "");
+            SettingsService.openSection("favorites", "");
         }
     }
 

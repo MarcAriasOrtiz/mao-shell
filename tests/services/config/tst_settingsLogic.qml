@@ -8,7 +8,7 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "notifications", "clipboard", "wallpaper", "screenshot", "timer", "icons", "bars", "shortcuts", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "notifications", "clipboard", "wallpaper", "screenshot", "favorites", "timer", "icons", "bars", "shortcuts", "weather", "system"]);
         compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
         compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });
@@ -87,6 +87,14 @@ TestCase {
         compare(Logic.validate("icons.base", ["../x"], defaults).error, "settings.error.icon");
         compare(Logic.validate("icons.base", "volume", defaults).error, "settings.error.type");
         compare(Logic.validate("icons.custom", false, defaults).error, "");
+    }
+
+    function test_favorites() {
+        compare(Logic.validate("favorites.apps", ["kitty", " firefox ", "kitty"], {}), { value: ["kitty", "firefox"], error: "" });
+        compare(Logic.validate("favorites.apps", ["kitty", ""], {}).error, "settings.error.type");
+        compare(Logic.validate("favorites.apps", "kitty", {}).error, "settings.error.type");
+        compare(Logic.validate("favorites.apps", Array.from({ length: 13 }, (_, i) => `a${i}`), {}).error, "settings.error.tooMany");
+        compare(Logic.validate("favorites.icons", false, {}), { value: false, error: "" });
     }
 
     function test_knownApps() {

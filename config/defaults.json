@@ -67,6 +67,10 @@
     "units": "celsius",
     "withClock": false
   },
+  "favorites": {
+    "apps": [],
+    "icons": true
+  },
   "timer": {
     "sound": true,
     "defaultMinutes": 5,

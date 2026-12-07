@@ -37,7 +37,7 @@ FocusScope {
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : widgetEditor.active ? widgetEditor : appList).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : widgetEditor.active ? widgetEditor : favorites.active ? favorites : appList).forceActiveFocus();
     }
 
     implicitHeight: column.height + 2 * ThemeService.spacingMd
@@ -234,6 +234,23 @@ FocusScope {
 
             sourceComponent: LayoutEditor {
                 width: layoutEditor.width
+            }
+        }
+
+        // An ordered list of installed applications (favourites, P5-010).
+        Loader {
+            id: favorites
+
+            active: root.field?.kind === "favorites"
+            visible: favorites.active
+            width: parent.width
+
+            sourceComponent: AppPicker {
+                width: favorites.width
+                value: root.current ?? []
+                max: root.field?.max ?? 12
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
             }
         }
 

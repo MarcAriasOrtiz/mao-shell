@@ -13,10 +13,12 @@ import qs.services.theme
 // shows the panel (AppMenuCard: names, keyboard use); a click on the button
 // or a right click on an icon pins it, with the keyboard on the first one.
 //
-// Settings:
-//   apps  - desktop entry ids, in order, up to 12 (Settings → Bars, the
-//           widget's options); ids no longer installed are left out;
-//   icons - the favourites' icons in the bar instead of one button.
+// The favourites are a setting of their own, shared by every such widget
+// (Settings → Favourite applications): favorites.apps (desktop entry ids,
+// in order; ids no longer installed are left out) and favorites.icons (the
+// icons in the bar instead of one button).
+//
+// Settings: none.
 Item {
     id: root
 
@@ -26,14 +28,15 @@ Item {
 
     property Component panel: Component {
         AppMenuCard {
-            apps: root.settings.apps ?? []
+            apps: root.apps
         }
     }
     readonly property bool panelOnClick: false
     property string widgetId: ""
 
-    readonly property var entries: (root.settings.apps ?? []).map(id => ApplicationService.apps.find(a => a.id === id) ?? null).filter(a => a !== null)
-    readonly property bool inline: (root.settings.icons ?? true) && root.entries.length > 0
+    readonly property var apps: ConfigService.values.favorites?.apps ?? []
+    readonly property var entries: root.apps.map(id => ApplicationService.apps.find(a => a.id === id) ?? null).filter(a => a !== null)
+    readonly property bool inline: (ConfigService.values.favorites?.icons ?? true) && root.entries.length > 0
     readonly property int box: Math.round(ThemeService.textSize * 1.6) + 8
 
     function pin() {
