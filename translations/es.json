@@ -829,5 +829,8 @@
   "settings.section.timer": "Temporizador",
   "settings.section.timer.description": "El temporizador y el cronómetro del reloj o de su propio widget.",
   "settings.field.timer.sound.label": "Sonido al terminar",
-  "settings.field.timer.sound.description": "Suena la alarma del sistema cuando el temporizador llega a cero, además de la notificación."
+  "settings.field.timer.sound.description": "Suena la alarma del sistema cuando el temporizador llega a cero, además de la notificación.",
+  "settings.widget.weather": "Tiempo",
+  "settings.widget.weather.temperature": "Temperatura",
+  "settings.widget.clock.weather": "El tiempo en su panel"
 }

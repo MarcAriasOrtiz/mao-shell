@@ -829,5 +829,8 @@
   "settings.section.timer": "Timer",
   "settings.section.timer.description": "The timer and stopwatch of the clock or of their own widget.",
   "settings.field.timer.sound.label": "Sound when it ends",
-  "settings.field.timer.sound.description": "The system alarm rings when the timer reaches zero, besides the notification."
+  "settings.field.timer.sound.description": "The system alarm rings when the timer reaches zero, besides the notification.",
+  "settings.widget.weather": "Weather",
+  "settings.widget.weather.temperature": "Temperature",
+  "settings.widget.clock.weather": "Weather in its panel"
 }

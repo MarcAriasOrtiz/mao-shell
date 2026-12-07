@@ -16,6 +16,8 @@ import "clockLogic.js" as Logic
 //   format - Qt date/time format, default "HH:mm" (24-hour). Validated by
 //            clockLogic.js; an invalid format falls back to the default and
 //            logs a warning.
+//   weather - true (default): the weather card in its panel; false leaves
+//            it to the "weather" widget.
 //   timer  - true (default): the timer and stopwatch in its panel and their
 //            time next to the hour; false leaves them to the "timer" widget.
 // On a vertical bar each group is shown on its own line.
@@ -69,12 +71,15 @@ TextLabel {
             }
 
             Rectangle {
+                visible: root.withWeather
                 width: 1
                 height: parent.height
                 color: ThemeService.border
             }
 
-            WeatherCard {}
+            WeatherCard {
+                visible: root.withWeather
+            }
 
             Rectangle {
                 visible: root.withTimer
@@ -91,6 +96,7 @@ TextLabel {
 
     readonly property var checked: Logic.validateFormat(root.settings?.format)
     readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
+    readonly property bool withWeather: root.settings?.weather !== false
     readonly property bool withTimer: root.settings?.timer !== false
     readonly property string counting: root.withTimer ? TimerService.shownTime : ""
 

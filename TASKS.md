@@ -326,7 +326,7 @@ A power button for the bars (top left by default, §9.1) that opens the power me
 
 ## P5-007 — Weather Widget
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P5-001
 
@@ -336,14 +336,16 @@ The current conditions icon and temperature in a bar; hovering opens the weather
 
 **Acceptance criteria:**
 
-- [ ] Uses `WeatherService` only; shows stale and unavailable states.
-- [ ] Options: temperature shown, units from the weather settings.
+- [x] Uses `WeatherService` only; shows stale and unavailable states.
+- [x] Options: temperature shown, units from the weather settings.
 
 **Validation:**
 
 - Nested run with `--fake-weather`; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `modules/bar/widgets/Weather.qml` (type `weather`, setting `temperature`): the condition icon and temperature; dimmed when the data is old or missing (unknown icon); its panel is the clock's `WeatherCard`. User request (2026-12-07): the weather as a widget of its own; the clock gets a `weather` setting (default true) to keep or drop the card in its panel. Unit: `tst_barSettingsLogic.qml` (clock options).
 
 ## P5-008 — Quick Utility Widgets
 
@@ -615,7 +617,7 @@ Local usage statistics (§33).
 
 ## P5-022 — Timer and Stopwatch in the Clock Panel
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P4-015
 
@@ -625,16 +627,19 @@ User request (2026-12-07): a countdown timer and a stopwatch in the clock panel 
 
 **Acceptance criteria:**
 
-- [ ] `TimerService` (services/timer/) holds the timer (set, start, pause, resume, reset; finished) and the stopwatch (start, pause, reset), measured from the system clock and ticking only while one runs; IPC `timer`.
-- [ ] When the timer ends: one notification through `notify-send` and the freedesktop sound `alarm-clock-elapsed` through `pw-play` (`timer.sound` setting); each is skipped, with a log line, when its tool or file is missing.
-- [ ] Clock panel: a timer and stopwatch card (presets, minutes and seconds, start/pause/reset), usable with the keyboard.
-- [ ] Bar clock: the timer's remaining time (else the running stopwatch) next to the hour.
+- [x] `TimerService` (services/timer/) holds the timer (set, start, pause, resume, reset; finished) and the stopwatch (start, pause, reset), measured from the system clock and ticking only while one runs; IPC `timer`.
+- [x] When the timer ends: one notification through `notify-send` and the freedesktop sound `alarm-clock-elapsed` through `pw-play` (`timer.sound` setting); each is skipped, with a log line, when its tool or file is missing.
+- [x] Clock panel: a timer and stopwatch card (presets, minutes and seconds, start/pause/reset), usable with the keyboard.
+- [x] Bar clock: the timer's remaining time (else the running stopwatch) next to the hour.
 
 **Validation:**
 
 - Unit tests of the logic; headless integration test with fake `notify-send` and `pw-play`; nested run; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/timer/TimerService.qml`, `timerLogic.js`: times from the system clock, tick 250 ms (100 ms while the stopwatch runs) only while one runs; IPC `timer` (status, set, start, pause, resume, reset, stopwatch start/pause/reset). `TimerCard.qml` (presets 1/5/10/25 min, ±1 min, wheel over minutes or seconds, progress meter, start/pause/resume/reset; stopwatch with tenths). Unit: `tst_timerLogic.qml`. Integration: `timer-service.sh` (fake notify-send and pw-play: one notification and one sound per end, none with `timer.sound` off, pause keeps the time, stopwatch).
+- User feedback (2026-12-07): a timer widget of its own (`Timer.qml`, type `timer`, its panel the same card, its time next to the icon) and a clock setting `timer` (default true) to keep the card in the clock's panel and the time next to the hour; Settings → Timer with the sound switch.
 
 ## P5-021 — Phase 5 Review and Completion
 
