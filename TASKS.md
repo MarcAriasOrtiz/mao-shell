@@ -417,7 +417,7 @@ An icon for each running program, for either orientation: a click focuses it (or
 
 ## P5-010 — Quick Application Menu Widget
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P5-001
 
@@ -444,6 +444,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 - User request (2026-12-07): the favourites in a Settings section of their own, Bars only for which widgets each bar has. Settings → Favourite applications (`favorites.apps`, kind `favorites`: installed applications searched and added, moved up or down and removed, up to 12, validated in `settingsLogic.validate`; `favorites.icons`), shared by every `app-menu` widget, which has no options now. The widget option kind `apps` and its editor in Bars were removed. The panel's button opens that section. Unit: `tst_settingsLogic.qml` (`test_favorites`). Nested: favourites set through `settings set`, the section and the panel opened without warnings.
 - User decision (2026-12-07): no widget options in Settings → Bars. New section Settings → Widgets (`WidgetOptions.qml`, field kind `widgetOptions`): a card per placed widget with options, under its name and bar, saved per widget through `editWidget` `option`; the width options edit mode resizes are left out (edit mode only, user choice); edit mode's settings action opens it. `barSettingsLogic.entries` gives each row's `size`. Unit: `tst_barSettingsLogic.qml`, `tst_settingsLogic.qml` (catalogue).
 - User decision (2026-12-07, later): instead of a Widgets section, each widget type with options has a Settings section (Clock, Workspaces, Performance, Sound, Network, Bluetooth, Keyboard; the weather and screenshot widgets' options in Weather and Screenshots), shared by every widget of the type (registry `shared`, WidgetHost merges it into `settings`); the Widgets section and `WidgetOptions.qml` were removed. Configuration format version 2 with migration `widgetRegistry.liftOptions` (backup `.v1.bak`). Edit mode's settings action opens the widget's section. Unit: `tst_widgetRegistry.qml` (`test_sharedGroups`, `test_liftOptions`), `tst_settingsLogic.qml` (`test_widgetSections`). Integration: `config-service.sh` (migration 1 → 2 and backup), `settings-service.sh` (a shared option is refused per widget and set in its section).
+- User check (2026-12-07): accepted ("está de ptm de momento"); anything odd will be reported in daily use.
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 
