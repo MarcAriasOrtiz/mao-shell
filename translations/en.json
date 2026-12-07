@@ -810,5 +810,18 @@
   "layout.error.notFound": "That layout no longer exists.",
   "layout.error.invalid": "That layout is not valid and was not applied.",
   "layout.error.save": "It could not be saved.",
-  "layout.error.confirm": "It could not ask for confirmation."
+  "layout.error.confirm": "It could not ask for confirmation.",
+  "timer.timer": "Timer",
+  "timer.stopwatch": "Stopwatch",
+  "timer.start": "Start",
+  "timer.pause": "Pause",
+  "timer.resume": "Resume",
+  "timer.reset": "Reset",
+  "timer.minutes": "{n} min",
+  "timer.lessMinute": "One minute less",
+  "timer.moreMinute": "One minute more",
+  "timer.left": "{time} left",
+  "timer.progress": "Timer progress",
+  "timer.done": "Time is up",
+  "timer.doneBody": "The {time} timer has ended."
 }

@@ -922,6 +922,7 @@ Include:
 - Date.
 - Calendar.
 - Weather card.
+- Timer and stopwatch (user request, 2026-12-07): a countdown timer (presets, minutes and seconds, start, pause, reset) that ends with a notification and a short sound (can be turned off), and a stopwatch (start, pause, reset). While one runs, the bar clock shows its time next to the hour. They do not survive a restart of the shell.
 
 ## 16.3 Weather Provider
 

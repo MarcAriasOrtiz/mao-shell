@@ -66,6 +66,9 @@
     "coordinates": "",
     "units": "celsius"
   },
+  "timer": {
+    "sound": true
+  },
   "usage": {
     "enabled": true
   },

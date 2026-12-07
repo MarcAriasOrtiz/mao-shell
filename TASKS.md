@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011) → P5-012 → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-012 → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -613,11 +613,34 @@ Local usage statistics (§33).
 
 **Evidence:** —
 
+## P5-022 — Timer and Stopwatch in the Clock Panel
+
+- **Status:** IN_PROGRESS
+- **Priority:** MEDIUM
+- **Dependencies:** P4-015
+
+**Description:**
+
+User request (2026-12-07): a countdown timer and a stopwatch in the clock panel (§16.2). When the timer ends, a notification and a short sound. While one runs, the clock in the bar shows its time next to the hour.
+
+**Acceptance criteria:**
+
+- [ ] `TimerService` (services/timer/) holds the timer (set, start, pause, resume, reset; finished) and the stopwatch (start, pause, reset), measured from the system clock and ticking only while one runs; IPC `timer`.
+- [ ] When the timer ends: one notification through `notify-send` and the freedesktop sound `alarm-clock-elapsed` through `pw-play` (`timer.sound` setting); each is skipped, with a log line, when its tool or file is missing.
+- [ ] Clock panel: a timer and stopwatch card (presets, minutes and seconds, start/pause/reset), usable with the keyboard.
+- [ ] Bar clock: the timer's remaining time (else the running stopwatch) next to the hour.
+
+**Validation:**
+
+- Unit tests of the logic; headless integration test with fake `notify-send` and `pw-play`; nested run; user check.
+
+**Evidence:** —
+
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020
+- **Dependencies:** P5-001 to P5-020, P5-022
 
 **Description:**
 

@@ -29,6 +29,7 @@ import qs.services.screenshot
 import qs.services.session
 import qs.services.system
 import qs.services.theme
+import qs.services.timer
 import qs.services.tray
 import qs.services.updates
 import qs.services.wallpaper

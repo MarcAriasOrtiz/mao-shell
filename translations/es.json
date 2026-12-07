@@ -810,5 +810,18 @@
   "layout.error.notFound": "Esa distribución ya no existe.",
   "layout.error.invalid": "Esa distribución no es válida y no se ha aplicado.",
   "layout.error.save": "No se ha podido guardar.",
-  "layout.error.confirm": "No se ha podido pedir confirmación."
+  "layout.error.confirm": "No se ha podido pedir confirmación.",
+  "timer.timer": "Temporizador",
+  "timer.stopwatch": "Cronómetro",
+  "timer.start": "Iniciar",
+  "timer.pause": "Pausar",
+  "timer.resume": "Seguir",
+  "timer.reset": "Reiniciar",
+  "timer.minutes": "{n} min",
+  "timer.lessMinute": "Un minuto menos",
+  "timer.moreMinute": "Un minuto más",
+  "timer.left": "Quedan {time}",
+  "timer.progress": "Progreso del temporizador",
+  "timer.done": "Se acabó el tiempo",
+  "timer.doneBody": "El temporizador de {time} ha terminado."
 }
