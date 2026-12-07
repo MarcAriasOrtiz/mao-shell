@@ -354,7 +354,7 @@ The current conditions icon and temperature in a bar; hovering opens the weather
 
 ## P5-008 — Quick Utility Widgets
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -384,10 +384,11 @@ Small buttons for the bars: screenshot, clipboard history, Do Not Disturb, keep 
 - Unit: `tst_keyboardLogic.qml`, `tst_widgetRegistry.qml` (`test_utilityWidgets`). Integration: `utility-services.sh` (fake hyprctl: layouts, switch, one layout, unusable answer; idle inhibit refused without Wayland).
 - Nested run (2026-12-07, layouts `es,us` set in the nested Hyprland): the five widgets added to the top bar; `keyboard next` switched every keyboard to English (US) and back; `idleInhibit set on` created the 1×1 layer `mao-shell-idle-inhibit` (holding true) and `off` removed it. No warnings in the log.
 - User request (2026-12-07): panels for the clipboard and screenshot widgets. `ClipboardCard.qml`: the last 8 items (read when it opens), choosing one copies it again and closes the panel; "Show all" (launcher on the history), pause or resume (only when mao-shell records) and clear (confirmation). The clipboard widget's click now pins this panel (hovering shows it). `ScreenshotCard.qml`: region or whole screen, a wait of 0, 3, 5 or 10 s (starting at the widget's `delay`), the `screenshot.copy` switch and the folder; the panel closes before the capture. The screenshot widget's click still captures at once, a right click pins the panel. Nested: both panels opened through IPC with four sample items in the session's temporary cliphist database, no warnings.
+- User check (2026-12-07): accepted in the nested session ("me mola bastante, podemos proseguir").
 
 ## P5-009 — Open Applications Widget
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
