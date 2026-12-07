@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import qs.services.config
 import qs.components.motion
@@ -40,6 +41,13 @@ import "barLogic.js" as Logic
 // the frame takes all input of its monitor for the edit layer, the desktop
 // area is dimmed, and the monitor where edit mode started shows the edit
 // panel and takes the keyboard.
+//
+// A new wallpaper (ThemeService.reveal, P5-005): the bars go away under the
+// selector and slide back in from their sides with the old colours (drawn
+// directly); then the frame is drawn through two layers, a still picture of
+// the old colours and the live frame with the new ones, and a mask wipes from
+// one to the other: the top and bottom bars from their ends to the middle,
+// the left bar from the top down and the right bar from the bottom up.
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -250,31 +258,231 @@ PanelWindow {
             grabDelay.stop();
     }
 
-    Shape {
+    // The frame and the bars, drawn through the reveal layers while a new
+    // wallpaper's colours come in.
+    Item {
+        id: frameLayer
+
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
-        ShapePath {
-            fillColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
-            strokeColor: "transparent"
-            strokeWidth: 0
-            fillRule: ShapePath.OddEvenFill
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
 
-            // One pixel past the window on every side: a hole edge that
-            // coincides with the outer one (a hidden bar) is filled wrongly by
-            // the curve renderer.
-            PathRectangle {
-                x: -1
-                y: -1
-                width: root.width + 2
-                height: root.height + 2
+            ShapePath {
+                fillColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
+                strokeColor: "transparent"
+                strokeWidth: 0
+                fillRule: ShapePath.OddEvenFill
+
+                // One pixel past the window on every side: a hole edge that
+                // coincides with the outer one (a hidden bar) is filled wrongly by
+                // the curve renderer.
+                PathRectangle {
+                    x: -1
+                    y: -1
+                    width: root.width + 2
+                    height: root.height + 2
+                }
+
+                // The desktop area with the hover swelling (one closed polyline;
+                // corners as short segments).
+                PathPolyline {
+                    path: bulge.points
+                }
+            }
+        }
+
+        // Widgets keep the bar's full size and slide with the shown thickness;
+        // the window edge clips them. Widgets of a hidden or retracted bar are not
+        // visible, so they stop what they only do while shown (polling).
+        BarEdge {
+            id: topEdge
+
+            edge: "top"
+            screenScope: root.screenScope
+            widgets: root.widgets.top
+            lensAlong: bulge.at.x - x
+            lensWeight: bulge.grown * Logic.lensWeight("top", bulge.at, root.inner, root.bulgeSize.lensHalf)
+            lensHalf: root.bulgeSize.lensHalf
+            lensLift: root.bulgeSize.lift
+            lensZoom: root.bulgeSize.zoom
+            visible: root.shownModes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
+            x: 0
+            y: root.topShown - ThemeService.barThicknessTop
+            width: root.width
+            height: ThemeService.barThicknessTop
+        }
+
+        BarEdge {
+            id: bottomEdge
+
+            edge: "bottom"
+            screenScope: root.screenScope
+            widgets: root.widgets.bottom
+            lensAlong: bulge.at.x - x
+            lensWeight: bulge.grown * Logic.lensWeight("bottom", bulge.at, root.inner, root.bulgeSize.lensHalf)
+            lensHalf: root.bulgeSize.lensHalf
+            lensLift: root.bulgeSize.lift
+            lensZoom: root.bulgeSize.zoom
+            visible: root.shownModes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
+            x: 0
+            y: root.height - root.bottomShown
+            width: root.width
+            height: ThemeService.barThickness
+        }
+
+        BarEdge {
+            id: leftEdge
+
+            edge: "left"
+            screenScope: root.screenScope
+            widgets: root.widgets.left
+            lensAlong: bulge.at.y - y
+            lensWeight: bulge.grown * Logic.lensWeight("left", bulge.at, root.inner, root.bulgeSize.lensHalf)
+            lensHalf: root.bulgeSize.lensHalf
+            lensLift: root.bulgeSize.lift
+            lensZoom: root.bulgeSize.zoom
+            visible: root.shownModes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
+            x: root.leftShown - ThemeService.barThickness
+            y: root.topShown
+            width: ThemeService.barThickness
+            height: root.inner.height
+        }
+
+        BarEdge {
+            id: rightEdge
+
+            edge: "right"
+            screenScope: root.screenScope
+            widgets: root.widgets.right
+            lensAlong: bulge.at.y - y
+            lensWeight: bulge.grown * Logic.lensWeight("right", bulge.at, root.inner, root.bulgeSize.lensHalf)
+            lensHalf: root.bulgeSize.lensHalf
+            lensLift: root.bulgeSize.lift
+            lensZoom: root.bulgeSize.zoom
+            visible: root.shownModes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness
+            x: root.width - root.rightShown
+            y: root.topShown
+            width: ThemeService.barThickness
+            height: root.inner.height
+        }
+    }
+
+    // The reveal of a new wallpaper's colours (see the top of the file).
+    Item {
+        id: reveal
+
+        readonly property string stage: ThemeService.reveal
+        // Only for the sweep: the bars come in drawn directly.
+        readonly property bool active: reveal.stage === "swapping" || reveal.stage === "sweeping"
+        // 0: all old colours, 1: all new ones.
+        property real wipe: 0
+
+        anchors.fill: parent
+        visible: reveal.active
+
+        onStageChanged: {
+            sweep.stop();
+            reveal.wipe = 0;
+            if (reveal.stage === "sweeping")
+                sweep.start();
+        }
+
+        NumberAnimation {
+            id: sweep
+
+            target: reveal
+            property: "wipe"
+            from: 0
+            to: 1
+            duration: ThemeService.paletteDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        // The old colours: live for a moment, then kept still.
+        ShaderEffectSource {
+            id: oldColors
+
+            anchors.fill: parent
+            sourceItem: reveal.active ? frameLayer : null
+            hideSource: reveal.active
+            live: reveal.stage === "swapping"
+            visible: false
+        }
+
+        ShaderEffectSource {
+            id: newColors
+
+            anchors.fill: parent
+            sourceItem: reveal.stage === "sweeping" ? frameLayer : null
+            hideSource: reveal.active
+            visible: false
+        }
+
+        // Where the new colours are already on (opaque) and where not yet.
+        Item {
+            id: wipeMask
+
+            readonly property real along: reveal.wipe * root.width / 2
+            readonly property real down: reveal.wipe * root.height
+            readonly property real reach: root.innerRadius
+
+            anchors.fill: parent
+            layer.enabled: true
+            visible: false
+
+            Rectangle {
+                width: wipeMask.along
+                height: root.topShown + wipeMask.reach
             }
 
-            // The desktop area with the hover swelling (one closed polyline;
-            // corners as short segments).
-            PathPolyline {
-                path: bulge.points
+            Rectangle {
+                x: root.width - wipeMask.along
+                width: wipeMask.along
+                height: root.topShown + wipeMask.reach
             }
+
+            Rectangle {
+                y: root.height - root.bottomShown - wipeMask.reach
+                width: wipeMask.along
+                height: root.bottomShown + wipeMask.reach
+            }
+
+            Rectangle {
+                x: root.width - wipeMask.along
+                y: root.height - root.bottomShown - wipeMask.reach
+                width: wipeMask.along
+                height: root.bottomShown + wipeMask.reach
+            }
+
+            Rectangle {
+                width: root.leftShown + wipeMask.reach
+                height: wipeMask.down
+            }
+
+            Rectangle {
+                x: root.width - root.rightShown - wipeMask.reach
+                y: root.height - wipeMask.down
+                width: root.rightShown + wipeMask.reach
+                height: wipeMask.down
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: oldColors
+            maskEnabled: true
+            maskInverted: true
+            maskSource: wipeMask
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            visible: reveal.stage === "sweeping"
+            source: newColors
+            maskEnabled: true
+            maskSource: wipeMask
         }
     }
 
@@ -293,86 +501,13 @@ PanelWindow {
         opacity: 0.35
     }
 
-    // Widgets keep the bar's full size and slide with the shown thickness;
-    // the window edge clips them. Widgets of a hidden or retracted bar are not
-    // visible, so they stop what they only do while shown (polling).
-    BarEdge {
-        id: topEdge
-
-        edge: "top"
-        screenScope: root.screenScope
-        widgets: root.widgets.top
-        lensAlong: bulge.at.x - x
-        lensWeight: bulge.grown * Logic.lensWeight("top", bulge.at, root.inner, root.bulgeSize.lensHalf)
-        lensHalf: root.bulgeSize.lensHalf
-        lensLift: root.bulgeSize.lift
-        lensZoom: root.bulgeSize.zoom
-        visible: root.shownModes.top !== "hidden" && root.topShown > ThemeService.barIndicatorThickness
-        x: 0
-        y: root.topShown - ThemeService.barThicknessTop
-        width: root.width
-        height: ThemeService.barThicknessTop
-    }
-
-    BarEdge {
-        id: bottomEdge
-
-        edge: "bottom"
-        screenScope: root.screenScope
-        widgets: root.widgets.bottom
-        lensAlong: bulge.at.x - x
-        lensWeight: bulge.grown * Logic.lensWeight("bottom", bulge.at, root.inner, root.bulgeSize.lensHalf)
-        lensHalf: root.bulgeSize.lensHalf
-        lensLift: root.bulgeSize.lift
-        lensZoom: root.bulgeSize.zoom
-        visible: root.shownModes.bottom !== "hidden" && root.bottomShown > ThemeService.barIndicatorThickness
-        x: 0
-        y: root.height - root.bottomShown
-        width: root.width
-        height: ThemeService.barThickness
-    }
-
-    BarEdge {
-        id: leftEdge
-
-        edge: "left"
-        screenScope: root.screenScope
-        widgets: root.widgets.left
-        lensAlong: bulge.at.y - y
-        lensWeight: bulge.grown * Logic.lensWeight("left", bulge.at, root.inner, root.bulgeSize.lensHalf)
-        lensHalf: root.bulgeSize.lensHalf
-        lensLift: root.bulgeSize.lift
-        lensZoom: root.bulgeSize.zoom
-        visible: root.shownModes.left !== "hidden" && root.leftShown > ThemeService.barIndicatorThickness
-        x: root.leftShown - ThemeService.barThickness
-        y: root.topShown
-        width: ThemeService.barThickness
-        height: root.inner.height
-    }
-
-    BarEdge {
-        id: rightEdge
-
-        edge: "right"
-        screenScope: root.screenScope
-        widgets: root.widgets.right
-        lensAlong: bulge.at.y - y
-        lensWeight: bulge.grown * Logic.lensWeight("right", bulge.at, root.inner, root.bulgeSize.lensHalf)
-        lensHalf: root.bulgeSize.lensHalf
-        lensLift: root.bulgeSize.lift
-        lensZoom: root.bulgeSize.zoom
-        visible: root.shownModes.right !== "hidden" && root.rightShown > ThemeService.barIndicatorThickness
-        x: root.width - root.rightShown
-        y: root.topShown
-        width: ThemeService.barThickness
-        height: root.inner.height
-    }
-
     // Visibility state per bar; each one covers the strip its bar shows, so
     // hovering the indicator line of an auto-hide bar reveals it.
     BarEdgeState {
         id: topState
 
+        away: ThemeService.reveal === "away"
+        delay: 0 * ThemeService.revealStagger
         mode: root.shownModes.top
         held: panel.visible && panel.edge === "top"
         full: ThemeService.barThicknessTop
@@ -385,6 +520,8 @@ PanelWindow {
     BarEdgeState {
         id: bottomState
 
+        away: ThemeService.reveal === "away"
+        delay: 2 * ThemeService.revealStagger
         mode: root.shownModes.bottom
         held: panel.visible && panel.edge === "bottom"
         full: ThemeService.barThickness
@@ -397,6 +534,8 @@ PanelWindow {
     BarEdgeState {
         id: leftState
 
+        away: ThemeService.reveal === "away"
+        delay: 3 * ThemeService.revealStagger
         mode: root.shownModes.left
         held: panel.visible && panel.edge === "left"
         full: ThemeService.barThickness
@@ -409,6 +548,8 @@ PanelWindow {
     BarEdgeState {
         id: rightState
 
+        away: ThemeService.reveal === "away"
+        delay: 1 * ThemeService.revealStagger
         mode: root.shownModes.right
         held: panel.visible && panel.edge === "right"
         full: ThemeService.barThickness

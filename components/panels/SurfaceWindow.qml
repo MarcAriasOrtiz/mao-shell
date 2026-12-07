@@ -19,7 +19,10 @@ import qs.services.theme
 // keeps its focus and gets it back afterwards.
 //
 // Motion (P5-004): it fades in while the content grows from slightly smaller
-// with an elastic settle, and closes quicker (Openness).
+// with an elastic settle, and closes quicker (Openness). Content whose
+// `closeStill` is true when it closes goes at once, without the fade and
+// shrink (the wallpaper selector, whose preview is then the same image as
+// the desktop below, P5-005).
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -70,8 +73,12 @@ PanelWindow {
         if (root.openness === 0 && !root.open)
             root.finishClose();
     }
+    // The content asks to go at once when it closes.
+    readonly property var loadedContent: content.item
+    readonly property bool closeStill: root.loadedContent?.closeStill === true
+
     onOpenChanged: {
-        if (!root.open && root.openness === 0)
+        if (!root.open && (root.openness === 0 || root.closeStill))
             root.finishClose();
         root.updateDialog();
         root.updateGrab();
@@ -158,6 +165,8 @@ PanelWindow {
             }
 
             Loader {
+                id: content
+
                 anchors.fill: parent
                 focus: true
                 sourceComponent: root.host?.content ?? null

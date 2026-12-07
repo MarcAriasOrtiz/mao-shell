@@ -20,15 +20,47 @@ Item {
     property bool held: false
 
     readonly property bool revealed: root.mode === "autohide" && (hover.hovered || hideDelay.running || root.held)
+    // Gone at once while true; when it turns false the bar slides back in
+    // from its side after `delay` ms (a new wallpaper, ThemeService.reveal).
+    property bool away: false
+    property int delay: 0
+
     readonly property real target: Logic.shownThickness(root.mode, hover.hovered || hideDelay.running || root.held, root.full, ThemeService.barIndicatorThickness)
-    property real shown: root.target
+    property real base: root.target
+    // 0 (away) to 1.
+    property real presence: 1
+    readonly property real shown: root.base * root.presence
 
     // Only an auto-hide bar needs this item to see the pointer. Disabled, it
     // does not take hover events from the widgets underneath.
     enabled: root.mode === "autohide"
 
-    Behavior on shown {
+    Behavior on base {
         MoveAnimation {}
+    }
+
+    onAwayChanged: {
+        entrance.stop();
+        if (root.away)
+            root.presence = 0;
+        else if (root.presence < 1)
+            entrance.start();
+    }
+
+    SequentialAnimation {
+        id: entrance
+
+        PauseAnimation {
+            duration: root.delay
+        }
+
+        NumberAnimation {
+            target: root
+            property: "presence"
+            to: 1
+            duration: ThemeService.revealDuration
+            easing.type: Easing.OutQuint
+        }
     }
 
     HoverHandler {

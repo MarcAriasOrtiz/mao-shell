@@ -197,6 +197,13 @@ TestCase {
         compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { animations: false }).tokens.paletteDuration, 0);
     }
 
+    function test_revealDurations() {
+        const full = Logic.buildTokens(Logic.FALLBACK_PALETTE, {}).tokens;
+        compare([full.revealDuration, full.revealStagger], [1100, 120]);
+        const reduced = Logic.buildTokens(Logic.FALLBACK_PALETTE, { reducedMotion: true }).tokens;
+        compare([reduced.revealDuration, reduced.revealStagger], [0, 0]);
+    }
+
     function test_workspaceDuration() {
         const at = v => Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: v }).tokens.workspaceDuration;
         compare([at(undefined), at(700), at(10), at(5000), at(null)], [450, 700, 100, 1500, 450]);

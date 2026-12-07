@@ -103,6 +103,10 @@ Singleton {
     readonly property int panelCloseDuration: d.built.tokens.panelCloseDuration
     // The workspaces widget's indicator moving (Settings → Animations).
     readonly property int workspaceDuration: d.built.tokens.workspaceDuration
+    // A new wallpaper's colours coming in (see revealPalette).
+    readonly property int revealDuration: d.built.tokens.revealDuration
+    readonly property int revealStagger: d.built.tokens.revealStagger
+    readonly property int paletteDuration: d.built.tokens.paletteDuration
     readonly property int easingElastic: Easing.OutBack
     readonly property int easingExit: Easing.InCubic
 
@@ -123,17 +127,67 @@ Singleton {
     // A hold is released by itself after 5 s.
     readonly property bool colorsHeld: d.held
 
+    // The new colours come in with the bars (P5-005, user request
+    // 2026-12-07), at the full motion level; otherwise they blend as above.
+    // reveal goes through:
+    //   "away"      the bars are gone (under the selector), colours held;
+    //   "entering"  released: each bar slides back in with the old colours
+    //               (revealDuration, revealStagger between bars);
+    //   "swapping"  the frames take a picture of the old colours;
+    //   "sweeping"  the new colours are on and the frames wipe the picture
+    //               away over paletteDuration;
+    //   ""          done.
+    readonly property string reveal: d.reveal
+
     function holdColors() {
         d.held = true;
         holdLimit.restart();
+    }
+
+    // Holds the colours and sends the bars away until releaseColors().
+    function revealPalette() {
+        root.holdColors();
+        if (root.moving)
+            d.setReveal("away");
     }
 
     function releaseColors() {
         holdLimit.stop();
         if (!d.held)
             return;
+        if (d.reveal === "away") {
+            d.setReveal("entering");
+            revealStep.interval = root.revealDuration + 3 * root.revealStagger;
+            revealStep.restart();
+            return;
+        }
         d.held = false;
         transition.restart();
+    }
+
+    // Moves the reveal on to its next stage.
+    Timer {
+        id: revealStep
+
+        onTriggered: {
+            if (d.reveal === "entering") {
+                d.setReveal("swapping");
+                // Long enough for the frames to draw the old colours once
+                // into their picture.
+                revealStep.interval = 80;
+                revealStep.restart();
+            } else if (d.reveal === "swapping") {
+                // The new colours at once: the frames sweep them in.
+                d.held = false;
+                transition.stop();
+                d.progress = 1;
+                d.setReveal("sweeping");
+                revealStep.interval = d.built.tokens.paletteDuration;
+                revealStep.restart();
+            } else {
+                d.setReveal("");
+            }
+        }
     }
 
     Timer {
@@ -176,6 +230,12 @@ Singleton {
         readonly property var shown: Logic.blendColors(d.from, d.built.colors, d.progress)
 
         property bool held: false
+        property string reveal: ""
+
+        function setReveal(stage) {
+            console.debug(log, `reveal: ${stage || "done"}`);
+            d.reveal = stage;
+        }
 
         onBuiltChanged: {
             console.debug(log, `tokens rebuilt (palette: ${d.paletteSource}, motion: ${d.built.tokens.motion}, highContrast: ${root.highContrast})`);
@@ -299,6 +359,17 @@ Singleton {
         function release(): string {
             root.releaseColors();
             return "ok";
+        }
+
+        // Sends the bars away as the wallpaper selector does when it applies
+        // an image; release() brings them back.
+        function reveal(): string {
+            root.revealPalette();
+            return "ok";
+        }
+
+        function revealStage(): string {
+            return root.reveal;
         }
     }
 }

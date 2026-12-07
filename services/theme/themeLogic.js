@@ -274,6 +274,11 @@ const BASE_TOKENS = {
     // Blend from the old palette to the new one (a new wallpaper, P5-005);
     // a fade, so it stays short with reduced motion.
     paletteDuration: 900,
+    // A new wallpaper from the selector (P5-005): each bar slides back in
+    // from its side, `revealStagger` after the previous one, before the new
+    // colours sweep over the frame in `paletteDuration`.
+    revealDuration: 1100,
+    revealStagger: 120,
 
     surfaceOpacity: 0.88,
     overlayOpacity: 0.6,
@@ -325,6 +330,8 @@ function buildTokens(rawPalette, options) {
         tokens.paletteDuration = tokens.motion === "reduced" ? 120 : 0;
         tokens.panelDuration = 0;
         tokens.panelCloseDuration = 0;
+        tokens.revealDuration = 0;
+        tokens.revealStagger = 0;
         tokens.durationFast = 0;
         tokens.durationNormal = 0;
         tokens.durationSlow = 0;

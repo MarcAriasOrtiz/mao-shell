@@ -35,6 +35,10 @@ FocusScope {
 
     signal done
 
+    // Once applied, the selector goes at once (SurfaceWindow): its preview is
+    // the image awww now shows, so a fade or shrink would only show a jump.
+    readonly property bool closeStill: root.committing
+
     property string tone: ""
     readonly property var shown: WallpaperService.filter(field.text, root.tone)
     // The image the random card will apply.
@@ -107,8 +111,8 @@ FocusScope {
         root.error = e === "" ? "" : TranslationService.tr(e);
         root.requested = e === "" ? path : "";
         if (e === "") {
-            // The bars keep their colours until the selector has gone.
-            ThemeService.holdColors();
+            // The bars go away and keep their colours until the selector has gone.
+            ThemeService.revealPalette();
             // Keep the carousel where it is, whatever changes now.
             carousel.currentIndex = carousel.currentIndex;
             root.committed = image;
