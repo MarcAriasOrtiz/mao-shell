@@ -21,9 +21,9 @@ import "clockLogic.js" as Logic
 // On a vertical bar each group is shown on its own line.
 //
 // Joined to the weather (setting weather.withClock, P5-007): WeatherBadge
-// next to the hour and the weather card in the panel.
+// before the hour and the weather card in the panel.
 // Joined to the timer (setting timer.withClock, P5-022): TimerBadge without
-// its icon after the hour, only while the timer or the stopwatch runs or is
+// its icon before the hour (after the weather), only while the timer or the stopwatch runs or is
 // paused (a click pauses or resumes it, a right click pins the panel), and
 // the timer card in the panel.
 //
@@ -117,13 +117,6 @@ Item {
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
 
-        TextLabel {
-            text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
-            mono: true
-            horizontalAlignment: Text.AlignHCenter
-            Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
-        }
-
         WeatherBadge {
             visible: root.withWeather
             vertical: root.vertical
@@ -134,6 +127,13 @@ Item {
             icon: false
             vertical: root.vertical
             onOpenPanel: PanelService.toggle(root.widgetId, root.screenScope?.name ?? "")
+        }
+
+        TextLabel {
+            text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
+            mono: true
+            horizontalAlignment: Text.AlignHCenter
+            Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
         }
     }
 
