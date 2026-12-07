@@ -825,12 +825,16 @@
   "timer.done": "Se acabó el tiempo",
   "timer.doneBody": "El temporizador de {time} ha terminado.",
   "settings.widget.timer": "Temporizador y cronómetro",
-  "settings.widget.clock.timer": "Temporizador y cronómetro en su panel y junto a la hora",
   "settings.section.timer": "Temporizador",
   "settings.section.timer.description": "El temporizador y el cronómetro del reloj o de su propio widget.",
   "settings.field.timer.sound.label": "Sonido al terminar",
   "settings.field.timer.sound.description": "Suena la alarma del sistema cuando el temporizador llega a cero, además de la notificación.",
   "settings.widget.weather": "Tiempo",
   "settings.widget.weather.temperature": "Temperatura",
-  "settings.widget.clock.weather": "El tiempo en su panel"
+  "settings.widget.clock.weather": "El tiempo en su panel",
+  "settings.field.timer.defaultMinutes.label": "Tiempo predeterminado",
+  "settings.field.timer.defaultMinutes.description": "Con lo que empieza el temporizador al hacer clic en su icono.",
+  "settings.field.timer.withClock.label": "Unir al reloj",
+  "settings.field.timer.withClock.description": "El reloj muestra el temporizador junto a la hora y en su panel.",
+  "timer.clickHint": "Clic: iniciar o pausar · clic derecho: abrir"
 }

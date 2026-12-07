@@ -42,6 +42,16 @@ Singleton {
         : d.watchState !== "idle" ? Logic.format(root.stopwatchMs / 1000) : ""
 
     readonly property bool sound: ConfigService.values.timer?.sound ?? true
+    // The duration a new timer starts with (setting timer.defaultMinutes).
+    readonly property int baseSeconds: Logic.clampSeconds((ConfigService.values.timer?.defaultMinutes ?? 5) * 60) || 300
+    // The clock shows the timer joined to the hour (setting timer.withClock).
+    readonly property bool withClock: ConfigService.values.timer?.withClock ?? false
+
+    // A stopped timer follows a new default duration.
+    onBaseSecondsChanged: {
+        if (d.timerState === "idle")
+            d.duration = root.baseSeconds;
+    }
 
     readonly property var presets: Logic.PRESETS
 
@@ -83,6 +93,17 @@ Singleton {
         d.setTimerState("running");
     }
 
+    // One click on a timer icon: starts it (again, once ended), pauses it or
+    // resumes it.
+    function toggleTimer() {
+        if (d.timerState === "running")
+            root.pauseTimer();
+        else if (d.timerState === "paused")
+            root.resumeTimer();
+        else
+            root.startTimer();
+    }
+
     // Back to its duration, stopped.
     function resetTimer() {
         d.setTimerState("idle");
@@ -112,7 +133,7 @@ Singleton {
     QtObject {
         id: d
 
-        property int duration: 300
+        property int duration: root.baseSeconds
         property string timerState: "idle"
         property real endAt: 0
         property int pausedLeft: 0
@@ -194,6 +215,11 @@ Singleton {
 
         function start(): string {
             return root.startTimer() ? "ok" : "no duration";
+        }
+
+        function toggle(): string {
+            root.toggleTimer();
+            return root.timerState;
         }
 
         function pause(): string {

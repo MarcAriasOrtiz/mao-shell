@@ -27,7 +27,7 @@
 //   settings - overrides of the type's defaults.
 
 const WIDGETS = [
-    { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm", weather: true, timer: true }, limits: { format: 32 } },
+    { type: "clock", path: "modules/bar/widgets/Clock.qml", orientations: ["horizontal", "vertical"], defaults: { format: "HH:mm", weather: true }, limits: { format: 32 } },
     { type: "workspaces", path: "modules/bar/widgets/Workspaces.qml", orientations: ["horizontal", "vertical"], defaults: { minimum: 5, scroll: true }, limits: { minimum: [0, 20] } },
     { type: "window-title", path: "modules/bar/widgets/ActiveWindow.qml", orientations: ["horizontal"], defaults: { maxWidth: 360, minWidth: 80 }, limits: { maxWidth: [40, 1200], minWidth: [0, 600] }, size: "maxWidth" },
     { type: "performance", path: "modules/bar/widgets/Performance.qml", orientations: ["horizontal", "vertical"], defaults: { cpu: true, memory: true, gpu: true } },

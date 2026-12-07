@@ -67,7 +67,9 @@
     "units": "celsius"
   },
   "timer": {
-    "sound": true
+    "sound": true,
+    "defaultMinutes": 5,
+    "withClock": false
   },
   "usage": {
     "enabled": true

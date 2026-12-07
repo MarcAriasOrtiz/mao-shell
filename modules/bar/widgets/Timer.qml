@@ -1,17 +1,14 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import qs.components.icons
-import qs.components.text
-import qs.services.config
-import qs.services.theme
-import qs.services.timer
+import qs.services.panels
 
 // Timer and stopwatch in a bar of their own (P5-022, user request
-// 2026-12-07): an icon and, while the timer or the stopwatch runs or is
-// paused, its time (the timer's first). Hovering opens the timer card; a
-// click pins it. The clock can show the same in its panel (its `timer`
-// setting).
+// 2026-12-07): TimerBadge, the icon and, while the timer or the stopwatch
+// runs or is paused, its time (the timer's first). Hovering opens the timer
+// card; a click starts or pauses the timer (from timer.defaultMinutes), a
+// right click pins the card. The clock can show the same joined to the hour
+// (setting timer.withClock).
 //
 // Settings: none.
 Item {
@@ -25,35 +22,18 @@ Item {
         TimerCard {}
     }
 
-    readonly property string counting: TimerService.shownTime
+    // Clicks are the badge's: a click starts or pauses the timer, a right
+    // click pins the panel.
+    readonly property bool panelOnClick: false
+    property string widgetId: ""
 
-    width: grid.implicitWidth
-    height: grid.implicitHeight
+    width: badge.width
+    height: badge.height
 
-    Accessible.role: Accessible.Button
-    Accessible.name: root.counting === "" ? TranslationService.tr("settings.widget.timer")
-        : TranslationService.tr("timer.left", { time: root.counting })
+    TimerBadge {
+        id: badge
 
-    Grid {
-        id: grid
-
-        rows: root.vertical ? -1 : 1
-        columns: root.vertical ? 1 : -1
-        spacing: ThemeService.spacingSm
-        horizontalItemAlignment: Grid.AlignHCenter
-        verticalItemAlignment: Grid.AlignVCenter
-
-        Icon {
-            name: "timer"
-            tone: TimerService.timerState === "finished" ? "warning" : "normal"
-            size: "md"
-        }
-
-        TextLabel {
-            visible: root.counting !== ""
-            mono: true
-            tone: TimerService.timerState === "paused" || TimerService.stopwatchState === "paused" && !TimerService.timerActive ? "muted" : "normal"
-            text: root.vertical ? root.counting.split(":").join("\n") : root.counting
-        }
+        vertical: root.vertical
+        onOpenPanel: PanelService.toggle(root.widgetId, root.screenScope?.name ?? "")
     }
 }

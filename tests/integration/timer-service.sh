@@ -66,6 +66,15 @@ expect "set again" "$(ipc timer set 30)" "ok"
 expect "idle at the new duration" "$(st '[.timer, .left]')" '["idle",30]'
 expect "zero refused" "$(ipc timer set 0; ipc timer start)" "$(printf 'ok\nno duration')"
 
+section "default time and click"
+expect "default minutes" "$(ipc config set timer.defaultMinutes 2)" "ok"
+wait_for "a stopped timer follows it" is '[.timer, .duration]' '["idle",120]'
+expect "click starts" "$(ipc timer toggle)" "running"
+expect "click pauses" "$(ipc timer toggle)" "paused"
+expect "click resumes" "$(ipc timer toggle)" "running"
+expect "default kept while running" "$(ipc config set timer.defaultMinutes 3; st .duration)" "$(printf 'ok\n120')"
+ipc timer reset >/dev/null
+
 section "stopwatch"
 expect "start" "$(ipc timer stopwatch start)" "ok"
 sleep 1.1

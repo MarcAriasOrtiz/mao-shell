@@ -69,6 +69,8 @@ const SECTIONS = [
         { path: "screenshot.copy", kind: "toggle" }
     ] },
     { id: "timer", icon: "timer", fields: [
+        { path: "timer.defaultMinutes", kind: "number", min: 1, max: 1439, step: 1, unit: "min" },
+        { path: "timer.withClock", kind: "toggle" },
         { path: "timer.sound", kind: "toggle" }
     ] },
     { id: "icons", icon: "image", fields: [

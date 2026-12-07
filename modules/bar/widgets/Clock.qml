@@ -4,6 +4,7 @@ import Quickshell
 import QtQuick
 import qs.components.text
 import qs.services.config
+import qs.services.panels
 import qs.services.theme
 import qs.services.timer
 import "clockLogic.js" as Logic
@@ -18,16 +19,17 @@ import "clockLogic.js" as Logic
 //            logs a warning.
 //   weather - true (default): the weather card in its panel; false leaves
 //            it to the "weather" widget.
-//   timer  - true (default): the timer and stopwatch in its panel and their
-//            time next to the hour; false leaves them to the "timer" widget.
 // On a vertical bar each group is shown on its own line.
 //
+// Joined to the timer (setting timer.withClock, P5-022): TimerBadge next to
+// the hour (a click on it starts or pauses the timer, a right click pins the
+// panel) and the timer card in the panel.
+//
 // Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
-// date, the month calendar, the weather card and the timer and stopwatch
-// (TimerCard); a click pins it. While the timer or the stopwatch runs (or is
-// paused), its time is shown after the hour (the timer's first). Its seconds
+// date, the month calendar, the weather card and, joined, the timer card; a
+// click pins it. Its seconds
 // clock only runs while the panel exists, and opening it asks for no data.
-TextLabel {
+Item {
     id: root
 
     property var settings: ({})
@@ -97,19 +99,35 @@ TextLabel {
     readonly property var checked: Logic.validateFormat(root.settings?.format)
     readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
     readonly property bool withWeather: root.settings?.weather !== false
-    readonly property bool withTimer: root.settings?.timer !== false
-    readonly property string counting: root.withTimer ? TimerService.shownTime : ""
+    readonly property bool withTimer: TimerService.withClock
+    // The id its panel is named after (WidgetHost), for the badge's right click.
+    property string widgetId: ""
 
-    text: {
-        const time = root.vertical ? Logic.verticalText(root.formatted) : root.formatted;
-        if (root.counting === "")
-            return time;
-        return root.vertical ? `${time}\n${Logic.verticalText(root.counting)}` : `${time} · ${root.counting}`;
+    width: row.implicitWidth
+    height: row.implicitHeight
+
+    Grid {
+        id: row
+
+        rows: root.vertical ? -1 : 1
+        columns: root.vertical ? 1 : -1
+        spacing: ThemeService.spacingSm
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
+
+        TextLabel {
+            text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
+            mono: true
+            horizontalAlignment: Text.AlignHCenter
+            Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
+        }
+
+        TimerBadge {
+            visible: root.withTimer
+            vertical: root.vertical
+            onOpenPanel: PanelService.toggle(root.widgetId, root.screenScope?.name ?? "")
+        }
     }
-    mono: true
-    horizontalAlignment: Text.AlignHCenter
-    Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
-        + (root.counting === "" ? "" : `, ${TranslationService.tr("timer.left", { time: root.counting })}`)
 
     SystemClock {
         id: clock

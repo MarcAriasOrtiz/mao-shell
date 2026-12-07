@@ -640,6 +640,7 @@ User request (2026-12-07): a countdown timer and a stopwatch in the clock panel 
 
 - `services/timer/TimerService.qml`, `timerLogic.js`: times from the system clock, tick 250 ms (100 ms while the stopwatch runs) only while one runs; IPC `timer` (status, set, start, pause, resume, reset, stopwatch start/pause/reset). `TimerCard.qml` (presets 1/5/10/25 min, ±1 min, wheel over minutes or seconds, progress meter, start/pause/resume/reset; stopwatch with tenths). Unit: `tst_timerLogic.qml`. Integration: `timer-service.sh` (fake notify-send and pw-play: one notification and one sound per end, none with `timer.sound` off, pause keeps the time, stopwatch).
 - User feedback (2026-12-07): a timer widget of its own (`Timer.qml`, type `timer`, its panel the same card, its time next to the icon) and a clock setting `timer` (default true) to keep the card in the clock's panel and the time next to the hour; Settings → Timer with the sound switch.
+- User feedback (2026-12-07, later): the per-clock `timer` option becomes the global setting `timer.withClock` (Settings → Timer, "Join to the clock", default off): the clock shows `TimerBadge` next to the hour and the card in its panel. A click on the badge (widget or clock) starts, pauses or resumes the timer (`TimerService.toggleTimer`, IPC `toggle`), a right click pins the panel. `timer.defaultMinutes` (default 5, 1-1439) is the duration a stopped timer takes. Integration: `timer-service.sh` (default followed while stopped, kept while running; click cycle).
 
 ## P5-021 — Phase 5 Review and Completion
 
