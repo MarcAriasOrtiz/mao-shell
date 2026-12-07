@@ -13,7 +13,7 @@ const NAMES = [
     "humidity", "image", "info", "keyboard", "language", "lock", "logout", "memory", "mic", "mic-muted",
     "minus", "mouse", "music", "network-off", "next", "pause", "phone", "play", "plus", "power",
     "previous", "reboot", "refresh", "search", "settings", "shuffle", "speaker", "sunrise", "sunset",
-    "suspend", "temperature", "terminal", "trash", "unknown", "updates", "updates-available",
+    "suspend", "temperature", "terminal", "timer", "trash", "unknown", "updates", "updates-available",
     "updates-failed", "visibility", "volume", "volume-low", "volume-muted", "vpn", "warning",
     "weather-clear", "weather-clear-night", "weather-cloudy", "weather-drizzle", "weather-fog",
     "weather-partly", "weather-partly-night", "weather-rain", "weather-snow", "weather-storm",

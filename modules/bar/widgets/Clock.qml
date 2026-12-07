@@ -3,6 +3,7 @@ import QtQuick
 import qs.components.text
 import qs.services.config
 import qs.services.theme
+import qs.services.timer
 import "clockLogic.js" as Logic
 
 // Clock widget for the bars. It uses Quickshell's SystemClock, which ticks
@@ -16,7 +17,9 @@ import "clockLogic.js" as Logic
 // On a vertical bar each group is shown on its own line.
 //
 // Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
-// date, the month calendar and the weather card; a click pins it. Its seconds
+// date, the month calendar, the weather card and the timer and stopwatch
+// (TimerCard); a click pins it. While the timer or the stopwatch runs (or is
+// paused), its time is shown after the hour (the timer's first). Its seconds
 // clock only runs while the panel exists, and opening it asks for no data.
 TextLabel {
     id: root
@@ -68,16 +71,33 @@ TextLabel {
             }
 
             WeatherCard {}
+
+            Rectangle {
+                width: 1
+                height: parent.height
+                color: ThemeService.border
+            }
+
+            TimerCard {}
         }
     }
 
     readonly property var checked: Logic.validateFormat(root.settings?.format)
     readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
+    // The running (or paused) timer's time left, else the stopwatch's, or "".
+    readonly property string counting: TimerService.timerActive ? TimerService.format(TimerService.timerLeft)
+        : TimerService.stopwatchState !== "idle" ? TimerService.format(TimerService.stopwatchMs / 1000) : ""
 
-    text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
+    text: {
+        const time = root.vertical ? Logic.verticalText(root.formatted) : root.formatted;
+        if (root.counting === "")
+            return time;
+        return root.vertical ? `${time}\n${Logic.verticalText(root.counting)}` : `${time} · ${root.counting}`;
+    }
     mono: true
     horizontalAlignment: Text.AlignHCenter
     Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
+        + (root.counting === "" ? "" : `, ${TranslationService.tr("timer.left", { time: root.counting })}`)
 
     SystemClock {
         id: clock
