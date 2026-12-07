@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Wallpaper selector: after choosing an image the selector goes at once, each bar slides back in from its side one after another, and the new colours sweep over the bars (top and bottom from their ends to the middle, left from the top, right from the bottom) instead of blending in place. With reduced motion the colours only blend.
 - Wallpapers: images added to the wallpaper folder get their thumbnail and Wallust palette in the background a few seconds later, without opening the selector (also those added while mao-shell was off, at start).
 - Wallpaper selector: choosing an image keeps it on screen as it is, fades the carousel and toolbar away and sets it at once (no awww transition, the carousel no longer scrolls back to the start); the bars come back with their colours as they were and only then blend to the new ones.
 - Launcher: results enter in a short cascade when it opens or changes mode and only brighten while you type; the calculator and command views fade in. Notifications: cards slide in from the bar, the others move up smoothly and a closed or expired card slides out. A new wallpaper's colours blend in over almost a second (a short fade with reduced motion).

@@ -273,7 +273,7 @@ Organic, elastic opening and closing of panels, dashboards, subpanels and dialog
 
 ## P5-005 — Launcher, Notifications and Wallpaper Transitions
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -286,7 +286,7 @@ Animated launcher results, notification cards entering, stacking and leaving, an
 - [x] Launcher rows and modes animate without slowing typing.
 - [x] Notification cards slide in, reflow and leave smoothly.
 - [x] Palette changes blend between the old and new colours.
-- [ ] User check.
+- [x] User check.
 
 **Validation:**
 
@@ -301,7 +301,7 @@ Animated launcher results, notification cards entering, stacking and leaving, an
 - First user check (2026-12-06): choosing a wallpaper scrolled the carousel back to the start and played awww's transition before the colours changed. Now, since the preview already shows the image full size: the toolbar, carousel, palette row and dimming fade away at once and the image stays still; the cards are frozen while applying (`cards`, not rebuilt by a rescan); awww sets it without a transition (`WallpaperService.applyNow`; `apply` keeps the transition for the other callers) and the panel closes when awww shows it, while the colours blend. A failure brings the selector back with the error. Full `check.sh`: 73 passed.
 - User request (2026-12-06): make the Wallust palettes whenever an image is added to the wallpaper folder. `WallpaperService` watches the root folder with Qt's `FolderListModel` (file system watcher, no polling, no new dependency) and scans again `WATCH_DELAY_MS` (3 s) after its images change, also once at start; the thumbnails and palettes of new images are then made in the background as before, without opening the selector. Subfolders are not watched (their images are found at the next scan). Unit: `tst_wallpaperLogic.qml` (+1). Integration: `wallpaper-service.sh` "watched folder" (a new image found with its thumbnail and palette without a refresh; a removed one dropped).
 - Second user check (2026-12-06): the bars reappeared already in the new colours, abruptly. `ThemeService.holdColors()`/`releaseColors()` (IPC `theme hold`, `release`; released by itself after 5 s): while held a new palette is taken but the colours on screen stay; the wallpaper selector holds them when applying and releases them once it has gone (destroyed after its closing fade), so the bars come back as they were and then blend over `paletteDuration`. Integration: `theme-service.sh` (held colours unchanged, blend after release).
-
+- Third user check (2026-12-07): the bars still came back abruptly, old colours first and then a quick change. Now (`ThemeService.revealPalette()`, IPC `theme reveal`/`revealStage`, stages away → entering → swapping → sweeping): the selector sends the bars away when it applies; once it has gone each bar slides back in from its side with the old colours (`revealDuration` 1100 ms, OutQuint, `revealStagger` 120 ms between bars, `BarEdgeState.away`/`delay`); then `BarFrame` takes a still picture of the old colours and the new ones are wiped in over `paletteDuration` through two masked layers (`MultiEffect`): top and bottom bars from their ends to the middle, left bar top down, right bar bottom up. With reduced motion or animations off, the colours only blend as before. The selector itself goes at once after applying (`closeStill`, `SurfaceWindow`): its shrinking fade over the real wallpaper showed a jump. A corner-to-middle growth was tried and dropped at the user's choice. Unit: `tst_themeLogic.qml` (+1). Integration: `theme-service.sh` (reveal stages, old colours while entering, new colours at once when sweeping, nothing with reduced motion). User: "lo dejaremos así de momento".
 
 ## P5-006 — Power Menu Widget
 
