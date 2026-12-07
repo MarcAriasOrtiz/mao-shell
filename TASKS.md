@@ -305,7 +305,7 @@ Animated launcher results, notification cards entering, stacking and leaving, an
 
 ## P5-006 — Power Menu Widget
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -315,14 +315,16 @@ A power button for the bars (top left by default, §9.1) that opens the power me
 
 **Acceptance criteria:**
 
-- [ ] Registered widget type for both orientations; opens the existing power menu.
-- [ ] In the default layout; layouts already saved are not changed.
+- [x] Registered widget type for both orientations; opens the existing power menu.
+- [x] In the default layout; layouts already saved are not changed.
 
 **Validation:**
 
 - Unit test of the registry entry; nested run; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `modules/bar/widgets/PowerButton.qml` (type `power`, both orientations, no settings): the `power` icon; a click toggles the `power-menu` overlay on its monitor, highlighted while open. First in the top bar's start section of `config/defaults.json`; a saved `bars` layout replaces the default list as a whole, so it is not changed. Unit: `tst_widgetRegistry.qml` (`test_powerButton`). Integration: `settings-service.sh` and `edit-mode.sh` expectations follow the new default layout. Full `check.sh`: 75 passed.
 
 ## P5-007 — Weather Widget
 

@@ -479,6 +479,7 @@
   "settings.widget.updates": "Updates",
   "settings.widget.notifications": "Notifications",
   "settings.widget.tray": "System tray",
+  "settings.widget.power": "Power menu",
   "settings.widget.dashboard": "Dashboard",
   "settings.widget.audio": "Sound",
   "settings.widget.network": "Network",

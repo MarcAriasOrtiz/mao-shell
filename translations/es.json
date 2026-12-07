@@ -479,6 +479,7 @@
   "settings.widget.updates": "Actualizaciones",
   "settings.widget.notifications": "Notificaciones",
   "settings.widget.tray": "Bandeja del sistema",
+  "settings.widget.power": "Menú de apagado",
   "settings.widget.dashboard": "Panel general",
   "settings.widget.audio": "Sonido",
   "settings.widget.network": "Red",

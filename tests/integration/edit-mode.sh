@@ -37,7 +37,7 @@ expect "selection kept" "$(st .selected.id)" '"clock"'
 
 section "drag-and-drop"
 expect "inside its bar" "$(ipc editmode place top clock top start updates)" "ok"
-expect "placed first" "$(bar top | jq -c '.[0:2]')" '["start:clock","start:updates"]'
+expect "placed before updates" "$(bar top | jq -c '.[0:3]')" '["start:power","start:clock","start:updates"]'
 expect "to another bar" "$(ipc editmode place top clock left center '')" "ok"
 expect "left bar" "$(bar left)" '["center:clock"]'
 expect "gone from the top bar" "$(bar top | jq -c 'map(select(test("clock"))) | length')" "0"

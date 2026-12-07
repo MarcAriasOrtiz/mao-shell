@@ -95,6 +95,11 @@
       "visibility": "always",
       "widgets": [
         {
+          "type": "power",
+          "id": "power",
+          "section": "start"
+        },
+        {
           "type": "updates",
           "id": "updates",
           "section": "start"

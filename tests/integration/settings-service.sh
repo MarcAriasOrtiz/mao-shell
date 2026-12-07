@@ -79,7 +79,7 @@ expect "visibility" "$(set_ bars.left.visibility '"autohide"')" "ok"
 expect "visibility option" "$(set_ bars.left.visibility '"sometimes"')" "settings.error.option"
 expect "down past the end changes nothing" "$(ew top move clock ' 1')" "ok"
 expect "move up across a section" "$(ew top move performance ' -1')" "ok"
-expect "order" "$(ids top)" '["start:updates","center:workspaces","center:window-title","center:performance","end:audio","end:bluetooth","end:network","end:clock"]'
+expect "order" "$(ids top)" '["start:power","start:updates","center:workspaces","center:window-title","center:performance","end:audio","end:bluetooth","end:network","end:clock"]'
 expect "add" "$(ew left add clock ' null')" "ok"
 expect "add a second one" "$(ew left add clock ' null')" "ok"
 expect "added with free ids" "$(ids left)" '["end:clock-2","end:clock-3"]'
@@ -95,7 +95,7 @@ expect "duplicate id refused" "$(set_ bars.left.widgets ' [{"type": "clock", "id
 expect "unknown type refused" "$(set_ bars.left.widgets ' [{"type": "nope", "id": "x"}]')" "settings.error.widget"
 wait_for "bars written" saved_is '.bars.left.widgets' '[{"type":"clock","id":"clock-2","section":"end","enabled":false}]'
 expect "bars in the file" "$(saved '[.bars.left.visibility, (.bars.bottom.widgets | length), (.bars.top.widgets | map(.id))]')" \
-    '["autohide",1,["updates","workspaces","window-title","performance","audio","bluetooth","network","clock"]]'
+    '["autohide",1,["power","updates","workspaces","window-title","performance","audio","bluetooth","network","clock"]]'
 
 section "search"
 expect "follows the language, best first" "$(ipc settings search 'battery alerts' | jq -c '.[0]')" '{"section":"system","path":"power.alerts"}'

@@ -16,6 +16,16 @@ TestCase {
         compare(Widgets.buildRegistry(Widgets.WIDGETS, null).errors, []);
     }
 
+    function test_powerButton() {
+        const power = Widgets.buildRegistry(Widgets.WIDGETS, null).types.power;
+        compare(power.path, "modules/bar/widgets/PowerButton.qml");
+        compare(power.orientations, ["horizontal", "vertical"]);
+        compare(power.defaults, {});
+        const bars = { left: { widgets: [{ type: "power", id: "p" }] }, top: { widgets: [{ type: "power", id: "q" }] } };
+        const edges = Widgets.normalize(bars, Widgets.buildRegistry(Widgets.WIDGETS, null)).edges;
+        compare([edges.left.length, edges.top.length], [1, 1]);
+    }
+
     function test_registryValidation() {
         const built = Widgets.buildRegistry([
             clock,
