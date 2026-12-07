@@ -22,10 +22,10 @@ import "clockLogic.js" as Logic
 //
 // Joined to the weather (setting weather.withClock, P5-007): WeatherBadge
 // before the hour and the weather card in the panel.
-// Joined to the timer (setting timer.withClock, P5-022): TimerBadge without
-// its icon before the hour (after the weather), only while the timer or the stopwatch runs or is
-// paused (a click pauses or resumes it, a right click pins the panel), and
-// the timer card in the panel.
+// Joined to the timer (setting timer.withClock, P5-022): TimerBadge before
+// the hour (after the weather), its icon always and its time while the timer
+// or the stopwatch runs or is paused (a click starts, pauses or resumes the
+// timer, a right click pins the panel), and the timer card in the panel.
 //
 // Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
 // date, the month calendar and, joined, the weather and timer cards; a
@@ -123,8 +123,7 @@ Item {
         }
 
         TimerBadge {
-            visible: root.withTimer && TimerService.shownTime !== ""
-            icon: false
+            visible: root.withTimer
             vertical: root.vertical
             onOpenPanel: PanelService.toggle(root.widgetId, root.screenScope?.name ?? "")
         }

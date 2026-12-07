@@ -922,7 +922,7 @@ Include:
 - Date.
 - Calendar.
 - Weather card when the weather is joined to the clock (Settings → Weather: its icon and temperature before the hour too); the weather also has a bar widget of its own (P5-007).
-- Timer and stopwatch (user request, 2026-12-07): a countdown timer (presets, minutes and seconds, start, pause, reset) that ends with a notification and a short sound (can be turned off), and a stopwatch (start, pause, reset). They have a bar widget of their own (icon and running time; a click starts or pauses the timer from a default duration set in Settings, a right click opens the card) and can be joined to the clock (Settings → Timer): the time, without the icon, before the hour while one runs or is paused, and the card in the clock's panel. The running time sits on a pill of the palette's accent, so it follows the wallpaper's colours. They do not survive a restart of the shell.
+- Timer and stopwatch (user request, 2026-12-07): a countdown timer (presets, minutes and seconds, start, pause, reset) that ends with a notification and a short sound (can be turned off), and a stopwatch (start, pause, reset). They have a bar widget of their own (icon and running time; a click starts or pauses the timer from a default duration set in Settings, a right click opens the card) and can be joined to the clock (Settings → Timer): its icon before the hour, with the time while one runs or is paused, and the card in the clock's panel. The running time sits on a pill of the palette's accent, so it follows the wallpaper's colours. They do not survive a restart of the shell.
 
 ## 16.3 Weather Provider
 
