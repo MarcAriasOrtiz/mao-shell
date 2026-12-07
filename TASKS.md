@@ -448,7 +448,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 
-- **Status:** VALIDATION
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-002
 
@@ -459,7 +459,7 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 **Acceptance criteria:**
 
 - [x] Audio from the system output through one capture (cava in raw mode, unless Quickshell's PipeWire gives the data), started only while shown and sound plays.
-- [x] Wallust colours; options for style, sensitivity, height and intensity; can be off without hiding the bar.
+- [ ] Wallust colours; options for style, sensitivity, height and intensity; can be off without hiding the bar.
 - [x] CPU cost measured and acceptable.
 
 **Validation:**
@@ -474,6 +474,7 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 - Settings → Sound wave: on/off, sides (both, left, right), height (4-60 px), sensitivity (10-300 %), smoothing (0-100). Reduced motion or animations off: no wave, cava stopped.
 - Unit: `tst_visualizerLogic.qml`, `tst_waveLogic.qml`, `tst_settingsLogic.qml` (catalogue).
 - Nested run (2026-12-07): with the user's own music playing, `visualizer status` showed cava running with changing peaks; no warnings. The look is left for the user check.
+- Open (2026-12-07): the user does not see the wave in the nested session. An offscreen render of `wave.frag` alone (qmltestrunner, all values 1, red colour) drew nothing although the shader compiled (status 1): the shader or its uniforms (std140 layout, names `size`/`color`, vec4 array emulation) must be checked first, then the item's place and size in BarFrame.
 
 ## P5-012 — Design Pass by Section
 
