@@ -388,7 +388,7 @@ Small buttons for the bars: screenshot, clipboard history, Do Not Disturb, keep 
 
 ## P5-009 — Open Applications Widget
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -412,10 +412,11 @@ An icon for each running program, for either orientation: a click focuses it (or
 - `modules/bar/widgets/OpenApps.qml` (type `open-apps`, settings `thisMonitor` true, `grouped` true, `middleClose` false): icons from desktop entries (generic icon without one); focused: a long mark, others: a dot per window up to three; click focuses (next window when focused), hover shows `OpenAppsCard.qml` (the windows of the icon under the pointer, the focused one checked, choosing one focuses it), right click pins it, middle click asks `PanelService.confirm` and closes the application's windows only with `middleClose`. Icons grow in and shrink out (`ListView` add/remove/displaced transitions on a `ScriptModel` of keys), only with full motion. No windows: no space.
 - Unit: `tst_windowLogic.qml`, `tst_workspaceLogic.qml` (`test_focusWindowDispatch`).
 - Nested run (2026-12-07): two kitty windows listed with titles and focus; `windows activate 1` focused the first (Hyprland's active window followed); the panel opened; ungrouped option applied; closing a window removed it from the list. No warnings in the log.
+- User check (2026-12-07): accepted in the nested session ("esta bien me parece correcto").
 
 ## P5-010 — Quick Application Menu Widget
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** LOW
 - **Dependencies:** P5-001
 

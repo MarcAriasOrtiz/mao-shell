@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bars: an open applications widget, an icon per running program (or per window) on this monitor or all. A click focuses it or its next window, the focused one is marked with a line and the others with a dot per window, hovering lists its windows to pick one, and a middle click can close it after a confirmation (off by default). Icons grow in and out as windows open and close.
 - Bars: quick utility widgets. Screenshot (a click captures; its panel picks region or whole screen, a wait, the clipboard copy and the folder), clipboard (its panel lists the last copied items to copy one again, with the whole history, pause and clear), Do Not Disturb, keep the screen on (holds a Wayland idle inhibitor) and keyboard layout (shows the active one, a click switches; hidden with a single layout). Each hides itself when its tool is missing.
 - Bars: a power menu button (top left in the default layout; layouts already saved keep their widgets, and it can be added from Settings → Bars or Desktop Edit Mode).
 - Timer and stopwatch: a countdown timer and a stopwatch in a widget of their own and, joined to the clock (Settings → Timer), before the hour and in its panel. A click on the timer icon starts, pauses or resumes it from the default duration (Settings → Timer, 5 minutes by default); the running time sits on a pill in the wallpaper's accent colour. When it ends: a notification and a short sound (can be turned off). Also over IPC (`timer`).
