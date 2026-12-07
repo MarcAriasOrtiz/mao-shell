@@ -4,12 +4,14 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import qs.services.audio
 import qs.services.config
 import qs.components.motion
 import qs.services.layout
 import qs.services.panels
 import qs.services.theme
 import "barLogic.js" as Logic
+import "waveLogic.js" as Wave
 
 // The four perimeter bars of one monitor, drawn as one continuous frame with
 // rounded inner corners.
@@ -143,6 +145,61 @@ PanelWindow {
             enabled: ThemeService.moving && !bulge.snap
 
             SpringFollow {}
+        }
+    }
+
+    // The audio wave (P5-011, VisualizerService, Settings → Sound wave): the
+    // bottom border rises with the music beside the media widget (or the
+    // middle of the bar), on the sides chosen. Drawn on the GPU (wave.frag)
+    // just above the bottom bar, in the frame's colour with the palette's
+    // accent over it, so the frame itself is not rebuilt for every frame of
+    // sound. Only while the bottom bar shows and cava runs.
+    VisualizerConsumer {
+        active: VisualizerService.enabled && !root.editing && bottomEdge.visible
+    }
+
+    Item {
+        id: wave
+
+        readonly property var settings: VisualizerService.settings
+        readonly property real rise: VisualizerService.running ? Math.max(4, Math.min(60, wave.settings.height ?? 16)) : 0
+        // Where it runs: beside the media widget, found again when the bar's
+        // widgets or size change.
+        property var regions: []
+
+        function place() {
+            if (wave.rise <= 0) {
+                wave.regions = [];
+                return;
+            }
+            const media = root.widgets.bottom.find(w => w.type === "media");
+            const host = media ? bottomEdge.findHost(media.id) : null;
+            const at = host !== null && host.visible ? host.mapToItem(root.contentItem, 0, 0) : null;
+            wave.regions = Wave.regions(root.inner.x + root.bottomLeftRadius, root.inner.x + root.inner.width - root.bottomRightRadius,
+                at !== null ? at.x : NaN, at !== null ? at.x + host.width : NaN, wave.settings.sides ?? "both", ThemeService.spacingMd);
+        }
+
+        visible: false
+        onRiseChanged: wave.place()
+        Component.onCompleted: wave.place()
+
+        Connections {
+            target: root
+
+            function onInnerChanged() {
+                wave.place();
+            }
+            function onWidgetsChanged() {
+                Qt.callLater(wave.place);
+            }
+        }
+
+        // The media widget's size changes with the track.
+        Timer {
+            interval: 1000
+            repeat: true
+            running: wave.rise > 0
+            onTriggered: wave.place()
         }
     }
 
@@ -291,6 +348,47 @@ PanelWindow {
                     path: bulge.points
                 }
             }
+        }
+
+        // The audio wave: the frame's colour with the accent over it, from
+        // the bottom border up to its largest rise.
+        ShaderEffect {
+            readonly property var values: VisualizerService.values
+            readonly property color surfaceColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
+            readonly property color accentColor: ThemeService.accent
+
+            function region(i: int): vector4d {
+                const r = wave.regions[i];
+                return r ? Qt.vector4d(r.a - x, r.b - x, r.toward === "b" ? 1 : 0, 1) : Qt.vector4d(0, 0, 0, 0);
+            }
+            function four(k: int): vector4d {
+                const v = values;
+                return Qt.vector4d(v[k] ?? 0, v[k + 1] ?? 0, v[k + 2] ?? 0, v[k + 3] ?? 0);
+            }
+
+            visible: wave.regions.length > 0
+            x: root.inner.x
+            y: root.inner.y + root.inner.height - wave.rise
+            width: root.inner.width
+            height: wave.rise
+            property size size: Qt.size(width, height)
+            property vector4d first: region(0)
+            property vector4d second: region(1)
+            property real rise: wave.rise
+            // The accent at half strength over the frame's colour, premultiplied.
+            property vector4d color: {
+                const a = 0.5, sa = surfaceColor.a;
+                const outA = a + sa * (1 - a);
+                return Qt.vector4d(accentColor.r * a + surfaceColor.r * sa * (1 - a), accentColor.g * a + surfaceColor.g * sa * (1 - a),
+                    accentColor.b * a + surfaceColor.b * sa * (1 - a), outA);
+            }
+            property vector4d v0: four(0)
+            property vector4d v1: four(4)
+            property vector4d v2: four(8)
+            property vector4d v3: four(12)
+            property vector4d v4: four(16)
+            property vector4d v5: four(20)
+            fragmentShader: `file://${Quickshell.shellPath("assets/shaders/wave.frag.qsb")}`
         }
 
         // Widgets keep the bar's full size and slide with the shown thickness;

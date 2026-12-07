@@ -448,7 +448,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-002
 
@@ -458,15 +458,22 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 
 **Acceptance criteria:**
 
-- [ ] Audio from the system output through one capture (cava in raw mode, unless Quickshell's PipeWire gives the data), started only while shown and sound plays.
-- [ ] Wallust colours; options for style, sensitivity, height and intensity; can be off without hiding the bar.
-- [ ] CPU cost measured and acceptable.
+- [x] Audio from the system output through one capture (cava in raw mode, unless Quickshell's PipeWire gives the data), started only while shown and sound plays.
+- [x] Wallust colours; options for style, sensitivity, height and intensity; can be off without hiding the bar.
+- [x] CPU cost measured and acceptable.
 
 **Validation:**
 
 - Unit tests of the data parsing; nested run with music; CPU measured; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- User request (2026-12-07): a wave style ("estilo ondas"), the media widget in the middle of the bottom bar (already the default layout) and the sides chosen: left, right or both.
+- `services/audio/VisualizerService.qml`, `visualizerLogic.js`, `VisualizerConsumer.qml`: one `cava` (PipeWire input, mono, raw ASCII, 24 bars, 30 fps; its configuration written to `$XDG_RUNTIME_DIR/mao-shell/cava.conf`), running only while `visualizer.enabled`, full motion, a bottom bar showing it and an MPRIS player playing; started again only when its sensitivity or smoothing change. IPC `visualizer status`.
+- `modules/bar/waveLogic.js`, `assets/shaders/wave.frag`: regions beside the media widget (or the middle without one), lowest frequencies next to the player, faded at both ends; drawn on the GPU as a rise of the bottom border in the frame's colour with the palette's accent over it. A first version rebuilt the frame's shape for each frame of sound: quickshell used 43 % (then 29 % as a shape of its own); with the shader 2 % (cava about 2 %), measured over 10 s in the nested session with music playing.
+- Settings → Sound wave: on/off, sides (both, left, right), height (4-60 px), sensitivity (10-300 %), smoothing (0-100). Reduced motion or animations off: no wave, cava stopped.
+- Unit: `tst_visualizerLogic.qml`, `tst_waveLogic.qml`, `tst_settingsLogic.qml` (catalogue).
+- Nested run (2026-12-07): with the user's own music playing, `visualizer status` showed cava running with changing peaks; no warnings. The look is left for the user check.
 
 ## P5-012 — Design Pass by Section
 

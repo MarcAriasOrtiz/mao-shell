@@ -85,6 +85,13 @@
     "percent": true,
     "step": 5
   },
+  "visualizer": {
+    "enabled": true,
+    "sides": "both",
+    "height": 16,
+    "sensitivity": 100,
+    "smoothing": 77
+  },
   "networkWidget": {
     "vpn": true
   },
