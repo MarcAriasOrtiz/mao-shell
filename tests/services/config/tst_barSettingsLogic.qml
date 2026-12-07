@@ -80,7 +80,7 @@ TestCase {
 
     function test_appsOption() {
         const menu = { top: { widgets: [{ type: "app-menu", id: "m" }] } };
-        compare(Logic.entries(menu, "top")[0].options, [{ key: "apps", kind: "apps", max: 12 }]);
+        compare(Logic.entries(menu, "top")[0].options, [{ key: "apps", kind: "apps", max: 12 }, { key: "icons", kind: "toggle" }]);
         compare(Logic.setOption(menu, "top", "m", "apps", ["firefox.desktop", "kitty.desktop"]).list[0].settings, { apps: ["firefox.desktop", "kitty.desktop"] });
         compare(Logic.setOption(menu, "top", "m", "apps", ["a", "a"]).error, "settings.error.duplicate");
         compare(Logic.setOption(menu, "top", "m", "apps", ["a", ""]).error, "settings.error.type");

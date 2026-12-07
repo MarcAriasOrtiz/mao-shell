@@ -512,6 +512,7 @@
   "openApps.untitled": "Sin título",
   "openApps.focused": "activa",
   "settings.widget.app-menu": "Aplicaciones favoritas",
+  "settings.widget.app-menu.icons": "Iconos de las aplicaciones en la barra",
   "settings.widget.app-menu.apps": "Aplicaciones del menú",
   "settings.apps.search": "Buscar una aplicación para añadirla",
   "settings.apps.remove": "Quitar",

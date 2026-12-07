@@ -439,6 +439,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 - Widget options of a new kind `apps` (`barSettingsLogic.optionsOf` for list defaults; checked: strings, no duplicates, at most the limit; the empty default removes the setting) and `modules/settings/AppPicker.qml` in Settings → Bars: the chosen ones with move up and remove (not installed ones dimmed), and a search of installed applications to add more. `UtilityButton.takesClicks` leaves clicks to WidgetHost.
 - Unit: `tst_barSettingsLogic.qml` (`test_appsOption`).
 - Nested run (2026-12-07): favourites `kitty`, `firefox` and a missing id saved through `settings editWidget`; a duplicate refused; the panel and Settings → Bars opened without warnings.
+- User request (2026-12-07): see the favourites' icons. New setting `icons` (default true): the bar shows each installed favourite's icon (generic icon without one); a click launches it, a right click pins the panel, hovering shows it. With icons off or no favourites, the single button as before. Nested: favourites kitty and firefox set, panel opened, no warnings.
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 

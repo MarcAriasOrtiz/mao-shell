@@ -19,8 +19,6 @@ Item {
     // "primary" while the utility is on.
     property string tone: "normal"
     property string label: ""
-    // false: clicks are left to WidgetHost (a widget whose click pins its panel).
-    property bool takesClicks: true
 
     signal clicked()
     signal rightClicked()
@@ -67,7 +65,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        enabled: root.shown && root.takesClicks
+        enabled: root.shown
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : root.clicked()
