@@ -68,6 +68,11 @@ const SECTIONS = [
         { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
         { path: "screenshot.copy", kind: "toggle" }
     ] },
+    { id: "openApps", icon: "app", fields: [
+        { path: "openApps.thisMonitor", kind: "toggle" },
+        { path: "openApps.grouped", kind: "toggle" },
+        { path: "openApps.middleClose", kind: "toggle" }
+    ] },
     { id: "favorites", icon: "apps", fields: [
         { path: "favorites.apps", kind: "favorites", max: 12 },
         { path: "favorites.icons", kind: "toggle" }

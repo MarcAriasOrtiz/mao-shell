@@ -413,6 +413,7 @@ An icon for each running program, for either orientation: a click focuses it (or
 - Unit: `tst_windowLogic.qml`, `tst_workspaceLogic.qml` (`test_focusWindowDispatch`).
 - Nested run (2026-12-07): two kitty windows listed with titles and focus; `windows activate 1` focused the first (Hyprland's active window followed); the panel opened; ungrouped option applied; closing a window removed it from the list. No warnings in the log.
 - User check (2026-12-07): accepted in the nested session ("esta bien me parece correcto").
+- User request (2026-12-07, after closing): the options in Settings, not in Bars. Settings → Open applications (`openApps.thisMonitor`, `grouped`, `middleClose`), shared by every `open-apps` widget, which has no options now.
 
 ## P5-010 — Quick Application Menu Widget
 

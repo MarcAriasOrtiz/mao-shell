@@ -67,6 +67,11 @@
     "units": "celsius",
     "withClock": false
   },
+  "openApps": {
+    "thisMonitor": true,
+    "grouped": true,
+    "middleClose": false
+  },
   "favorites": {
     "apps": [],
     "icons": true

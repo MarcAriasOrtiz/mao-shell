@@ -20,10 +20,12 @@ import "../../../services/applications/windowLogic.js" as Logic
 // Icons grow in and out as windows open and close, and the others make room.
 // Without windows (or Wayland) it takes no space.
 //
-// Settings:
-//   thisMonitor - only the windows on this bar's monitor;
-//   grouped     - one icon per application, else one per window;
-//   middleClose - a middle click closes (after a confirmation).
+// Its options are settings of their own (Settings → Open applications):
+//   openApps.thisMonitor - only the windows on this bar's monitor;
+//   openApps.grouped     - one icon per application, else one per window;
+//   openApps.middleClose - a middle click closes (after a confirmation).
+//
+// Settings: none.
 Item {
     id: root
 
@@ -31,7 +33,8 @@ Item {
     property bool vertical: false
     property var screenScope: null
 
-    readonly property var groups: WindowService.groups((root.settings.thisMonitor ?? true) ? (root.screenScope?.name ?? "") : "", root.settings.grouped ?? true)
+    readonly property var options: ConfigService.values.openApps ?? ({})
+    readonly property var groups: WindowService.groups((root.options.thisMonitor ?? true) ? (root.screenScope?.name ?? "") : "", root.options.grouped ?? true)
     // The group the panel shows: the last one hovered.
     property string hoveredKey: ""
     readonly property var shownGroup: root.groups.find(g => g.key === root.hoveredKey) ?? root.groups[0] ?? null
@@ -49,7 +52,7 @@ Item {
     property var closing: null
 
     function requestClose(group) {
-        if (!(root.settings.middleClose ?? false) || group === null)
+        if (!(root.options.middleClose ?? false) || group === null)
             return;
         const id = PanelService.confirm({
             title: TranslationService.tr("openApps.close.title", { name: root.nameOf(group.appId) }),

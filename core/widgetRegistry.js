@@ -40,7 +40,7 @@ const WIDGETS = [
     { type: "dnd", path: "modules/bar/widgets/DoNotDisturb.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "keep-awake", path: "modules/bar/widgets/KeepAwake.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "keyboard-layout", path: "modules/bar/widgets/KeyboardLayout.qml", orientations: ["horizontal", "vertical"], defaults: { icon: true } },
-    { type: "open-apps", path: "modules/bar/widgets/OpenApps.qml", orientations: ["horizontal", "vertical"], defaults: { thisMonitor: true, grouped: true, middleClose: false } },
+    { type: "open-apps", path: "modules/bar/widgets/OpenApps.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "app-menu", path: "modules/bar/widgets/AppMenu.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "dashboard", path: "modules/bar/widgets/DashboardButton.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "audio", path: "modules/bar/widgets/Audio.qml", orientations: ["horizontal", "vertical"], defaults: { output: true, input: true, percent: true, step: 5 }, limits: { step: [1, 20] } },
