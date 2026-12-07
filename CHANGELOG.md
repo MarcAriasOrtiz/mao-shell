@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bars: a power menu button (top left in the default layout; layouts already saved keep their widgets, and it can be added from Settings → Bars or Desktop Edit Mode).
 - Timer and stopwatch: a countdown timer and a stopwatch in a widget of their own and, joined to the clock (Settings → Timer), before the hour and in its panel. A click on the timer icon starts, pauses or resumes it from the default duration (Settings → Timer, 5 minutes by default); the running time sits on a pill in the wallpaper's accent colour. When it ends: a notification and a short sound (can be turned off). Also over IPC (`timer`).
 - Weather: a bar widget of its own (condition icon and temperature, dimmed when the data is old or missing), and Settings → Weather → "Join to the clock" to show it before the hour and its card in the clock's panel.
 - Wallpaper selector: after choosing an image the selector goes at once, each bar slides back in from its side one after another, and the new colours sweep over the bars (top and bottom from their ends to the middle, left from the top, right from the bottom) instead of blending in place. With reduced motion the colours only blend.
