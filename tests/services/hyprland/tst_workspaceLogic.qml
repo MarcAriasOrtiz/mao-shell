@@ -113,4 +113,12 @@ TestCase {
         compare(Logic.neighbour([e(1, false), e(2, false)], 1), null);
         compare(Logic.neighbour(undefined, 1), null);
     }
+
+    function test_focusWindowDispatch() {
+        compare(Logic.focusWindowDispatch("0x55fab1808d50", true), 'hl.dsp.focus({ window = "address:0x55fab1808d50" })');
+        compare(Logic.focusWindowDispatch("55fab1808d50", false), "focuswindow address:0x55fab1808d50");
+        compare(Logic.focusWindowDispatch("0x55; exit", true), "");
+        compare(Logic.focusWindowDispatch("", false), "");
+        compare(Logic.focusWindowDispatch(null, true), "");
+    }
 }

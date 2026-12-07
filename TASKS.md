@@ -388,7 +388,7 @@ Small buttons for the bars: screenshot, clipboard history, Do Not Disturb, keep 
 
 ## P5-009 — Open Applications Widget
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -398,15 +398,20 @@ An icon for each running program, for either orientation: a click focuses it (or
 
 **Acceptance criteria:**
 
-- [ ] From the open window list (Quickshell toplevels or Hyprland clients), grouped by application, with icons from desktop entries.
-- [ ] Options: this monitor only or all, group or not; middle click closes after a confirmation only when configured.
-- [ ] Windows opening and closing are animated.
+- [x] From the open window list (Quickshell toplevels or Hyprland clients), grouped by application, with icons from desktop entries.
+- [x] Options: this monitor only or all, group or not; middle click closes after a confirmation only when configured.
+- [x] Windows opening and closing are animated.
 
 **Validation:**
 
 - Unit tests of grouping; nested run with several windows; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `services/applications/WindowService.qml`, `windowLogic.js`: windows from Quickshell's Wayland toplevel management (event-driven), with ids of mao-shell's own; grouping by application in order of appearance, per monitor or all, grouped or one per window; the next window of a group. Focusing goes through `HyprlandService.focusToplevel` (dispatch to the window's address, `workspaceLogic.focusWindowDispatch`), because Hyprland ignores activation requests by default (`misc:focus_on_activate` false); the toplevel's own `activate()` is the fallback. IPC `windows` (list, activate). `ApplicationService.applicationName`.
+- `modules/bar/widgets/OpenApps.qml` (type `open-apps`, settings `thisMonitor` true, `grouped` true, `middleClose` false): icons from desktop entries (generic icon without one); focused: a long mark, others: a dot per window up to three; click focuses (next window when focused), hover shows `OpenAppsCard.qml` (the windows of the icon under the pointer, the focused one checked, choosing one focuses it), right click pins it, middle click asks `PanelService.confirm` and closes the application's windows only with `middleClose`. Icons grow in and shrink out (`ListView` add/remove/displaced transitions on a `ScriptModel` of keys), only with full motion. No windows: no space.
+- Unit: `tst_windowLogic.qml`, `tst_workspaceLogic.qml` (`test_focusWindowDispatch`).
+- Nested run (2026-12-07): two kitty windows listed with titles and focus; `windows activate 1` focused the first (Hyprland's active window followed); the panel opened; ungrouped option applied; closing a window removed it from the list. No warnings in the log.
 
 ## P5-010 — Quick Application Menu Widget
 

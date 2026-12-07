@@ -90,6 +90,19 @@ Singleton {
         return true;
     }
 
+    // Focuses the window of a Wayland toplevel (WindowService). False when
+    // Hyprland does not know it.
+    function focusToplevel(toplevel): bool {
+        if (!root.available || !toplevel)
+            return false;
+        const window = Hyprland.toplevels.values.find(t => t.wayland === toplevel) ?? null;
+        const command = Workspaces.focusWindowDispatch(window?.address ?? "", Hyprland.usingLua);
+        if (command === "")
+            return false;
+        Hyprland.dispatch(command);
+        return true;
+    }
+
     // Ends the Hyprland session. Only SessionService calls it, after the user
     // has confirmed. False without Hyprland.
     function exitSession(): bool {

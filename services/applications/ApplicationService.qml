@@ -62,6 +62,13 @@ Singleton {
         return root.iconSource(DesktopEntries.heuristicLookup(name)?.icon ?? "");
     }
 
+    // The name of an application's desktop entry, "" without one.
+    function applicationName(name: string): string {
+        if (name === "" || d.entries.length === 0)
+            return "";
+        return DesktopEntries.heuristicLookup(name)?.name ?? "";
+    }
+
     function launch(id: string): string {
         const entry = d.entries.find(e => e.id === id) ?? null;
         if (entry === null)

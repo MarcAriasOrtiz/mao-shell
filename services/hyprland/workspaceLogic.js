@@ -137,3 +137,14 @@ function focusDispatch(target, usingLua) {
         return "";
     return usingLua ? `hl.dsp.focus({ workspace = ${target.id} })` : `workspace ${target.id}`;
 }
+
+// Dispatch that focuses a window by its Hyprland address ("0x55…" or without
+// the prefix), "" for an invalid one. Activation requests from other clients
+// are ignored by default (misc:focus_on_activate), so mao-shell focuses
+// windows itself.
+function focusWindowDispatch(address, usingLua) {
+    const hex = String(address ?? "").replace(/^0x/i, "");
+    if (!/^[0-9a-f]{1,16}$/i.test(hex))
+        return "";
+    return usingLua ? `hl.dsp.focus({ window = "address:0x${hex}" })` : `focuswindow address:0x${hex}`;
+}
