@@ -17,6 +17,9 @@ import "panelLogic.js" as Logic
 //
 // Subpanels: openSubpanel, closeSubpanel and back (Escape or back arrow).
 // Views: showView selects the main view of the open surface.
+// Launcher text: openLauncher(text, screen) opens the launcher pinned with
+// that text already typed (for example "v " for the clipboard history); the
+// launcher takes it with takeLauncherText().
 //
 // Confirmations: confirm(request) with { title, confirmText, message?, icon?,
 // destructive? (default true) } returns an id, or 0 when it is refused (invalid,
@@ -143,6 +146,21 @@ Singleton {
         d.apply(Logic.toggle(d.state, name, root.resolveScreen(screen)), `toggle ${name}`);
     }
 
+    function openLauncher(text: string, screen: string) {
+        d.launcherText = text.slice(0, 256);
+        // Closed first, so an open launcher is created again with the text.
+        root.close("launcher");
+        const target = root.resolveScreen(screen);
+        Qt.callLater(() => root.open("launcher", target, "pinned"));
+    }
+
+    // The text for the launcher's next opening, once.
+    function takeLauncherText(): string {
+        const text = d.launcherText;
+        d.launcherText = "";
+        return text;
+    }
+
     function isOpen(name: string, screen: string): bool {
         return d.state.name === name && d.state.screen === screen;
     }
@@ -152,6 +170,7 @@ Singleton {
 
         property var state: Logic.CLOSED
         property var surfaces: []
+        property string launcherText: ""
         property var dialog: null
         property int nextId: 1
         property var screenNames: Quickshell.screens.map(s => s.name)

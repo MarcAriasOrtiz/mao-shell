@@ -354,7 +354,7 @@ The current conditions icon and temperature in a bar; hovering opens the weather
 
 ## P5-008 — Quick Utility Widgets
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-001
 
@@ -364,14 +364,25 @@ Small buttons for the bars: screenshot, clipboard history, Do Not Disturb, keep 
 
 **Acceptance criteria:**
 
-- [ ] Each one a widget type with its own options, through services (`ScreenshotService`, `ClipboardService`, `DoNotDisturbService`, a new idle-inhibit service, `HyprlandService` for layouts).
-- [ ] Hidden when its tool is missing; states shown by shape, not only colour.
+- [x] Each one a widget type with its own options, through services (`ScreenshotService`, `ClipboardService`, `DoNotDisturbService`, a new idle-inhibit service, `HyprlandService` for layouts).
+- [x] Hidden when its tool is missing; states shown by shape, not only colour.
 
 **Validation:**
 
 - Unit and headless integration tests of the new services; nested run; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Widget types (shared body `UtilityButton.qml`: icon, optional text and state badge, left and right click; `shown: false` takes no space):
+  - `screenshot` (`Screenshot.qml`, settings `fullScreen`, `delay` 0-10 s): a click captures a region or the whole screen, a right click opens the folder; hidden without flameshot.
+  - `clipboard` (`ClipboardButton.qml`): a click opens the launcher on the history (`PanelService.openLauncher("v ")`, which the launcher's IPC `open` now also uses), a right click pauses or resumes recording, with a pause badge while paused; hidden without cliphist.
+  - `dnd` (`DoNotDisturb.qml`): a click turns Do Not Disturb on or off; bell or crossed-out bell.
+  - `keep-awake` (`KeepAwake.qml`): a click toggles `IdleInhibitService`; a cup with or without steam (new icons `coffee`, `coffee-off`); hidden without Wayland.
+  - `keyboard-layout` (`KeyboardLayout.qml`, setting `icon`): the active layout's code; a click switches to the next; hidden with one layout.
+- `services/session/IdleInhibitService.qml`: Quickshell's Wayland `IdleInhibitor` on a transparent 1×1 background layer window (`IdleInhibitSurface.qml`, in its own file because PanelWindow does not compile headless), created only while on; IPC `idleInhibit` (status, set on/off, toggle). No idle daemon runs in the user's session today (no hypridle), so it has no visible effect there yet.
+- `services/hyprland/KeyboardLayoutService.qml`, `keyboardLogic.js`: layouts of the main keyboard from `hyprctl -j devices`, read at start and on Hyprland's `activelayout` and `configreloaded` events; `hyprctl switchxkblayout all next`; IPC `keyboard` (status, next, refresh).
+- Unit: `tst_keyboardLogic.qml`, `tst_widgetRegistry.qml` (`test_utilityWidgets`). Integration: `utility-services.sh` (fake hyprctl: layouts, switch, one layout, unusable answer; idle inhibit refused without Wayland).
+- Nested run (2026-12-07, layouts `es,us` set in the nested Hyprland): the five widgets added to the top bar; `keyboard next` switched every keyboard to English (US) and back; `idleInhibit set on` created the 1×1 layer `mao-shell-idle-inhibit` (holding true) and `off` removed it. No warnings in the log.
 
 ## P5-009 — Open Applications Widget
 

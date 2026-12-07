@@ -26,6 +26,15 @@ TestCase {
         compare([edges.left.length, edges.top.length], [1, 1]);
     }
 
+    function test_utilityWidgets() {
+        const types = Widgets.buildRegistry(Widgets.WIDGETS, null).types;
+        for (const type of ["screenshot", "clipboard", "dnd", "keep-awake", "keyboard-layout"])
+            compare(types[type].orientations, ["horizontal", "vertical"], type);
+        compare(types.screenshot.defaults, { fullScreen: false, delay: 0 });
+        compare(types.screenshot.limits.delay, [0, 10]);
+        compare(types["keyboard-layout"].defaults, { icon: true });
+    }
+
     function test_registryValidation() {
         const built = Widgets.buildRegistry([
             clock,

@@ -17,9 +17,6 @@ import qs.services.panels
 Scope {
     id: root
 
-    // Text for the next opening; taken (and cleared) by the view.
-    property string initialText: ""
-
     OverlayHost {
         name: "launcher"
 
@@ -28,10 +25,9 @@ Scope {
                 id: view
 
                 Component.onCompleted: {
-                    if (root.initialText !== "") {
-                        view.setText(root.initialText);
-                        root.initialText = "";
-                    }
+                    const text = PanelService.takeLauncherText();
+                    if (text !== "")
+                        view.setText(text);
                 }
             }
         }
@@ -56,10 +52,7 @@ Scope {
         target: "launcher"
 
         function open(text: string): string {
-            root.initialText = text.slice(0, 256);
-            // Closed first, so an open launcher is created again with the text.
-            PanelService.close("launcher");
-            Qt.callLater(() => PanelService.open("launcher", "", "pinned"));
+            PanelService.openLauncher(text, "");
             return "ok";
         }
     }
