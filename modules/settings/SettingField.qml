@@ -237,6 +237,19 @@ FocusScope {
             }
         }
 
+        // The options of every widget on the bars.
+        Loader {
+            id: widgetOptions
+
+            active: root.field?.kind === "widgetOptions"
+            visible: widgetOptions.active
+            width: parent.width
+
+            sourceComponent: WidgetOptions {
+                width: widgetOptions.width
+            }
+        }
+
         // An ordered list of installed applications (favourites, P5-010).
         Loader {
             id: favorites

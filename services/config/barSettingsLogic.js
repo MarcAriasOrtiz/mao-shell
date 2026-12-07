@@ -63,9 +63,10 @@ function ordered(list) {
 }
 
 // The editor's rows for a bar: [{ id, type, section, enabled, settings,
-// options }], in the editor's order. `settings` are the type's defaults with
+// options, size }], in the editor's order. `settings` are the type's defaults with
 // the saved values over them; `options` lists the type's settings as
-// { key, kind ("toggle", "number", "text"), min, max } (max length for text).
+// { key, kind ("toggle", "number", "text"), min, max } (max length for text);
+// `size` names the option edit mode resizes ("" for none).
 function entries(bars, edge) {
     return ordered(withIds(rawList(bars, edge), edge)).filter(item => item !== null && typeof item === "object").map(item => {
         const type = REGISTRY.types[item.type];
@@ -77,7 +78,8 @@ function entries(bars, edge) {
             enabled: item.enabled !== false,
             known: type !== undefined,
             settings: type ? Registry.mergeSettings(type.defaults, item.settings, "", errors) : {},
-            options: type ? optionsOf(type) : []
+            options: type ? optionsOf(type) : [],
+            size: type?.size ?? ""
         };
     });
 }

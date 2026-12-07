@@ -192,9 +192,8 @@ Singleton {
     }
 
     function openSettings() {
-        const s = root.selected;
         root.leave();
-        SettingsService.openSection("bars", s === null ? "" : `bars.${s.edge}.widgets`);
+        SettingsService.openSection("widgetOptions", "");
     }
 
     QtObject {

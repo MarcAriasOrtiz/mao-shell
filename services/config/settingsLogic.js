@@ -90,6 +90,11 @@ const SECTIONS = [
         { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
     ])) },
+    // The options of every widget on the bars, edited per widget
+    // (BarSettings.setOption through SettingsService.editWidget).
+    { id: "widgetOptions", icon: "settings", fields: [
+        { path: "widgetOptions", kind: "widgetOptions" }
+    ] },
     { id: "shortcuts", icon: "keyboard", fields: [
         { path: "shortcuts", kind: "shortcuts" }
     ] },
@@ -209,7 +214,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "widgetOptions")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);

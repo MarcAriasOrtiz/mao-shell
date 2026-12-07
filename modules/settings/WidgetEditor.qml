@@ -10,7 +10,8 @@ import qs.services.theme
 
 // The widget editor of one bar (P4-028, COMPONENT_SPECS.md §9): its widgets
 // by section, each with up and down (which also cross into the next section),
-// show, remove and, once chosen, its options and the other bars it fits.
+// show, remove and, once chosen, the other bars it fits. Widget options are in
+// Settings → Widgets (WidgetOptions.qml).
 // Below, the types that fit the bar, to add one at the end. Every change goes
 // through SettingsService.editWidget and is saved at once; the bars follow
 // live on every monitor.
@@ -266,66 +267,6 @@ Column {
                 size: "sm"
                 tone: "muted"
                 text: TranslationService.tr("settings.widgets.unknown")
-            }
-
-            // Options of the chosen widget.
-            Repeater {
-                model: row.open ? row.entry.options : []
-
-                Item {
-                    id: option
-
-                    required property var modelData
-                    readonly property var value: row.entry.settings[option.modelData.key]
-                    readonly property string title: TranslationService.tr(`settings.widget.${row.entry.type}.${option.modelData.key}`)
-
-                    function commit() {
-                        const text = optionField.text;
-                        if (text !== String(option.value))
-                            root.run("option", row.entry.id, { key: option.modelData.key, value: text }, "");
-                        optionField.text = Qt.binding(() => String(option.value));
-                    }
-
-                    width: rowColumn.width
-                    height: Math.max(optionLabel.height, optionToggle.visible ? optionToggle.height : optionField.height)
-
-                    TextLabel {
-                        id: optionLabel
-
-                        anchors.left: parent.left
-                        anchors.right: optionToggle.visible ? optionToggle.left : optionField.left
-                        anchors.rightMargin: ThemeService.spacingMd
-                        anchors.verticalCenter: parent.verticalCenter
-                        wrapMode: Text.Wrap
-                        text: option.title
-                    }
-
-                    Toggle {
-                        id: optionToggle
-
-                        visible: option.modelData.kind === "toggle"
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        label: option.title
-                        checked: option.value === true
-                        onRequested: value => root.run("option", row.entry.id, { key: option.modelData.key, value: value }, "")
-                    }
-
-                    TextField {
-                        id: optionField
-
-                        visible: option.modelData.kind !== "toggle"
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.round(ThemeService.textSize * (option.modelData.kind === "number" ? 6 : 10))
-                        label: option.title
-                        maximumLength: option.modelData.kind === "number" ? 5 : option.modelData.max
-                        onAccepted: option.commit()
-                        onActiveFocusChanged: if (!optionField.activeFocus && optionField.visible) option.commit()
-                        Component.onCompleted: optionField.text = Qt.binding(() => String(option.value))
-                    }
-
-                }
             }
 
             // Other bars the chosen widget fits.

@@ -35,6 +35,7 @@ TestCase {
         compare(rows[3].settings, { format: "HH:mm" });
         compare(rows[3].options, [{ key: "format", kind: "text", max: 32 }]);
         compare(rows[1].options[0], { key: "maxWidth", kind: "number", min: 40, max: 1200 });
+        compare([rows[1].size, rows[3].size], ["maxWidth", ""]);
         // A missing id gets its default.
         compare(Logic.entries(bars, "right")[0].id, "right-0");
         compare(Logic.entries(undefined, "top"), []);
