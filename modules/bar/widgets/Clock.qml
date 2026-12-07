@@ -7,6 +7,7 @@ import qs.services.config
 import qs.services.panels
 import qs.services.theme
 import qs.services.timer
+import qs.services.weather
 import "clockLogic.js" as Logic
 
 // Clock widget for the bars. It uses Quickshell's SystemClock, which ticks
@@ -17,16 +18,17 @@ import "clockLogic.js" as Logic
 //   format - Qt date/time format, default "HH:mm" (24-hour). Validated by
 //            clockLogic.js; an invalid format falls back to the default and
 //            logs a warning.
-//   weather - true (default): the weather card in its panel; false leaves
-//            it to the "weather" widget.
 // On a vertical bar each group is shown on its own line.
 //
-// Joined to the timer (setting timer.withClock, P5-022): TimerBadge next to
-// the hour (a click on it starts or pauses the timer, a right click pins the
-// panel) and the timer card in the panel.
+// Joined to the weather (setting weather.withClock, P5-007): WeatherBadge
+// next to the hour and the weather card in the panel.
+// Joined to the timer (setting timer.withClock, P5-022): TimerBadge without
+// its icon after the hour, only while the timer or the stopwatch runs or is
+// paused (a click pauses or resumes it, a right click pins the panel), and
+// the timer card in the panel.
 //
 // Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
-// date, the month calendar, the weather card and, joined, the timer card; a
+// date, the month calendar and, joined, the weather and timer cards; a
 // click pins it. Its seconds
 // clock only runs while the panel exists, and opening it asks for no data.
 Item {
@@ -98,7 +100,7 @@ Item {
 
     readonly property var checked: Logic.validateFormat(root.settings?.format)
     readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
-    readonly property bool withWeather: root.settings?.weather !== false
+    readonly property bool withWeather: WeatherService.withClock
     readonly property bool withTimer: TimerService.withClock
     // The id its panel is named after (WidgetHost), for the badge's right click.
     property string widgetId: ""
@@ -122,8 +124,14 @@ Item {
             Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
         }
 
+        WeatherBadge {
+            visible: root.withWeather
+            vertical: root.vertical
+        }
+
         TimerBadge {
-            visible: root.withTimer
+            visible: root.withTimer && TimerService.shownTime !== ""
+            icon: false
             vertical: root.vertical
             onOpenPanel: PanelService.toggle(root.widgetId, root.screenScope?.name ?? "")
         }

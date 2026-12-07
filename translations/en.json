@@ -831,10 +831,11 @@
   "settings.field.timer.sound.description": "The system alarm rings when the timer reaches zero, besides the notification.",
   "settings.widget.weather": "Weather",
   "settings.widget.weather.temperature": "Temperature",
-  "settings.widget.clock.weather": "Weather in its panel",
   "settings.field.timer.defaultMinutes.label": "Default time",
   "settings.field.timer.defaultMinutes.description": "What the timer starts with when you click its icon.",
   "settings.field.timer.withClock.label": "Join to the clock",
   "settings.field.timer.withClock.description": "The clock shows the timer next to the hour and in its panel.",
-  "timer.clickHint": "Click: start or pause · right click: open"
+  "timer.clickHint": "Click: start or pause · right click: open",
+  "settings.field.weather.withClock.label": "Join to the clock",
+  "settings.field.weather.withClock.description": "The clock shows the weather next to the hour and the forecast in its panel."
 }

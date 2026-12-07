@@ -86,6 +86,7 @@ const SECTIONS = [
     ] },
     { id: "weather", icon: "weather-partly", fields: [
         { path: "weather.enabled", kind: "toggle" },
+        { path: "weather.withClock", kind: "toggle" },
         { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
         { path: "weather.autoLocate", kind: "toggle" },
         { path: "weather.city", kind: "text", max: 100 },

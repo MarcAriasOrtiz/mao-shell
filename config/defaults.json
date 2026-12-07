@@ -64,7 +64,8 @@
     "autoLocate": true,
     "city": "",
     "coordinates": "",
-    "units": "celsius"
+    "units": "celsius",
+    "withClock": false
   },
   "timer": {
     "sound": true,
