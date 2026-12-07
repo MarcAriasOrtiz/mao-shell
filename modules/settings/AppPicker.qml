@@ -10,7 +10,7 @@ import qs.services.config
 import qs.services.theme
 
 // Chooses an ordered list of installed applications (P5-010, widget option
-// kind "apps"): the chosen ones, each with move up and remove, then a search
+// kind "apps"): the chosen ones, each with move up, move down and remove, then a search
 // of the installed applications to add more, up to `max`. Ids that are no
 // longer installed stay listed (dimmed) until removed. Only asks: the owner
 // saves `requested(list)` and updates `value`.
@@ -70,6 +70,19 @@ Column {
                 onClicked: {
                     const list = root.value.slice();
                     list.splice(chosen.index - 1, 0, list.splice(chosen.index, 1)[0]);
+                    root.requested(list);
+                }
+            }
+
+            IconButton {
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "chevron-down"
+                iconSize: "normal"
+                enabled: chosen.index < root.value.length - 1
+                label: `${TranslationService.tr("settings.widgets.down")}: ${chosen.app?.name ?? chosen.modelData}`
+                onClicked: {
+                    const list = root.value.slice();
+                    list.splice(chosen.index + 1, 0, list.splice(chosen.index, 1)[0]);
                     root.requested(list);
                 }
             }

@@ -520,6 +520,7 @@
   "settings.error.duplicate": "Esa aplicación ya está en la lista.",
   "settings.error.tooMany": "La lista ya tiene el máximo.",
   "appMenu.empty": "Aún no has elegido aplicaciones.",
+  "appMenu.edit": "Cambiar las favoritas",
   "appMenu.choose": "Elegirlas en Ajustes",
   "settings.widget.dashboard": "Panel general",
   "settings.widget.audio": "Sonido",

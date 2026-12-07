@@ -520,6 +520,7 @@
   "settings.error.duplicate": "That application is already in the list.",
   "settings.error.tooMany": "The list is already full.",
   "appMenu.empty": "No applications chosen yet.",
+  "appMenu.edit": "Change the favourites",
   "appMenu.choose": "Choose them in Settings",
   "settings.widget.dashboard": "Dashboard",
   "settings.widget.audio": "Sound",

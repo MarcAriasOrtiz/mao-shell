@@ -12,7 +12,7 @@ import qs.services.theme
 // that are installed, each with its icon and name; a click, Enter or Space
 // launches it through ApplicationService and closes the panel. Up and Down
 // (or Tab) move between them; pinned, the first one has the keyboard. With
-// none chosen it points to the widget's options in Settings.
+// a button to choose or change them in Settings → Bars.
 Column {
     id: root
 
@@ -41,15 +41,6 @@ Column {
         wrapMode: Text.Wrap
         tone: "muted"
         text: TranslationService.tr("appMenu.empty")
-    }
-
-    ActionButton {
-        visible: root.entries.length === 0
-        text: TranslationService.tr("appMenu.choose")
-        onClicked: {
-            PanelService.close("");
-            SettingsService.openSection("bars", "");
-        }
     }
 
     Column {
@@ -122,6 +113,14 @@ Column {
                     onClicked: root.launch(item.modelData.id)
                 }
             }
+        }
+    }
+
+    ActionButton {
+        text: TranslationService.tr(root.entries.length === 0 ? "appMenu.choose" : "appMenu.edit")
+        onClicked: {
+            PanelService.close("");
+            SettingsService.openSection("bars", "");
         }
     }
 
