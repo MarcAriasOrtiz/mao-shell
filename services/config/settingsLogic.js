@@ -66,7 +66,38 @@ const SECTIONS = [
     ] },
     { id: "screenshot", icon: "camera", fields: [
         { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
-        { path: "screenshot.copy", kind: "toggle" }
+        { path: "screenshot.copy", kind: "toggle" },
+        { path: "screenshotWidget.fullScreen", kind: "toggle" },
+        { path: "screenshotWidget.delay", kind: "number", min: 0, max: 10, step: 1, unit: "s" }
+    ] },
+    // Options of bar widgets, shared by every widget of the type
+    // (widgetRegistry `shared`; user decision 2026-12-07).
+    { id: "clock", icon: "calendar", fields: [
+        { path: "clock.format", kind: "text", max: 32 }
+    ] },
+    { id: "workspaces", icon: "dashboard", fields: [
+        { path: "workspaces.minimum", kind: "number", min: 0, max: 20, step: 1 },
+        { path: "workspaces.scroll", kind: "toggle" }
+    ] },
+    { id: "performance", icon: "gauge", fields: [
+        { path: "performance.cpu", kind: "toggle" },
+        { path: "performance.memory", kind: "toggle" },
+        { path: "performance.gpu", kind: "toggle" }
+    ] },
+    { id: "audio", icon: "volume", fields: [
+        { path: "audio.output", kind: "toggle" },
+        { path: "audio.input", kind: "toggle" },
+        { path: "audio.percent", kind: "toggle" },
+        { path: "audio.step", kind: "number", min: 1, max: 20, step: 1, unit: "%" }
+    ] },
+    { id: "network", icon: "wifi", fields: [
+        { path: "networkWidget.vpn", kind: "toggle" }
+    ] },
+    { id: "bluetooth", icon: "bluetooth", fields: [
+        { path: "bluetooth.count", kind: "toggle" }
+    ] },
+    { id: "keyboard", icon: "keyboard", fields: [
+        { path: "keyboard.icon", kind: "toggle" }
     ] },
     { id: "openApps", icon: "app", fields: [
         { path: "openApps.thisMonitor", kind: "toggle" },
@@ -90,17 +121,13 @@ const SECTIONS = [
         { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
     ])) },
-    // The options of every widget on the bars, edited per widget
-    // (BarSettings.setOption through SettingsService.editWidget).
-    { id: "widgetOptions", icon: "settings", fields: [
-        { path: "widgetOptions", kind: "widgetOptions" }
-    ] },
     { id: "shortcuts", icon: "keyboard", fields: [
         { path: "shortcuts", kind: "shortcuts" }
     ] },
     { id: "weather", icon: "weather-partly", fields: [
         { path: "weather.enabled", kind: "toggle" },
         { path: "weather.withClock", kind: "toggle" },
+        { path: "weatherWidget.temperature", kind: "toggle" },
         { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
         { path: "weather.autoLocate", kind: "toggle" },
         { path: "weather.city", kind: "text", max: 100 },
@@ -128,6 +155,16 @@ function field(path) {
             return f;
     }
     return null;
+}
+
+// The section of a bar widget type's options: its shared group's first
+// field ("bars" for a type without one).
+const WIDGET_SECTIONS = { clock: "clock", workspaces: "workspaces", performance: "performance", audio: "audio",
+    network: "network", bluetooth: "bluetooth", weather: "weather", screenshot: "screenshot",
+    "keyboard-layout": "keyboard", "open-apps": "openApps", "app-menu": "favorites", timer: "timer" };
+
+function sectionForWidget(type) {
+    return WIDGET_SECTIONS[type] ?? "bars";
 }
 
 function sectionOf(path) {
@@ -214,7 +251,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "widgetOptions")
+    if (f.kind === "shortcuts" || f.kind === "layouts")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);

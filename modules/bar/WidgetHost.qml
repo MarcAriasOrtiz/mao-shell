@@ -1,13 +1,15 @@
 import Quickshell
 import QtQuick
 import qs.components.motion
+import qs.services.config
 import qs.services.layout
 import qs.services.panels
 import qs.services.theme
 
 // Loads one widget and isolates its failures: a widget that fails to compile
 // or instantiate is logged and takes no space, and the rest of the bar keeps
-// working. The widget's root Item receives `settings` (merged with its
+// working. The widget's root Item receives `settings` (its type's shared
+// group, then its own settings merged with its
 // defaults), `vertical` (left and right bars) and `screenScope`.
 //
 // A widget that declares `property real room` receives the length its bar
@@ -41,6 +43,10 @@ Item {
     property string edge: "top"
     // Length along the bar that this widget may use; set by BarEdge.
     property real room: Infinity
+
+    // The widget's own settings over its type's shared group (registry
+    // `shared`, a configuration group with a Settings section).
+    readonly property var settings: root.widget.shared ? Object.assign({}, ConfigService.values[root.widget.shared] ?? {}, root.widget.settings) : root.widget.settings
 
     // "loading", "active" or "failed".
     readonly property string status: d.status
@@ -115,7 +121,7 @@ Item {
                 return;
             }
             const obj = d.component.createObject(root, {
-                settings: root.widget.settings,
+                settings: root.settings,
                 vertical: root.vertical,
                 screenScope: root.screenScope
             });
@@ -124,6 +130,7 @@ Item {
                 console.warn(log, `${d.where()} failed: createObject returned null`);
                 return;
             }
+            obj.settings = Qt.binding(() => root.settings);
             if (obj.widgetId !== undefined)
                 obj.widgetId = root.widget.id;
             if (obj.room !== undefined)

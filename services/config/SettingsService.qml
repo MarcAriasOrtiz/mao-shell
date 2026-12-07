@@ -41,6 +41,11 @@ Singleton {
     // The window is open and should come to the front.
     signal raiseRequested()
 
+    // The Settings section with a widget type's options ("bars" for none).
+    function sectionForWidget(type: string): string {
+        return Logic.sectionForWidget(type);
+    }
+
     function openSection(section: string, path: string) {
         const id = Logic.section(section) !== null ? section : (Logic.section(d.section) !== null ? d.section : Logic.SECTIONS[0].id);
         if (section !== "" && id !== section)

@@ -8,7 +8,7 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "notifications", "clipboard", "wallpaper", "screenshot", "openApps", "favorites", "timer", "icons", "bars", "widgetOptions", "shortcuts", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "notifications", "clipboard", "wallpaper", "screenshot", "clock", "workspaces", "performance", "audio", "network", "bluetooth", "keyboard", "openApps", "favorites", "timer", "icons", "bars", "shortcuts", "weather", "system"]);
         compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
         compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });
@@ -95,6 +95,14 @@ TestCase {
         compare(Logic.validate("favorites.apps", "kitty", {}).error, "settings.error.type");
         compare(Logic.validate("favorites.apps", Array.from({ length: 13 }, (_, i) => `a${i}`), {}).error, "settings.error.tooMany");
         compare(Logic.validate("favorites.icons", false, {}), { value: false, error: "" });
+    }
+
+    function test_widgetSections() {
+        compare(Logic.sectionForWidget("clock"), "clock");
+        compare(Logic.sectionForWidget("open-apps"), "openApps");
+        compare(Logic.sectionForWidget("tray"), "bars");
+        compare(Logic.sectionOf("audio.step"), "audio");
+        compare(Logic.validate("audio.step", 30, {}).error, "settings.error.range");
     }
 
     function test_knownApps() {

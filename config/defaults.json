@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "language": "auto",
   "accessibility": {
     "reducedMotion": false,
@@ -66,6 +66,40 @@
     "coordinates": "",
     "units": "celsius",
     "withClock": false
+  },
+  "clock": {
+    "format": "HH:mm"
+  },
+  "workspaces": {
+    "minimum": 5,
+    "scroll": true
+  },
+  "performance": {
+    "cpu": true,
+    "memory": true,
+    "gpu": true
+  },
+  "audio": {
+    "output": true,
+    "input": true,
+    "percent": true,
+    "step": 5
+  },
+  "networkWidget": {
+    "vpn": true
+  },
+  "bluetooth": {
+    "count": true
+  },
+  "weatherWidget": {
+    "temperature": true
+  },
+  "screenshotWidget": {
+    "fullScreen": false,
+    "delay": 0
+  },
+  "keyboard": {
+    "icon": true
   },
   "openApps": {
     "thisMonitor": true,

@@ -32,10 +32,9 @@ TestCase {
     function test_entriesInEditorOrder() {
         const rows = Logic.entries(bars, "top");
         compare(ids(rows), ["start:updates", "center:title", "center:ws", "end:clock"]);
-        compare(rows[3].settings, { format: "HH:mm" });
-        compare(rows[3].options, [{ key: "format", kind: "text", max: 32 }]);
+        compare(rows[3].settings, {});
+        compare(rows[3].options, []);
         compare(rows[1].options[0], { key: "maxWidth", kind: "number", min: 40, max: 1200 });
-        compare([rows[1].size, rows[3].size], ["maxWidth", ""]);
         // A missing id gets its default.
         compare(Logic.entries(bars, "right")[0].id, "right-0");
         compare(Logic.entries(undefined, "top"), []);
@@ -69,14 +68,11 @@ TestCase {
         compare(Logic.setOption(bars, "top", "title", "maxWidth", 5000).error, "settings.error.range");
         compare(Logic.setOption(bars, "top", "title", "maxWidth", "wide").error, "settings.error.number");
         compare(Logic.setOption(bars, "top", "title", "colour", 1).error, "settings.error.unknown");
-        compare(Logic.setOption(bars, "top", "clock", "format", " HH:mm:ss ").list[3].settings, { format: "HH:mm:ss" });
-        compare(Logic.setOption(bars, "top", "clock", "format", "").error, "settings.error.type");
+        // Shared options are not a widget's own any more.
+        compare(Logic.setOption(bars, "top", "clock", "format", "HH:mm:ss").error, "settings.error.unknown");
         // The default value removes the setting.
-        const custom = { top: { widgets: [{ type: "clock", id: "c", settings: { format: "hh:mm" } }] } };
-        compare(Logic.setOption(custom, "top", "c", "format", "HH:mm").list[0].settings, undefined);
-        const perf = { top: { widgets: [{ type: "performance", id: "p" }] } };
-        compare(Logic.setOption(perf, "top", "p", "gpu", false).list[0].settings, { gpu: false });
-        compare(Logic.setOption(perf, "top", "p", "gpu", "no").error, "settings.error.type");
+        const custom = { top: { widgets: [{ type: "window-title", id: "t", settings: { minWidth: 20 } }] } };
+        compare(Logic.setOption(custom, "top", "t", "minWidth", 80).list[0].settings, undefined);
     }
 
     function test_moveToBar() {

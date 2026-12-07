@@ -27,7 +27,7 @@ section "set"
 expect "set valid value" "$(ipc_config set accessibility.reducedMotion true)" "ok"
 expect "value applied" "$(ipc_config get accessibility.reducedMotion)" "true"
 wait_for "file written" test -s "$cfg"
-expect "file contains only the override" "$(jq -c . "$cfg")" '{"accessibility":{"reducedMotion":true},"version":1}'
+expect "file contains only the override" "$(jq -c . "$cfg")" '{"accessibility":{"reducedMotion":true},"version":2}'
 expect "unknown setting rejected" "$(ipc_config set nope 1)" 'error: unknown setting "nope"'
 expect "wrong type rejected" "$(ipc_config set accessibility.highContrast '"yes"')" 'error: "accessibility.highContrast" expects boolean, got string'
 expect "group rejected" "$(ipc_config set accessibility '{}')" 'error: "accessibility" is a group, set its settings individually'
@@ -48,6 +48,13 @@ expect "removed override returns to default" "$(ipc_config get accessibility.red
 expect "unknown key does not degrade" "$(ipc_config status)" "ready"
 expect "set keeps unknown keys" "$(ipc_config set accessibility.reducedMotion true)" "ok"
 wait_for "unknown key kept in file" bash -c "jq -e '.extra == 1 and .accessibility.reducedMotion == true' '$cfg'"
+
+section "migration 1 -> 2"
+printf '{ "version": 1, "bars": { "top": { "widgets": [{ "type": "clock", "id": "c", "settings": { "format": "hh:mm" } }] } } }\n' >"$cfg"
+wait_for "widget option lifted" get_is clock.format '"hh:mm"'
+expect "migrated file written on the next change" "$(ipc_config set accessibility.highContrast true)" "ok"
+wait_for "file migrated" bash -c "jq -e '.version == 2 and .clock.format == \"hh:mm\" and (.bars.top.widgets[0] | has(\"settings\") | not)' '$cfg'"
+expect "version 1 kept as a backup" "$(jq -c .version "$cfg.v1.bak")" "1"
 
 section "invalid values"
 printf '{ "version": 1, "accessibility": { "reducedMotion": "on", "highContrast": true } }\n' >"$cfg"

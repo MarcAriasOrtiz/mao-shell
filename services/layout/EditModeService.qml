@@ -192,8 +192,11 @@ Singleton {
     }
 
     function openSettings() {
+        const type = root.selected === null ? "" : (BarLogic.entries(ConfigService.values.bars, root.selected.edge).find(e => e.id === root.selected.id)?.type ?? "");
         root.leave();
-        SettingsService.openSection("widgetOptions", "");
+        // The widget's own section when it has options, else Bars.
+        const section = SettingsService.sectionForWidget(type);
+        SettingsService.openSection(section, "");
     }
 
     QtObject {

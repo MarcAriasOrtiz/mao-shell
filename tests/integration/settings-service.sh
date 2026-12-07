@@ -85,10 +85,11 @@ expect "add a second one" "$(ew left add clock ' null')" "ok"
 expect "added with free ids" "$(ids left)" '["end:clock-2","end:clock-3"]'
 expect "add a horizontal-only widget to a vertical bar" "$(ew left add window-title ' null')" "settings.error.widgetBar"
 expect "hide" "$(ew left shown clock-2 ' false')" "ok"
-expect "option" "$(ew left option clock-3 ' {"key": "format", "value": "HH:mm:ss"}')" "ok"
+expect "shared option is not the widget's" "$(ew left option clock-3 ' {"key": "format", "value": "HH:mm:ss"}')" "settings.error.unknown"
+expect "shared option in its section" "$(set_ clock.format '"HH:mm:ss"')" "ok"
 expect "option out of range" "$(ew top option window-title ' {"key": "maxWidth", "value": 5000}')" "settings.error.range"
 expect "move to another bar" "$(ew left bar clock-3 ' "bottom"')" "ok"
-expect "moved" "$(ipc config get bars.bottom.widgets | jq -c '.[-1]')" '{"type":"clock","id":"clock-3","section":"end","settings":{"format":"HH:mm:ss"}}'
+expect "moved" "$(ipc config get bars.bottom.widgets | jq -c '.[-1]')" '{"type":"clock","id":"clock-3","section":"end"}'
 expect "not to a bar it does not fit" "$(ew top bar window-title ' "right"')" "settings.error.widgetBar"
 expect "remove" "$(ew bottom remove clock-3 ' null')" "ok"
 expect "duplicate id refused" "$(set_ bars.left.widgets ' [{"type": "clock", "id": "media"}]')" "settings.error.widgetId"
