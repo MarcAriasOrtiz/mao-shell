@@ -326,7 +326,7 @@ A power button for the bars (top left by default, §9.1) that opens the power me
 
 ## P5-007 — Weather Widget
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P5-001
 
@@ -347,6 +347,7 @@ The current conditions icon and temperature in a bar; hovering opens the weather
 
 - `modules/bar/widgets/Weather.qml` (type `weather`, setting `temperature`): the condition icon and temperature; dimmed when the data is old or missing (unknown icon); its panel is the clock's `WeatherCard`. User request (2026-12-07): the weather as a widget of its own; the clock gets a `weather` setting (default true) to keep or drop the card in its panel. Unit: `tst_barSettingsLogic.qml` (clock options).
 - User feedback (2026-12-07, later): the clock's `weather` option becomes the global setting `weather.withClock` (Settings → Weather, "Join to the clock", default off), like the timer: `WeatherBadge` (icon and temperature, shared with the widget) before the hour and the card in the clock's panel.
+- User check (2026-12-07): weather widget and weather joined to the clock (before the hour, then the timer) accepted in the nested session with `--fake-weather`.
 
 ## P5-008 — Quick Utility Widgets
 
@@ -618,7 +619,7 @@ Local usage statistics (§33).
 
 ## P5-022 — Timer and Stopwatch in the Clock Panel
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-015
 
@@ -643,6 +644,7 @@ User request (2026-12-07): a countdown timer and a stopwatch in the clock panel 
 - User feedback (2026-12-07): a timer widget of its own (`Timer.qml`, type `timer`, its panel the same card, its time next to the icon) and a clock setting `timer` (default true) to keep the card in the clock's panel and the time next to the hour; Settings → Timer with the sound switch.
 - User feedback (2026-12-07, later): the per-clock `timer` option becomes the global setting `timer.withClock` (Settings → Timer, "Join to the clock", default off): the clock shows `TimerBadge` next to the hour and the card in its panel. A click on the badge (widget or clock) starts, pauses or resumes the timer (`TimerService.toggleTimer`, IPC `toggle`), a right click pins the panel. `timer.defaultMinutes` (default 5, 1-1439) is the duration a stopped timer takes. Integration: `timer-service.sh` (default followed while stopped, kept while running; click cycle).
 - User feedback (2026-12-07, later): joined to the clock the badge sits before the hour (after the weather), with its icon (first dropped, then asked back); the running time sits on a pill tinted with the palette's `accent` (Wallust), its text in the readable `text` tone (DESIGN_PATTERNS: accent is only guaranteed for indicators); dimmed when paused.
+- User check (2026-12-07): timer widget, joined to the clock with its icon, click to start, default duration, accent pill and the end notification and sound accepted in the nested session.
 
 ## P5-021 — Phase 5 Review and Completion
 

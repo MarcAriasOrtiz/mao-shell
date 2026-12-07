@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Timer and stopwatch: a countdown timer and a stopwatch in a widget of their own and, joined to the clock (Settings → Timer), before the hour and in its panel. A click on the timer icon starts, pauses or resumes it from the default duration (Settings → Timer, 5 minutes by default); the running time sits on a pill in the wallpaper's accent colour. When it ends: a notification and a short sound (can be turned off). Also over IPC (`timer`).
+- Weather: a bar widget of its own (condition icon and temperature, dimmed when the data is old or missing), and Settings → Weather → "Join to the clock" to show it before the hour and its card in the clock's panel.
 - Wallpaper selector: after choosing an image the selector goes at once, each bar slides back in from its side one after another, and the new colours sweep over the bars (top and bottom from their ends to the middle, left from the top, right from the bottom) instead of blending in place. With reduced motion the colours only blend.
 - Wallpapers: images added to the wallpaper folder get their thumbnail and Wallust palette in the background a few seconds later, without opening the selector (also those added while mao-shell was off, at start).
 - Wallpaper selector: choosing an image keeps it on screen as it is, fades the carousel and toolbar away and sets it at once (no awww transition, the carousel no longer scrolls back to the start); the bars come back with their colours as they were and only then blend to the new ones.
