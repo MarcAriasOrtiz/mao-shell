@@ -32,8 +32,8 @@ TestCase {
     function test_entriesInEditorOrder() {
         const rows = Logic.entries(bars, "top");
         compare(ids(rows), ["start:updates", "center:title", "center:ws", "end:clock"]);
-        compare(rows[3].settings, { format: "HH:mm" });
-        compare(rows[3].options, [{ key: "format", kind: "text", max: 32 }]);
+        compare(rows[3].settings, { format: "HH:mm", timer: true });
+        compare(rows[3].options, [{ key: "format", kind: "text", max: 32 }, { key: "timer", kind: "toggle" }]);
         compare(rows[1].options[0], { key: "maxWidth", kind: "number", min: 40, max: 1200 });
         // A missing id gets its default.
         compare(Logic.entries(bars, "right")[0].id, "right-0");

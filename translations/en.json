@@ -823,5 +823,11 @@
   "timer.left": "{time} left",
   "timer.progress": "Timer progress",
   "timer.done": "Time is up",
-  "timer.doneBody": "The {time} timer has ended."
+  "timer.doneBody": "The {time} timer has ended.",
+  "settings.widget.timer": "Timer and stopwatch",
+  "settings.widget.clock.timer": "Timer and stopwatch in its panel and next to the hour",
+  "settings.section.timer": "Timer",
+  "settings.section.timer.description": "The timer and stopwatch of the clock or of their own widget.",
+  "settings.field.timer.sound.label": "Sound when it ends",
+  "settings.field.timer.sound.description": "The system alarm rings when the timer reaches zero, besides the notification."
 }

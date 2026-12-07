@@ -68,6 +68,9 @@ const SECTIONS = [
         { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
         { path: "screenshot.copy", kind: "toggle" }
     ] },
+    { id: "timer", icon: "timer", fields: [
+        { path: "timer.sound", kind: "toggle" }
+    ] },
     { id: "icons", icon: "image", fields: [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.base", kind: "icons" }

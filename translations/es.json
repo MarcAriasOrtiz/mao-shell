@@ -823,5 +823,11 @@
   "timer.left": "Quedan {time}",
   "timer.progress": "Progreso del temporizador",
   "timer.done": "Se acabó el tiempo",
-  "timer.doneBody": "El temporizador de {time} ha terminado."
+  "timer.doneBody": "El temporizador de {time} ha terminado.",
+  "settings.widget.timer": "Temporizador y cronómetro",
+  "settings.widget.clock.timer": "Temporizador y cronómetro en su panel y junto a la hora",
+  "settings.section.timer": "Temporizador",
+  "settings.section.timer.description": "El temporizador y el cronómetro del reloj o de su propio widget.",
+  "settings.field.timer.sound.label": "Sonido al terminar",
+  "settings.field.timer.sound.description": "Suena la alarma del sistema cuando el temporizador llega a cero, además de la notificación."
 }

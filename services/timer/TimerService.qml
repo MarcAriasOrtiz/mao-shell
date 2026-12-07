@@ -36,6 +36,11 @@ Singleton {
     readonly property string stopwatchState: d.watchState
     readonly property real stopwatchMs: Logic.elapsed(d.accumulated, d.startedAt, d.watchState === "running", d.now)
 
+    // What the bars show: the running (or paused) timer's time left, else
+    // the stopwatch's, or "".
+    readonly property string shownTime: root.timerActive ? Logic.format(root.timerLeft)
+        : d.watchState !== "idle" ? Logic.format(root.stopwatchMs / 1000) : ""
+
     readonly property bool sound: ConfigService.values.timer?.sound ?? true
 
     readonly property var presets: Logic.PRESETS

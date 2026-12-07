@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
 import qs.components.text
@@ -14,6 +16,8 @@ import "clockLogic.js" as Logic
 //   format - Qt date/time format, default "HH:mm" (24-hour). Validated by
 //            clockLogic.js; an invalid format falls back to the default and
 //            logs a warning.
+//   timer  - true (default): the timer and stopwatch in its panel and their
+//            time next to the hour; false leaves them to the "timer" widget.
 // On a vertical bar each group is shown on its own line.
 //
 // Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
@@ -73,20 +77,22 @@ TextLabel {
             WeatherCard {}
 
             Rectangle {
+                visible: root.withTimer
                 width: 1
                 height: parent.height
                 color: ThemeService.border
             }
 
-            TimerCard {}
+            TimerCard {
+                visible: root.withTimer
+            }
         }
     }
 
     readonly property var checked: Logic.validateFormat(root.settings?.format)
     readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
-    // The running (or paused) timer's time left, else the stopwatch's, or "".
-    readonly property string counting: TimerService.timerActive ? TimerService.format(TimerService.timerLeft)
-        : TimerService.stopwatchState !== "idle" ? TimerService.format(TimerService.stopwatchMs / 1000) : ""
+    readonly property bool withTimer: root.settings?.timer !== false
+    readonly property string counting: root.withTimer ? TimerService.shownTime : ""
 
     text: {
         const time = root.vertical ? Logic.verticalText(root.formatted) : root.formatted;
