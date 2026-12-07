@@ -90,6 +90,9 @@ function optionsOf(type) {
             return { key: key, kind: "toggle" };
         if (typeof value === "number")
             return { key: key, kind: "number", min: Array.isArray(limit) ? limit[0] : 0, max: Array.isArray(limit) ? limit[1] : 9999 };
+        // A list of application ids (desktop entries), up to `limit` of them.
+        if (Array.isArray(value))
+            return { key: key, kind: "apps", max: typeof limit === "number" ? limit : 12 };
         return { key: key, kind: "text", max: typeof limit === "number" ? limit : 100 };
     });
 }
@@ -134,6 +137,13 @@ function optionError(type, key, value) {
         if (typeof value !== "number" || !Number.isInteger(value))
             return "settings.error.number";
         return value < option.min || value > option.max ? "settings.error.range" : "";
+    }
+    if (option.kind === "apps") {
+        if (!Array.isArray(value) || !value.every(id => typeof id === "string" && id.trim() !== "" && id.length <= 200))
+            return "settings.error.type";
+        if (new Set(value).size !== value.length)
+            return "settings.error.duplicate";
+        return value.length > option.max ? "settings.error.tooMany" : "";
     }
     if (typeof value !== "string" || value.trim() === "")
         return "settings.error.type";
@@ -226,7 +236,7 @@ function setOption(bars, edge, id, key, value) {
     if (error !== "")
         return fail(error);
     const settings = Object.assign({}, list[i].settings);
-    if (v === type.defaults[key])
+    if (JSON.stringify(v) === JSON.stringify(type.defaults[key]))
         delete settings[key];
     else
         settings[key] = v;

@@ -416,7 +416,7 @@ An icon for each running program, for either orientation: a click focuses it (or
 
 ## P5-010 — Quick Application Menu Widget
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P5-001
 
@@ -426,14 +426,19 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 
 **Acceptance criteria:**
 
-- [ ] Favourites chosen in its options from the installed applications; launched through `ApplicationService`.
-- [ ] Keyboard use; missing applications left out.
+- [x] Favourites chosen in its options from the installed applications; launched through `ApplicationService`.
+- [x] Keyboard use; missing applications left out.
 
 **Validation:**
 
 - Unit tests; nested run; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- `modules/bar/widgets/AppMenu.qml` (type `app-menu`, setting `apps`: desktop entry ids, up to 12; new icon `apps`): hovering shows `AppMenuCard.qml`, a click pins it. The card lists the chosen applications that are installed (others left out) with icon and name; click, Enter or Space launches through `ApplicationService.launch` and closes the panel; Up/Down or Tab move, and pinned, the first one takes the keyboard. Without favourites it offers to open Settings → Bars.
+- Widget options of a new kind `apps` (`barSettingsLogic.optionsOf` for list defaults; checked: strings, no duplicates, at most the limit; the empty default removes the setting) and `modules/settings/AppPicker.qml` in Settings → Bars: the chosen ones with move up and remove (not installed ones dimmed), and a search of installed applications to add more. `UtilityButton.takesClicks` leaves clicks to WidgetHost.
+- Unit: `tst_barSettingsLogic.qml` (`test_appsOption`).
+- Nested run (2026-12-07): favourites `kitty`, `firefox` and a missing id saved through `settings editWidget`; a duplicate refused; the panel and Settings → Bars opened without warnings.
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 
