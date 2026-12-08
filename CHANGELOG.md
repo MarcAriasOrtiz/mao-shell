@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bottom bar: a sound wave beside the media player while something plays. The bar gets thinner there and the wave rises from it in the bar's colour, blending into the wallpaper's accent toward the top, always under the windows. Settings → Sound wave: style (wave, travelling wave or bars), sides, height, how much the bar lowers, the colour gradient, lifting quiet sound, sensitivity and smoothing. Needs cava; nothing runs while no player plays or with reduced motion.
+
 - Settings: each bar widget with options has a section of its own (Clock, Workspaces, Performance, Sound, Network, Bluetooth, Keyboard, Open applications, Favourite applications; the weather and screenshot widgets' options in Weather and Screenshots), shared by every widget of that type. Settings → Bars only places widgets; widths are changed by dragging in edit mode. The configuration format moves to version 2: options saved per widget move to their section, and the old file is kept as `config.json.v1.bak` at the next change.
 - Bars: a favourite applications widget. Their icons in the bar launch them (or one button, as you choose), hovering lists them by name, and the keyboard works when it is pinned. They are chosen and ordered in Settings → Favourite applications.
 - Bars: an open applications widget, an icon per running program (or per window) on this monitor or all. A click focuses it or its next window, the focused one is marked with a line and the others with a dot per window, hovering lists its windows to pick one, and a middle click can close it after a confirmation (off by default). Icons grow in and out as windows open and close.

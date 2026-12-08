@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-012 → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -448,7 +448,7 @@ A button that opens a small menu of chosen applications (favourites) to launch q
 
 ## P5-011 — Audio Visualizer in the Bottom Bar
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-002
 
@@ -459,8 +459,9 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 **Acceptance criteria:**
 
 - [x] Audio from the system output through one capture (cava in raw mode, unless Quickshell's PipeWire gives the data), started only while shown and sound plays.
-- [ ] Wallust colours; options for style, sensitivity, height and intensity; can be off without hiding the bar.
+- [x] Wallust colours; options for style, sensitivity, height and intensity; can be off without hiding the bar.
 - [x] CPU cost measured and acceptable.
+- [x] User check (2026-12-08).
 
 **Validation:**
 
@@ -474,7 +475,11 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 - Settings → Sound wave: on/off, sides (both, left, right), height (4-60 px), sensitivity (10-300 %), smoothing (0-100). Reduced motion or animations off: no wave, cava stopped.
 - Unit: `tst_visualizerLogic.qml`, `tst_waveLogic.qml`, `tst_settingsLogic.qml` (catalogue).
 - Nested run (2026-12-07): with the user's own music playing, `visualizer status` showed cava running with changing peaks; no warnings. The look is left for the user check.
-- Open (2026-12-07): the user does not see the wave in the nested session. An offscreen render of `wave.frag` alone (qmltestrunner, all values 1, red colour) drew nothing although the shader compiled (status 1): the shader or its uniforms (std140 layout, names `size`/`color`, vec4 array emulation) must be checked first, then the item's place and size in BarFrame.
+- Fixed (2026-12-08): the wave never drew because `wave.frag`'s GLSL ES 100 build failed on this machine's OpenGL ES driver (NVIDIA: integer `clamp` and int/float mixing), logged as "Failed to build graphics pipeline state" on every frame. The shader now uses only float arithmetic. The offscreen test proved nothing: offscreen, Qt draws no ShaderEffect at all, not even a plain red one.
+- Redesign (user, 2026-12-08, after trying several looks): the wave is drawn on its own layer surface under the windows (`waveWindow`, layer Bottom, the frame's namespace for the same blur, no input), so it never covers a window; while sound plays the bottom bar gets thinner beside the player (`visualizer.lower`, 0-90 % of its thickness, default 60; the hole's border is cut down by `waveLogic.dip`, animated) and the wave starts from there, back to the border at the regions' ends. Styles: `wave` (default; a smooth curve through the spectrum, mirrored on both sides of the player, after Cavasik's wave mode, own code), `ripple` (the border as a sound line going up and down, waves travelling away from the player from a 32-value loudness history, smooth between cava frames with a FrameAnimation) and `bars` (rounded bars). The fill blends from the frame's colour to the palette's accent toward the top (`visualizer.gradient`); "Lift quiet sound" (`visualizer.boost`) normalises by a running peak; height default 32 px. No hover bulge on the bottom bar while the wave shows (its shape showed through).
+- Fixed (2026-12-08): changing sensitivity or smoothing stopped cava for good (it was started again before the old process had exited); now it starts again from `onExited`. Checked in the nested run with four quick changes through IPC.
+- Nested run (2026-12-08) with the user's own sound: every style drawn, a test window (kitty in the nested session) covers the wave, captured with grim on the nested output only. CPU over 8 s, nested session with music: quickshell 11-15 % with the wave off, 15-22 % on (about 4-7 points for the wave), cava about 2.5 %.
+- Unit: `tst_visualizerLogic.qml` (+gain), `tst_waveLogic.qml` (+dip, phase, dipShare). Full `check.sh`: 78 passed.
 
 ## P5-012 — Design Pass by Section
 
@@ -686,6 +691,27 @@ User request (2026-12-07): a countdown timer and a stopwatch in the clock panel 
 - User feedback (2026-12-07, later): the per-clock `timer` option becomes the global setting `timer.withClock` (Settings → Timer, "Join to the clock", default off): the clock shows `TimerBadge` next to the hour and the card in its panel. A click on the badge (widget or clock) starts, pauses or resumes the timer (`TimerService.toggleTimer`, IPC `toggle`), a right click pins the panel. `timer.defaultMinutes` (default 5, 1-1439) is the duration a stopped timer takes. Integration: `timer-service.sh` (default followed while stopped, kept while running; click cycle).
 - User feedback (2026-12-07, later): joined to the clock the badge sits before the hour (after the weather), with its icon (first dropped, then asked back); the running time sits on a pill tinted with the palette's `accent` (Wallust), its text in the readable `text` tone (DESIGN_PATTERNS: accent is only guaranteed for indicators); dimmed when paused.
 - User check (2026-12-07): timer widget, joined to the clock with its icon, click to start, default duration, accent pill and the end notification and sound accepted in the nested session.
+
+## P5-023 — Circular Sound Ring on the Volume Widget
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P5-011
+
+**Description:**
+
+User request (2026-12-08): the volume widget on the side bars gets a circular visualizer, a ring around its icon that moves with the sound, using the same audio data as the bottom bar's wave (VisualizerService, one cava). Idea taken from Cavasik's circle modes; drawn with our own shader, no code copied (Cavasik is GPL-3).
+
+**Acceptance criteria:**
+
+- [ ] A ring around the volume icon on the side bars, from VisualizerService's values; no second capture.
+- [ ] Wallust colours; on/off setting; nothing moves with reduced motion or animations off, and nothing runs while no sound plays.
+- [ ] The widget's clicks, wheel and keyboard keep working; the ring takes no input.
+- [ ] CPU cost measured and acceptable.
+
+**Validation:**
+
+- Unit tests of any new logic; nested run with sound; CPU measured; user check.
 
 ## P5-021 — Phase 5 Review and Completion
 

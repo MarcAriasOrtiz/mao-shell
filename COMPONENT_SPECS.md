@@ -728,14 +728,15 @@ Default:
 - Fluid wave-like movement.
 - Subtle appearance.
 - CAVA-style bars on both sides of the media player (user decision, 2026-12-03), drawn as part of the bottom bar's own shape, so the bar itself seems to move with the sound (user decision, 2026-12-06).
+- By default a smooth wave of the sound's frequencies; while sound plays the bottom bar gets thinner beside the player and the wave rises from there, in the bar's colour blending into the palette's accent toward the top. The wave stays under the windows. Other styles: a travelling wave and bars (user decisions, 2026-12-08).
 - Wallust-compatible colours.
 
 Configurable:
 
 - Visualization style.
 - Sensitivity.
-- Height.
-- Intensity.
+- Height, and how much thinner the bottom bar gets while sound plays.
+- Intensity (lifting quiet sound) and the colour gradient.
 - Animation behaviour.
 
 The visualizer remains idle when no sound is playing.
