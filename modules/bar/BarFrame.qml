@@ -198,8 +198,16 @@ PanelWindow {
             const media = root.widgets.bottom.find(w => w.type === "media");
             const host = media ? bottomEdge.findHost(media.id) : null;
             const at = host !== null && host.visible ? host.mapToItem(root.contentItem, 0, 0) : null;
+            let gapLeft = at !== null ? at.x : NaN, gapRight = at !== null ? at.x + host.width : NaN;
+            // A panel open on the bottom bar is wider than its widget: the
+            // wave and the lowered border leave its whole width free.
+            const p = root.panelRect;
+            if (panel.edge === "bottom" && p.width > 0) {
+                gapLeft = Number.isFinite(gapLeft) ? Math.min(gapLeft, p.x) : p.x;
+                gapRight = Number.isFinite(gapRight) ? Math.max(gapRight, p.x + p.width) : p.x + p.width;
+            }
             const regs = Wave.regions(root.inner.x + root.bottomLeftRadius, root.inner.x + root.inner.width - root.bottomRightRadius,
-                at !== null ? at.x : NaN, at !== null ? at.x + host.width : NaN, wave.settings.sides ?? "both", ThemeService.spacingMd)
+                gapLeft, gapRight, wave.settings.sides ?? "both", ThemeService.spacingMd)
                 .map(r => ({ a: Math.round(r.a), b: Math.round(r.b), toward: r.toward }));
             // Only a real change: the hole's outline is rebuilt with them.
             if (JSON.stringify(regs) !== JSON.stringify(wave.regions))
@@ -218,6 +226,9 @@ PanelWindow {
             }
             function onWidgetsChanged() {
                 Qt.callLater(wave.place);
+            }
+            function onPanelRectChanged() {
+                wave.place();
             }
         }
 
