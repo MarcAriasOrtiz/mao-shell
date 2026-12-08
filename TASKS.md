@@ -483,7 +483,7 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 
 ## P5-012 — Design Pass by Section
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P5-001 to P5-005
 
