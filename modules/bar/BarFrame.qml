@@ -174,8 +174,11 @@ PanelWindow {
         // While the sound runs the bar is lower beside the player, so the
         // wave starts lower and moves more (the hole's border is cut down:
         // waveLogic.dip); it goes down and back up smoothly.
-        property real dip: VisualizerService.running ? Math.round(root.bottomShown * Wave.dipShare(wave.settings.lower)) : 0
-        readonly property bool shown: VisualizerService.running || wave.dip > 0
+        // The sound runs for this wave (cava may also run only for the audio
+        // panel's ring while the wave is off).
+        readonly property bool live: VisualizerService.running && VisualizerService.enabled
+        property real dip: wave.live ? Math.round(root.bottomShown * Wave.dipShare(wave.settings.lower)) : 0
+        readonly property bool shown: wave.live || wave.dip > 0
 
         Behavior on dip {
             MoveAnimation {
@@ -233,7 +236,7 @@ PanelWindow {
         }
 
         FrameAnimation {
-            running: VisualizerService.running && wave.ripple && wave.regions.length > 0
+            running: wave.live && wave.ripple && wave.regions.length > 0
             onTriggered: wave.clock = VisualizerService.frames
                 + Math.min(1, Math.max(0, (Date.now() - VisualizerService.frameTime) * VisualizerService.framerate / 1000))
         }

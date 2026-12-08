@@ -8,12 +8,14 @@ import qs.services.media
 import qs.services.theme
 import "visualizerLogic.js" as Logic
 
-// Audio wave of the bottom bar (P5-011): the system output's spectrum from
-// one cava process (PipeWire input, raw ASCII output, BARS values per
-// frame at FRAMERATE). cava runs only while it is wanted: the setting
-// `visualizer.enabled`, full motion (none with reduced motion or animations
-// off), a bottom bar showing it (acquire/release, VisualizerConsumer) and a
-// media player playing. Without cava nothing runs and `available` is false.
+// Sound data for the bottom bar's wave (P5-011) and the audio panel's ring
+// (P5-023): the system output's spectrum from one cava process (PipeWire
+// input, raw ASCII output, BARS values per frame at FRAMERATE). cava runs
+// only while it is wanted: full motion (none with reduced motion or
+// animations off), something showing it (acquire/release,
+// VisualizerConsumer: the wave only with `visualizer.enabled`, the ring
+// with `audio.ring`) and a media player playing. Without cava nothing runs
+// and `available` is false.
 //
 //   values: BARS numbers 0..1 (all 0 while stopped); history: the last
 //   HISTORY loudness values 0..1, newest first; frames: frames received,
@@ -28,7 +30,9 @@ Singleton {
     readonly property var settings: ConfigService.values.visualizer ?? ({})
     readonly property bool enabled: root.settings.enabled ?? true
     readonly property bool playing: MediaService.players.some(p => p.state === "playing")
-    readonly property bool wanted: root.enabled && ThemeService.moving && Object.keys(d.consumers).length > 0 && root.playing && d.cava !== false
+    // `enabled` is the bottom bar's wave setting: its consumer checks it, so
+    // other consumers (the audio panel's ring) work with the wave off.
+    readonly property bool wanted: ThemeService.moving && Object.keys(d.consumers).length > 0 && root.playing && d.cava !== false
     readonly property bool running: proc.running
     readonly property bool available: d.cava === true
     readonly property var values: d.values

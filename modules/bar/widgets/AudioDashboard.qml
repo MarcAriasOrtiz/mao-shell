@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import Quickshell
 import QtQuick
 import qs.components.buttons
 import qs.components.controls
@@ -11,6 +12,12 @@ import "audioWidgetLogic.js" as Logic
 
 // Audio dashboard (COMPONENT_SPECS.md §11.3): output dial, input slider, mute
 // and device selection. It shows what AudioService reports and only asks.
+//
+// Sound ring (P5-023, Settings → Sound: "Volume dial", "Sound ring"): while
+// sound plays, a ring inside the output dial moves with it (ring.frag, the
+// same cava data as the bottom bar's wave), in the palette's accent, under
+// the dial's number and icon; without the dial it takes the dial's place.
+// It takes no input.
 Column {
     id: root
 
@@ -72,13 +79,56 @@ Column {
         }
 
         Item {
+            id: output
+
+            // Settings → Sound: the volume dial and the sound ring, each can
+            // be off. Without the dial the ring takes its whole place; with
+            // neither, only the number and the mute button stay.
+            readonly property bool showDial: ConfigService.values.audio?.dial ?? true
+            readonly property bool showRing: ConfigService.values.audio?.ring ?? true
+
             width: root.contentWidth
-            height: dial.height
+            height: output.showDial || output.showRing ? dial.height : bare.implicitHeight
             visible: AudioService.sink !== null
+
+            // The ring's consumer of the sound data, while the panel is open.
+            VisualizerConsumer {
+                active: output.showRing
+            }
+
+            ShaderEffect {
+                id: ring
+
+                readonly property color accentColor: ThemeService.accent
+
+                function four(k: int): vector4d {
+                    const v = VisualizerService.values;
+                    return Qt.vector4d(v[k] ?? 0, v[k + 1] ?? 0, v[k + 2] ?? 0, v[k + 3] ?? 0);
+                }
+
+                visible: VisualizerService.running && output.showRing
+                anchors.centerIn: dial
+                // Inside the dial's arc, round its number and icon; the
+                // dial's whole place without it.
+                width: output.showDial ? 2 * (dial.arcRadius - dial.thickness / 2 - 3) : dial.width
+                height: width
+                property size size: Qt.size(width, height)
+                property real base: width * 0.3
+                property real amp: width / 2 - 1.5 - base
+                property vector4d color: Qt.vector4d(accentColor.r, accentColor.g, accentColor.b, 1)
+                property vector4d v0: four(0)
+                property vector4d v1: four(4)
+                property vector4d v2: four(8)
+                property vector4d v3: four(12)
+                property vector4d v4: four(16)
+                property vector4d v5: four(20)
+                fragmentShader: `file://${Quickshell.shellPath("assets/shaders/ring.frag.qsb")}`
+            }
 
             Dial {
                 id: dial
 
+                visible: output.showDial
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 168
                 height: 168
@@ -95,10 +145,33 @@ Column {
                 }
             }
 
+            // Without the dial: its number and mute button alone.
+            Column {
+                id: bare
+
+                visible: !output.showDial
+                anchors.centerIn: output.showRing ? dial : parent
+                spacing: ThemeService.spacingSm
+
+                TextLabel {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: "lg"
+                    mono: true
+                    text: `${Logic.percent(AudioService.sink)} %`
+                }
+
+                IconButton {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    icon: Logic.outputIcon(AudioService.sink)
+                    label: TranslationService.tr(AudioService.sink?.muted ? "audio.unmute" : "audio.mute")
+                    onClicked: AudioService.toggleMute("sink")
+                }
+            }
+
             TextLabel {
                 anchors.horizontalCenter: dial.horizontalCenter
-                anchors.bottom: dial.bottom
-                visible: AudioService.sink?.muted ?? false
+                anchors.bottom: output.showDial || output.showRing ? dial.bottom : bare.bottom
+                visible: (AudioService.sink?.muted ?? false) && (output.showDial || output.showRing)
                 text: TranslationService.tr("audio.muted")
                 size: "sm"
                 tone: "muted"

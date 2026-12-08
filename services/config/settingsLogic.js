@@ -88,6 +88,8 @@ const SECTIONS = [
         { path: "audio.output", kind: "toggle" },
         { path: "audio.input", kind: "toggle" },
         { path: "audio.percent", kind: "toggle" },
+        { path: "audio.dial", kind: "toggle" },
+        { path: "audio.ring", kind: "toggle" },
         { path: "audio.step", kind: "number", min: 1, max: 20, step: 1, unit: "%" }
     ] },
     { id: "visualizer", icon: "music", fields: [
