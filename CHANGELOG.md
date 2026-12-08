@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Sound panel: a ring inside the volume wheel moves with the sound, in the wallpaper's accent. Settings → Sound can hide the volume wheel (the ring then takes its place) and the ring.
+
 - Bottom bar: a sound wave beside the media player while something plays. The bar gets thinner there and the wave rises from it in the bar's colour, blending into the wallpaper's accent toward the top, always under the windows. Settings → Sound wave: style (wave, travelling wave or bars), sides, height, how much the bar lowers, the colour gradient, lifting quiet sound, sensitivity and smoothing. Needs cava; nothing runs while no player plays or with reduced motion.
 
 - Settings: each bar widget with options has a section of its own (Clock, Workspaces, Performance, Sound, Network, Bluetooth, Keyboard, Open applications, Favourite applications; the weather and screenshot widgets' options in Weather and Screenshots), shared by every widget of that type. Settings → Bars only places widgets; widths are changed by dragging in edit mode. The configuration format moves to version 2: options saved per widget move to their section, and the old file is kept as `config.json.v1.bak` at the next change.

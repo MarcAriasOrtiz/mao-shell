@@ -692,26 +692,32 @@ User request (2026-12-07): a countdown timer and a stopwatch in the clock panel 
 - User feedback (2026-12-07, later): joined to the clock the badge sits before the hour (after the weather), with its icon (first dropped, then asked back); the running time sits on a pill tinted with the palette's `accent` (Wallust), its text in the readable `text` tone (DESIGN_PATTERNS: accent is only guaranteed for indicators); dimmed when paused.
 - User check (2026-12-07): timer widget, joined to the clock with its icon, click to start, default duration, accent pill and the end notification and sound accepted in the nested session.
 
-## P5-023 — Circular Sound Ring on the Volume Widget
+## P5-023 — Sound Ring in the Volume Wheel
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-011
 
 **Description:**
 
-User request (2026-12-08): the volume widget on the side bars gets a circular visualizer, a ring around its icon that moves with the sound, using the same audio data as the bottom bar's wave (VisualizerService, one cava). Idea taken from Cavasik's circle modes; drawn with our own shader, no code copied (Cavasik is GPL-3).
+User request (2026-12-08): the sound panel's volume wheel (the output dial) gets a circular visualizer, a ring that moves with the sound, using the same audio data as the bottom bar's wave (VisualizerService, one cava). Idea taken from Cavasik's circle modes; drawn with our own shader, no code copied (Cavasik is GPL-3). (A first try put the ring round the bar's speaker icon; the user meant the panel's wheel, so it was moved there.)
 
 **Acceptance criteria:**
 
-- [ ] A ring around the volume icon on the side bars, from VisualizerService's values; no second capture.
-- [ ] Wallust colours; on/off setting; nothing moves with reduced motion or animations off, and nothing runs while no sound plays.
-- [ ] The widget's clicks, wheel and keyboard keep working; the ring takes no input.
+- [x] A ring inside the audio panel's output dial, from VisualizerService's values; no second capture.
+- [x] Wallust colours (the palette's accent); on/off settings for the ring and the volume wheel (Settings → Sound: `audio.ring`, `audio.dial`; without the wheel the ring takes its place); nothing moves with reduced motion or animations off, and nothing runs while no sound plays.
+- [x] The dial's drag, keys and mute button keep working; the ring takes no input (a ShaderEffect under the dial).
 - [ ] CPU cost measured and acceptable.
+- [ ] User check.
 
 **Validation:**
 
-- Unit tests of any new logic; nested run with sound; CPU measured; user check.
+- Nested run with sound; CPU measured; user check.
+
+**Evidence:**
+
+- `assets/shaders/ring.frag`: radius from the 24 spectrum values round the circle (lowest at the top, mirrored), a soft fill from the quiet circle out to the line. `AudioDashboard.qml`: the ring under the dial (inside its arc), a `VisualizerConsumer` while the panel is open. Settings → Sound: "Volume dial" (`audio.dial`) and "Sound ring" (`audio.ring`), both on by default. The bottom bar's wave setting (`visualizer.enabled`) now only gates the wave's own consumer, so the ring works with the wave off (user report, fixed and checked in the nested run).
+- Nested run (2026-12-08) with the user's sound: the panel opened through IPC, the ring drawn and changing between captures, also without the wheel, with neither (number and mute only) and with the bar's wave off; no warnings. Full `check.sh`: 79 passed. User: likes it; CPU still to measure.
 
 ## P5-021 — Phase 5 Review and Completion
 
