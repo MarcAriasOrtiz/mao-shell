@@ -700,6 +700,8 @@ Include:
 
 Use a circular volume dial rather than a conventional slider for the primary output volume control.
 
+Inside the dial, a sound ring moves with the audio (the visualizer's data, §12; the palette's accent; still with reduced motion and while nothing plays). Settings → Sound can hide the dial (`audio.dial`; the ring then takes its place) and the ring (`audio.ring`), both shown by default.
+
 Hover must never change audio state.
 
 ---

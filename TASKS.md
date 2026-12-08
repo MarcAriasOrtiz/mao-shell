@@ -694,7 +694,7 @@ User request (2026-12-07): a countdown timer and a stopwatch in the clock panel 
 
 ## P5-023 — Sound Ring in the Volume Wheel
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-011
 
@@ -707,8 +707,8 @@ User request (2026-12-08): the sound panel's volume wheel (the output dial) gets
 - [x] A ring inside the audio panel's output dial, from VisualizerService's values; no second capture.
 - [x] Wallust colours (the palette's accent); on/off settings for the ring and the volume wheel (Settings → Sound: `audio.ring`, `audio.dial`; without the wheel the ring takes its place); nothing moves with reduced motion or animations off, and nothing runs while no sound plays.
 - [x] The dial's drag, keys and mute button keep working; the ring takes no input (a ShaderEffect under the dial).
-- [ ] CPU cost measured and acceptable.
-- [ ] User check.
+- [x] CPU cost measured and acceptable.
+- [x] User check.
 
 **Validation:**
 
@@ -718,6 +718,7 @@ User request (2026-12-08): the sound panel's volume wheel (the output dial) gets
 
 - `assets/shaders/ring.frag`: radius from the 24 spectrum values round the circle (lowest at the top, mirrored), a soft fill from the quiet circle out to the line. `AudioDashboard.qml`: the ring under the dial (inside its arc), a `VisualizerConsumer` while the panel is open. Settings → Sound: "Volume dial" (`audio.dial`) and "Sound ring" (`audio.ring`), both on by default. The bottom bar's wave setting (`visualizer.enabled`) now only gates the wave's own consumer, so the ring works with the wave off (user report, fixed and checked in the nested run).
 - Nested run (2026-12-08) with the user's sound: the panel opened through IPC, the ring drawn and changing between captures, also without the wheel, with neither (number and mute only) and with the bar's wave off; no warnings. Full `check.sh`: 79 passed. User: likes it; CPU still to measure.
+- CPU (2026-12-08, nested run with the user's music, 20 s samples, two rounds): quickshell 16.4 / 16.2 % with the panel open and the ring on, 11.1 / 10.6 % with the ring off, 10.5 / 10.2 % with the panel closed: about 5.5 points, only while the panel is open; cava 2.6 % (one capture, 30 fps). User: cost and ring accepted; COMPONENT_SPECS §11.3 updated.
 
 ## P5-021 — Phase 5 Review and Completion
 
