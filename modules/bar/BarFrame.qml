@@ -97,8 +97,10 @@ PanelWindow {
         id: bulge
 
         readonly property real total: Logic.perimeterLength(root.holeSegments)
-        // Where the pointer is along the border, or NaN.
+        // Where the pointer is along the border, or NaN. Not on the bottom bar
+        // while the audio wave shows: its shape would show through the wave.
         readonly property real target: root.pointedBar !== null && !root.editing && root.bulgeSize.on
+            && !(root.pointedBar === root.bottomEdge && wave.shown)
             ? Logic.nearestOnPerimeter(root.holeSegments, root.pointedBar.pointerAt.x, root.pointedBar.pointerAt.y) : NaN
         // Not wrapped: it moves the short way round from where it is.
         property real center: 0
@@ -108,8 +110,10 @@ PanelWindow {
         readonly property real amplitude: bulge.presence * root.bulgeSize.amplitude
         property bool snap: true
         // The open panel takes the swelling's place: it grows out of it.
-        readonly property var points: Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half,
-            bulge.amplitude * Math.max(0, 1 - panel.openness), root.panelTab)
+        // The bottom border is lowered where the audio wave runs, so the bar
+        // can shrink below it (wave.dip).
+        readonly property var points: Wave.dip(Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half,
+            bulge.amplitude * Math.max(0, 1 - panel.openness), root.panelTab), root.inner.y + root.inner.height, wave.regions, wave.dip)
             .map(p => Qt.point(p.x, p.y))
 
         // Where the swelling is now, and how far it has grown (0 to about 1).
@@ -150,10 +154,11 @@ PanelWindow {
 
     // The audio wave (P5-011, VisualizerService, Settings → Sound wave): the
     // bottom border rises with the music beside the media widget (or the
-    // middle of the bar), on the sides chosen. Drawn on the GPU (wave.frag)
-    // just above the bottom bar, in the frame's colour with the palette's
-    // accent over it, so the frame itself is not rebuilt for every frame of
-    // sound. Only while the bottom bar shows and cava runs.
+    // middle of the bar), on the sides chosen, from a lowered border (the bar
+    // is thinner there while the sound runs). Drawn on the GPU (wave.frag) on
+    // its own surface under the windows (waveWindow), in the frame's colour so
+    // it reads as the bar itself, while the frame's shape changes only when
+    // the regions or the dip do. Only while the bottom bar shows and cava runs.
     VisualizerConsumer {
         active: VisualizerService.enabled && !root.editing && bottomEdge.visible
     }
@@ -162,25 +167,47 @@ PanelWindow {
         id: wave
 
         readonly property var settings: VisualizerService.settings
-        readonly property real rise: VisualizerService.running ? Math.max(4, Math.min(60, wave.settings.height ?? 16)) : 0
+        readonly property real rise: Math.max(4, Math.min(60, wave.settings.height ?? 32))
+        readonly property string style: ["wave", "bars", "ripple"].includes(wave.settings.style) ? wave.settings.style : "wave"
+        readonly property bool bars: wave.style === "bars"
+        readonly property bool ripple: wave.style === "ripple"
+        // While the sound runs the bar is lower beside the player, so the
+        // wave starts lower and moves more (the hole's border is cut down:
+        // waveLogic.dip); it goes down and back up smoothly.
+        property real dip: VisualizerService.running ? Math.round(root.bottomShown * Wave.dipShare(wave.settings.lower)) : 0
+        readonly property bool shown: VisualizerService.running || wave.dip > 0
+
+        Behavior on dip {
+            MoveAnimation {
+                speed: "slow"
+            }
+        }
+        // cava frames with the fraction since the last one, every frame
+        // drawn while the wave moves (smooth between cava's 30 per second).
+        property real clock: 0
         // Where it runs: beside the media widget, found again when the bar's
         // widgets or size change.
         property var regions: []
 
         function place() {
-            if (wave.rise <= 0) {
-                wave.regions = [];
+            if (!wave.shown) {
+                if (wave.regions.length > 0)
+                    wave.regions = [];
                 return;
             }
             const media = root.widgets.bottom.find(w => w.type === "media");
             const host = media ? bottomEdge.findHost(media.id) : null;
             const at = host !== null && host.visible ? host.mapToItem(root.contentItem, 0, 0) : null;
-            wave.regions = Wave.regions(root.inner.x + root.bottomLeftRadius, root.inner.x + root.inner.width - root.bottomRightRadius,
-                at !== null ? at.x : NaN, at !== null ? at.x + host.width : NaN, wave.settings.sides ?? "both", ThemeService.spacingMd);
+            const regs = Wave.regions(root.inner.x + root.bottomLeftRadius, root.inner.x + root.inner.width - root.bottomRightRadius,
+                at !== null ? at.x : NaN, at !== null ? at.x + host.width : NaN, wave.settings.sides ?? "both", ThemeService.spacingMd)
+                .map(r => ({ a: Math.round(r.a), b: Math.round(r.b), toward: r.toward }));
+            // Only a real change: the hole's outline is rebuilt with them.
+            if (JSON.stringify(regs) !== JSON.stringify(wave.regions))
+                wave.regions = regs;
         }
 
         visible: false
-        onRiseChanged: wave.place()
+        onShownChanged: wave.place()
         Component.onCompleted: wave.place()
 
         Connections {
@@ -194,12 +221,104 @@ PanelWindow {
             }
         }
 
+        FrameAnimation {
+            running: VisualizerService.running && wave.ripple && wave.regions.length > 0
+            onTriggered: wave.clock = VisualizerService.frames
+                + Math.min(1, Math.max(0, (Date.now() - VisualizerService.frameTime) * VisualizerService.framerate / 1000))
+        }
+
         // The media widget's size changes with the track.
         Timer {
             interval: 1000
             repeat: true
-            running: wave.rise > 0
+            running: wave.shown
             onTriggered: wave.place()
+        }
+    }
+
+    // The audio wave's own surface, under the windows (layer Bottom): the
+    // wave never covers a window. The frame above keeps the bar's lowered
+    // border (wave.dip), so the wave shows through it there. Same namespace
+    // as the frame, so the compositor blurs it the same way. Takes no input.
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        // qmllint enable uncreatable-type
+        id: waveWindow
+
+        screen: root.screenScope.screen
+        visible: wave.regions.length > 0
+        anchors {
+            bottom: true
+            left: true
+            right: true
+        }
+        // From the wave's highest point down to the screen's bottom edge.
+        implicitHeight: Math.max(1, Math.ceil(root.bottomShown + wave.rise))
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.namespace: "mao-shell-frame"
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        // The audio wave: the bottom bar itself rising, in the frame's colour,
+        // from the bottom border up to its largest rise.
+        ShaderEffect {
+            readonly property var values: VisualizerService.values
+            readonly property color surfaceColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
+            readonly property color accentColor: ThemeService.accent
+
+            function region(i: int): vector4d {
+                const r = wave.regions[i];
+                return r ? Qt.vector4d(r.a - x, r.b - x, r.toward === "b" ? 1 : 0,
+                    Wave.phase(wave.clock, r.a, r.b, VisualizerService.history.length, Wave.WAVELENGTH)) : Qt.vector4d(0, 0, 0, 0);
+            }
+            function hist(k: int): vector4d {
+                const h = VisualizerService.history;
+                return Qt.vector4d(h[k] ?? 0, h[k + 1] ?? 0, h[k + 2] ?? 0, h[k + 3] ?? 0);
+            }
+            function four(k: int): vector4d {
+                const v = values;
+                return Qt.vector4d(v[k] ?? 0, v[k + 1] ?? 0, v[k + 2] ?? 0, v[k + 3] ?? 0);
+            }
+
+            visible: wave.regions.length > 0
+            x: root.inner.x
+            y: 0
+            width: root.inner.width
+            height: wave.rise + wave.dip
+            property size size: Qt.size(width, height)
+            property vector4d first: region(0)
+            property vector4d second: region(1)
+            property real rise: wave.rise
+            property real dip: wave.dip
+            // The frame's own colour, premultiplied: the wave is the bar itself
+            // rising.
+            property vector4d color: Qt.vector4d(surfaceColor.r * surfaceColor.a, surfaceColor.g * surfaceColor.a,
+                surfaceColor.b * surfaceColor.a, surfaceColor.a)
+            // The palette's accent at the top, nearly opaque, premultiplied.
+            property vector4d accent: Qt.vector4d(accentColor.r * 0.9, accentColor.g * 0.9, accentColor.b * 0.9, 0.9)
+            property real gradient: (wave.settings.gradient ?? true) ? 1 : 0
+            property vector4d v0: four(0)
+            property vector4d v1: four(4)
+            property vector4d v2: four(8)
+            property vector4d v3: four(12)
+            property vector4d v4: four(16)
+            property vector4d v5: four(20)
+            property vector4d h0: hist(0)
+            property vector4d h1: hist(4)
+            property vector4d h2: hist(8)
+            property vector4d h3: hist(12)
+            property vector4d h4: hist(16)
+            property vector4d h5: hist(20)
+            property vector4d h6: hist(24)
+            property vector4d h7: hist(28)
+            property real shift: Math.max(0, Math.min(1, wave.clock - VisualizerService.frames))
+            property real style: wave.ripple ? 2 : wave.bars ? 1 : 0
+            property real barWidth: Wave.BAR_WIDTH
+            property real barGap: Wave.BAR_GAP
+            property real wavelength: Wave.WAVELENGTH
+            fragmentShader: `file://${Quickshell.shellPath("assets/shaders/wave.frag.qsb")}`
         }
     }
 
@@ -348,47 +467,6 @@ PanelWindow {
                     path: bulge.points
                 }
             }
-        }
-
-        // The audio wave: the frame's colour with the accent over it, from
-        // the bottom border up to its largest rise.
-        ShaderEffect {
-            readonly property var values: VisualizerService.values
-            readonly property color surfaceColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
-            readonly property color accentColor: ThemeService.accent
-
-            function region(i: int): vector4d {
-                const r = wave.regions[i];
-                return r ? Qt.vector4d(r.a - x, r.b - x, r.toward === "b" ? 1 : 0, 1) : Qt.vector4d(0, 0, 0, 0);
-            }
-            function four(k: int): vector4d {
-                const v = values;
-                return Qt.vector4d(v[k] ?? 0, v[k + 1] ?? 0, v[k + 2] ?? 0, v[k + 3] ?? 0);
-            }
-
-            visible: wave.regions.length > 0
-            x: root.inner.x
-            y: root.inner.y + root.inner.height - wave.rise
-            width: root.inner.width
-            height: wave.rise
-            property size size: Qt.size(width, height)
-            property vector4d first: region(0)
-            property vector4d second: region(1)
-            property real rise: wave.rise
-            // The accent at half strength over the frame's colour, premultiplied.
-            property vector4d color: {
-                const a = 0.5, sa = surfaceColor.a;
-                const outA = a + sa * (1 - a);
-                return Qt.vector4d(accentColor.r * a + surfaceColor.r * sa * (1 - a), accentColor.g * a + surfaceColor.g * sa * (1 - a),
-                    accentColor.b * a + surfaceColor.b * sa * (1 - a), outA);
-            }
-            property vector4d v0: four(0)
-            property vector4d v1: four(4)
-            property vector4d v2: four(8)
-            property vector4d v3: four(12)
-            property vector4d v4: four(16)
-            property vector4d v5: four(20)
-            fragmentShader: `file://${Quickshell.shellPath("assets/shaders/wave.frag.qsb")}`
         }
 
         // Widgets keep the bar's full size and slide with the shown thickness;

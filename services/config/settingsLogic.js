@@ -92,8 +92,12 @@ const SECTIONS = [
     ] },
     { id: "visualizer", icon: "music", fields: [
         { path: "visualizer.enabled", kind: "toggle" },
+        { path: "visualizer.style", kind: "choice", options: ["wave", "ripple", "bars"] },
         { path: "visualizer.sides", kind: "choice", options: ["both", "left", "right"] },
         { path: "visualizer.height", kind: "number", min: 4, max: 60, step: 1, unit: "px", slider: true },
+        { path: "visualizer.lower", kind: "number", min: 0, max: 90, step: 5, unit: "%", slider: true },
+        { path: "visualizer.gradient", kind: "toggle" },
+        { path: "visualizer.boost", kind: "toggle" },
         { path: "visualizer.sensitivity", kind: "number", min: 10, max: 300, step: 10, unit: "%", slider: true },
         { path: "visualizer.smoothing", kind: "number", min: 0, max: 100, step: 5, slider: true }
     ] },

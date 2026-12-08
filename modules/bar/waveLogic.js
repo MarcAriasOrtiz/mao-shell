@@ -3,6 +3,70 @@
 // The audio wave of the bottom bar (P5-011): where it runs and how high it
 // rises, as a lift of the desktop hole's bottom border (barLogic.holePoints).
 
+// Bars style: width and gap of each bar in px (wave.frag).
+const BAR_WIDTH = 5;
+const BAR_GAP = 3;
+
+// Share of the bottom bar's thickness it goes down while the sound runs:
+// the setting `visualizer.lower` in percent (0-90, default 60).
+const DIP = 0.6;
+
+function dipShare(percent) {
+    const n = Number(percent);
+    return Number.isFinite(n) ? Math.max(0, Math.min(90, n)) / 100 : DIP;
+}
+
+// Wave style: length in px of one crest and trough.
+const WAVELENGTH = 150;
+
+// The hole's outline with its bottom border lowered by `depth` inside each
+// region, so the bar can shrink below its border where the wave goes down
+// (wave.frag fills it back up to the line). Points on the bottom border (y)
+// inside a region move down; where the border crosses a region's end, a
+// step is added. Other points stay as they are.
+function dip(points, y, regs, depth) {
+    const pts = Array.isArray(points) ? points : [];
+    const rs = Array.isArray(regs) ? regs.filter(r => r.b > r.a) : [];
+    if (!(depth > 0) || rs.length === 0 || pts.length < 2)
+        return pts;
+    const on = p => Math.abs(p.y - y) < 0.01;
+    const inside = x => rs.some(r => x > r.a && x < r.b);
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], q = pts[(i + 1) % pts.length];
+        out.push(on(p) && inside(p.x) ? { x: p.x, y: y + depth } : { x: p.x, y: p.y });
+        if (i === pts.length - 1 || !on(p) || !on(q) || p.x === q.x)
+            continue;
+        const lo = Math.min(p.x, q.x), hi = Math.max(p.x, q.x);
+        const cuts = [];
+        for (const r of rs) {
+            for (const x of [r.a, r.b]) {
+                if (x > lo && x < hi)
+                    cuts.push(x);
+            }
+        }
+        cuts.sort((m, n) => q.x > p.x ? m - n : n - m);
+        for (const x of cuts) {
+            const before = inside(x - (q.x > p.x ? 0.5 : -0.5)), after = inside(x + (q.x > p.x ? 0.5 : -0.5));
+            out.push({ x: x, y: before ? y + depth : y }, { x: x, y: after ? y + depth : y });
+        }
+    }
+    return out;
+}
+
+// Phase 0..1 of the wave's crests in a region at `clock` (cava frames, with
+// a fraction between them): they move away from the player at the speed the
+// loudness history crosses the region, `count` values over its length.
+function phase(clock, a, b, count, wavelength) {
+    const len = Number(b) - Number(a);
+    const n = Math.max(2, Number(count) || 2);
+    const w = Math.max(1, Number(wavelength) || WAVELENGTH);
+    if (!(len > 0) || !Number.isFinite(clock))
+        return 0;
+    const p = (clock * len / (n - 1) / w) % 1;
+    return p < 0 ? p + 1 : p;
+}
+
 // Regions along the bottom border, in x, beside the media widget (or the
 // middle of the bar without one): [{ a, b, toward }] where `toward` is the
 // end next to the player ("a" or "b"), where the lowest frequencies go.

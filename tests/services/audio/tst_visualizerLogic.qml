@@ -37,4 +37,20 @@ TestCase {
         compare(cmd.slice(0, 2), ["sh", "-c"]);
         compare(cmd.slice(3), ["sh", "cfg", "/run/user/1/mao-shell/cava.conf"]);
     }
+
+    function test_gain() {
+        // A quiet frame is lifted to the top.
+        const a = Logic.gain([0.2, 0.1, 0], 0);
+        compare(a.peak, 0.2);
+        compare(a.values[0], 1);
+        compare(a.values[2], 0);
+        verify(a.values[1] > 0.5 && a.values[1] < 1);
+        // The peak falls slowly after a loud frame, never below the floor.
+        const b = Logic.gain([0.1], 1, 0.9);
+        compare(b.peak, 0.9);
+        compare(Logic.gain([0], 0.1).peak, 0.15);
+        compare(Logic.gain([0.05], 0, 0.98, 0.5).values[0], Math.pow(0.1, 0.8));
+        // Bad input.
+        compare(Logic.gain(null, 0).values, []);
+    }
 }

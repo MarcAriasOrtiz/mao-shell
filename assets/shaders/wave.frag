@@ -1,7 +1,17 @@
-// Audio wave of the bottom bar (P5-011): the border rises with the music in
-// up to two regions beside the media widget, the lowest frequencies next to
-// it, faded to nothing at both ends of each region. Drawn on the GPU from
-// cava's 24 values, so the frame is not rebuilt for every frame of sound.
+// Audio visualizer of the bottom bar (P5-011), in up to two regions beside
+// the media widget. Drawn on the GPU, so the frame's shape is not rebuilt
+// for every frame of sound. Three styles:
+//   wave: a smooth curve through cava's 24 values rising from the border,
+//     filled in the bar's colour, the lowest frequencies next to the player
+//     (mirrored on both sides of it), with short ramps at the region's ends.
+//   ripple: the bar's top border is the sound line: it goes up and down (the
+//     bar shrinks below its border, into the dip BarFrame cut in the hole)
+//     and the waves travel away from the player: next to it the loudness of
+//     now, at the far end the loudness of about a second ago.
+//   bars: rounded bars standing on the border from cava's 24 values, the
+//     lowest frequencies next to the player.
+// Only float arithmetic: the GLSL ES 100 build (OpenGL ES drivers, such as
+// NVIDIA's here) rejects integer clamp and mixed int/float expressions.
 // Compiled with `qsb --qt6 -o wave.frag.qsb wave.frag` (scripts/check.sh
 // checks it).
 #version 440
@@ -12,56 +22,167 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    // Item size in px; the border is its bottom edge.
+    // Item size in px: from `rise` above the border to `dip` below it.
     vec2 size;
     // Regions in px of the item: (a, b, toward the player at b: 1, else 0,
-    // on: 1 or 0).
+    // phase of the crests 0..1); off when b <= a.
     vec4 first;
     vec4 second;
-    // Largest rise in px.
+    // Largest rise above the border and largest fall below it, in px.
     float rise;
-    // Premultiplied fill colour.
+    float dip;
+    // Premultiplied fill colour (the frame's) and the colour the fill turns
+    // into toward the top (the palette's accent), by `gradient` 0..1.
     vec4 color;
-    // The 24 values 0..1, four per vector.
+    vec4 accent;
+    float gradient;
+    // The 24 spectrum values 0..1, four per vector.
     vec4 v0;
     vec4 v1;
     vec4 v2;
     vec4 v3;
     vec4 v4;
     vec4 v5;
+    // The 32 loudness values 0..1, newest first, four per vector.
+    vec4 h0;
+    vec4 h1;
+    vec4 h2;
+    vec4 h3;
+    vec4 h4;
+    vec4 h5;
+    vec4 h6;
+    vec4 h7;
+    // Time since the newest loudness value, in frames (0..1).
+    float shift;
+    // 0: wave, 1: bars, 2: ripple.
+    float style;
+    // Bars: width and gap in px. Wave: length of one crest and trough.
+    float barWidth;
+    float barGap;
+    float wavelength;
 };
 
-float value(int i) {
-    int k = clamp(i, 0, 23);
-    vec4 q = k < 4 ? v0 : k < 8 ? v1 : k < 12 ? v2 : k < 16 ? v3 : k < 20 ? v4 : v5;
-    int j = k - (k / 4) * 4;
-    return j == 0 ? q.x : j == 1 ? q.y : j == 2 ? q.z : q.w;
+float pick(vec4 q, float j) {
+    return j < 0.5 ? q.x : j < 1.5 ? q.y : j < 2.5 ? q.z : q.w;
 }
 
-// Catmull-Rom over the values at u (0..1), never below 0.
+float value(float i) {
+    float k = clamp(i, 0.0, 23.0);
+    vec4 q = k < 4.0 ? v0 : k < 8.0 ? v1 : k < 12.0 ? v2 : k < 16.0 ? v3 : k < 20.0 ? v4 : v5;
+    return pick(q, k - floor(k / 4.0) * 4.0);
+}
+
+float hist(float i) {
+    float k = clamp(i, 0.0, 31.0);
+    vec4 q = k < 4.0 ? h0 : k < 8.0 ? h1 : k < 12.0 ? h2 : k < 16.0 ? h3 : k < 20.0 ? h4 : k < 24.0 ? h5 : k < 28.0 ? h6 : h7;
+    return pick(q, k - floor(k / 4.0) * 4.0);
+}
+
+// Catmull-Rom over the spectrum at u (0..1), never below 0.
 float sampleAt(float u) {
     float f = clamp(u, 0.0, 1.0) * 23.0;
-    int i = int(min(floor(f), 22.0));
-    float t = f - float(i);
-    float p0 = value(i - 1), p1 = value(i), p2 = value(i + 1), p3 = value(i + 2);
+    float i = min(floor(f), 22.0);
+    float t = f - i;
+    float p0 = value(i - 1.0), p1 = value(i), p2 = value(i + 1.0), p3 = value(i + 2.0);
     float v = 0.5 * (2.0 * p1 + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t
         + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t);
     return max(v, 0.0);
 }
 
-float liftIn(vec4 r, float x) {
-    if (r.w < 0.5 || x < r.x || x > r.y || r.y <= r.x)
+// Loudness `age` frames ago, smooth between values.
+float loudness(float age) {
+    float f = clamp(age, 0.0, 31.0);
+    float i = min(floor(f), 30.0);
+    return mix(hist(i), hist(i + 1.0), smoothstep(0.0, 1.0, f - i));
+}
+
+bool inRegion(vec4 r, float x) {
+    return r.y > r.x && x > r.x && x < r.y;
+}
+
+// The lowered floor (wave and bars): from the border at the region's ends
+// down to `dip` below it, smoothly; t is 0..1 along the region.
+float floorAt(float t) {
+    return -dip * smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.08, 1.0 - t);
+}
+
+// Wave: the curve at x, px above the border (negative below it): from the
+// lowered floor up by the spectrum, as high as `rise` above the border.
+float curveIn(vec4 r, float x) {
+    if (!inRegion(r, x))
         return 0.0;
     float t = (x - r.x) / (r.y - r.x);
     float u = r.z > 0.5 ? 1.0 - t : t;
-    return rise * sampleAt(u) * sin(3.14159265 * t);
+    float ramp = smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.08, 1.0 - t);
+    return floorAt(t) + (rise + dip) * sampleAt(u) * ramp;
+}
+
+// Ripple: how far the line is from the border at x (px, up is positive).
+float lineIn(vec4 r, float x) {
+    if (!inRegion(r, x))
+        return 0.0;
+    float len = r.y - r.x;
+    float t = (x - r.x) / len;
+    float u = r.z > 0.5 ? 1.0 - t : t;
+    float amp = loudness(u * 31.0 - shift);
+    // Short ramps at both ends; the waves calm a little as they travel.
+    float fade = smoothstep(0.0, 0.05, t) * smoothstep(0.0, 0.05, 1.0 - t) * (1.0 - 0.35 * u);
+    float wave = sin(6.28318531 * (u * len / max(wavelength, 1.0) - r.w));
+    float d = amp * fade * wave;
+    return d > 0.0 ? d * rise : d * dip;
+}
+
+// Bars: coverage at x, y px above the border; they stand on the lowered
+// floor.
+float barsIn(vec4 r, float x, float yb) {
+    if (!inRegion(r, x))
+        return 0.0;
+    float base = floorAt((x - r.x) / (r.y - r.x));
+    if (yb < base)
+        return 1.0;
+    float y = yb - base;
+    float w = max(barWidth, 1.0);
+    float pitch = w + max(barGap, 0.0);
+    float len = r.y - r.x;
+    float n = max(floor((len + barGap) / pitch), 1.0);
+    float lx = x - (r.x + (len - (n * pitch - barGap)) * 0.5);
+    if (lx < 0.0 || lx > n * pitch)
+        return 0.0;
+    float idx = min(floor(lx / pitch), n - 1.0);
+    float inx = lx - idx * pitch;
+    if (inx > w)
+        return 0.0;
+    float t = (idx + 0.5) / n;
+    float u = r.z > 0.5 ? 1.0 - t : t;
+    float h = (rise + dip) * sampleAt(u) * (0.4 + 0.6 * sin(3.14159265 * t));
+    if (h < 1.0)
+        return 0.0;
+    float rr = min(w * 0.5, h * 0.5);
+    float dx = inx - w * 0.5;
+    float body = y < h - rr ? 1.0 : clamp(rr - length(vec2(dx, y - (h - rr))) + 0.5, 0.0, 1.0);
+    float side = clamp(min(inx, w - inx) + 0.5, 0.0, 1.0);
+    return body * side;
 }
 
 void main() {
     vec2 px = qt_TexCoord0 * size;
-    float lift = max(liftIn(first, px.x), liftIn(second, px.x));
-    float fromBottom = size.y - px.y;
-    // One pixel of soft edge.
-    float cover = clamp(lift - fromBottom + 0.5, 0.0, 1.0);
-    fragColor = color * cover * qt_Opacity;
+    // Px above the border (negative below it).
+    float y = size.y - dip - px.y;
+    float cover = 0.0;
+    if (style > 1.5) {
+        if (inRegion(first, px.x) || inRegion(second, px.x)) {
+            float line = inRegion(first, px.x) ? lineIn(first, px.x) : lineIn(second, px.x);
+            // One pixel of soft edge.
+            cover = clamp(line - y + 0.5, 0.0, 1.0);
+        }
+    } else if (style > 0.5) {
+        cover = max(barsIn(first, px.x, y), barsIn(second, px.x, y));
+    } else if (inRegion(first, px.x) || inRegion(second, px.x)) {
+        float lift = inRegion(first, px.x) ? curveIn(first, px.x) : curveIn(second, px.x);
+        cover = clamp(lift - y + 0.5, 0.0, 1.0);
+    }
+    // From the frame's colour at the border to the accent at the highest
+    // point, gradually.
+    vec4 fill = mix(color, accent, gradient * smoothstep(0.0, 1.0, clamp(y / max(rise, 1.0), 0.0, 1.0)));
+    fragColor = fill * cover * qt_Opacity;
 }

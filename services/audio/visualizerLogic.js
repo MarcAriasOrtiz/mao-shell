@@ -7,6 +7,9 @@
 const BARS = 24;
 const MAX_VALUE = 1000;
 const FRAMERATE = 30;
+// Loudness values kept for the travelling wave (newest first): about one
+// second, the time a wave takes to cross its region.
+const HISTORY = 32;
 
 // cava's configuration: system output through PipeWire, mono, raw ASCII
 // values 0..MAX_VALUE on stdout. sensitivity in percent; smoothing 0..100
@@ -52,6 +55,36 @@ function parseFrame(line) {
         out.push(Math.max(0, Math.min(1, n / MAX_VALUE)));
     }
     return out;
+}
+
+// Lifts quiet sound (speech, soft music) so the bars still move: each frame
+// divided by a running peak that follows the loudest value at once and falls
+// slowly (`decay` per frame), never below `floor`, then a gentle curve.
+// Returns { values, peak }; `peak` goes into the next call.
+function gain(values, peak, decay, floor) {
+    const vals = Array.isArray(values) ? values : [];
+    const top = vals.reduce((m, v) => Math.max(m, Number(v) || 0), 0);
+    const d = Number.isFinite(decay) ? decay : 0.98;
+    const f = Number.isFinite(floor) ? floor : 0.15;
+    const p = Math.max(top, (Number(peak) || 0) * d, f);
+    return { values: vals.map(v => Math.pow(Math.max(0, Math.min(1, (Number(v) || 0) / p)), 0.8)), peak: p };
+}
+
+// Loudness of one frame, 0..1, weighted toward the lowest frequencies (the
+// beat): 60 % the first third of the bars, 40 % all of them.
+function level(values) {
+    const vals = Array.isArray(values) ? values.map(v => Math.max(0, Math.min(1, Number(v) || 0))) : [];
+    if (vals.length === 0)
+        return 0;
+    const third = Math.max(1, Math.round(vals.length / 3));
+    const mean = list => list.reduce((s, v) => s + v, 0) / list.length;
+    return 0.6 * mean(vals.slice(0, third)) + 0.4 * mean(vals);
+}
+
+// The loudness history with `value` added in front, at most HISTORY long.
+function pushHistory(history, value) {
+    const prev = Array.isArray(history) ? history : [];
+    return [Math.max(0, Math.min(1, Number(value) || 0))].concat(prev).slice(0, HISTORY);
 }
 
 // The command: the configuration written to `path` (private), then cava.

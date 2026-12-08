@@ -33,4 +33,30 @@ TestCase {
         compare(Wave.sample([0, 1], 1), 1);
         verify(Wave.sample([1, 0, 1], 0.5) >= 0);
     }
+
+    function test_dipShare() {
+        compare(Wave.dipShare(60), 0.6);
+        compare(Wave.dipShare(0), 0);
+        compare(Wave.dipShare(200), 0.9);
+        compare(Wave.dipShare(-5), 0);
+        compare(Wave.dipShare(undefined), Wave.DIP);
+        compare(Wave.dipShare("x"), Wave.DIP);
+    }
+
+    function test_dip() {
+        const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 0, y: 50 }];
+        // Bottom border y 50, from x 100 to 0: lowered between 20 and 60, with steps.
+        compare(Wave.dip(pts, 50, [{ a: 20, b: 60 }], 10), [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 },
+            { x: 60, y: 50 }, { x: 60, y: 60 }, { x: 20, y: 60 }, { x: 20, y: 50 }, { x: 0, y: 50 }]);
+        compare(Wave.dip(pts, 50, [], 10), pts);
+        compare(Wave.dip(pts, 50, [{ a: 20, b: 60 }], 0), pts);
+    }
+
+    function test_phase() {
+        compare(Wave.phase(0, 0, 310, 32, 100), 0);
+        fuzzyCompare(Wave.phase(1, 0, 310, 32, 100), 0.1, 1e-9);
+        fuzzyCompare(Wave.phase(15, 0, 310, 32, 100), 0.5, 1e-9);
+        compare(Wave.phase(NaN, 0, 310, 32, 100), 0);
+        compare(Wave.phase(1, 10, 10, 32, 100), 0);
+    }
 }

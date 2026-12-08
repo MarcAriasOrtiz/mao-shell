@@ -15,8 +15,11 @@ import "visualizerLogic.js" as Logic
 // off), a bottom bar showing it (acquire/release, VisualizerConsumer) and a
 // media player playing. Without cava nothing runs and `available` is false.
 //
-//   values: BARS numbers 0..1 (all 0 while stopped); settings: sides
-//   ("both", "left", "right"), height (px), sensitivity (%), smoothing.
+//   values: BARS numbers 0..1 (all 0 while stopped); history: the last
+//   HISTORY loudness values 0..1, newest first; frames: frames received,
+//   frameTime: when the last one came (ms), so a wave can move smoothly
+//   between frames. settings: style ("wave", "bars"), sides ("both",
+//   "left", "right"), height (px), boost, sensitivity (%), smoothing.
 //
 // IPC: `qs ipc call visualizer status` (JSON).
 Singleton {
@@ -29,6 +32,10 @@ Singleton {
     readonly property bool running: proc.running
     readonly property bool available: d.cava === true
     readonly property var values: d.values
+    readonly property var history: d.history
+    readonly property int frames: d.frames
+    readonly property real frameTime: d.frameTime
+    readonly property int framerate: Logic.FRAMERATE
     readonly property string configPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/cava.conf`
 
     function newKey(): string {
@@ -55,10 +62,11 @@ Singleton {
     readonly property string cavaConfig: Logic.config(root.settings.sensitivity, root.settings.smoothing)
 
     onWantedChanged: d.update()
+    // The old process must exit before the new one starts (onExited).
     onCavaConfigChanged: {
         if (proc.running) {
+            d.restart = true;
             proc.running = false;
-            d.update();
         }
     }
 
@@ -66,11 +74,24 @@ Singleton {
         id: d
 
         property var consumers: ({})
+        // Stopped for a new configuration: start again once it has exited.
+        property bool restart: false
         property int nextKey: 1
         // null until checked.
         property var cava: null
         property var values: new Array(Logic.BARS).fill(0)
         property string rest: ""
+        // Running peaks of the gain (Logic.gain): spectrum and loudness.
+        property real peak: 0
+        property real levelPeak: 0
+        property var history: new Array(Logic.HISTORY).fill(0)
+        property int frames: 0
+        property real frameTime: 0
+
+        function clear() {
+            d.values = new Array(Logic.BARS).fill(0);
+            d.history = new Array(Logic.HISTORY).fill(0);
+        }
 
         function update() {
             if (root.wanted && !proc.running) {
@@ -81,7 +102,7 @@ Singleton {
                 proc.running = false;
             }
             if (!root.wanted)
-                d.values = new Array(Logic.BARS).fill(0);
+                d.clear();
         }
     }
 
@@ -91,13 +112,33 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 const frame = Logic.parseFrame(line);
-                if (frame !== null)
+                if (frame === null)
+                    return;
+                // Loudness for the travelling wave: lifted strongly when
+                // boost is on (quiet speech still makes waves).
+                const boost = root.settings.boost ?? true;
+                const lv = Logic.gain([Logic.level(frame)], d.levelPeak, 0.985, boost ? 0.04 : 0.3);
+                d.levelPeak = lv.peak;
+                // Cubed: steady sound stays lower, the beats stand out.
+                d.history = Logic.pushHistory(d.history, Math.pow(lv.values[0], 3));
+                d.frames = d.frames + 1;
+                d.frameTime = Date.now();
+                if (boost) {
+                    const g = Logic.gain(frame, d.peak);
+                    d.peak = g.peak;
+                    d.values = g.values;
+                } else {
                     d.values = frame;
+                }
             }
         }
         onExited: (code, status) => {
             console.info(log, `cava stopped (${code})`);
-            d.values = new Array(Logic.BARS).fill(0);
+            d.clear();
+            if (d.restart) {
+                d.restart = false;
+                Qt.callLater(d.update);
+            }
         }
     }
 
@@ -129,7 +170,7 @@ Singleton {
         function status(): string {
             return JSON.stringify({
                 available: root.available, enabled: root.enabled, playing: root.playing,
-                consumers: Object.keys(d.consumers).length, running: root.running,
+                consumers: Object.keys(d.consumers).length, running: root.running, level: Number((d.history[0] ?? 0).toFixed(3)),
                 peak: Math.round(Math.max(...d.values) * 1000) / 1000
             });
         }

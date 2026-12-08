@@ -87,8 +87,12 @@
   },
   "visualizer": {
     "enabled": true,
+    "style": "wave",
     "sides": "both",
-    "height": 16,
+    "height": 32,
+    "lower": 60,
+    "boost": true,
+    "gradient": true,
     "sensitivity": 100,
     "smoothing": 77
   },
