@@ -495,7 +495,7 @@ One section at a time, the visual changes the user asks for (design notes above)
 
 - [x] Sound wave colours follow the new wallpaper's sweep instead of jumping (user check 2026-12-09; some clipping seen only in the nested session).
 - [x] Bar icons in a colour from the palette, Settings → Icons → bar icon colour (accent by default; user check 2026-12-09).
-- [ ] Wallpaper selector: the user's design changes ("algo más loco").
+- [x] Wallpaper selector: tried on 2026-12-09 a header with the full name, size and place, a wider toolbar, one box and a band across the carousel; the user kept the original design.
 
 **Acceptance criteria:**
 
