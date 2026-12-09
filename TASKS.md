@@ -491,6 +491,12 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 
 One section at a time, the visual changes the user asks for (design notes above), starting with the wallpaper selector. Sub-tasks are added here as each section is discussed.
 
+**Sub-tasks:**
+
+- [x] Sound wave colours follow the new wallpaper's sweep instead of jumping (user check 2026-12-09; some clipping seen only in the nested session).
+- [x] Bar icons in a colour from the palette, Settings → Icons → bar icon colour (accent by default; user check 2026-12-09).
+- [ ] Wallpaper selector: the user's design changes ("algo más loco").
+
 **Acceptance criteria:**
 
 - [ ] Every section has had its pass, with the user's check (ROADMAP Phase 5 criterion).
@@ -499,7 +505,9 @@ One section at a time, the visual changes the user asks for (design notes above)
 
 - Screenshots before and after; user check per section.
 
-**Evidence:** —
+**Evidence:**
+
+- Wave: `wave.frag` gets the old colours, the sweep's progress and its position (`oldColor`, `oldAccent`, `wipe`, `originX`, `screenWidth`); `BarFrame` takes the old colours at the reveal's "swapping" stage. Icons: tone `bar` (`iconLogic.js`) → `ThemeService.barIcon` from `icons.barColor`; `IconButton.iconTone`; bar widgets use it. `check.sh --only qmllint,unit,shaders`: passed (554 unit tests).
 
 ## P5-013 — Visual Profiles and Surface Materials
 

@@ -4,6 +4,9 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bars: icons take the wallpaper's accent colour by default, so they change with each wallpaper; Settings → Icons → "Bar icon colour" chooses accent, primary, secondary or text (the light colour of before). Status icons such as updates keep their own colours.
+- Bottom bar: the sound wave keeps its old colours until the new wallpaper's sweep reaches it, instead of changing at once.
+
 - Sound panel: a ring inside the volume wheel moves with the sound, in the wallpaper's accent. Settings → Sound can hide the volume wheel (the ring then takes its place) and the ring.
 
 - Bottom bar: a sound wave beside the media player while something plays. The bar gets thinner there and the wave rises from it in the bar's colour, blending into the wallpaper's accent toward the top, always under the windows. Settings → Sound wave: style (wave, travelling wave or bars), sides, height, how much the bar lowers, the colour gradient, lifting quiet sound, sensitivity and smoothing. Needs cava; nothing runs while no player plays or with reduced motion.

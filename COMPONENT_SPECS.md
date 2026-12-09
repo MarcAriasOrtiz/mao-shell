@@ -2139,6 +2139,7 @@ Allow:
 - Wallust automatic palette.
 - Custom saved palettes.
 - Per-module colour overrides.
+- Colour of the bar icons (Settings → Icons): the wallpaper's accent (default), primary, secondary or text; status icons (updates, warnings) keep their own colours, and high contrast keeps them in the text colour (2026-12-09).
 - Transparency.
 - Blur.
 - Corners.
