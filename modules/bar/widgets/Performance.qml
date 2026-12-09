@@ -69,6 +69,7 @@ Item {
                 Icon {
                     name: indicator.entry?.icon ?? ""
                     size: "md"
+                    tone: "bar"
                 }
 
                 SmoothNumber {

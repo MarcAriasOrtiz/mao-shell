@@ -29,7 +29,7 @@ UtilityButton {
 
     shown: ScreenshotService.available
     icon: "camera"
-    tone: ScreenshotService.busy ? "primary" : "normal"
+    tone: ScreenshotService.busy ? "primary" : "bar"
     label: TranslationService.tr("dashboard.action.screenshot")
 
     // A short wait even without a delay, so the click and the panel are gone.

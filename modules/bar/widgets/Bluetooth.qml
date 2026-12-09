@@ -44,6 +44,7 @@ Item {
         Icon {
             name: Logic.icon(BluetoothService.adapter, root.connected)
             size: "md"
+            tone: "bar"
         }
 
         SmoothNumber {

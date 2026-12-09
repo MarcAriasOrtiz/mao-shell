@@ -53,6 +53,11 @@ Singleton {
     readonly property color info: d.shown.info
     readonly property color overlay: d.shown.overlay
     readonly property color scrim: d.shown.scrim
+    // Icons of the bars (Icon tone "bar"): the role chosen in Settings →
+    // Icons (icons.barColor), the wallpaper's accent by default. In high
+    // contrast they stay in the text colour.
+    readonly property string barIconRole: ["accent", "primary", "secondary", "text"].includes(ConfigService.values.icons?.barColor) ? ConfigService.values.icons.barColor : "accent"
+    readonly property color barIcon: root.highContrast ? root.text : root[root.barIconRole]
 
     // --- Spacing ----------------------------------------------------------------
     readonly property int spacingSm: d.built.tokens.spacingSm

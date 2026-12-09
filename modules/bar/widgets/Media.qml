@@ -98,6 +98,7 @@ Item {
         IconButton {
             icon: root.button.icon
             iconSize: "md"
+            iconTone: "bar"
             enabled: root.button.enabled
             label: TranslationService.tr(`media.${root.button.action}`)
             onClicked: MediaService.togglePlaying("")

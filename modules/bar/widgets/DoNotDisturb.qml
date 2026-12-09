@@ -14,7 +14,7 @@ UtilityButton {
     readonly property bool clickable: true
 
     icon: DoNotDisturbService.active ? "bell-off" : "bell"
-    tone: DoNotDisturbService.active ? "primary" : "normal"
+    tone: DoNotDisturbService.active ? "primary" : "bar"
     label: TranslationService.tr("dnd.title")
     Accessible.checkable: true
     Accessible.checked: DoNotDisturbService.active

@@ -43,6 +43,7 @@ Item {
         Icon {
             name: Logic.icon(NetworkService.primary, NetworkService.wifi)
             size: "md"
+            tone: "bar"
         }
 
         Icon {
@@ -56,6 +57,7 @@ Item {
             visible: root.vpn
             name: "vpn"
             size: "md"
+            tone: "bar"
         }
     }
 }

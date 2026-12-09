@@ -51,6 +51,7 @@ Item {
             visible: root.hasOutput
             icon: Logic.outputIcon(AudioService.sink)
             iconSize: "md"
+            iconTone: "bar"
             label: TranslationService.tr(AudioService.sink?.muted ? "audio.unmute" : "audio.mute")
             onClicked: AudioService.toggleMute("sink")
         }
@@ -74,6 +75,7 @@ Item {
             visible: root.hasInput
             icon: Logic.inputIcon(AudioService.source)
             iconSize: "md"
+            iconTone: "bar"
             label: TranslationService.tr(AudioService.source?.muted ? "audio.unmuteInput" : "audio.muteInput")
             onClicked: AudioService.toggleMute("source")
         }

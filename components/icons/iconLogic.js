@@ -29,6 +29,8 @@ const TONES = {
     disabled: "textDisabled",
     primary: "primary",
     accent: "accent",
+    // The icons of the bars: the colour chosen in Settings → Icons (icons.barColor).
+    bar: "barIcon",
     success: "success",
     warning: "warning",
     error: "error"

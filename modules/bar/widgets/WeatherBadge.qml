@@ -33,7 +33,7 @@ Grid {
 
     Icon {
         name: root.current?.icon ?? "unknown"
-        tone: root.dim ? "muted" : "normal"
+        tone: root.dim ? "muted" : "bar"
         size: "md"
     }
 

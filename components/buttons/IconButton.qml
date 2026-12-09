@@ -13,6 +13,7 @@ import "buttonLogic.js" as Logic
 //   text:     caption; "" shows only the icon.
 //   label:    accessible name, default `text`.
 //   iconSize: "lg" (default) or another Icon size.
+//   iconTone: "normal" (default) or another Icon tone while enabled.
 //   selected: false (default). The current item of a group: filled background,
 //             edge mark and bold caption.
 //   hoverStyle: true (default). false where the pointer moves the focus
@@ -26,6 +27,7 @@ Item {
     property string label: root.text
     property bool selected: false
     property string iconSize: "lg"
+    property string iconTone: "normal"
 
     property bool hoverStyle: true
 
@@ -96,7 +98,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             name: root.icon
             size: root.iconSize
-            tone: root.enabled ? "normal" : "disabled"
+            tone: root.enabled ? root.iconTone : "disabled"
         }
 
         TextLabel {

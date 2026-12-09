@@ -128,6 +128,7 @@ const SECTIONS = [
     ] },
     { id: "icons", icon: "image", fields: [
         { path: "icons.custom", kind: "toggle" },
+        { path: "icons.barColor", kind: "choice", options: ["accent", "primary", "secondary", "text"] },
         { path: "icons.base", kind: "icons" }
     ] },
     { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [

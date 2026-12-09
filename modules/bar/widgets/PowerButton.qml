@@ -32,7 +32,7 @@ Item {
         anchors.centerIn: parent
         name: "power"
         size: "md"
-        tone: root.open ? "primary" : "normal"
+        tone: root.open ? "primary" : "bar"
     }
 
     MouseArea {

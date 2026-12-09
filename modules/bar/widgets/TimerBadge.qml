@@ -47,7 +47,7 @@ Item {
         Icon {
             visible: root.icon
             name: "timer"
-            tone: TimerService.timerState === "finished" ? "warning" : TimerService.timerState === "running" ? "accent" : "normal"
+            tone: TimerService.timerState === "finished" ? "warning" : TimerService.timerState === "running" ? "accent" : "bar"
             size: "md"
         }
 

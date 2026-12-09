@@ -12,6 +12,7 @@
   },
   "icons": {
     "custom": true,
+    "barColor": "accent",
     "base": []
   },
   "metrics": {

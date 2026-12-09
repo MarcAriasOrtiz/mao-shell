@@ -17,7 +17,7 @@ Item {
     property string badge: ""
     property string text: ""
     // "primary" while the utility is on.
-    property string tone: "normal"
+    property string tone: "bar"
     property string label: ""
 
     signal clicked()

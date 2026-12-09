@@ -44,7 +44,7 @@ Item {
 
         Icon {
             name: DoNotDisturbService.active || !NotificationService.available ? "bell-off" : root.unread > 0 ? "bell-unread" : "bell"
-            tone: NotificationService.available ? "normal" : "muted"
+            tone: NotificationService.available ? "bar" : "muted"
             size: "md"
         }
 
