@@ -278,6 +278,8 @@ PanelWindow {
         // The audio wave: the bottom bar itself rising, in the frame's colour,
         // from the bottom border up to its largest rise.
         ShaderEffect {
+            id: waveEffect
+
             readonly property var values: VisualizerService.values
             readonly property color surfaceColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
             readonly property color accentColor: ThemeService.accent
@@ -313,6 +315,14 @@ PanelWindow {
             // The palette's accent at the top, nearly opaque, premultiplied.
             property vector4d accent: Qt.vector4d(accentColor.r * 0.9, accentColor.g * 0.9, accentColor.b * 0.9, 0.9)
             property real gradient: (wave.settings.gradient ?? true) ? 1 : 0
+            // A new wallpaper: the wave keeps the old colours until the
+            // frame's sweep (reveal) reaches it. The old ones are taken while
+            // the frames take their picture of them ("swapping").
+            property vector4d oldColor
+            property vector4d oldAccent
+            property real wipe: reveal.stage === "sweeping" ? reveal.wipe : 1
+            property real originX: x
+            property real screenWidth: waveWindow.width
             property vector4d v0: four(0)
             property vector4d v1: four(4)
             property vector4d v2: four(8)
@@ -332,6 +342,17 @@ PanelWindow {
             property real barWidth: Wave.BAR_WIDTH
             property real barGap: Wave.BAR_GAP
             property real wavelength: Wave.WAVELENGTH
+
+            Connections {
+                target: ThemeService
+
+                function onRevealChanged() {
+                    if (ThemeService.reveal !== "swapping")
+                        return;
+                    waveEffect.oldColor = waveEffect.color;
+                    waveEffect.oldAccent = waveEffect.accent;
+                }
+            }
             fragmentShader: `file://${Quickshell.shellPath("assets/shaders/wave.frag.qsb")}`
         }
     }

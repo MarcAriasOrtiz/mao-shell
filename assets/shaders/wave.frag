@@ -60,6 +60,17 @@ layout(std140, binding = 0) uniform buf {
     float barWidth;
     float barGap;
     float wavelength;
+    // A new wallpaper's colours (P5-012): the frame sweeps them in from both
+    // ends of the bottom bar toward the middle (BarFrame's reveal); the wave
+    // keeps the old colours (premultiplied, like color and accent) where the
+    // sweep has not arrived yet. `wipe` 0..1 is the sweep's progress (1: all
+    // new), `originX` the item's x in the window and `screenWidth` the
+    // window's width, in px.
+    vec4 oldColor;
+    vec4 oldAccent;
+    float wipe;
+    float originX;
+    float screenWidth;
 };
 
 float pick(vec4 q, float j) {
@@ -183,6 +194,10 @@ void main() {
     }
     // From the frame's colour at the border to the accent at the highest
     // point, gradually.
-    vec4 fill = mix(color, accent, gradient * smoothstep(0.0, 1.0, clamp(y / max(rise, 1.0), 0.0, 1.0)));
+    float top = gradient * smoothstep(0.0, 1.0, clamp(y / max(rise, 1.0), 0.0, 1.0));
+    vec4 fill = mix(color, accent, top);
+    float gx = originX + px.x;
+    if (min(gx, screenWidth - gx) > wipe * screenWidth * 0.5)
+        fill = mix(oldColor, oldAccent, top);
     fragColor = fill * cover * qt_Opacity;
 }
