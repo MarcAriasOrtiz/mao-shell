@@ -496,6 +496,10 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] Sound wave colours follow the new wallpaper's sweep instead of jumping (user check 2026-12-09; some clipping seen only in the nested session).
 - [x] Bar icons in a colour from the palette, Settings → Icons → bar icon colour (accent by default; user check 2026-12-09).
 - [x] Top bar reviewed: fine as it is (user, 2026-12-09).
+- [x] Bottom bar, media widget, panel and sound wave reviewed: fine (user, 2026-12-09).
+- [ ] Right bar (tray, notifications): the user will describe changes to how they are shown.
+- [ ] General Dashboard: the user wants to rethink it (to discuss).
+- [ ] Other sections still to review: launcher, power menu, each widget panel, Control Center, settings.
 - [x] Fix: a pinned panel moving to a widget on another bar grew from the old panel's place; it now grows out of the new widget (`Openness.regrow()`; user check 2026-12-09).
 - [x] Wallpaper selector: tried on 2026-12-09 a header with the full name, size and place, a wider toolbar, one box and a band across the carousel; the user kept the original design.
 
