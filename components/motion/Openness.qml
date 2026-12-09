@@ -5,6 +5,8 @@ import qs.services.theme
 // (P5-004): opening is elastic (it may pass 1 a little and settle, so a shape
 // grows past its size and back), closing is quicker and accelerates out (ThemeService.panelDuration, from Settings → Animations, and its closing share).
 // Below the "full" motion level both are instant. Bind `open`, read `value`.
+// regrow() opens it again from 0 while it stays open (a panel moving to
+// another bar grows out of its new widget).
 //
 //   Openness { id: openness; open: root.host !== null }
 //   width: fullWidth * openness.value
@@ -43,6 +45,15 @@ QtObject {
             return;
         }
         (root.open ? root.opening : root.closing).start();
+    }
+
+    function regrow() {
+        if (!root.open || !ThemeService.moving)
+            return;
+        root.closing.stop();
+        root.opening.stop();
+        root.value = 0;
+        root.opening.start();
     }
 
     Component.onCompleted: root.value = root.open ? 1 : 0

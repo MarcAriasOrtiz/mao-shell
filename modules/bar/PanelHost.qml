@@ -20,7 +20,9 @@ import "barLogic.js" as Logic
 // that would end close to a neighbouring bar reaches it and fills the corner
 // (barLogic.panelGeometry). Moving from one widget's
 // panel to another's while open slides and resizes the tab and reveals the new
-// content again. All of it is instant below the full motion level.
+// content again; moving to a widget on another bar grows the tab out of that
+// widget instead (sliding only makes sense along one bar). All of it is
+// instant below the full motion level.
 //
 // Hover panels close `PANEL_CLOSE_DELAY_MS` after the pointer has left both
 // the trigger and the panel, and never while a button pressed inside is held (a
@@ -138,6 +140,10 @@ FocusScope {
         if (root.host !== null) {
             if (root.host !== root.shownHost || !revealing.running && root.openness < 1)
                 root.reveal();
+            // Another bar: grow again before the geometry changes, so the
+            // slide behaviours (enabled only while settled) stay off.
+            if (root.shownHost !== null && root.host.edge !== root.shownHost.edge && root.openness > 0)
+                opening.regrow();
             root.shownHost = root.host;
         }
     }
