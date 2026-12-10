@@ -1358,7 +1358,7 @@ Both views share the same integrated panel infrastructure.
 ## 21.2 Panel Design
 
 - A bar panel: it grows out of the bar from the access button, like the widget panels (§7), or from the middle of the right bar when that monitor has no button (user decision, 2026-12-10, replacing the floating panel detached from the screen edges).
-- Stable base dimensions, set by the user (P5-024).
+- Stable base dimensions, set by the user: a grip on the corner away from the bar resizes it by dragging or with the arrow keys, within the monitor; double click or Home restores the default (P5-024).
 - Responsive to resolution and scaling.
 - Asymmetric layout.
 - Selective blur.

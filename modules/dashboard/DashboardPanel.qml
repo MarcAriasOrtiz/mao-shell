@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import qs.components.buttons
+import qs.components.controls
 import qs.components.panels
 import qs.components.text
 import qs.services.config
@@ -45,7 +46,9 @@ Item {
         width: (root.screen?.width ?? 1280) - 2 * ThemeService.barThickness - 4 * ThemeService.spacingLg,
         height: (root.screen?.height ?? 800) - ThemeService.barThicknessTop - ThemeService.barThickness - 4 * ThemeService.spacingLg
     })
-    readonly property var mainSize: Logic.mainSize(ConfigService.values.dashboard ?? null, root.room)
+    // The size being dragged to, or null: the saved one.
+    property var dragSize: null
+    readonly property var mainSize: Logic.mainSize(root.dragSize ?? ConfigService.values.dashboard ?? null, root.room)
     readonly property var shownSubpanels: root.open ? PanelService.subpanels.filter(n => root.subpanels[n] !== undefined) : []
     readonly property var geometry: Logic.panelLayout(root.mainSize.width, Logic.SUBPANEL_WIDTH, ThemeService.spacingMd,
         root.shownSubpanels.length, root.room.width, root.edge === "left" ? "right" : "left")
@@ -86,7 +89,7 @@ Item {
     readonly property real roomShare: 0.6
 
     Behavior on shownWidth {
-        enabled: ThemeService.moving
+        enabled: ThemeService.moving && root.dragSize === null
 
         NumberAnimation {
             duration: ThemeService.panelDuration * root.roomShare
@@ -297,6 +300,48 @@ Item {
                 sourceComponent: view.modelData.component
             }
         }
+    }
+
+    // Resizing (P5-024): a grip on the main view's corner away from the bar
+    // (the lower one, or the upper one on a bottom bar). Dragging changes the
+    // size live and saves it on release; keys save each step; a double click
+    // or Home goes back to the default size.
+    function saveSize(size) {
+        const error = ConfigService.setAll([
+            { path: "dashboard.width", value: size.width },
+            { path: "dashboard.height", value: size.height }
+        ]);
+        if (error !== "")
+            console.warn(log, `size not saved: ${error}`);
+    }
+
+    ResizeGrip {
+        id: grip
+
+        property var pressSize: null
+
+        z: 50
+        corner: (root.edge === "bottom" ? "top" : "bottom") + (root.barOnLeft || root.edge === "top" || root.edge === "bottom" ? "Right" : "Left")
+        x: grip.corner.endsWith("Left") ? root.mainX : root.mainX + root.mainSize.width - grip.width
+        y: grip.corner.startsWith("top") ? 0 : root.mainSize.height - grip.height
+        label: TranslationService.tr("dashboard.resize")
+
+        onStarted: grip.pressSize = root.mainSize
+        onDragged: grow => {
+            if (grip.pressSize !== null)
+                root.dragSize = { width: grip.pressSize.width + grow.x, height: grip.pressSize.height + grow.y };
+        }
+        onFinished: {
+            const size = root.mainSize;
+            grip.pressSize = null;
+            root.saveSize(size);
+            root.dragSize = null;
+        }
+        onStepped: grow => {
+            const s = Logic.mainSize({ width: root.mainSize.width + grow.x, height: root.mainSize.height + grow.y }, root.room);
+            root.saveSize(s);
+        }
+        onReset: root.saveSize({ width: 0, height: 0 })
     }
 
     Repeater {

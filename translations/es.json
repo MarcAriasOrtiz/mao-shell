@@ -276,6 +276,7 @@
   "weather.uv.extreme": "extremo",
   "dashboard.title": "Panel general",
   "dashboard.general": "General",
+  "dashboard.resize": "Cambiar el tamaño del panel",
   "dashboard.performance": "Rendimiento",
   "dashboard.devices": "Dispositivos",
   "dashboard.noDevices": "Ningún dispositivo Bluetooth conectado",
