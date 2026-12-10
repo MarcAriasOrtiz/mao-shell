@@ -17,6 +17,9 @@ DashboardBlock {
 
     readonly property var metrics: Performance.indicators({ cpu: true, memory: true, gpu: true },
         SystemMetricsService.cpuUsage, SystemMetricsService.memory, SystemMetricsService.gpus)
+    // Option `view`: bars with the numbers, or the numbers alone (always
+    // alone one cell wide).
+    readonly property bool numbersOnly: root.narrow || root.options.view === "numbers"
     readonly property var temperatures: SystemMetricsService.temperatures.filter(t => typeof t.celsius === "number").slice(0, 3)
 
     icon: "cpu"
@@ -53,15 +56,15 @@ DashboardBlock {
 
                 Meter {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.size !== "small"
+                    visible: !root.numbersOnly
                     width: parent.width - metric.labelWidth - metric.valueWidth - 2 * ThemeService.spacingSm
                     value: metric.modelData.percent / 100
                 }
 
                 TextLabel {
-                    width: root.size === "small" ? parent.width - metric.labelWidth - ThemeService.spacingSm : metric.valueWidth
+                    width: root.numbersOnly ? parent.width - metric.labelWidth - ThemeService.spacingSm : metric.valueWidth
                     horizontalAlignment: Text.AlignRight
-                    size: "sm"
+                    size: root.numbersOnly && !root.narrow ? "normal" : "sm"
                     mono: true
                     text: `${metric.modelData.percent} %`
                 }

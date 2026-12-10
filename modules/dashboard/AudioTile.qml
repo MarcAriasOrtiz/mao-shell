@@ -152,15 +152,33 @@ DashboardBlock {
             }
         }
 
-        // sliders ---------------------------------------------------------
+        // sliders (with the devices' names when tall enough) ----------------
         Column {
             visible: root.view === "sliders"
             width: parent.width
-            spacing: ThemeService.spacingSm
+            spacing: root.cells.height >= 2 ? ThemeService.spacingMd : ThemeService.spacingSm
+
+            TextLabel {
+                visible: root.cells.height >= 2
+                width: parent.width
+                elide: Text.ElideRight
+                size: "sm"
+                tone: "muted"
+                text: root.sink?.description ?? ""
+            }
 
             SoundRow {
                 width: parent.width
                 kind: "sink"
+            }
+
+            TextLabel {
+                visible: root.cells.height >= 2 && root.source !== null
+                width: parent.width
+                elide: Text.ElideRight
+                size: "sm"
+                tone: "muted"
+                text: root.source?.description ?? ""
             }
 
             SoundRow {

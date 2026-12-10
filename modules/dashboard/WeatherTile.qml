@@ -7,15 +7,17 @@ import qs.services.config
 import qs.services.panels
 import qs.services.theme
 import qs.services.weather
+import "../bar/widgets/clockLogic.js" as Clock
 
 // Dashboard tile (P5-024): the current weather. 1×1: icon and temperature;
 // 1×2: also the condition and today's range, stacked; 2×1: with details;
-// 2×2: and the next hours below; 4×1: the next hours beside it.
+// 2×2: and the next hours (or days: option `forecast`) below; 4×1: beside it.
 // A click opens the weather card as a subpanel.
 DashboardBlock {
     id: root
 
     readonly property var forecast: WeatherService.weather
+    readonly property bool byDay: root.options.forecast === "days"
 
     icon: "weather-partly"
     title: TranslationService.tr("weather.title")
@@ -76,13 +78,13 @@ DashboardBlock {
             text: TranslationService.tr(`weather.condition.${root.forecast?.current.condition ?? "unknown"}`)
         }
 
-        // The next hours.
+        // The next hours or days (option `forecast`).
         Row {
             visible: root.size === "large" || root.cells.width >= 4
             spacing: ThemeService.spacingMd
 
             Repeater {
-                model: (root.forecast?.hourly ?? []).slice(0, 5)
+                model: root.byDay ? [] : (root.forecast?.hourly ?? []).slice(0, 5)
 
                 Column {
                     id: hour
@@ -109,6 +111,38 @@ DashboardBlock {
                         size: "sm"
                         mono: true
                         text: `${hour.modelData.temperature}°`
+                    }
+                }
+            }
+
+            Repeater {
+                model: root.byDay ? (root.forecast?.daily ?? []).slice(0, 5) : []
+
+                Column {
+                    id: day
+
+                    required property var modelData
+
+                    spacing: ThemeService.spacingSm
+
+                    TextLabel {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        size: "sm"
+                        tone: "muted"
+                        text: Clock.parseDate(day.modelData.date)?.toLocaleString(TranslationService.locale, "ddd") ?? ""
+                    }
+
+                    Icon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        name: day.modelData.icon ?? "unknown"
+                        size: "md"
+                    }
+
+                    TextLabel {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        size: "sm"
+                        mono: true
+                        text: `${day.modelData.max}°/${day.modelData.min}°`
                     }
                 }
             }

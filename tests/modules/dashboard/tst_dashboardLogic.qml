@@ -135,14 +135,16 @@ TestCase {
 
     function test_options() {
         compare(Logic.optionsOf("audio").view[0], "dial");
-        compare(Logic.optionsOf("clock"), {});
-        const t = Logic.normalizeTiles([{ type: "audio", w: 2, h: 2, options: { view: "wave", nope: 1 } }, { type: "clock", options: { view: "wave" } }]);
+        compare(Logic.optionsOf("network"), {});
+        compare(Logic.optionsOf("clock").seconds, ["off", "on"]);
+        const t = Logic.normalizeTiles([{ type: "audio", w: 2, h: 2, options: { view: "wave", nope: 1 } }, { type: "network", options: { view: "wave" } }]);
         compare(t[0].options, { view: "wave" });
         verify(t[1].options === undefined);
         compare(Logic.normalizeTiles([{ type: "audio", options: { view: "nope" } }])[0].options, undefined);
         compare(Logic.optionValue(t[0], "view"), "wave");
         compare(Logic.optionValue({ type: "audio" }, "view"), "dial");
-        compare(Logic.optionValue({ type: "clock" }, "view"), "");
+        compare(Logic.optionValue({ type: "network" }, "view"), "");
+        compare(Logic.optionValue({ type: "clock" }, "view"), "digital");
         const changed = Logic.setTileOption(t, 0, "view", "ring");
         compare(changed[0].options.view, "ring");
         compare(t[0].options.view, "wave");

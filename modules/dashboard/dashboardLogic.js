@@ -64,6 +64,13 @@ const TILE_TYPES = {
 // Options a type offers (the tile's gear in edit mode): for each, its
 // values; the first is the default.
 const TILE_OPTIONS = {
+    // Digital or with hands; seconds shown or not.
+    clock: { view: ["digital", "analog"], seconds: ["off", "on"] },
+    // What goes with the current weather when there is room: the next hours
+    // or the next days.
+    weather: { forecast: ["hours", "days"] },
+    // Bars with the numbers, or the numbers alone.
+    performance: { view: ["bars", "numbers"] },
     // How the sound shows: the volume wheel (with the sound ring), sliders
     // for the output and the microphone, the sound wave, its bars, or the
     // ring alone.
