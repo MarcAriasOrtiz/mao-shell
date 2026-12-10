@@ -135,6 +135,21 @@
   "applications": {
     "terminal": "auto"
   },
+  "dashboard": {
+    "tiles": [
+      { "type": "clock", "size": "wide" },
+      { "type": "weather", "size": "wide" },
+      { "type": "calendar", "size": "large" },
+      { "type": "performance", "size": "wide" },
+      { "type": "network", "size": "wide" },
+      { "type": "actions", "size": "wide" },
+      { "type": "devices", "size": "wide" },
+      { "type": "files", "size": "wide" },
+      { "type": "workspaces", "size": "wide" }
+    ],
+    "width": 0,
+    "height": 0
+  },
   "launcher": {
     "widthPercent": 45
   },
