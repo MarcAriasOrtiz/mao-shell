@@ -31,53 +31,12 @@ TestCase {
         compare(Logic.address(null), "");
     }
 
-    function test_normalizeTiles() {
-        compare(Logic.normalizeTiles(undefined), Logic.defaultTiles());
-        compare(Logic.normalizeTiles("x"), Logic.defaultTiles());
-        compare(Logic.normalizeTiles([]), []);
-        compare(Logic.normalizeTiles([{ type: "clock", size: "large" }, { type: "nope" }, { type: "clock", size: "small" },
-            { type: "calendar", size: "small" }, null, { type: "network" }]),
-            [{ type: "clock", size: "large" }, { type: "calendar", size: "large" }, { type: "network", size: "wide" }]);
-    }
-
     function test_columnsFor() {
         compare(Logic.columnsFor(0, 100, 10), 2);
         compare(Logic.columnsFor(200, 100, 10), 2);
         compare(Logic.columnsFor(420, 100, 10), 3);
         compare(Logic.columnsFor(430, 100, 10), 4);
         compare(Logic.columnsFor(440, 0, 10), 2);
-    }
-
-    function test_pack() {
-        const r = Logic.pack([{ type: "calendar", size: "large" }, { type: "clock", size: "wide" },
-            { type: "weather", size: "small" }, { type: "network", size: "small" }, { type: "files", size: "wide" }], 4);
-        compare(r.tiles.map(t => [t.type, t.col, t.row, t.w, t.h]), [
-            ["calendar", 0, 0, 2, 2], ["clock", 2, 0, 2, 1], ["weather", 2, 1, 1, 1], ["network", 3, 1, 1, 1], ["files", 0, 2, 2, 1]]);
-        compare(r.rows, 3);
-        // A small tile fills the hole a wide one left.
-        const h = Logic.pack([{ type: "clock", size: "small" }, { type: "files", size: "wide" }, { type: "network", size: "small" }], 3);
-        compare(h.tiles.map(t => [t.col, t.row]), [[0, 0], [1, 0], [0, 1]]);
-        compare(Logic.pack([], 4), { tiles: [], rows: 0 });
-        // Never wider than the grid.
-        compare(Logic.pack([{ type: "clock", size: "wide" }], 1).tiles[0].w, 1);
-    }
-
-    function test_editing() {
-        const t = [{ type: "clock", size: "wide" }, { type: "weather", size: "wide" }, { type: "files", size: "wide" }];
-        compare(Logic.moveTile(t, 0, 2).map(x => x.type), ["weather", "files", "clock"]);
-        compare(Logic.moveTile(t, 2, -5).map(x => x.type), ["files", "clock", "weather"]);
-        compare(Logic.moveTile(t, 7, 0), t);
-        compare(t[0].type, "clock");
-        compare(Logic.nextSize({ type: "clock", size: "wide" }), "small");
-        compare(Logic.nextSize({ type: "clock", size: "large" }), "wide");
-        compare(Logic.nextSize({ type: "network", size: "small" }), "wide");
-        compare(Logic.setSize(t, 2, "large")[2].size, "large");
-        compare(Logic.setSize(t, 2, "small")[2].size, "wide");
-        compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
-        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces"]);
-        compare(Logic.addTile(t, "calendar")[3], { type: "calendar", size: "large" });
-        compare(Logic.addTile(t, "clock").length, 3);
-        compare(Logic.addTile(t, "nope").length, 3);
     }
 
     function test_mainSize() {
@@ -102,17 +61,63 @@ TestCase {
         compare(Logic.panelLayout(720, 412, 12, 1, 720, "right").subpanels, [308]);
     }
 
-    function test_resizeTile() {
-        const t = [{ type: "clock", size: "wide" }, { type: "calendar", size: "wide" }, { type: "network", size: "small" }];
-        compare(Logic.resizeTile(t, 0, 1)[0].size, "large");
-        compare(Logic.resizeTile(t, 0, -1)[0].size, "small");
-        // The calendar has no small size; the network no large one.
-        compare(Logic.resizeTile(t, 1, -1)[1].size, "wide");
-        compare(Logic.resizeTile(t, 2, 1)[2].size, "wide");
-        compare(Logic.resizeTile(Logic.resizeTile(t, 2, 1), 2, 1)[2].size, "wide");
-        compare(t[0].size, "wide");
-        verify(Logic.canResize(t[0], 1) && Logic.canResize(t[0], -1));
-        verify(!Logic.canResize(t[1], -1) && Logic.canResize(t[1], 1));
-        verify(!Logic.canResize(t[2], -1));
+    function test_normalizeTiles() {
+        compare(Logic.normalizeTiles(undefined), Logic.defaultTiles());
+        compare(Logic.normalizeTiles("x"), Logic.defaultTiles());
+        compare(Logic.normalizeTiles([]), []);
+        // Old size names are converted; sizes kept in their limits; unknown
+        // and repeated types dropped.
+        compare(Logic.normalizeTiles([{ type: "clock", size: "large" }, { type: "nope" }, { type: "clock", w: 1, h: 1 },
+            { type: "calendar", size: "small" }, null, { type: "network", w: 9, h: 0 }, { type: "files" }]),
+            [{ type: "clock", w: 2, h: 2 }, { type: "calendar", w: 2, h: 1 }, { type: "network", w: 4, h: 1 }, { type: "files", w: 2, h: 1 }]);
+    }
+
+    function test_sizeClass() {
+        compare(Logic.sizeClass(1, 1), "small");
+        compare(Logic.sizeClass(1, 3), "small");
+        compare(Logic.sizeClass(3, 1), "wide");
+        compare(Logic.sizeClass(2, 2), "large");
+    }
+
+    function test_pack() {
+        const r = Logic.pack([{ type: "calendar", w: 2, h: 2 }, { type: "clock", w: 2, h: 1 },
+            { type: "weather", w: 1, h: 1 }, { type: "network", w: 1, h: 1 }, { type: "files", w: 3, h: 1 }], 4);
+        compare(r.tiles.map(t => [t.type, t.col, t.row, t.w, t.h]), [
+            ["calendar", 0, 0, 2, 2], ["clock", 2, 0, 2, 1], ["weather", 2, 1, 1, 1], ["network", 3, 1, 1, 1], ["files", 0, 2, 3, 1]]);
+        compare(r.rows, 3);
+        // A small tile fills the hole a wider one left.
+        const h = Logic.pack([{ type: "clock", w: 1, h: 1 }, { type: "files", w: 2, h: 1 }, { type: "network", w: 1, h: 1 }], 3);
+        compare(h.tiles.map(t => [t.col, t.row]), [[0, 0], [1, 0], [0, 1]]);
+        compare(Logic.pack([], 4), { tiles: [], rows: 0 });
+        // Never wider than the grid.
+        compare(Logic.pack([{ type: "clock", w: 4, h: 1 }], 2).tiles[0].w, 2);
+    }
+
+    function test_editing() {
+        const t = [{ type: "clock", w: 2, h: 1 }, { type: "weather", w: 2, h: 1 }, { type: "files", w: 2, h: 1 }];
+        compare(Logic.moveTile(t, 0, 2).map(x => x.type), ["weather", "files", "clock"]);
+        compare(Logic.moveTile(t, 2, -5).map(x => x.type), ["files", "clock", "weather"]);
+        compare(Logic.moveTile(t, 7, 0), t);
+        compare(t[0].type, "clock");
+        compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 3, h: 2 });
+        // Kept within the limits: files is at least 2 wide, at most 3 high.
+        compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 3 });
+        compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
+        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces"]);
+        compare(Logic.addTile(t, "calendar")[3], { type: "calendar", w: 2, h: 2 });
+        compare(Logic.addTile(t, "clock").length, 3);
+        compare(Logic.addTile(t, "nope").length, 3);
+        compare(Logic.limitsOf("calendar"), { minW: 2, minH: 1, maxW: 4, maxH: 3 });
+        compare(Logic.limitsOf("nope"), null);
+    }
+
+    function test_cellsFor() {
+        compare(Logic.cellsFor(140, 140, 12), 1);
+        compare(Logic.cellsFor(292, 140, 12), 2);
+        compare(Logic.cellsFor(360, 140, 12), 2);
+        compare(Logic.cellsFor(380, 140, 12), 3);
+        compare(Logic.cellsFor(-50, 140, 12), 1);
     }
 }
+
+

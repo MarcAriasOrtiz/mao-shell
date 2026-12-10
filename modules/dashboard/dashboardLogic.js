@@ -34,59 +34,69 @@ function address(primary) {
 
 // ---- Tile grid (P5-024) ----------------------------------------------------
 //
-// The main view is a grid of tiles. A tile is { type, size }; sizes are
-// "small" (1×1 cells), "wide" (2×1) and "large" (2×2). Each type appears at
-// most once and allows only some sizes. The layout is saved as
-// `dashboard.tiles` (ConfigService); anything invalid there is dropped here.
+// The main view is a grid of tiles. A tile is { type, w, h }: its width and
+// height in grid cells, within the limits of its type. Each type appears at
+// most once. The layout is saved as `dashboard.tiles` (ConfigService);
+// anything invalid there is dropped or corrected here. Layouts saved with a
+// size name (small 1×1, wide 2×1, large 2×2) are converted.
 
-const SIZES = {
+const LEGACY_SIZES = {
     small: { w: 1, h: 1 },
     wide: { w: 2, h: 1 },
     large: { w: 2, h: 2 }
 };
 
-// Known tile types, in the order "add" offers them: the sizes each allows
-// (the first one is its default).
+// Known tile types, in the order "add" offers them: smallest and largest
+// size in cells, and the size a new tile takes.
 const TILE_TYPES = {
-    clock: ["wide", "small", "large"],
-    weather: ["wide", "small", "large"],
-    calendar: ["large", "wide"],
-    performance: ["wide", "small", "large"],
-    network: ["wide", "small"],
-    devices: ["wide", "small", "large"],
-    actions: ["wide", "large"],
-    files: ["wide", "large"],
-    workspaces: ["wide", "large"]
+    clock: { min: [1, 1], max: [4, 3], add: [2, 1] },
+    weather: { min: [1, 1], max: [4, 3], add: [2, 1] },
+    calendar: { min: [2, 1], max: [4, 3], add: [2, 2] },
+    performance: { min: [1, 1], max: [4, 3], add: [2, 1] },
+    network: { min: [1, 1], max: [4, 2], add: [2, 1] },
+    devices: { min: [1, 1], max: [4, 3], add: [2, 1] },
+    actions: { min: [1, 1], max: [4, 2], add: [2, 1] },
+    files: { min: [2, 1], max: [4, 3], add: [2, 1] },
+    workspaces: { min: [2, 1], max: [4, 2], add: [2, 1] }
 };
 
 // The layout before the user changes anything: the blocks of the old view.
 const DEFAULT_TILES = [
-    { type: "clock", size: "wide" },
-    { type: "weather", size: "wide" },
-    { type: "calendar", size: "large" },
-    { type: "performance", size: "wide" },
-    { type: "network", size: "wide" },
-    { type: "actions", size: "wide" },
-    { type: "devices", size: "wide" },
-    { type: "files", size: "wide" },
-    { type: "workspaces", size: "wide" }
+    { type: "clock", w: 2, h: 1 },
+    { type: "weather", w: 2, h: 1 },
+    { type: "calendar", w: 2, h: 2 },
+    { type: "performance", w: 2, h: 1 },
+    { type: "network", w: 2, h: 1 },
+    { type: "actions", w: 2, h: 1 },
+    { type: "devices", w: 2, h: 1 },
+    { type: "files", w: 2, h: 1 },
+    { type: "workspaces", w: 2, h: 1 }
 ];
 
 function tileTypes() {
     return Object.keys(TILE_TYPES);
 }
 
-function sizesOf(type) {
-    return (TILE_TYPES[type] ?? []).slice();
+function limitsOf(type) {
+    const t = TILE_TYPES[type];
+    return t ? { minW: t.min[0], minH: t.min[1], maxW: t.max[0], maxH: t.max[1] } : null;
 }
 
 function defaultTiles() {
-    return DEFAULT_TILES.map(t => ({ type: t.type, size: t.size }));
+    return DEFAULT_TILES.map(t => ({ type: t.type, w: t.w, h: t.h }));
 }
 
-// The saved list made safe: known types only, each once, with a size it
-// allows (else its default). A value that is not an array gives the default
-// layout; an empty array stays empty (the user removed everything).
+// A size kept within the type's limits (whole cells).
+function clampSize(type, w, h) {
+    const l = limitsOf(type);
+    const fit = (v, lo, hi, fallback) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : fallback;
+    return { w: fit(w, l.minW, l.maxW, TILE_TYPES[type].add[0]), h: fit(h, l.minH, l.maxH, TILE_TYPES[type].add[1]) };
+}
+
+// The saved list made safe: known types only, each once, with a size within
+// its limits (an old size name converted, else the size it is added with).
+// A value that is not an array gives the default layout; an empty array
+// stays empty (the user removed everything).
 function normalizeTiles(list) {
     if (!Array.isArray(list))
         return defaultTiles();
@@ -97,14 +107,23 @@ function normalizeTiles(list) {
         if (!TILE_TYPES[type] || seen[type])
             continue;
         seen[type] = true;
-        const sizes = TILE_TYPES[type];
-        out.push({ type: type, size: sizes.includes(item.size) ? item.size : sizes[0] });
+        const legacy = LEGACY_SIZES[item.size];
+        const size = clampSize(type, item.w ?? legacy?.w, item.h ?? legacy?.h);
+        out.push({ type: type, w: size.w, h: size.h });
     }
     return out;
 }
 
+// What a tile's content can show: "small" (one cell wide), "wide" (one row,
+// wider) or "large" (two or more of each).
+function sizeClass(w, h) {
+    if (w <= 1)
+        return "small";
+    return h >= 2 ? "large" : "wide";
+}
+
 // Columns that fit in `width` with cells of at least `minCell` and `gap`
-// between them, never fewer than 2 (so wide tiles always fit).
+// between them, never fewer than 2.
 function columnsFor(width, minCell, gap) {
     if (!(width > 0) || !(minCell > 0))
         return 2;
@@ -112,8 +131,9 @@ function columnsFor(width, minCell, gap) {
 }
 
 // Places tiles in order, each in the first free spot reading row by row
-// (holes left by large tiles are filled by later small ones). Returns
-// { tiles: [{ type, size, col, row, w, h }], rows }.
+// (holes left by taller tiles are filled by later smaller ones). Returns
+// { tiles: [{ type, w, h, col, row }], rows }; a tile wider than the grid
+// takes all of it.
 function pack(tiles, columns) {
     const cols = Math.max(1, Math.floor(columns) || 1);
     const used = [];
@@ -129,9 +149,8 @@ function pack(tiles, columns) {
     const out = [];
     let rows = 0;
     for (const tile of tiles ?? []) {
-        const size = SIZES[tile.size] ?? SIZES.small;
-        const w = Math.min(size.w, cols);
-        const h = size.h;
+        const w = Math.max(1, Math.min(tile.w || 1, cols));
+        const h = Math.max(1, tile.h || 1);
         let placed = false;
         for (let r = 0; !placed; r++) {
             for (let c = 0; c + w <= cols; c++) {
@@ -142,7 +161,7 @@ function pack(tiles, columns) {
                     for (let x = c; x < c + w; x++)
                         used[y][x] = true;
                 }
-                out.push({ type: tile.type, size: tile.size, col: c, row: r, w: w, h: h });
+                out.push({ type: tile.type, w: w, h: h, col: c, row: r });
                 rows = Math.max(rows, r + h);
                 placed = true;
                 break;
@@ -164,16 +183,15 @@ function moveTile(tiles, from, to) {
     return list;
 }
 
-// The next size the tile's type allows, after its current one.
-function nextSize(tile) {
-    const sizes = TILE_TYPES[tile?.type] ?? [];
-    if (sizes.length === 0)
-        return tile?.size ?? "small";
-    return sizes[(sizes.indexOf(tile.size) + 1) % sizes.length];
+// The tile at `index` with a new size, kept within its limits.
+function resizeTile(tiles, index, w, h) {
+    return (tiles ?? []).map((t, i) => i === index ? Object.assign({ type: t.type }, clampSize(t.type, w, h)) : t);
 }
 
-function setSize(tiles, index, size) {
-    return (tiles ?? []).map((t, i) => i === index && sizesOf(t.type).includes(size) ? { type: t.type, size: size } : t);
+// Whole cells for a dragged size in px: cells of `cell` px with `gap`
+// between them (rounded to the nearest).
+function cellsFor(px, cell, gap) {
+    return Math.max(1, Math.round((px + gap) / (cell + gap)));
 }
 
 function removeTile(tiles, index) {
@@ -186,12 +204,12 @@ function missingTypes(tiles) {
     return tileTypes().filter(type => !shown.includes(type));
 }
 
-// Adds a missing type at the end, in its default size.
+// Adds a missing type at the end, in the size it is added with.
 function addTile(tiles, type) {
     const list = (tiles ?? []).slice();
     if (!TILE_TYPES[type] || list.some(t => t.type === type))
         return list;
-    list.push({ type: type, size: TILE_TYPES[type][0] });
+    list.push({ type: type, w: TILE_TYPES[type].add[0], h: TILE_TYPES[type].add[1] });
     return list;
 }
 
@@ -234,24 +252,4 @@ function panelLayout(mainWidth, subWidth, gap, count, maxWidth, side) {
             subpanels.push(left ? mainX - (slot + 1) * (sub + gap) : mainWidth + gap + slot * (sub + gap));
     }
     return { width: width, mainX: mainX, subWidth: sub, subpanels: subpanels };
-}
-
-const SIZE_ORDER = ["small", "wide", "large"];
-
-// The tile at `index` one size bigger (step 1) or smaller (step -1) among the
-// sizes its type allows; unchanged at either end.
-function resizeTile(tiles, index, step) {
-    return (tiles ?? []).map((t, i) => {
-        if (i !== index)
-            return t;
-        const allowed = SIZE_ORDER.filter(s => sizesOf(t.type).includes(s));
-        const next = allowed[allowed.indexOf(t.size) + (step > 0 ? 1 : -1)];
-        return next === undefined ? t : { type: t.type, size: next };
-    });
-}
-
-// Whether the tile can still grow (step 1) or shrink (step -1).
-function canResize(tile, step) {
-    const allowed = SIZE_ORDER.filter(s => sizesOf(tile?.type).includes(s));
-    return allowed[allowed.indexOf(tile?.size) + (step > 0 ? 1 : -1)] !== undefined;
 }

@@ -23,6 +23,8 @@ Item {
     // As a tile of the main view (P5-024): its size ("small", "wide" or
     // "large") and the panel's monitor.
     property string size: "wide"
+    // Its size in grid cells (width, height).
+    property size cells: Qt.size(2, 1)
     property string screen: ""
     default property alias content: body.data
 

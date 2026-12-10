@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import qs.components.buttons
+import qs.components.controls
 import qs.components.motion
 import qs.components.text
 import qs.services.config
@@ -21,9 +22,9 @@ import "dashboardLogic.js" as Logic
 //
 // Editing (pencil button): tiles are outlined and their content stops taking
 // input; dragging one moves it (the others make room as it goes), its
-// buttons make it bigger, smaller or remove it, and "Add" lists the tiles not
-// shown. Keyboard, on a focused tile: arrows move it, + and − change its
-// size, Delete removes it. Done or Escape leaves. Every change is saved at
+// grip on its corner resizes it by whole cells (dashboardLogic limits), its
+// button removes it, and "Add" lists the tiles not shown. Keyboard, on a
+// focused tile: arrows move it, Shift + arrows resize it, Delete removes it. Done or Escape leaves. Every change is saved at
 // once (ConfigService).
 Flickable {
     id: root
@@ -42,7 +43,11 @@ Flickable {
     // While a tile is dragged: its index and where it would go.
     property int dragFrom: -1
     property int dragTo: -1
-    readonly property var preview: root.dragFrom >= 0 ? Logic.moveTile(root.tiles, root.dragFrom, root.dragTo) : root.tiles
+    // While a tile is resized by its grip: { type, w, h }, or null.
+    property var resizing: null
+    readonly property var sized: root.resizing === null ? root.tiles
+        : Logic.resizeTile(root.tiles, root.indexOf(root.resizing.type), root.resizing.w, root.resizing.h)
+    readonly property var preview: root.dragFrom >= 0 ? Logic.moveTile(root.sized, root.dragFrom, root.dragTo) : root.sized
     readonly property var packed: Logic.pack(root.preview, root.columns)
     readonly property var missing: Logic.missingTypes(root.saved).filter(t => t !== "workspaces" || HyprlandService.available)
 
@@ -77,10 +82,11 @@ Flickable {
             root.save(Logic.moveTile(root.tiles, i, i + step));
     }
 
-    function resize(type: string, step: int) {
+    // Changes a tile's size by whole cells (keyboard, grip arrows).
+    function resizeBy(type: string, dw: int, dh: int) {
         const i = root.indexOf(type);
         if (i >= 0)
-            root.save(Logic.resizeTile(root.tiles, i, step));
+            root.save(Logic.resizeTile(root.tiles, i, root.tiles[i].w + dw, root.tiles[i].h + dh));
     }
 
     function remove(type: string) {
@@ -115,6 +121,7 @@ Flickable {
         root.adding = false;
         root.dragFrom = -1;
         root.dragTo = -1;
+        root.resizing = null;
     }
 
     Keys.onEscapePressed: event => {
@@ -297,14 +304,19 @@ Flickable {
                 Keys.onPressed: event => {
                     if (!root.editing)
                         return;
-                    if (event.key === Qt.Key_Left || event.key === Qt.Key_Up)
+                    const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                    if (shift && event.key === Qt.Key_Left)
+                        root.resizeBy(host.type, -1, 0);
+                    else if (shift && event.key === Qt.Key_Right)
+                        root.resizeBy(host.type, 1, 0);
+                    else if (shift && event.key === Qt.Key_Up)
+                        root.resizeBy(host.type, 0, -1);
+                    else if (shift && event.key === Qt.Key_Down)
+                        root.resizeBy(host.type, 0, 1);
+                    else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up)
                         root.move(host.type, -1);
                     else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down)
                         root.move(host.type, 1);
-                    else if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal)
-                        root.resize(host.type, 1);
-                    else if (event.key === Qt.Key_Minus)
-                        root.resize(host.type, -1);
                     else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace)
                         root.remove(host.type);
                     else
@@ -328,7 +340,14 @@ Flickable {
                 Binding {
                     target: content.item as DashboardBlock
                     property: "size"
-                    value: host.tile.size
+                    value: Logic.sizeClass(host.place?.w ?? 1, host.place?.h ?? 1)
+                    when: content.item !== null
+                }
+
+                Binding {
+                    target: content.item as DashboardBlock
+                    property: "cells"
+                    value: Qt.size(host.place?.w ?? 1, host.place?.h ?? 1)
                     when: content.item !== null
                 }
 
@@ -407,24 +426,6 @@ Flickable {
                         spacing: 2
 
                         IconButton {
-                            icon: "minus"
-                            iconSize: "md"
-                            activeFocusOnTab: false
-                            enabled: Logic.canResize(host.tile, -1)
-                            label: TranslationService.tr("dashboard.edit.smaller")
-                            onClicked: root.resize(host.type, -1)
-                        }
-
-                        IconButton {
-                            icon: "plus"
-                            iconSize: "md"
-                            activeFocusOnTab: false
-                            enabled: Logic.canResize(host.tile, 1)
-                            label: TranslationService.tr("dashboard.edit.bigger")
-                            onClicked: root.resize(host.type, 1)
-                        }
-
-                        IconButton {
                             icon: "close"
                             iconSize: "md"
                             activeFocusOnTab: false
@@ -435,10 +436,49 @@ Flickable {
 
                     TextLabel {
                         anchors.left: parent.left
+                        anchors.right: sizeGrip.left
                         anchors.bottom: parent.bottom
                         anchors.margins: ThemeService.spacingMd
+                        elide: Text.ElideRight
                         size: "sm"
-                        text: TranslationService.tr(`dashboard.tile.${host.type}`)
+                        text: `${TranslationService.tr(`dashboard.tile.${host.type}`)} · ${host.place?.w ?? 1}×${host.place?.h ?? 1}`
+                    }
+
+                    // Drag to resize, snapping to whole cells; the others make
+                    // room as it grows. Saved on release.
+                    ResizeGrip {
+                        id: sizeGrip
+
+                        property size pressSize: Qt.size(0, 0)
+
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 2
+                        corner: "bottomRight"
+                        activeFocusOnTab: false
+                        label: TranslationService.tr("dashboard.edit.resize")
+
+                        onStarted: sizeGrip.pressSize = Qt.size(host.width, host.height)
+                        onDragged: grow => {
+                            root.resizing = {
+                                type: host.type,
+                                w: Logic.cellsFor(sizeGrip.pressSize.width + grow.x, root.cellWidth, root.gap),
+                                h: Logic.cellsFor(sizeGrip.pressSize.height + grow.y, root.rowHeight, root.gap)
+                            };
+                        }
+                        onFinished: {
+                            const r = root.resizing;
+                            root.resizing = null;
+                            if (r !== null)
+                                root.save(Logic.resizeTile(root.tiles, root.indexOf(r.type), r.w, r.h));
+                            host.forceActiveFocus();
+                        }
+                        onStepped: grow => root.resizeBy(host.type, Math.sign(grow.x), Math.sign(grow.y))
+                        onReset: {
+                            const add = Logic.addTile([], host.type)[0];
+                            if (add)
+                                root.resizeBy(host.type, add.w - host.tile.w, add.h - host.tile.h);
+                        }
                     }
                 }
             }

@@ -137,15 +137,15 @@
   },
   "dashboard": {
     "tiles": [
-      { "type": "clock", "size": "wide" },
-      { "type": "weather", "size": "wide" },
-      { "type": "calendar", "size": "large" },
-      { "type": "performance", "size": "wide" },
-      { "type": "network", "size": "wide" },
-      { "type": "actions", "size": "wide" },
-      { "type": "devices", "size": "wide" },
-      { "type": "files", "size": "wide" },
-      { "type": "workspaces", "size": "wide" }
+      { "type": "clock", "w": 2, "h": 1 },
+      { "type": "weather", "w": 2, "h": 1 },
+      { "type": "calendar", "w": 2, "h": 2 },
+      { "type": "performance", "w": 2, "h": 1 },
+      { "type": "network", "w": 2, "h": 1 },
+      { "type": "actions", "w": 2, "h": 1 },
+      { "type": "devices", "w": 2, "h": 1 },
+      { "type": "files", "w": 2, "h": 1 },
+      { "type": "workspaces", "w": 2, "h": 1 }
     ],
     "width": 0,
     "height": 0
