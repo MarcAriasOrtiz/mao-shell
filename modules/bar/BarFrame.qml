@@ -363,7 +363,9 @@ PanelWindow {
     readonly property real panelFarRadius: panel.radius
     // The open panel as part of the hole's border (P5-004).
     readonly property var panelTab: Logic.panelTab(root.holeSegments, panel.edge, root.panelRect, panel.snapLow, panel.snapHigh,
-        root.panelFarRadius, ThemeService.radiusLg)
+        root.panelFarRadius, ThemeService.radiusLg, panel.visible ? panel.parts : [])
+    // The input region of a stepped panel: its parts, else its rectangle.
+    readonly property var panelInput: panel.visible && panel.parts.length > 0 ? panel.parts : [root.panelRect]
     readonly property bool panelPinned: panel.pinned
 
     // The WidgetHost found by this panel name on any bar; for a module panel
@@ -429,10 +431,19 @@ PanelWindow {
             intersection: Intersection.Combine
             // Everything while a drag that started in the panel goes on: the
             // compositor ends it when the pointer leaves the input region.
-            x: panel.held ? 0 : root.panelRect.x
-            y: panel.held ? 0 : root.panelRect.y
-            width: panel.held ? root.width : root.panelRect.width
-            height: panel.held ? root.height : root.panelRect.height
+            x: panel.held ? 0 : root.panelInput[0].x
+            y: panel.held ? 0 : root.panelInput[0].y
+            width: panel.held ? root.width : root.panelInput[0].width
+            height: panel.held ? root.height : root.panelInput[0].height
+        }
+
+        // A stepped panel's second part.
+        Region {
+            intersection: Intersection.Combine
+            x: root.panelInput[1]?.x ?? 0
+            y: root.panelInput[1]?.y ?? 0
+            width: root.panelInput[1]?.width ?? 0
+            height: root.panelInput[1]?.height ?? 0
         }
 
         // Everything while editing.

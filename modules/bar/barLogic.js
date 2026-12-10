@@ -228,6 +228,10 @@ const TAB_SEGMENT = { top: 0, right: 2, bottom: 4, left: 6 };
 // shrink to fit, so a shallow tab is a soft bump, like the hover swelling it
 // grows from. `snapStart` / `snapEnd`: that side reaches the neighbouring bar
 // instead (the panel fills the corner and joins that bar with a fillet).
+// `pieces` (optional, P5-024): [{ from, to, depth }] in order along the
+// segment, for a stepped tab (a part deeper than the rest); each step has a
+// rounded corner and a fillet. The first and last pieces are stretched to
+// the tab's ends.
 // Returns { from, to, points }: the perimeter distances it covers (from > to
 // when it wraps past the start) and its outline in order, or null.
 function tabOutline(segs, tab) {
@@ -237,18 +241,28 @@ function tabOutline(segs, tab) {
         return null;
     const prevArc = segs[(index + 7) % 8], nextArc = segs[(index + 1) % 8];
     const prevSeg = segs[(index + 6) % 8], nextSeg = segs[(index + 2) % 8];
-    const d = tab.depth;
+    const given = Array.isArray(tab.pieces) ? tab.pieces.filter(p => p && p.to > p.from && p.depth > 0) : [];
+    const d0 = given.length > 0 ? given[0].depth : tab.depth;
+    const dN = given.length > 0 ? given[given.length - 1].depth : tab.depth;
     // Snapping needs the tab to reach past the corner's curve.
-    const snapStart = tab.snapStart === true && d > prevArc.r;
-    const snapEnd = tab.snapEnd === true && d > nextArc.r;
+    const snapStart = tab.snapStart === true && d0 > prevArc.r;
+    const snapEnd = tab.snapEnd === true && dN > nextArc.r;
     const a = snapStart ? -prevArc.r : Math.max(0, Math.min(tab.from, tab.to));
     const b = snapEnd ? seg.len + nextArc.r : Math.min(seg.len, Math.max(tab.from, tab.to));
     if (!(b > a))
         return null;
-    const farR = Math.max(0, Math.min(tab.farRadius || 0, d / 2, (b - a) / 2));
-    const base = Math.max(0, Math.min(tab.baseRadius || 0, d / 2));
-    const baseA = snapStart ? Math.max(0, Math.min(base, prevSeg.len - (d - prevArc.r))) : Math.min(base, a);
-    const baseB = snapEnd ? Math.max(0, Math.min(base, nextSeg.len - (d - nextArc.r))) : Math.min(base, seg.len - b);
+    // Pieces clipped to [a, b], the ends stretched to them.
+    let pieces = given.length > 0 ? given.map(p => ({ from: Math.max(a, p.from), to: Math.min(b, p.to), depth: p.depth })).filter(p => p.to > p.from)
+        : [];
+    if (pieces.length === 0)
+        pieces = [{ from: a, to: b, depth: tab.depth }];
+    pieces[0].from = a;
+    pieces[pieces.length - 1].to = b;
+    const first = pieces[0], last = pieces[pieces.length - 1];
+    const corner = (depth, width) => Math.max(0, Math.min(tab.farRadius || 0, depth / 2, width / 2));
+    const base = Math.max(0, Math.min(tab.baseRadius || 0, first.depth / 2, last.depth / 2));
+    const baseA = snapStart ? Math.max(0, Math.min(base, prevSeg.len - (first.depth - prevArc.r))) : Math.min(base, a);
+    const baseB = snapEnd ? Math.max(0, Math.min(base, nextSeg.len - (last.depth - nextArc.r))) : Math.min(base, seg.len - b);
     const dx = (seg.x1 - seg.x0) / seg.len, dy = (seg.y1 - seg.y0) / seg.len;
     const at = (u, depth) => ({ x: seg.x0 + dx * u + seg.nx * depth, y: seg.y0 + dy * u + seg.ny * depth });
     const steps = 8;
@@ -257,18 +271,39 @@ function tabOutline(segs, tab) {
             f(Math.PI / 2 * k / steps);
     };
     const points = [];
+    // Rounded outer corner at (u, d) turning back toward the bar, and a
+    // concave fillet at (u, d) leaving the bar's side outward, and the
+    // mirrored pair: together they make every step of the outline.
+    const convexDown = (u, d, r) => quarter(ph => points.push(at(u - r + r * Math.sin(ph), d - r + r * Math.cos(ph))));
+    const concaveDown = (u, d, r) => quarter(th => points.push(at(u + r - r * Math.cos(th), d + r - r * Math.sin(th))));
+    const concaveUp = (u, d, r) => quarter(th => points.push(at(u - r + r * Math.sin(th), d + r - r * Math.cos(th))));
+    const convexUp = (u, d, r) => quarter(ph => points.push(at(u + r - r * Math.cos(ph), d - r + r * Math.sin(ph))));
     if (snapStart) {
         // Down the previous bar, then a fillet into the far side.
-        quarter(th => points.push(at(a + baseA - baseA * Math.cos(th), d + baseA - baseA * Math.sin(th))));
+        quarter(th => points.push(at(a + baseA - baseA * Math.cos(th), first.depth + baseA - baseA * Math.sin(th))));
     } else {
-        quarter(th => points.push(at(a - baseA + baseA * Math.sin(th), baseA - baseA * Math.cos(th))));
-        quarter(ph => points.push(at(a + farR - farR * Math.cos(ph), d - farR + farR * Math.sin(ph))));
+        concaveUp(a, 0, baseA);
+        convexUp(a, first.depth, corner(first.depth, first.to - first.from));
+    }
+    for (let i = 0; i + 1 < pieces.length; i++) {
+        const p = pieces[i], q = pieces[i + 1];
+        const u = p.to;
+        if (q.depth === p.depth)
+            continue;
+        const r = corner(Math.abs(q.depth - p.depth), Math.min(p.to - p.from, q.to - q.from));
+        if (q.depth > p.depth) {
+            concaveUp(u, p.depth, r);
+            convexUp(u, q.depth, r);
+        } else {
+            convexDown(u, p.depth, r);
+            concaveDown(u, q.depth, r);
+        }
     }
     if (snapEnd) {
-        quarter(th => points.push(at(b - baseB + baseB * Math.sin(th), d + baseB - baseB * Math.cos(th))));
+        quarter(th => points.push(at(b - baseB + baseB * Math.sin(th), last.depth + baseB - baseB * Math.cos(th))));
     } else {
-        quarter(ph => points.push(at(b - farR + farR * Math.sin(ph), d - farR + farR * Math.cos(ph))));
-        quarter(th => points.push(at(b + baseB - baseB * Math.cos(th), baseB - baseB * Math.sin(th))));
+        convexDown(b, last.depth, corner(last.depth, last.to - last.from));
+        concaveDown(b, 0, baseB);
     }
     const total = perimeterLength(segs);
     let start = 0;
@@ -276,8 +311,8 @@ function tabOutline(segs, tab) {
         start += segs[k].len;
     const prevStart = (start - prevArc.len - prevSeg.len + total) % total;
     const nextStart = start + seg.len + nextArc.len;
-    const from = snapStart ? prevStart + prevSeg.len - (d - prevArc.r + baseA) : start + a - baseA;
-    const to = snapEnd ? (nextStart + (d - nextArc.r) + baseB) % total : start + b + baseB;
+    const from = snapStart ? prevStart + prevSeg.len - (first.depth - prevArc.r + baseA) : start + a - baseA;
+    const to = snapEnd ? (nextStart + (last.depth - nextArc.r) + baseB) % total : start + b + baseB;
     return { from: from, to: to, points: points };
 }
 
@@ -322,7 +357,7 @@ function panelGeometry(g) {
 // the neighbouring bars (the perimeter runs clockwise, so "low" is its start
 // on the top and right bars and its end on the bottom and left ones). null
 // without a rectangle.
-function panelTab(segs, edge, rect, snapLow, snapHigh, farRadius, baseRadius) {
+function panelTab(segs, edge, rect, snapLow, snapHigh, farRadius, baseRadius, parts) {
     const seg = segs?.[TAB_SEGMENT[edge]];
     if (!seg || !(rect?.width > 0) || !(rect?.height > 0) || !(seg.len > 0))
         return null;
@@ -331,7 +366,7 @@ function panelTab(segs, edge, rect, snapLow, snapHigh, farRadius, baseRadius) {
     const u2 = (rect.x + rect.width - seg.x0) * dx + (rect.y + rect.height - seg.y0) * dy;
     const forward = dx + dy > 0;
     const vertical = edge === "left" || edge === "right";
-    return {
+    const tab = {
         edge: edge,
         from: Math.min(u1, u2),
         to: Math.max(u1, u2),
@@ -341,6 +376,42 @@ function panelTab(segs, edge, rect, snapLow, snapHigh, farRadius, baseRadius) {
         snapStart: forward ? snapLow : snapHigh,
         snapEnd: forward ? snapHigh : snapLow
     };
+    const pieces = tabPieces(seg, parts);
+    if (pieces.length > 1)
+        tab.pieces = pieces;
+    return tab;
+}
+
+// A stepped panel (P5-024) as tab pieces: `parts` are rectangles in frame
+// coordinates that together make the panel, each reaching the bar; returns
+// [{ from, to, depth }] along the segment `seg` (depth: how far the deepest
+// part covering that stretch reaches from the bar), adjacent pieces of equal
+// depth merged. Fewer than two parts give [].
+function tabPieces(seg, parts) {
+    const rects = (parts ?? []).filter(r => r && r.width > 0 && r.height > 0);
+    if (rects.length < 2 || !(seg?.len > 0))
+        return [];
+    const dx = (seg.x1 - seg.x0) / seg.len, dy = (seg.y1 - seg.y0) / seg.len;
+    const spans = rects.map(r => {
+        const corners = [[r.x, r.y], [r.x + r.width, r.y], [r.x, r.y + r.height], [r.x + r.width, r.y + r.height]];
+        const us = corners.map(([x, y]) => (x - seg.x0) * dx + (y - seg.y0) * dy);
+        const ds = corners.map(([x, y]) => (x - seg.x0) * seg.nx + (y - seg.y0) * seg.ny);
+        return { from: Math.min(...us), to: Math.max(...us), depth: Math.max(...ds) };
+    });
+    const cuts = [...new Set([].concat(...spans.map(sp => [sp.from, sp.to])))].sort((p, q) => p - q);
+    const pieces = [];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+        const from = cuts[i], to = cuts[i + 1];
+        const depth = Math.max(0, ...spans.filter(sp => sp.from <= from && sp.to >= to).map(sp => sp.depth));
+        if (depth <= 0)
+            continue;
+        const prev = pieces[pieces.length - 1];
+        if (prev && prev.depth === depth && prev.to === from)
+            prev.to = to;
+        else
+            pieces.push({ from: from, to: to, depth: depth });
+    }
+    return pieces;
 }
 
 // The point on the perimeter at distance `s` (any value; it wraps around).

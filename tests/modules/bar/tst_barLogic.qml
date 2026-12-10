@@ -195,4 +195,27 @@ TestCase {
         verify(!all.some(p => p.x === 40 && p.y < 266));
         compare(Logic.tabOutline(segs, null), null);
     }
+
+    function test_steppedTab() {
+        const rect = { x: 40, y: 50, width: 920, height: 510 };
+        const segs = Logic.perimeter(rect, { tl: 16, tr: 16, br: 16, bl: 16 });
+        // Right bar (segment 2 runs down x = 960): a main part 200 deep from
+        // y 100 to 500, and a part 500 deep from y 100 to 300.
+        const seg = segs[2];
+        const main = { x: 760, y: 100, width: 200, height: 400 };
+        const ext = { x: 460, y: 100, width: 300, height: 200 };
+        const pieces = Logic.tabPieces(seg, [main, ext]);
+        compare(pieces.map(p => [Math.round(p.from), Math.round(p.to), Math.round(p.depth)]), [[34, 234, 500], [234, 434, 200]]);
+        compare(Logic.tabPieces(seg, [main]), []);
+        compare(Logic.tabPieces(seg, null), []);
+        const tab = Logic.panelTab(segs, "right", { x: 460, y: 100, width: 500, height: 400 }, false, false, 16, 16, [main, ext]);
+        compare(tab.pieces.length, 2);
+        const outline = Logic.tabOutline(segs, tab);
+        // Reaches both depths; past the step only its fillet (16 px).
+        compare(Math.min(...outline.points.map(p => p.x)), 460);
+        verify(outline.points.some(p => Math.abs(p.x - 760) < 0.001 && p.y > 300));
+        verify(!outline.points.some(p => p.x < 760 - 0.001 && p.y > 300 + 16 + 0.001));
+        // Without parts it is the plain tab.
+        verify(Logic.panelTab(segs, "right", main, false, false, 16, 16).pieces === undefined);
+    }
 }

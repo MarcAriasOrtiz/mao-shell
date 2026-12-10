@@ -61,6 +61,13 @@ Item {
         root.wantedHeights = Object.assign({}, root.wantedHeights, { [name]: height });
     }
 
+    // The panel's shape for the bars (PanelHost.parts): the main view, and
+    // the strip of open subpanels only as tall as they are, both in this
+    // item's coordinates. Subpanels sit on the bar's side of a bottom bar.
+    readonly property real subY: root.edge === "bottom" ? root.mainSize.height - root.subHeight : 0
+    readonly property var parts: root.shownSubpanels.length === 0 || root.subHeight >= root.mainSize.height ? []
+        : [Qt.rect(root.geometry.mainX, 0, root.mainSize.width, root.mainSize.height), Qt.rect(0, root.subY, root.geometry.width, root.subHeight)]
+
     implicitWidth: root.geometry.width
     implicitHeight: root.mainSize.height
 
@@ -264,6 +271,7 @@ Item {
             Component.onCompleted: root.setWantedHeight(sub.modelData, sub.wantedHeight)
 
             x: root.geometry.subpanels[sub.index] ?? 0
+            y: root.subY
             z: sub.index + 1
             width: root.geometry.subWidth
             height: root.subHeight

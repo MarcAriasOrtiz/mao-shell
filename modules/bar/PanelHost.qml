@@ -214,6 +214,27 @@ FocusScope {
         }
     }
 
+    // The panel's shape as rectangles in the parent's (frame) coordinates, for
+    // a stepped panel; [] for a plain one. Content that declares
+    // `readonly property var parts` (rects in its own coordinates) gets each
+    // one grown by the padding and kept inside the panel.
+    readonly property var parts: {
+        const item = content.item;
+        const own = item !== null && "parts" in item ? item.parts : [];
+        if (!Array.isArray(own) || own.length < 2 || root.parent === null)
+            return [];
+        // Reference what moves the content, so this follows it.
+        void (root.x + root.y + root.width + root.height + content.x + content.y);
+        const pad = ThemeService.spacingLg;
+        return own.map(r => {
+            const p = item.mapToItem(root.parent, r.x - pad, r.y - pad);
+            const x0 = Math.max(root.x, p.x), y0 = Math.max(root.y, p.y);
+            const x1 = Math.min(root.x + root.width, p.x + r.width + 2 * pad);
+            const y1 = Math.min(root.y + root.height, p.y + r.height + 2 * pad);
+            return Qt.rect(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
+        });
+    }
+
     // Content that declares `property string edge` learns the panel's bar.
     Binding {
         target: content.item
