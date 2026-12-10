@@ -26,7 +26,8 @@ import "dashboardLogic.js" as Logic
 //   edge:      the bar it hangs from (set by PanelHost).
 // Views already visited stay loaded while the panel is open, so they keep
 // their scroll and values; the last view is shown again the next time.
-// Escape goes back (PanelHost): the newest subpanel, then the panel.
+// Escape goes back (PanelHost): a confirmation, the newest subpanel, then the
+// panel. Confirmations asked from it are drawn over it (ConfirmDialog).
 Item {
     id: root
 
@@ -243,11 +244,14 @@ Item {
             required property string modelData
             required property int index
             readonly property var spec: root.subpanels[modelData] ?? null
+            // As tall as its content (all of the panel when the content
+            // scrolls by itself and gives no height).
+            readonly property real contentHeight: (subContent.item as Item)?.implicitHeight ?? 0
 
             x: root.geometry.subpanels[sub.index] ?? 0
             z: sub.index + 1
             width: root.geometry.subWidth
-            height: root.mainSize.height
+            height: sub.contentHeight > 0 ? Math.min(root.mainSize.height, subContent.y + sub.contentHeight + ThemeService.spacingLg) : root.mainSize.height
 
             // Subpanels fade in and slide out of the main view, timed like
             // panels (Settings → Animations).
@@ -313,12 +317,25 @@ Item {
             }
 
             Loader {
+                id: subContent
+
                 x: ThemeService.spacingLg
                 y: backButton.y + backButton.height + ThemeService.spacingMd
                 width: parent.width - 2 * ThemeService.spacingLg
                 height: parent.height - y - ThemeService.spacingLg
                 sourceComponent: sub.spec?.component ?? null
             }
+        }
+    }
+
+    // A confirmation asked from the panel, over it; the panel stays open.
+    Loader {
+        anchors.fill: parent
+        z: 100
+        active: root.open && PanelService.dialog !== null
+
+        sourceComponent: ConfirmDialog {
+            dialog: PanelService.dialog
         }
     }
 }

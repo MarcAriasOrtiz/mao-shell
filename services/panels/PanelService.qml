@@ -26,7 +26,8 @@ import "panelLogic.js" as Logic
 // destructive? (default true) } returns an id, or 0 when it is refused (invalid,
 // or another one is open). answered(id, accepted) follows exactly once; any
 // change of panel or the loss of the monitor answers it with false. It is
-// shown by the open surface, or on its own (modules/dialogs).
+// shown by the open surface or module panel, or on its own (modules/dialogs)
+// after closing a widget's panel.
 //
 // IPC: `qs ipc call panels open <name> <screen>`, `close`, `toggle <name>
 // <screen>`, `view <name>`, `subpanel <name>`, `back` and `status` (JSON
@@ -46,8 +47,9 @@ Singleton {
     readonly property var subpanels: d.state.subpanels
     // The pending confirmation, or null.
     readonly property var dialog: d.dialog
-    // Whether the open surface shows the dialog itself.
-    readonly property bool surfaceOpen: root.mode === "pinned" && root.isSurface(root.activeName)
+    // Whether the open panel shows the dialog itself and stays open: a
+    // surface, or a module's bar panel (registerPanel).
+    readonly property bool dialogInPanel: root.mode === "pinned" && (root.isSurface(root.activeName) || d.panels[root.activeName] !== undefined)
     property string preferredScreen: ""
 
     signal answered(id: int, accepted: bool)
@@ -122,13 +124,13 @@ Singleton {
             console.warn(log, "confirmation refused: another one is open");
             return 0;
         }
-        const screen = root.surfaceOpen ? root.activeScreen : root.resolveScreen("");
+        const screen = root.dialogInPanel ? root.activeScreen : root.resolveScreen("");
         const built = Logic.buildDialog(request, d.nextId, screen);
         if (!built.ok) {
             console.warn(log, `confirmation refused: ${built.error}`);
             return 0;
         }
-        if (!root.surfaceOpen)
+        if (!root.dialogInPanel)
             root.close("");
         d.nextId += 1;
         d.dialog = built.dialog;
