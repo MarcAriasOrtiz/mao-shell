@@ -35,7 +35,7 @@ function address(primary) {
 // ---- Tile grid (P5-024) ----------------------------------------------------
 //
 // The main view is a grid of tiles. A tile is { type, w, h }: its width and
-// height in grid cells, within the limits of its type. Each type appears at
+// height in grid cells, one of the sizes its type has a design for. Each type appears at
 // most once. The layout is saved as `dashboard.tiles` (ConfigService);
 // anything invalid there is dropped or corrected here. Layouts saved with a
 // size name (small 1×1, wide 2×1, large 2×2) are converted.
@@ -46,18 +46,18 @@ const LEGACY_SIZES = {
     large: { w: 2, h: 2 }
 };
 
-// Known tile types, in the order "add" offers them: smallest and largest
-// size in cells, and the size a new tile takes.
+// Known tile types, in the order "add" offers them, with the sizes each one
+// has a design for ([w, h] in cells); the first is the size it is added with.
 const TILE_TYPES = {
-    clock: { min: [1, 1], max: [4, 3], add: [2, 1] },
-    weather: { min: [1, 1], max: [4, 3], add: [2, 1] },
-    calendar: { min: [2, 1], max: [4, 3], add: [2, 2] },
-    performance: { min: [1, 1], max: [4, 3], add: [2, 1] },
-    network: { min: [1, 1], max: [4, 2], add: [2, 1] },
-    devices: { min: [1, 1], max: [4, 3], add: [2, 1] },
-    actions: { min: [1, 1], max: [4, 2], add: [2, 1] },
-    files: { min: [2, 1], max: [4, 3], add: [2, 1] },
-    workspaces: { min: [2, 1], max: [4, 2], add: [2, 1] }
+    clock: [[2, 1], [1, 1], [1, 2], [2, 2]],
+    weather: [[2, 1], [1, 1], [1, 2], [2, 2], [4, 1]],
+    calendar: [[2, 2], [2, 1]],
+    performance: [[2, 1], [1, 1], [2, 2], [4, 1]],
+    network: [[2, 1], [1, 1]],
+    devices: [[2, 1], [1, 1], [2, 2]],
+    actions: [[2, 1], [1, 2], [2, 2]],
+    files: [[2, 1], [2, 2]],
+    workspaces: [[2, 1], [4, 1]]
 };
 
 // The layout before the user changes anything: the blocks of the old view.
@@ -77,24 +77,49 @@ function tileTypes() {
     return Object.keys(TILE_TYPES);
 }
 
-function limitsOf(type) {
-    const t = TILE_TYPES[type];
-    return t ? { minW: t.min[0], minH: t.min[1], maxW: t.max[0], maxH: t.max[1] } : null;
+// The sizes a type has a design for: [{ w, h }], the add size first.
+function sizesOf(type) {
+    return (TILE_TYPES[type] ?? []).map(([w, h]) => ({ w: w, h: h }));
 }
 
 function defaultTiles() {
     return DEFAULT_TILES.map(t => ({ type: t.type, w: t.w, h: t.h }));
 }
 
-// A size kept within the type's limits (whole cells).
-function clampSize(type, w, h) {
-    const l = limitsOf(type);
-    const fit = (v, lo, hi, fallback) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : fallback;
-    return { w: fit(w, l.minW, l.maxW, TILE_TYPES[type].add[0]), h: fit(h, l.minH, l.maxH, TILE_TYPES[type].add[1]) };
+// The type's size closest to w×h (a smaller one on a tie); its add size
+// when w or h is not a number.
+function nearestSize(type, w, h) {
+    const sizes = sizesOf(type);
+    if (sizes.length === 0)
+        return { w: 1, h: 1 };
+    if (!Number.isFinite(w) || !Number.isFinite(h))
+        return sizes[0];
+    let best = sizes[0], bestCost = Infinity;
+    for (const s of sizes) {
+        const cost = (s.w - w) ** 2 + (s.h - h) ** 2 + s.w * s.h / 1000;
+        if (cost < bestCost) {
+            best = s;
+            bestCost = cost;
+        }
+    }
+    return best;
 }
 
-// The saved list made safe: known types only, each once, with a size within
-// its limits (an old size name converted, else the size it is added with).
+// The next size of the type from `current` in a direction (dw, dh: -1, 0 or
+// 1): the closest one that is wider (dw 1), narrower (-1), taller (dh 1) or
+// shorter (-1); `current` when there is none.
+function stepSize(type, current, dw, dh) {
+    const candidates = sizesOf(type).filter(s => (dw > 0 ? s.w > current.w : dw < 0 ? s.w < current.w : true)
+        && (dh > 0 ? s.h > current.h : dh < 0 ? s.h < current.h : true)
+        && !(s.w === current.w && s.h === current.h));
+    if (candidates.length === 0)
+        return { w: current.w, h: current.h };
+    candidates.sort((p, q) => ((p.w - current.w) ** 2 + (p.h - current.h) ** 2) - ((q.w - current.w) ** 2 + (q.h - current.h) ** 2));
+    return candidates[0];
+}
+
+// The saved list made safe: known types only, each once, with one of the
+// type's sizes (the closest; an old size name converted; else its add size).
 // A value that is not an array gives the default layout; an empty array
 // stays empty (the user removed everything).
 function normalizeTiles(list) {
@@ -108,17 +133,17 @@ function normalizeTiles(list) {
             continue;
         seen[type] = true;
         const legacy = LEGACY_SIZES[item.size];
-        const size = clampSize(type, item.w ?? legacy?.w, item.h ?? legacy?.h);
+        const size = nearestSize(type, item.w ?? legacy?.w, item.h ?? legacy?.h);
         out.push({ type: type, w: size.w, h: size.h });
     }
     return out;
 }
 
-// What a tile's content can show: "small" (one cell wide), "wide" (one row,
-// wider) or "large" (two or more of each).
+// What a tile's content can show: "small" (one cell), "tall" (one cell wide,
+// taller), "wide" (one row, wider) or "large" (two or more of each).
 function sizeClass(w, h) {
     if (w <= 1)
-        return "small";
+        return h >= 2 ? "tall" : "small";
     return h >= 2 ? "large" : "wide";
 }
 
@@ -183,9 +208,9 @@ function moveTile(tiles, from, to) {
     return list;
 }
 
-// The tile at `index` with a new size, kept within its limits.
+// The tile at `index` with the type's size closest to w×h.
 function resizeTile(tiles, index, w, h) {
-    return (tiles ?? []).map((t, i) => i === index ? Object.assign({ type: t.type }, clampSize(t.type, w, h)) : t);
+    return (tiles ?? []).map((t, i) => i === index ? Object.assign({ type: t.type }, nearestSize(t.type, w, h)) : t);
 }
 
 // Whole cells for a dragged size in px: cells of `cell` px with `gap`
@@ -209,7 +234,7 @@ function addTile(tiles, type) {
     const list = (tiles ?? []).slice();
     if (!TILE_TYPES[type] || list.some(t => t.type === type))
         return list;
-    list.push({ type: type, w: TILE_TYPES[type].add[0], h: TILE_TYPES[type].add[1] });
+    list.push(Object.assign({ type: type }, sizesOf(type)[0]));
     return list;
 }
 

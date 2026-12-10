@@ -25,6 +25,8 @@ Item {
     property string size: "wide"
     // Its size in grid cells (width, height).
     property size cells: Qt.size(2, 1)
+    // One cell wide ("small" or "tall").
+    readonly property bool narrow: root.size === "small" || root.size === "tall"
     property string screen: ""
     default property alias content: body.data
 

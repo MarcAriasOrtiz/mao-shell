@@ -8,7 +8,9 @@ import qs.services.panels
 import qs.services.theme
 import qs.services.weather
 
-// Dashboard tile (P5-024): the current weather; large adds the next hours.
+// Dashboard tile (P5-024): the current weather. 1×1: icon and temperature;
+// 1×2: also the condition and today's range, stacked; 2×1: with details;
+// 2×2: and the next hours below; 4×1: the next hours beside it.
 // A click opens the weather card as a subpanel.
 DashboardBlock {
     id: root
@@ -19,29 +21,31 @@ DashboardBlock {
     title: TranslationService.tr("weather.title")
     onClicked: PanelService.openSubpanel("weather")
 
-    Column {
+    Grid {
         width: parent.width
-        spacing: ThemeService.spacingMd
+        columns: root.cells.width >= 4 ? 2 : 1
+        columnSpacing: ThemeService.spacingLg
+        rowSpacing: ThemeService.spacingMd
+        verticalItemAlignment: Grid.AlignVCenter
         visible: root.forecast !== null
 
-        Row {
+        Grid {
+            columns: root.size === "tall" ? 1 : 3
             spacing: ThemeService.spacingMd
+            horizontalItemAlignment: Grid.AlignHCenter
 
             Icon {
-                anchors.verticalCenter: parent.verticalCenter
                 name: root.forecast?.current.icon ?? "unknown"
                 size: root.size === "small" ? "lg" : "xl"
             }
 
             TextLabel {
-                anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: Math.round(ThemeService.textSizeXl * (root.size === "small" ? 1.1 : 1.4))
                 mono: true
                 text: `${root.forecast?.current.temperature ?? ""}${WeatherService.units}`
             }
 
             Column {
-                anchors.verticalCenter: parent.verticalCenter
                 visible: root.size !== "small"
 
                 TextLabel {
@@ -74,7 +78,7 @@ DashboardBlock {
 
         // The next hours.
         Row {
-            visible: root.size === "large"
+            visible: root.size === "large" || root.cells.width >= 4
             spacing: ThemeService.spacingMd
 
             Repeater {

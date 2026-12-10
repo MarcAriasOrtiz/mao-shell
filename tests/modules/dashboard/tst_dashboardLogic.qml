@@ -69,12 +69,12 @@ TestCase {
         // and repeated types dropped.
         compare(Logic.normalizeTiles([{ type: "clock", size: "large" }, { type: "nope" }, { type: "clock", w: 1, h: 1 },
             { type: "calendar", size: "small" }, null, { type: "network", w: 9, h: 0 }, { type: "files" }]),
-            [{ type: "clock", w: 2, h: 2 }, { type: "calendar", w: 2, h: 1 }, { type: "network", w: 4, h: 1 }, { type: "files", w: 2, h: 1 }]);
+            [{ type: "clock", w: 2, h: 2 }, { type: "calendar", w: 2, h: 1 }, { type: "network", w: 2, h: 1 }, { type: "files", w: 2, h: 1 }]);
     }
 
     function test_sizeClass() {
         compare(Logic.sizeClass(1, 1), "small");
-        compare(Logic.sizeClass(1, 3), "small");
+        compare(Logic.sizeClass(1, 3), "tall");
         compare(Logic.sizeClass(3, 1), "wide");
         compare(Logic.sizeClass(2, 2), "large");
     }
@@ -99,16 +99,16 @@ TestCase {
         compare(Logic.moveTile(t, 2, -5).map(x => x.type), ["files", "clock", "weather"]);
         compare(Logic.moveTile(t, 7, 0), t);
         compare(t[0].type, "clock");
-        compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 3, h: 2 });
-        // Kept within the limits: files is at least 2 wide, at most 3 high.
-        compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 3 });
+        // The closest size the type has: clock has 2×2, files has 2×2.
+        compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 2, h: 2 });
+        compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 2 });
         compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
         compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces"]);
         compare(Logic.addTile(t, "calendar")[3], { type: "calendar", w: 2, h: 2 });
         compare(Logic.addTile(t, "clock").length, 3);
         compare(Logic.addTile(t, "nope").length, 3);
-        compare(Logic.limitsOf("calendar"), { minW: 2, minH: 1, maxW: 4, maxH: 3 });
-        compare(Logic.limitsOf("nope"), null);
+        compare(Logic.sizesOf("calendar"), [{ w: 2, h: 2 }, { w: 2, h: 1 }]);
+        compare(Logic.sizesOf("nope"), []);
     }
 
     function test_cellsFor() {
@@ -117,6 +117,20 @@ TestCase {
         compare(Logic.cellsFor(360, 140, 12), 2);
         compare(Logic.cellsFor(380, 140, 12), 3);
         compare(Logic.cellsFor(-50, 140, 12), 1);
+    }
+
+    function test_sizes() {
+        compare(Logic.nearestSize("clock", 1, 1), { w: 1, h: 1 });
+        compare(Logic.nearestSize("clock", 1, 3), { w: 1, h: 2 });
+        compare(Logic.nearestSize("weather", 3, 1), { w: 2, h: 1 });
+        compare(Logic.nearestSize("weather", 4, 1), { w: 4, h: 1 });
+        compare(Logic.nearestSize("clock", NaN, 1), { w: 2, h: 1 });
+        // Steps go to the closest size in that direction.
+        compare(Logic.stepSize("clock", { w: 1, h: 1 }, 1, 0), { w: 2, h: 1 });
+        compare(Logic.stepSize("clock", { w: 1, h: 1 }, 0, 1), { w: 1, h: 2 });
+        compare(Logic.stepSize("clock", { w: 2, h: 2 }, 0, 1), { w: 2, h: 2 });
+        compare(Logic.stepSize("weather", { w: 2, h: 1 }, 1, 0), { w: 4, h: 1 });
+        compare(Logic.stepSize("network", { w: 2, h: 1 }, 0, 1), { w: 2, h: 1 });
     }
 }
 

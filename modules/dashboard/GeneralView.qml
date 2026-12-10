@@ -22,7 +22,7 @@ import "dashboardLogic.js" as Logic
 //
 // Editing (pencil button): tiles are outlined and their content stops taking
 // input; dragging one moves it (the others make room as it goes), its
-// grip on its corner resizes it by whole cells (dashboardLogic limits), its
+// grip on its corner resizes it to the closest of its type's sizes, its
 // button removes it, and "Add" lists the tiles not shown. Keyboard, on a
 // focused tile: arrows move it, Shift + arrows resize it, Delete removes it. Done or Escape leaves. Every change is saved at
 // once (ConfigService).
@@ -49,6 +49,9 @@ Flickable {
         : Logic.resizeTile(root.tiles, root.indexOf(root.resizing.type), root.resizing.w, root.resizing.h)
     readonly property var preview: root.dragFrom >= 0 ? Logic.moveTile(root.sized, root.dragFrom, root.dragTo) : root.sized
     readonly property var packed: Logic.pack(root.preview, root.columns)
+    // Where tiles were when the drag started: the drop target is found here,
+    // so it does not change under the pointer as the others move.
+    readonly property var basePacked: Logic.pack(root.sized, root.columns)
     readonly property var missing: Logic.missingTypes(root.saved).filter(t => t !== "workspaces" || HyprlandService.available)
 
     contentWidth: root.width
@@ -82,11 +85,13 @@ Flickable {
             root.save(Logic.moveTile(root.tiles, i, i + step));
     }
 
-    // Changes a tile's size by whole cells (keyboard, grip arrows).
+    // The next size of the tile's type in a direction (keyboard, grip keys).
     function resizeBy(type: string, dw: int, dh: int) {
         const i = root.indexOf(type);
-        if (i >= 0)
-            root.save(Logic.resizeTile(root.tiles, i, root.tiles[i].w + dw, root.tiles[i].h + dh));
+        if (i < 0)
+            return;
+        const next = Logic.stepSize(type, root.tiles[i], dw, dh);
+        root.save(Logic.resizeTile(root.tiles, i, next.w, next.h));
     }
 
     function remove(type: string) {
@@ -256,11 +261,24 @@ Flickable {
                 readonly property bool dragged: root.dragFrom >= 0 && root.tiles[root.dragFrom]?.type === host.type
                 readonly property real homeX: (host.place?.col ?? 0) * (root.cellWidth + root.gap)
                 readonly property real homeY: (host.place?.row ?? 0) * (root.rowHeight + root.gap)
+                // While dragged: where it was when picked up, and how far the
+                // pointer has gone since.
+                property point pickedAt: Qt.point(0, 0)
                 property point dragOffset: Qt.point(0, 0)
 
-                x: host.dragged ? host.homeX + host.dragOffset.x : host.homeX
-                y: host.dragged ? host.homeY + host.dragOffset.y : host.homeY
+                x: host.dragged ? host.pickedAt.x + host.dragOffset.x : host.homeX
+                y: host.dragged ? host.pickedAt.y + host.dragOffset.y : host.homeY
                 z: host.dragged ? 10 : 0
+                scale: host.dragged ? 1.04 : 1
+                opacity: host.dragged ? 0.92 : 1
+
+                Behavior on scale {
+                    enabled: ThemeService.moving
+
+                    NumberAnimation {
+                        duration: ThemeService.durationFast
+                    }
+                }
                 width: (host.place?.w ?? 1) * root.cellWidth + ((host.place?.w ?? 1) - 1) * root.gap
                 height: (host.place?.h ?? 1) * root.rowHeight + ((host.place?.h ?? 1) - 1) * root.gap
                 activeFocusOnTab: root.editing
@@ -385,6 +403,7 @@ Flickable {
                         onActiveChanged: {
                             if (drag.active) {
                                 host.forceActiveFocus();
+                                host.pickedAt = Qt.point(host.homeX, host.homeY);
                                 host.dragOffset = Qt.point(0, 0);
                                 root.dragFrom = root.indexOf(host.type);
                                 root.dragTo = root.dragFrom;
@@ -400,19 +419,16 @@ Flickable {
                             if (!drag.active)
                                 return;
                             host.dragOffset = Qt.point(drag.translation.x, drag.translation.y);
-                            // The tile under the pointer, inside its middle half,
-                            // gives its place to the dragged one.
-                            const p = Qt.point(host.homeX + drag.centroid.pressPosition.x + drag.translation.x,
-                                host.homeY + drag.centroid.pressPosition.y + drag.translation.y);
-                            const order = root.preview;
-                            for (const place of root.packed.tiles) {
-                                if (place.type === host.type)
-                                    continue;
+                            // The tile whose place (before the drag) is under
+                            // the pointer gives its place to the dragged one.
+                            const p = Qt.point(host.pickedAt.x + drag.centroid.pressPosition.x + drag.translation.x,
+                                host.pickedAt.y + drag.centroid.pressPosition.y + drag.translation.y);
+                            for (const place of root.basePacked.tiles) {
                                 const x0 = place.col * (root.cellWidth + root.gap), y0 = place.row * (root.rowHeight + root.gap);
                                 const w = place.w * root.cellWidth + (place.w - 1) * root.gap;
                                 const h = place.h * root.rowHeight + (place.h - 1) * root.gap;
-                                if (p.x > x0 + w / 4 && p.x < x0 + 3 * w / 4 && p.y > y0 + h / 4 && p.y < y0 + 3 * h / 4) {
-                                    root.dragTo = order.findIndex(t => t.type === place.type);
+                                if (p.x >= x0 && p.x < x0 + w && p.y >= y0 && p.y < y0 + h) {
+                                    root.dragTo = root.indexOf(place.type);
                                     break;
                                 }
                             }
@@ -475,9 +491,9 @@ Flickable {
                         }
                         onStepped: grow => root.resizeBy(host.type, Math.sign(grow.x), Math.sign(grow.y))
                         onReset: {
-                            const add = Logic.addTile([], host.type)[0];
-                            if (add)
-                                root.resizeBy(host.type, add.w - host.tile.w, add.h - host.tile.h);
+                            const first = Logic.sizesOf(host.type)[0];
+                            if (first)
+                                root.save(Logic.resizeTile(root.tiles, root.indexOf(host.type), first.w, first.h));
                         }
                     }
                 }
