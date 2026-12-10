@@ -50,6 +50,17 @@ Item {
     readonly property var geometry: Logic.panelLayout(root.mainSize.width, Logic.SUBPANEL_WIDTH, ThemeService.spacingMd,
         root.shownSubpanels.length, root.room.width, root.edge === "left" ? "right" : "left")
 
+    // Every open subpanel is as tall as the tallest one's content, within the
+    // main view's height.
+    // Heights the open subpanels ask for, by name (each sets its own).
+    property var wantedHeights: ({})
+    readonly property real subHeight: Math.min(root.mainSize.height,
+        Math.max(0, ...root.shownSubpanels.map(n => root.wantedHeights[n] ?? 0)))
+
+    function setWantedHeight(name: string, height: real) {
+        root.wantedHeights = Object.assign({}, root.wantedHeights, { [name]: height });
+    }
+
     implicitWidth: root.geometry.width
     implicitHeight: root.mainSize.height
 
@@ -244,14 +255,18 @@ Item {
             required property string modelData
             required property int index
             readonly property var spec: root.subpanels[modelData] ?? null
-            // As tall as its content (all of the panel when the content
-            // scrolls by itself and gives no height).
+            // The height its content asks for (0 when the content scrolls by
+            // itself and gives none).
             readonly property real contentHeight: (subContent.item as Item)?.implicitHeight ?? 0
+            readonly property real wantedHeight: sub.contentHeight > 0 ? subContent.y + sub.contentHeight + ThemeService.spacingLg : root.mainSize.height
+
+            onWantedHeightChanged: root.setWantedHeight(sub.modelData, sub.wantedHeight)
+            Component.onCompleted: root.setWantedHeight(sub.modelData, sub.wantedHeight)
 
             x: root.geometry.subpanels[sub.index] ?? 0
             z: sub.index + 1
             width: root.geometry.subWidth
-            height: sub.contentHeight > 0 ? Math.min(root.mainSize.height, subContent.y + sub.contentHeight + ThemeService.spacingLg) : root.mainSize.height
+            height: root.subHeight
 
             // Subpanels fade in and slide out of the main view, timed like
             // panels (Settings → Animations).
@@ -300,7 +315,8 @@ Item {
 
                 x: ThemeService.spacingMd
                 y: ThemeService.spacingMd
-                icon: "back"
+                icon: "chevron-left"
+                iconSize: "normal"
                 label: TranslationService.tr("panel.back")
                 focus: true
                 onClicked: PanelService.closeSubpanel(sub.modelData)
