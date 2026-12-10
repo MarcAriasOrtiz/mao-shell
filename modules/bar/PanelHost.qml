@@ -38,8 +38,10 @@ FocusScope {
     readonly property bool open: PanelService.activeName !== "" && PanelService.activeScreen === (root.screenScope?.name ?? "")
     readonly property var host: root.open && !PanelService.isSurface(PanelService.activeName) ? root.frame.findHost(PanelService.activeName) : null
     readonly property bool pinned: root.host !== null && PanelService.mode === "pinned"
-    // The last host shown, kept while the panel animates closed.
+    // The last host shown, kept while the panel animates closed, and the
+    // panel's name then.
     property var shownHost: null
+    property string shownName: ""
 
     readonly property string edge: root.shownHost?.edge ?? "top"
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
@@ -145,6 +147,7 @@ FocusScope {
             if (root.shownHost !== null && root.host.edge !== root.shownHost.edge && root.openness > 0)
                 opening.regrow();
             root.shownHost = root.host;
+            root.shownName = PanelService.activeName;
         }
     }
 
@@ -183,7 +186,8 @@ FocusScope {
         id: content
 
         active: root.open || root.openness > 0
-        sourceComponent: root.shownHost?.panelComponent ?? null
+        // A widget's panel, or a module's (PanelService.registerPanel).
+        sourceComponent: root.shownHost?.panelComponent ?? PanelService.panelComponent(root.shownName)
         focus: true
         layer.enabled: root.revealed < 1
         layer.effect: ShaderEffect {
@@ -208,6 +212,14 @@ FocusScope {
                 return ThemeService.spacingLg;
             return (root.height - content.height) / 2;
         }
+    }
+
+    // Content that declares `property string edge` learns the panel's bar.
+    Binding {
+        target: content.item
+        property: "edge"
+        value: root.edge
+        when: content.item !== null && "edge" in content.item
     }
 
     HoverHandler {

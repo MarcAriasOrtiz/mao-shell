@@ -23,6 +23,8 @@ import qs.services.theme
 // (PanelService). A widget that handles its own clicks sets
 // `panelOnClick: false` and opens the panel itself; it may declare
 // `property string widgetId` to receive the id its panel is named after.
+// A widget that opens a module's panel (PanelService.registerPanel) declares
+// `readonly property string panelName` so that panel grows out of it.
 //
 // Hover and press feedback (P5-003): a clickable widget (one with a panel, or
 // one that declares `readonly property bool clickable: true`) gets a soft
@@ -54,6 +56,9 @@ Item {
     readonly property var panelComponent: d.instance?.panel ?? null
     readonly property bool panelOnHover: d.instance?.panelOnHover ?? true
     readonly property bool panelOnClick: d.instance?.panelOnClick ?? true
+    // The panel name this widget is found by (BarEdge.findHost): its id, or
+    // the module panel it opens (`readonly property string panelName`).
+    readonly property string panelName: d.instance?.panelName ?? root.widget.id
     readonly property bool hovered: hover.hovered
     readonly property bool clickable: root.panelComponent !== null || (d.instance?.clickable ?? false)
     readonly property bool backdrop: root.clickable && (d.instance?.hoverBackdrop ?? true)

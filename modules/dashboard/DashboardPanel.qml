@@ -1,0 +1,324 @@
+pragma ComponentBehavior: Bound
+
+import Quickshell
+import QtQuick
+import qs.components.buttons
+import qs.components.panels
+import qs.components.text
+import qs.services.config
+import qs.services.panels
+import qs.services.theme
+import "dashboardLogic.js" as Logic
+
+// The General Dashboard's content as a bar panel (COMPONENT_SPECS.md §21,
+// P5-024): it grows out of the bar from its button like a widget's panel
+// (PanelHost draws the background). A fixed navigation sidebar at the left of
+// the main view, and up to two subpanels beside it on the side away from the
+// bar, inside the same panel.
+//
+// Its size never follows the content: the main view takes the saved size
+// (`dashboard.width`, `dashboard.height`; 0 = the default), within what the
+// monitor allows; open subpanels widen the panel.
+//
+// Properties:
+//   views:     [{ name, icon, text, component }], in sidebar order.
+//   subpanels: { <name>: { title, component } }.
+//   edge:      the bar it hangs from (set by PanelHost).
+// Views already visited stay loaded while the panel is open, so they keep
+// their scroll and values; the last view is shown again the next time.
+// Escape goes back (PanelHost): the newest subpanel, then the panel.
+Item {
+    id: root
+
+    property var views: []
+    property var subpanels: ({})
+    property string edge: "right"
+
+    readonly property bool open: PanelService.activeName === "dashboard" && PanelService.mode === "pinned"
+    // The view shown, also while the panel closes.
+    property string currentView: ""
+
+    readonly property var screen: Quickshell.screens.find(s => s.name === PanelService.activeScreen) ?? null
+    // Room inside the bars, less the panel's padding and a margin.
+    readonly property var room: ({
+        width: (root.screen?.width ?? 1280) - 2 * ThemeService.barThickness - 4 * ThemeService.spacingLg,
+        height: (root.screen?.height ?? 800) - ThemeService.barThicknessTop - ThemeService.barThickness - 4 * ThemeService.spacingLg
+    })
+    readonly property var mainSize: Logic.mainSize(ConfigService.values.dashboard ?? null, root.room)
+    readonly property var shownSubpanels: root.open ? PanelService.subpanels.filter(n => root.subpanels[n] !== undefined) : []
+    readonly property var geometry: Logic.panelLayout(root.mainSize.width, Logic.SUBPANEL_WIDTH, ThemeService.spacingMd,
+        root.shownSubpanels.length, root.room.width, root.edge === "left" ? "right" : "left")
+
+    implicitWidth: root.geometry.width
+    implicitHeight: root.mainSize.height
+
+    LoggingCategory {
+        id: log
+        name: "mao.modules.dashboard"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    function hasView(view: string): bool {
+        return root.views.some(v => v.name === view);
+    }
+
+    function sync() {
+        if (!root.open)
+            return;
+        if (root.hasView(PanelService.view)) {
+            root.currentView = PanelService.view;
+            return;
+        }
+        if (PanelService.view !== "")
+            console.warn(log, `unknown view "${PanelService.view}"`);
+        const fallback = root.hasView(root.currentView) ? root.currentView : (root.views[0]?.name ?? "");
+        if (fallback !== "")
+            PanelService.showView(fallback);
+    }
+
+    function dropUnknown() {
+        if (!root.open)
+            return;
+        for (const sub of PanelService.subpanels) {
+            if (root.subpanels[sub] !== undefined)
+                continue;
+            console.warn(log, `unknown subpanel "${sub}"`);
+            PanelService.closeSubpanel(sub);
+        }
+    }
+
+    onOpenChanged: Qt.callLater(root.sync)
+    Component.onCompleted: Qt.callLater(root.sync)
+
+    // The newest level takes the focus; a closed one gives it back to the
+    // main view.
+    onShownSubpanelsChanged: Qt.callLater(root.focusNewest)
+
+    function focusNewest() {
+        const newest = subRepeater.count > 0 ? subRepeater.itemAt(subRepeater.count - 1) as FocusScope : null;
+        (newest ?? main).forceActiveFocus();
+    }
+
+    // Corrections run after the change that needs them has finished.
+    Connections {
+        target: PanelService
+
+        function onViewChanged() {
+            Qt.callLater(root.sync);
+        }
+
+        function onSubpanelsChanged() {
+            Qt.callLater(root.dropUnknown);
+        }
+    }
+
+    FocusScope {
+        id: main
+
+        x: root.geometry.mainX
+        width: root.mainSize.width
+        height: root.mainSize.height
+        focus: true
+
+        // A click on an empty part closes the subpanels.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onClicked: PanelService.closeSubpanels()
+        }
+
+        Column {
+            id: sidebar
+
+            width: 72
+            spacing: ThemeService.spacingSm
+
+            Repeater {
+                id: navigation
+
+                model: root.views
+
+                delegate: IconButton {
+                    required property var modelData
+                    required property int index
+
+                    width: sidebar.width
+                    icon: modelData.icon
+                    text: modelData.text
+                    selected: modelData.name === root.currentView
+                    focus: index === 0
+                    onClicked: PanelService.showView(modelData.name)
+                    Keys.onUpPressed: (navigation.itemAt(index - 1) ?? this).forceActiveFocus()
+                    Keys.onDownPressed: (navigation.itemAt(index + 1) ?? this).forceActiveFocus()
+                }
+            }
+        }
+
+        Rectangle {
+            id: divider
+
+            x: sidebar.width + ThemeService.spacingMd
+            width: 1
+            height: parent.height
+            color: ThemeService.border
+        }
+
+        Repeater {
+            model: root.views
+
+            delegate: Loader {
+                id: view
+
+                required property var modelData
+                readonly property bool current: modelData.name === root.currentView
+                readonly property bool shownNow: view.current && root.open
+                property bool visited: false
+                property real revealed: 1
+
+                function reveal() {
+                    if (!ThemeService.moving)
+                        return;
+                    view.revealed = 0;
+                    revealing.restart();
+                }
+
+                NumberAnimation {
+                    id: revealing
+
+                    target: view
+                    property: "revealed"
+                    from: 0
+                    to: 1
+                    duration: ThemeService.panelDuration + 4 * ThemeService.staggerDelay
+                    easing.type: Easing.OutQuad
+                }
+
+                // Switching views: the new one appears from the top down. The
+                // first opening is revealed by PanelHost from the bar.
+                onCurrentChanged: {
+                    if (view.current) {
+                        view.visited = true;
+                        if (root.open)
+                            view.reveal();
+                    }
+                }
+                Component.onCompleted: {
+                    if (view.current)
+                        view.visited = true;
+                }
+
+                transform: Translate {
+                    y: (1 - view.revealed) * ThemeService.spacingLg
+                }
+                layer.enabled: view.revealed < 1
+                layer.effect: ShaderEffect {
+                    readonly property real progress: view.revealed
+                    readonly property point direction: Qt.point(0, 1)
+                    readonly property real softness: 0.3
+
+                    fragmentShader: `file://${Quickshell.shellPath("assets/shaders/reveal.frag.qsb")}`
+                }
+
+                x: divider.x + ThemeService.spacingLg
+                width: main.width - x
+                height: main.height
+                active: view.visited
+                visible: view.current
+                sourceComponent: view.modelData.component
+            }
+        }
+    }
+
+    Repeater {
+        id: subRepeater
+
+        // A ScriptModel keeps the subpanels that stay open.
+        model: ScriptModel {
+            values: root.shownSubpanels
+        }
+
+        delegate: FocusScope {
+            id: sub
+
+            required property string modelData
+            required property int index
+            readonly property var spec: root.subpanels[modelData] ?? null
+
+            x: root.geometry.subpanels[sub.index] ?? 0
+            z: sub.index + 1
+            width: root.geometry.subWidth
+            height: root.mainSize.height
+
+            // Subpanels fade in and slide out of the main view, timed like
+            // panels (Settings → Animations).
+            Behavior on x {
+                enabled: sub.opacity === 1
+
+                NumberAnimation {
+                    duration: ThemeService.panelDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            NumberAnimation on opacity {
+                from: 0
+                to: 1
+                duration: ThemeService.moving ? ThemeService.panelDuration : ThemeService.fadeDuration
+                easing.type: Easing.OutQuad
+            }
+
+            transform: Translate {
+                NumberAnimation on x {
+                    from: (root.edge === "left" ? -3 : 3) * ThemeService.spacingLg
+                    to: 0
+                    duration: ThemeService.panelDuration
+                    easing.type: ThemeService.easingElastic
+                    easing.overshoot: ThemeService.elasticOvershoot
+                }
+            }
+
+            // Opaque: it may cover another subpanel or the main view.
+            Surface {
+                anchors.fill: parent
+                bordered: true
+                padding: 0
+                radius: ThemeService.radiusLg
+
+                MouseArea {
+                    width: sub.width
+                    height: sub.height
+                    acceptedButtons: Qt.AllButtons
+                }
+            }
+
+            IconButton {
+                id: backButton
+
+                x: ThemeService.spacingMd
+                y: ThemeService.spacingMd
+                icon: "back"
+                label: TranslationService.tr("panel.back")
+                focus: true
+                onClicked: PanelService.closeSubpanel(sub.modelData)
+            }
+
+            TextLabel {
+                anchors.left: backButton.right
+                anchors.leftMargin: ThemeService.spacingMd
+                anchors.right: parent.right
+                anchors.rightMargin: ThemeService.spacingLg
+                anchors.verticalCenter: backButton.verticalCenter
+                text: sub.spec?.title ?? ""
+                size: "lg"
+            }
+
+            Loader {
+                x: ThemeService.spacingLg
+                y: backButton.y + backButton.height + ThemeService.spacingMd
+                width: parent.width - 2 * ThemeService.spacingLg
+                height: parent.height - y - ThemeService.spacingLg
+                sourceComponent: sub.spec?.component ?? null
+            }
+        }
+    }
+}

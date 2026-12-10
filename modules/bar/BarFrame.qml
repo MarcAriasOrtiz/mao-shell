@@ -366,14 +366,31 @@ PanelWindow {
         root.panelFarRadius, ThemeService.radiusLg)
     readonly property bool panelPinned: panel.pinned
 
-    // The WidgetHost of the widget with this id on any bar, or null.
+    // The WidgetHost found by this panel name on any bar; for a module panel
+    // (PanelService.registerPanel) without a widget here, the middle of the
+    // right bar; else null.
     function findHost(id: string): var {
         for (const edge of [topEdge, bottomEdge, leftEdge, rightEdge]) {
             const host = edge.findHost(id);
             if (host !== null)
                 return host;
         }
-        return null;
+        return PanelService.panelComponent(id) !== null ? moduleAnchor : null;
+    }
+
+    // Where a module panel grows from when no widget on this monitor opens it.
+    // It has what PanelHost reads from a WidgetHost.
+    Item {
+        id: moduleAnchor
+
+        readonly property string edge: "right"
+        readonly property var panelComponent: null
+        readonly property bool hovered: false
+
+        x: root.width - root.rightShown / 2
+        y: root.height / 2
+        width: 0
+        height: 0
     }
 
     // Bar areas, where widgets are placed.
@@ -448,7 +465,7 @@ PanelWindow {
         windows: [root]
         onCleared: {
             if (root.panelPinned)
-                PanelService.close(panel.host?.widget?.id ?? "");
+                PanelService.close(PanelService.activeName);
         }
     }
 

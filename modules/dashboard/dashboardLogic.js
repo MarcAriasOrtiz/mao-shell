@@ -194,3 +194,44 @@ function addTile(tiles, type) {
     list.push({ type: type, size: TILE_TYPES[type][0] });
     return list;
 }
+
+// ---- Panel geometry (P5-024 step 2) ------------------------------------------
+
+// Main view size when the user has not set one, and the subpanel width (room
+// for the bar dashboards: 380 px of content).
+const MAIN_WIDTH = 720;
+const MAIN_HEIGHT = 640;
+const MIN_WIDTH = 480;
+const MIN_HEIGHT = 360;
+const SUBPANEL_WIDTH = 412;
+
+// The main view's size: the saved one (0 = the default), kept between the
+// minimum and the room the monitor gives ({ width, height } available).
+function mainSize(saved, room) {
+    const clamp = (v, lo, hi) => Math.max(Math.min(lo, hi), Math.min(hi, v));
+    const w = saved?.width > 0 ? saved.width : MAIN_WIDTH;
+    const h = saved?.height > 0 ? saved.height : MAIN_HEIGHT;
+    return { width: Math.round(clamp(w, MIN_WIDTH, Math.max(0, room.width))), height: Math.round(clamp(h, MIN_HEIGHT, Math.max(0, room.height))) };
+}
+
+// Main view and subpanels side by side inside the panel. Subpanels go on the
+// side away from the bar ("left" when the bar is on the right), as many as fit
+// in maxWidth; the newer ones then cover the older, and with no room at all
+// they cover the main view's far side.
+// Returns { width, mainX, subpanels: [x] }.
+function panelLayout(mainWidth, subWidth, gap, count, maxWidth, side) {
+    const sub = Math.min(subWidth, mainWidth);
+    const width = Math.max(mainWidth, Math.min(maxWidth, mainWidth + count * (sub + gap)));
+    const slots = Math.floor((width - mainWidth) / (sub + gap));
+    const left = side !== "right";
+    const mainX = left ? width - mainWidth : 0;
+    const subpanels = [];
+    for (let i = 0; i < count; i++) {
+        const slot = Math.min(i, slots - 1);
+        if (slots <= 0)
+            subpanels.push(left ? 0 : width - sub);
+        else
+            subpanels.push(left ? mainX - (slot + 1) * (sub + gap) : mainWidth + gap + slot * (sub + gap));
+    }
+    return { width: width, mainX: mainX, subWidth: sub, subpanels: subpanels };
+}

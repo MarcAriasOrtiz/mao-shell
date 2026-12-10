@@ -58,11 +58,12 @@ Item {
     readonly property alias centerSection: center
     readonly property alias endSection: end
 
-    // The WidgetHost of the widget with this id, or null.
+    // The WidgetHost found by this panel name (a widget's id, or the module
+    // panel it opens: WidgetHost.panelName), or null.
     function findHost(id: string): var {
         for (const section of [start, center, end]) {
             for (const child of section.children) {
-                if (child instanceof WidgetHost && child.widget.id === id)
+                if (child instanceof WidgetHost && child.panelName === id)
                     return child;
             }
         }

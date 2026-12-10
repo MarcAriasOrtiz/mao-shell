@@ -736,7 +736,7 @@ User request (2026-12-08): the sound panel's volume wheel (the output dial) gets
 
 ## P5-024 — General Dashboard Redesign
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P5-012 (comes out of its dashboard pass)
 
@@ -769,7 +769,10 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 
 - Unit tests of the grid and layout logic; integration test of the saved layout; nested runs with fakes; CPU measured; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Step 1 (4b0f61a): `dashboardLogic.js` tile grid (`normalizeTiles`, `columnsFor`, `pack`, editing helpers), `dashboard` defaults in `config/defaults.json`; unit tests.
+- Step 2: `DashboardPanel.qml` (sidebar, views and subpanels in one bar panel; `mainSize`, `panelLayout` in `dashboardLogic.js`, unit tests); `PanelService.registerPanel`, `WidgetHost.panelName`, `BarFrame` anchor in the middle of the right bar; `Dashboard.qml` registers the panel instead of a `LateralPanel`. Nested run: opened by IPC it grows out of the right bar's button and joins the top bar; two subpanels open inside it on the left. Full `check.sh`: 79 passed. User check pending.
 
 ## P5-021 — Phase 5 Review and Completion
 

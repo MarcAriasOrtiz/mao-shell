@@ -1,32 +1,47 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
-import qs.components.panels
+import qs.services.panels
 import qs.services.config
 import "../bar/widgets"
 import "../control-center"
 
-// General Dashboard (COMPONENT_SPECS.md §21): a "global" module that opens as
-// the lateral panel "dashboard" from the right bar's button, the global
-// shortcut "mao-shell:dashboard" or IPC (`qs ipc call panels open dashboard ""`).
-// The Control Center (P4-017) is its second view.
+// General Dashboard (COMPONENT_SPECS.md §21): a "global" module that registers
+// the bar panel "dashboard" (PanelService.registerPanel). It grows out of the
+// bar from the dashboard button, or from the middle of the right bar, opened
+// by the button, the global shortcut "mao-shell:dashboard" or IPC
+// (`qs ipc call panels open dashboard ""`). The Control Center (P4-017) is its
+// second view.
 //
 // A click on a block opens its detail as a subpanel: the same dashboards the
 // bar indicators show.
 Scope {
-    LateralPanel {
-        name: "dashboard"
-        views: [
-            { name: "general", icon: "dashboard", text: TranslationService.tr("dashboard.general"), component: general },
-            { name: "control", icon: "settings", text: TranslationService.tr("control.title"), component: control }
-        ]
-        subpanels: ({
-            weather: { title: TranslationService.tr("weather.title"), component: weather },
-            performance: { title: TranslationService.tr("performance.title"), component: performance },
-            network: { title: TranslationService.tr("network.title"), component: network },
-            audio: { title: TranslationService.tr("control.audio"), component: audio },
-            bluetooth: { title: TranslationService.tr("bluetooth.title"), component: bluetooth },
-            files: { title: TranslationService.tr("files.title"), component: files }
-        })
+    id: root
+
+    readonly property var views: [
+        { name: "general", icon: "dashboard", text: TranslationService.tr("dashboard.general"), component: general },
+        { name: "control", icon: "settings", text: TranslationService.tr("control.title"), component: control }
+    ]
+    readonly property var subpanels: ({
+        weather: { title: TranslationService.tr("weather.title"), component: weather },
+        performance: { title: TranslationService.tr("performance.title"), component: performance },
+        network: { title: TranslationService.tr("network.title"), component: network },
+        audio: { title: TranslationService.tr("control.audio"), component: audio },
+        bluetooth: { title: TranslationService.tr("bluetooth.title"), component: bluetooth },
+        files: { title: TranslationService.tr("files.title"), component: files }
+    })
+
+    Component.onCompleted: PanelService.registerPanel("dashboard", panel)
+    Component.onDestruction: PanelService.unregisterPanel("dashboard")
+
+    Component {
+        id: panel
+
+        DashboardPanel {
+            views: root.views
+            subpanels: root.subpanels
+        }
     }
 
     Component {

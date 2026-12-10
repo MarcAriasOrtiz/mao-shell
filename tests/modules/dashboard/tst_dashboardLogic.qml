@@ -79,4 +79,26 @@ TestCase {
         compare(Logic.addTile(t, "clock").length, 3);
         compare(Logic.addTile(t, "nope").length, 3);
     }
+
+    function test_mainSize() {
+        compare(Logic.mainSize({ width: 0, height: 0 }, { width: 2000, height: 1000 }), { width: 720, height: 640 });
+        compare(Logic.mainSize({ width: 900, height: 700 }, { width: 2000, height: 1000 }), { width: 900, height: 700 });
+        compare(Logic.mainSize({ width: 100, height: 100 }, { width: 2000, height: 1000 }), { width: 480, height: 360 });
+        compare(Logic.mainSize({ width: 3000, height: 3000 }, { width: 1200, height: 800 }), { width: 1200, height: 800 });
+        // A monitor smaller than the minimum wins.
+        compare(Logic.mainSize(null, { width: 300, height: 200 }), { width: 300, height: 200 });
+    }
+
+    function test_panelLayout() {
+        compare(Logic.panelLayout(720, 412, 12, 0, 2000, "left"), { width: 720, mainX: 0, subWidth: 412, subpanels: [] });
+        // Bar on the right: subpanels to the left, newest further out.
+        compare(Logic.panelLayout(720, 412, 12, 2, 2000, "left"), { width: 1568, mainX: 848, subWidth: 412, subpanels: [424, 0] });
+        // Bar on the left: to the right.
+        compare(Logic.panelLayout(720, 412, 12, 2, 2000, "right"), { width: 1568, mainX: 0, subWidth: 412, subpanels: [732, 1156] });
+        // Room for one: the second covers the first.
+        compare(Logic.panelLayout(720, 412, 12, 2, 1200, "left").subpanels, [56, 56]);
+        // No room: over the main view's far side.
+        compare(Logic.panelLayout(720, 412, 12, 1, 720, "left").subpanels, [0]);
+        compare(Logic.panelLayout(720, 412, 12, 1, 720, "right").subpanels, [308]);
+    }
 }

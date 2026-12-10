@@ -1357,10 +1357,8 @@ Both views share the same integrated panel infrastructure.
 
 ## 21.2 Panel Design
 
-- Floating lateral panel.
-- Near the access button.
-- Detached from screen edges.
-- Stable base dimensions.
+- A bar panel: it grows out of the bar from the access button, like the widget panels (§7), or from the middle of the right bar when that monitor has no button (user decision, 2026-12-10, replacing the floating panel detached from the screen edges).
+- Stable base dimensions, set by the user (P5-024).
 - Responsive to resolution and scaling.
 - Asymmetric layout.
 - Selective blur.
@@ -1368,8 +1366,9 @@ Both views share the same integrated panel infrastructure.
 - Transparency.
 - Fixed left navigation sidebar.
 - Main content on the right.
+- Subpanels inside the same panel, on the side away from the bar.
 
-The panel must not resize unpredictably based on its content.
+The panel must not resize unpredictably based on its content; open subpanels widen it.
 
 ## 21.3 Navigation
 
