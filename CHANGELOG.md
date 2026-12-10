@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- General Dashboard: tiles for Bluetooth (switch and devices to connect), notifications (the newest ones, Do Not Disturb), the timer or stopwatch, pending updates, the clipboard (copy again), open applications (focus one) and favourite applications (launch one), each with its sizes and, where useful, options.
 - General Dashboard: a music tile with the cover, the track, its controls and, when larger, the playback line; its background can be the cover, blurred.
 - General Dashboard tiles have options in edit mode (the gear): the clock digital or with hands and with or without seconds, the weather with the next hours or the next days, performance with bars or numbers only.
 - General Dashboard: a sound tile, shown as the volume wheel with the sound ring, sliders for the output and the microphone, the sound wave, sound bars or the ring alone, chosen with the gear on the tile in edit mode; the mouse wheel over it changes the volume.

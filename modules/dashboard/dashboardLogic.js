@@ -59,7 +59,14 @@ const TILE_TYPES = {
     files: [[2, 1], [2, 2]],
     workspaces: [[2, 1], [4, 1]],
     audio: [[2, 2], [1, 1], [2, 1], [1, 2], [4, 1]],
-    media: [[2, 1], [1, 1], [1, 2], [2, 2], [4, 1]]
+    media: [[2, 1], [1, 1], [1, 2], [2, 2], [4, 1]],
+    bluetooth: [[2, 1], [1, 1], [2, 2]],
+    notifications: [[2, 1], [1, 1], [2, 2], [4, 1]],
+    timer: [[2, 1], [1, 1], [2, 2]],
+    updates: [[2, 1], [1, 1], [2, 2]],
+    clipboard: [[2, 1], [2, 2]],
+    openApps: [[2, 1], [4, 1], [2, 2]],
+    favorites: [[2, 1], [4, 1], [2, 2]]
 };
 
 // Options a type offers (the tile's gear in edit mode): for each, its
@@ -77,7 +84,14 @@ const TILE_OPTIONS = {
     // ring alone.
     audio: { view: ["dial", "sliders", "wave", "bars", "ring"] },
     // A plain card, or the cover blurred behind it.
-    media: { background: ["plain", "cover"] }
+    media: { background: ["plain", "cover"] },
+    // The connected devices, or every paired one.
+    bluetooth: { show: ["connected", "paired"] },
+    // Every notification of the history, or only the unread ones.
+    notifications: { show: ["all", "unread"] },
+    timer: { mode: ["timer", "stopwatch"] },
+    // The panel's monitor, or every monitor.
+    openApps: { monitor: ["this", "all"] }
 };
 
 // The layout before the user changes anything: the blocks of the old view.

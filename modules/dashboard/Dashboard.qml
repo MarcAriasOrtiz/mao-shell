@@ -30,7 +30,9 @@ Scope {
         audio: { title: TranslationService.tr("control.audio"), component: audio },
         bluetooth: { title: TranslationService.tr("bluetooth.title"), component: bluetooth },
         files: { title: TranslationService.tr("files.title"), component: files },
-        media: { title: TranslationService.tr("dashboard.tile.media"), component: media }
+        media: { title: TranslationService.tr("dashboard.tile.media"), component: media },
+        notifications: { title: TranslationService.tr("notifications.title"), component: notifications },
+        updates: { title: TranslationService.tr("settings.widget.updates"), component: updates }
     })
 
     Component.onCompleted: PanelService.registerPanel("dashboard", panel)
@@ -43,6 +45,18 @@ Scope {
             views: root.views
             subpanels: root.subpanels
         }
+    }
+
+    Component {
+        id: notifications
+
+        NotificationsPanel {}
+    }
+
+    Component {
+        id: updates
+
+        UpdatesDashboard {}
     }
 
     Component {

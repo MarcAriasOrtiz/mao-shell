@@ -156,7 +156,14 @@ Flickable {
         files: filesTile,
         workspaces: workspacesTile,
         audio: audioTile,
-        media: mediaTile
+        media: mediaTile,
+        bluetooth: bluetoothTile,
+        notifications: notificationsTile,
+        timer: timerTile,
+        updates: updatesTile,
+        clipboard: clipboardTile,
+        openApps: openAppsTile,
+        favorites: favoritesTile
     })
 
     // Editing controls, above the grid.
@@ -649,5 +656,47 @@ Flickable {
         id: mediaTile
 
         MediaTile {}
+    }
+
+    Component {
+        id: bluetoothTile
+
+        BluetoothTile {}
+    }
+
+    Component {
+        id: notificationsTile
+
+        NotificationsTile {}
+    }
+
+    Component {
+        id: timerTile
+
+        TimerTile {}
+    }
+
+    Component {
+        id: updatesTile
+
+        UpdatesTile {}
+    }
+
+    Component {
+        id: clipboardTile
+
+        ClipboardTile {}
+    }
+
+    Component {
+        id: openAppsTile
+
+        OpenAppsTile {}
+    }
+
+    Component {
+        id: favoritesTile
+
+        FavoritesTile {}
     }
 }
