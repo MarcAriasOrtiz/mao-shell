@@ -64,11 +64,54 @@ Item {
     // The panel's shape for the bars (PanelHost.parts): the main view, and
     // the strip of open subpanels only as tall as they are, both in this
     // item's coordinates. Subpanels sit on the bar's side of a bottom bar.
-    readonly property real subY: root.edge === "bottom" ? root.mainSize.height - root.subHeight : 0
-    readonly property var parts: root.shownSubpanels.length === 0 || root.subHeight >= root.mainSize.height ? []
-        : [Qt.rect(root.geometry.mainX, 0, root.mainSize.width, root.mainSize.height), Qt.rect(0, root.subY, root.geometry.width, root.subHeight)]
+    readonly property real subY: root.edge === "bottom" ? root.mainSize.height - root.shownSubHeight : 0
+    readonly property var parts: root.shownWidth <= root.mainSize.width + 0.5 || root.shownSubHeight >= root.mainSize.height ? []
+        : [Qt.rect(root.mainX, 0, root.mainSize.width, root.mainSize.height), Qt.rect(0, root.subY, root.shownWidth, root.shownSubHeight)]
 
-    implicitWidth: root.geometry.width
+    // Width and strip height move to their new values (timed like panels)
+    // instead of jumping; the strip keeps its last height while it closes.
+    // PanelHost leaves this content's size alone (animatesSize).
+    readonly property bool animatesSize: true
+    property real shownWidth: root.geometry.width
+    property real subTarget: root.mainSize.height
+    property real shownSubHeight: root.subTarget
+
+    onSubHeightChanged: {
+        if (root.subHeight > 0)
+            root.subTarget = root.subHeight;
+    }
+
+    Behavior on shownWidth {
+        enabled: ThemeService.moving
+
+        NumberAnimation {
+            duration: ThemeService.panelDuration
+            easing.type: Easing.InOutCubic
+        }
+    }
+    // A strip that opens takes its height at once and only widens.
+    readonly property bool stripClosed: root.shownWidth <= root.mainSize.width + 0.5
+
+    Behavior on shownSubHeight {
+        enabled: ThemeService.moving && !root.stripClosed
+
+        NumberAnimation {
+            duration: ThemeService.panelDuration
+            easing.type: Easing.InOutCubic
+        }
+    }
+
+    // The main view stays on the bar's side while the width moves; subpanels
+    // keep their place counted from it.
+    readonly property bool barOnLeft: root.edge === "left"
+    readonly property real mainX: root.barOnLeft ? 0 : root.shownWidth - root.mainSize.width
+
+    function subX(index: int): real {
+        const x = root.geometry.subpanels[index] ?? 0;
+        return root.barOnLeft ? x : root.shownWidth - (root.geometry.width - x);
+    }
+
+    implicitWidth: root.shownWidth
     implicitHeight: root.mainSize.height
 
     LoggingCategory {
@@ -134,7 +177,7 @@ Item {
     FocusScope {
         id: main
 
-        x: root.geometry.mainX
+        x: root.mainX
         width: root.mainSize.width
         height: root.mainSize.height
         focus: true
@@ -270,23 +313,14 @@ Item {
             onWantedHeightChanged: root.setWantedHeight(sub.modelData, sub.wantedHeight)
             Component.onCompleted: root.setWantedHeight(sub.modelData, sub.wantedHeight)
 
-            x: root.geometry.subpanels[sub.index] ?? 0
+            x: root.subX(sub.index)
             y: root.subY
             z: sub.index + 1
             width: root.geometry.subWidth
-            height: root.subHeight
+            height: root.shownSubHeight
 
             // Subpanels fade in and slide out of the main view, timed like
             // panels (Settings → Animations).
-            Behavior on x {
-                enabled: sub.opacity === 1
-
-                NumberAnimation {
-                    duration: ThemeService.panelDuration
-                    easing.type: Easing.OutCubic
-                }
-            }
-
             NumberAnimation on opacity {
                 from: 0
                 to: 1

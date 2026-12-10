@@ -53,8 +53,12 @@ FocusScope {
     property real shownHeight: root.fullHeight
     readonly property bool settled: root.open && !opening.running
 
+    // Content that moves its own size (`readonly property bool animatesSize`)
+    // is followed as it is.
+    readonly property bool contentAnimates: content.item !== null && "animatesSize" in content.item && content.item.animatesSize === true
+
     Behavior on shownWidth {
-        enabled: root.settled
+        enabled: root.settled && !root.contentAnimates
 
         // Moving to another widget's panel: as long as its content's reveal.
         NumberAnimation {
@@ -63,7 +67,7 @@ FocusScope {
         }
     }
     Behavior on shownHeight {
-        enabled: root.settled
+        enabled: root.settled && !root.contentAnimates
 
         // Moving to another widget's panel: as long as its content's reveal.
         NumberAnimation {
