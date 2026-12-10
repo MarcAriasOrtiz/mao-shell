@@ -89,6 +89,10 @@ Item {
             easing.type: Easing.InOutCubic
         }
     }
+    // The panel has reached the size it is moving to.
+    readonly property bool sizeSettled: Math.abs(root.shownWidth - root.geometry.width) < 0.5
+        && Math.abs(root.shownSubHeight - root.subTarget) < 0.5
+
     // A strip that opens takes its height at once and only widens.
     readonly property bool stripClosed: root.shownWidth <= root.mainSize.width + 0.5
 
@@ -311,7 +315,10 @@ Item {
             readonly property real wantedHeight: sub.contentHeight > 0 ? subContent.y + sub.contentHeight + ThemeService.spacingLg : root.mainSize.height
 
             onWantedHeightChanged: root.setWantedHeight(sub.modelData, sub.wantedHeight)
-            Component.onCompleted: root.setWantedHeight(sub.modelData, sub.wantedHeight)
+            Component.onCompleted: {
+                root.setWantedHeight(sub.modelData, sub.wantedHeight);
+                Qt.callLater(sub.showWhenReady);
+            }
 
             x: root.subX(sub.index)
             y: root.subY
@@ -321,20 +328,42 @@ Item {
 
             // Subpanels fade in and slide out of the main view, timed like
             // panels (Settings → Animations).
-            NumberAnimation on opacity {
-                from: 0
-                to: 1
-                duration: ThemeService.moving ? ThemeService.panelDuration : ThemeService.fadeDuration
-                easing.type: Easing.OutQuad
+            // It appears once the panel has made room for it (width and strip
+            // height settled), fading in and sliding a little out of the
+            // main view.
+            property bool shown: false
+
+            function showWhenReady() {
+                if (!sub.shown && root.sizeSettled)
+                    sub.shown = true;
+            }
+
+            Connections {
+                target: root
+
+                function onSizeSettledChanged() {
+                    sub.showWhenReady();
+                }
+            }
+
+            opacity: sub.shown ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: ThemeService.moving ? ThemeService.panelDuration / 2 : ThemeService.fadeDuration
+                    easing.type: Easing.OutQuad
+                }
             }
 
             transform: Translate {
-                NumberAnimation on x {
-                    from: (root.edge === "left" ? -3 : 3) * ThemeService.spacingLg
-                    to: 0
-                    duration: ThemeService.panelDuration
-                    easing.type: ThemeService.easingElastic
-                    easing.overshoot: ThemeService.elasticOvershoot
+                x: sub.shown || !ThemeService.moving ? 0 : (root.edge === "left" ? -1 : 1) * ThemeService.spacingLg
+
+                Behavior on x {
+                    NumberAnimation {
+                        duration: ThemeService.panelDuration / 2
+                        easing.type: ThemeService.easingElastic
+                        easing.overshoot: ThemeService.elasticOvershoot
+                    }
                 }
             }
 
