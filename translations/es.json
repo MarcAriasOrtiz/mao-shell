@@ -278,6 +278,7 @@
   "dashboard.general": "General",
   "dashboard.resize": "Cambiar el tamaño del panel",
   "dashboard.performance": "Rendimiento",
+  "dashboard.actions": "Acciones rápidas",
   "dashboard.devices": "Dispositivos",
   "dashboard.noDevices": "Ningún dispositivo Bluetooth conectado",
   "dashboard.moreDevices": "y {n} más",

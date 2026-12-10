@@ -15,12 +15,14 @@ import qs.services.theme
 // A toggle (Do Not Disturb) shows its state with a fill and a check mark, not
 // only colour, and changes only when the service reports it.
 //
-// Properties: name, icon. Keyboard: Tab, then Space, Enter or Return.
+// Properties: name, icon, compact (icon only, on a tile: its name is the
+// accessible name). Keyboard: Tab, then Space, Enter or Return.
 Item {
     id: root
 
     property string name: ""
     property string icon: ""
+    property bool compact: false
 
     readonly property bool on: root.name === "doNotDisturb" && DoNotDisturbService.active
     readonly property string text: TranslationService.tr(`dashboard.action.${root.name}`)
@@ -47,8 +49,8 @@ Item {
         }
     }
 
-    width: Math.round(ThemeService.textSize * 7.5)
-    height: Math.round(ThemeService.textSize * 5)
+    width: root.compact ? Math.round(ThemeService.textSize * 3) : Math.round(ThemeService.textSize * 7.5)
+    height: root.compact ? root.width : Math.round(ThemeService.textSize * 5)
     activeFocusOnTab: true
 
     Accessible.role: Accessible.Button
@@ -66,7 +68,7 @@ Item {
 
         anchors.fill: parent
         radius: ThemeService.radius
-        color: root.on ? ThemeService.primary : pointer.containsMouse ? ThemeService.surfaceHovered : ThemeService.surfaceElevated
+        color: root.on ? ThemeService.primary : pointer.containsMouse ? ThemeService.surfaceHovered : root.compact ? ThemeService.surface : ThemeService.surfaceElevated
 
         Behavior on color {
             ColorFade {}
@@ -82,7 +84,7 @@ Item {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: ThemeService.spacingSm
-        visible: root.on
+        visible: root.on && !root.compact
         name: "check"
         size: "sm"
         tone: "surface"
@@ -101,6 +103,7 @@ Item {
 
         TextLabel {
             anchors.horizontalCenter: parent.horizontalCenter
+            visible: !root.compact
             size: "sm"
             text: root.text
             color: root.on ? ThemeService.surface : ThemeService.text

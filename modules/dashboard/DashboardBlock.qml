@@ -9,18 +9,26 @@ import qs.services.theme
 // Hovering only highlights it; a click (or Enter/Space when focused) emits
 // clicked(), which opens its detail. The content goes inside, below the title.
 //
-// Properties: icon, title, clickable (default true).
+// Properties: icon, title, clickable (default true), showHeader (default
+// true; without it the content starts at the top), size and screen (as a
+// tile, set by GeneralView). Given a height, content
+// that does not fit is cut at the card's padding.
 Item {
     id: root
 
     property string icon: ""
     property string title: ""
     property bool clickable: true
+    property bool showHeader: true
+    // As a tile of the main view (P5-024): its size ("small", "wide" or
+    // "large") and the panel's monitor.
+    property string size: "wide"
+    property string screen: ""
     default property alias content: body.data
 
     signal clicked()
 
-    implicitHeight: header.height + body.childrenRect.height + 3 * ThemeService.spacingMd
+    implicitHeight: body.y + body.childrenRect.height + ThemeService.spacingMd
     activeFocusOnTab: root.clickable
 
     Accessible.role: root.clickable ? Accessible.Button : Accessible.Grouping
@@ -53,6 +61,8 @@ Item {
 
         x: ThemeService.spacingMd
         y: ThemeService.spacingMd
+        height: root.showHeader ? implicitHeight : 0
+        visible: root.showHeader
         spacing: ThemeService.spacingSm
 
         Icon {
@@ -71,7 +81,7 @@ Item {
     }
 
     Icon {
-        visible: root.clickable
+        visible: root.clickable && root.showHeader
         anchors.right: parent.right
         anchors.rightMargin: ThemeService.spacingMd
         anchors.verticalCenter: header.verticalCenter
@@ -94,8 +104,9 @@ Item {
         id: body
 
         x: ThemeService.spacingMd
-        y: header.y + header.height + ThemeService.spacingMd
+        y: root.showHeader ? header.y + header.height + ThemeService.spacingMd : ThemeService.spacingMd
         width: root.width - 2 * ThemeService.spacingMd
-        height: body.childrenRect.height
+        height: Math.max(0, root.height - body.y - ThemeService.spacingMd)
+        clip: body.childrenRect.height > body.height
     }
 }
