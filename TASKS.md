@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024) → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -498,7 +498,7 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] Top bar reviewed: fine as it is (user, 2026-12-09).
 - [x] Bottom bar, media widget, panel and sound wave reviewed: fine (user, 2026-12-09).
 - [x] Right bar reviewed: the tray stays as it is; hovering the bell opens the notification panel without marking anything read, a click pins it and marks everything read (user check 2026-12-10).
-- [ ] General Dashboard: the user wants to rethink it (to discuss).
+- [x] General Dashboard discussed (2026-12-10): redesign planned as P5-024.
 - [ ] Other sections still to review: launcher, power menu, each widget panel, Control Center, settings.
 - [x] Fix: a pinned panel moving to a widget on another bar grew from the old panel's place; it now grows out of the new widget (`Openness.regrow()`; user check 2026-12-09).
 - [x] Wallpaper selector: tried on 2026-12-09 a header with the full name, size and place, a wider toolbar, one box and a band across the carousel; the user kept the original design.
@@ -733,6 +733,43 @@ User request (2026-12-08): the sound panel's volume wheel (the output dial) gets
 - `assets/shaders/ring.frag`: radius from the 24 spectrum values round the circle (lowest at the top, mirrored), a soft fill from the quiet circle out to the line. `AudioDashboard.qml`: the ring under the dial (inside its arc), a `VisualizerConsumer` while the panel is open. Settings → Sound: "Volume dial" (`audio.dial`) and "Sound ring" (`audio.ring`), both on by default. The bottom bar's wave setting (`visualizer.enabled`) now only gates the wave's own consumer, so the ring works with the wave off (user report, fixed and checked in the nested run).
 - Nested run (2026-12-08) with the user's sound: the panel opened through IPC, the ring drawn and changing between captures, also without the wheel, with neither (number and mute only) and with the bar's wave off; no warnings. Full `check.sh`: 79 passed. User: likes it; CPU still to measure.
 - CPU (2026-12-08, nested run with the user's music, 20 s samples, two rounds): quickshell 16.4 / 16.2 % with the panel open and the ring on, 11.1 / 10.6 % with the ring off, 10.5 / 10.2 % with the panel closed: about 5.5 points, only while the panel is open; cava 2.6 % (one capture, 30 fps). User: cost and ring accepted; COMPONENT_SPECS §11.3 updated.
+
+## P5-024 — General Dashboard Redesign
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P5-012 (comes out of its dashboard pass)
+
+**Description:**
+
+User decisions (2026-12-10): the General Dashboard's main view becomes editable inside the panel and more striking, with all four directions they chose: a header made from the wallpaper, a grid of tiles of several sizes, live visual data and organic shapes; the panel also grows out of the bar like the widget panels, and its size is set by the user. The Control Center view and the subpanels stay as they are. COMPONENT_SPECS §21.4 is updated with the user's agreement as each step lands.
+
+**Steps (each committed on its own once its checks pass):**
+
+1. Grid model: tiles with a type and a size (small 1×1, wide 2×1, large 2×2) packed in as many columns as the panel's width allows; the layout saved in `dashboard.tiles` through ConfigService with the current blocks as the default; pure logic in `dashboardLogic.js` with unit tests.
+2. Attached to the bar: the dashboard grows out of the bar from its button like the widget panels (PanelHost, hover swelling, elastic settle), sidebar and subpanels included; opened from the shortcut or IPC without a button on that monitor, it grows from the middle of the right bar. Replaces the floating, detached panel of §21.2 (user decision 2026-12-10).
+3. Size set by the user: a handle on the panel's free corner resizes it by dragging (keyboard too), within the monitor's limits; the size is saved (`dashboard.width`, `dashboard.height`) and the grid reflows to it. The size changes only through the user, never with the content.
+4. Current blocks as tiles: clock and date, calendar, weather, performance, network, devices, workspaces, active window, files and quick actions, each drawn for the sizes it allows.
+5. Header: a blurred crop of the current wallpaper (WallpaperService.current), a large clock, a greeting and the weather over it; it changes with the wallpaper's colour sweep.
+6. Live visuals: rings for CPU, memory and GPU and small history graphs (a short history kept by SystemMetricsService only while someone shows it), a media tile with the large cover, and the sound wave inside it (VisualizerService, no second capture).
+7. Editing inside the panel: a pencil button enters edit mode; tiles are dragged to a new place, change size, are removed, and are added from a list of the missing ones; Done or Escape leaves; keyboard: arrows move the selected tile, a key changes its size, Delete removes it.
+8. Organic shapes: tiles with soft irregular curved edges and a slow, subtle movement (shader), only while the panel is shown, still with reduced motion and with animations off.
+9. Documentation (spec §21.2, §21.4, changelog) and the user's check.
+
+**Acceptance criteria:**
+
+- [ ] The layout is edited inside the panel with the pointer and the keyboard, saved, and kept after restarting.
+- [ ] The panel grows out of the bar like the widget panels, and its size is set by the user and kept.
+- [ ] Header, grid, live data and organic shapes as described, in Wallust colours.
+- [ ] Nothing samples or animates while the panel is closed; CPU measured while open.
+- [ ] Reduced motion and animations off respected; missing services hide or dim their tiles.
+- [ ] User check.
+
+**Validation:**
+
+- Unit tests of the grid and layout logic; integration test of the saved layout; nested runs with fakes; CPU measured; user check.
+
+**Evidence:** —
 
 ## P5-021 — Phase 5 Review and Completion
 
