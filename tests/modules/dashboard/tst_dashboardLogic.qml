@@ -103,7 +103,7 @@ TestCase {
         compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 2, h: 2 });
         compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 2 });
         compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
-        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces"]);
+        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio"]);
         compare(Logic.addTile(t, "calendar")[3], { type: "calendar", w: 2, h: 2 });
         compare(Logic.addTile(t, "clock").length, 3);
         compare(Logic.addTile(t, "nope").length, 3);
@@ -131,6 +131,25 @@ TestCase {
         compare(Logic.stepSize("clock", { w: 2, h: 2 }, 0, 1), { w: 2, h: 2 });
         compare(Logic.stepSize("weather", { w: 2, h: 1 }, 1, 0), { w: 4, h: 1 });
         compare(Logic.stepSize("network", { w: 2, h: 1 }, 0, 1), { w: 2, h: 1 });
+    }
+
+    function test_options() {
+        compare(Logic.optionsOf("audio").view[0], "dial");
+        compare(Logic.optionsOf("clock"), {});
+        const t = Logic.normalizeTiles([{ type: "audio", w: 2, h: 2, options: { view: "wave", nope: 1 } }, { type: "clock", options: { view: "wave" } }]);
+        compare(t[0].options, { view: "wave" });
+        verify(t[1].options === undefined);
+        compare(Logic.normalizeTiles([{ type: "audio", options: { view: "nope" } }])[0].options, undefined);
+        compare(Logic.optionValue(t[0], "view"), "wave");
+        compare(Logic.optionValue({ type: "audio" }, "view"), "dial");
+        compare(Logic.optionValue({ type: "clock" }, "view"), "");
+        const changed = Logic.setTileOption(t, 0, "view", "ring");
+        compare(changed[0].options.view, "ring");
+        compare(t[0].options.view, "wave");
+        compare(Logic.setTileOption(t, 0, "view", "nope"), t);
+        compare(Logic.setTileOption(t, 1, "view", "ring")[1], t[1]);
+        // Resizing keeps the options.
+        compare(Logic.resizeTile(changed, 0, 1, 1)[0], { type: "audio", w: 1, h: 1, options: { view: "ring" } });
     }
 }
 

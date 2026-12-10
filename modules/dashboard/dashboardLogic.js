@@ -57,7 +57,17 @@ const TILE_TYPES = {
     devices: [[2, 1], [1, 1], [2, 2]],
     actions: [[2, 1], [1, 2], [2, 2]],
     files: [[2, 1], [2, 2]],
-    workspaces: [[2, 1], [4, 1]]
+    workspaces: [[2, 1], [4, 1]],
+    audio: [[2, 2], [1, 1], [2, 1], [1, 2], [4, 1]]
+};
+
+// Options a type offers (the tile's gear in edit mode): for each, its
+// values; the first is the default.
+const TILE_OPTIONS = {
+    // How the sound shows: the volume wheel (with the sound ring), sliders
+    // for the output and the microphone, the sound wave, its bars, or the
+    // ring alone.
+    audio: { view: ["dial", "sliders", "wave", "bars", "ring"] }
 };
 
 // The layout before the user changes anything: the blocks of the old view.
@@ -134,9 +144,45 @@ function normalizeTiles(list) {
         seen[type] = true;
         const legacy = LEGACY_SIZES[item.size];
         const size = nearestSize(type, item.w ?? legacy?.w, item.h ?? legacy?.h);
-        out.push({ type: type, w: size.w, h: size.h });
+        const tile = { type: type, w: size.w, h: size.h };
+        const options = normalizeOptions(type, item.options);
+        if (Object.keys(options).length > 0)
+            tile.options = options;
+        out.push(tile);
     }
     return out;
+}
+
+// The options a type offers: { <key>: [values] } ({} without any).
+function optionsOf(type) {
+    return TILE_OPTIONS[type] ?? {};
+}
+
+// A tile's saved options with only known keys and values (others dropped).
+function normalizeOptions(type, options) {
+    const out = {};
+    const schema = optionsOf(type);
+    for (const key of Object.keys(schema)) {
+        if (schema[key].includes(options?.[key]))
+            out[key] = options[key];
+    }
+    return out;
+}
+
+// One option of a tile, its saved value or the default.
+function optionValue(tile, key) {
+    const values = optionsOf(tile?.type)[key] ?? [];
+    return values.includes(tile?.options?.[key]) ? tile.options[key] : (values[0] ?? "");
+}
+
+// The tile at `index` with one option changed (an unknown key or value
+// leaves it as it is).
+function setTileOption(tiles, index, key, value) {
+    return (tiles ?? []).map((t, i) => {
+        if (i !== index || !(optionsOf(t.type)[key] ?? []).includes(value))
+            return t;
+        return Object.assign({}, t, { options: Object.assign({}, t.options ?? {}, { [key]: value }) });
+    });
 }
 
 // What a tile's content can show: "small" (one cell), "tall" (one cell wide,
@@ -210,7 +256,7 @@ function moveTile(tiles, from, to) {
 
 // The tile at `index` with the type's size closest to w×h.
 function resizeTile(tiles, index, w, h) {
-    return (tiles ?? []).map((t, i) => i === index ? Object.assign({ type: t.type }, nearestSize(t.type, w, h)) : t);
+    return (tiles ?? []).map((t, i) => i === index ? Object.assign({}, t, nearestSize(t.type, w, h)) : t);
 }
 
 // Whole cells for a dragged size in px: cells of `cell` px with `gap`

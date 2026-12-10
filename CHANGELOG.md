@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- General Dashboard: a sound tile, shown as the volume wheel with the sound ring, sliders for the output and the microphone, the sound wave, sound bars or the ring alone, chosen with the gear on the tile in edit mode; the mouse wheel over it changes the volume.
 - General Dashboard: its main view is a grid of tiles (clock, weather, calendar, performance, network, devices, quick actions, files, workspaces), each in one of the sizes it has a design for and showing more when larger (the next hours of weather, temperatures, the month or just this week, more devices and files). The pencil above the tiles edits them in place: drag a tile to move it (the others make room), drag the grip on its corner to pick one of the sizes that tile has a design for (the clock, for example, 1×1, 2×1, 1×2 with hours over minutes, or 2×2), remove it or add the missing ones; arrows, Shift + arrows and Delete do the same from the keyboard. Every change is kept.
 - General Dashboard: its size can be changed by dragging the dots on its corner away from the bar (or with the arrow keys on them; a double click or Home goes back to the default). The size is kept.
 - Animations: everything that unfolds now takes the same time, the one set in Settings → Animations ("Panel and pop-out duration", 800 ms by default): panels and their content, the dashboard's subpanels (making room and the card together), windows such as the launcher, and notification cards sliding in (they leave in about a third).

@@ -22,8 +22,8 @@ import "dashboardLogic.js" as Logic
 //
 // Editing (pencil button): tiles are outlined and their content stops taking
 // input; dragging one moves it (the others make room as it goes), its
-// grip on its corner resizes it to the closest of its type's sizes, its
-// button removes it, and "Add" lists the tiles not shown. Keyboard, on a
+// grip on its corner resizes it to the closest of its type's sizes, its gear
+// (when it has options) shows them above the grid, its ✕ removes it, and "Add" lists the tiles not shown. Keyboard, on a
 // focused tile: arrows move it, Shift + arrows resize it, Delete removes it. Done or Escape leaves. Every change is saved at
 // once (ConfigService).
 Flickable {
@@ -40,6 +40,9 @@ Flickable {
 
     property bool editing: false
     property bool adding: false
+    // The tile whose options are shown above the grid, or "".
+    property string optionsType: ""
+    readonly property var optionsTile: root.tiles.find(t => t.type === root.optionsType) ?? null
     // While a tile is dragged: its index and where it would go.
     property int dragFrom: -1
     property int dragTo: -1
@@ -121,9 +124,16 @@ Flickable {
         editButton.forceActiveFocus();
     }
 
+    function setOption(type: string, key: string, value: string) {
+        const i = root.indexOf(type);
+        if (i >= 0)
+            root.save(Logic.setTileOption(root.tiles, i, key, value));
+    }
+
     function leaveEditing() {
         root.editing = false;
         root.adding = false;
+        root.optionsType = "";
         root.dragFrom = -1;
         root.dragTo = -1;
         root.resizing = null;
@@ -144,7 +154,8 @@ Flickable {
         devices: devicesTile,
         actions: actionsTile,
         files: filesTile,
-        workspaces: workspacesTile
+        workspaces: workspacesTile,
+        audio: audioTile
     })
 
     // Editing controls, above the grid.
@@ -176,7 +187,10 @@ Flickable {
             ActionButton {
                 visible: root.editing
                 text: TranslationService.tr("dashboard.edit.add")
-                onClicked: root.adding = !root.adding
+                onClicked: {
+                    root.adding = !root.adding;
+                    root.optionsType = "";
+                }
             }
 
             ActionButton {
@@ -198,6 +212,53 @@ Flickable {
                 onClicked: {
                     root.editing = true;
                     Qt.callLater(() => root.focusTile(root.tiles[0]?.type ?? ""));
+                }
+            }
+        }
+    }
+
+    // A tile's options (its gear), one row of choices per option.
+    Column {
+        id: optionsPanel
+
+        y: toolbar.height + ThemeService.spacingMd
+        width: root.width
+        height: root.optionsTile !== null ? implicitHeight : 0
+        visible: root.optionsTile !== null
+        spacing: ThemeService.spacingSm
+
+        Repeater {
+            model: root.optionsTile === null ? [] : Object.keys(Logic.optionsOf(root.optionsType))
+
+            Column {
+                id: option
+
+                required property string modelData
+
+                width: optionsPanel.width
+                spacing: ThemeService.spacingSm
+
+                TextLabel {
+                    size: "sm"
+                    tone: "muted"
+                    text: `${TranslationService.tr(`dashboard.tile.${root.optionsType}`)} · ${TranslationService.tr(`dashboard.option.${root.optionsType}.${option.modelData}`)}`
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: ThemeService.spacingSm
+
+                    Repeater {
+                        model: Logic.optionsOf(root.optionsType)[option.modelData] ?? []
+
+                        ActionButton {
+                            required property string modelData
+
+                            emphasized: Logic.optionValue(root.optionsTile, option.modelData) === modelData
+                            text: TranslationService.tr(`dashboard.option.${root.optionsType}.${option.modelData}.${modelData}`)
+                            onClicked: root.setOption(root.optionsType, option.modelData, modelData)
+                        }
+                    }
                 }
             }
         }
@@ -236,6 +297,7 @@ Flickable {
         id: grid
 
         y: toolbar.height + ThemeService.spacingMd + (root.adding ? chooser.height + ThemeService.spacingMd : 0)
+            + (root.optionsTile !== null ? optionsPanel.height + ThemeService.spacingMd : 0)
         width: root.width
         height: Math.max(0, root.packed.rows * (root.rowHeight + root.gap) - root.gap)
 
@@ -364,6 +426,13 @@ Flickable {
 
                 Binding {
                     target: content.item as DashboardBlock
+                    property: "options"
+                    value: host.tile.options ?? ({})
+                    when: content.item !== null
+                }
+
+                Binding {
+                    target: content.item as DashboardBlock
                     property: "cells"
                     value: Qt.size(host.place?.w ?? 1, host.place?.h ?? 1)
                     when: content.item !== null
@@ -440,6 +509,20 @@ Flickable {
                         anchors.right: parent.right
                         anchors.margins: ThemeService.spacingSm
                         spacing: 2
+
+                        IconButton {
+                            visible: Object.keys(Logic.optionsOf(host.type)).length > 0
+                            icon: "settings"
+                            iconSize: "md"
+                            activeFocusOnTab: false
+                            selected: root.optionsType === host.type
+                            label: TranslationService.tr("dashboard.edit.options")
+                            onClicked: {
+                                root.optionsType = root.optionsType === host.type ? "" : host.type;
+                                root.adding = false;
+                                root.contentY = 0;
+                            }
+                        }
 
                         IconButton {
                             icon: "close"
@@ -553,5 +636,11 @@ Flickable {
         id: workspacesTile
 
         WorkspacesTile {}
+    }
+
+    Component {
+        id: audioTile
+
+        AudioTile {}
     }
 }
