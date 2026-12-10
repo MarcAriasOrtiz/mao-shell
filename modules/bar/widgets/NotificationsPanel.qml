@@ -8,6 +8,7 @@ import qs.components.layouts
 import qs.components.text
 import qs.services.config
 import qs.services.notifications
+import qs.services.panels
 import qs.services.theme
 import "../../../services/notifications/notificationLogic.js" as Logic
 import "updatesWidgetLogic.js" as Times
@@ -29,14 +30,19 @@ Column {
         root.expanded = root.expanded.includes(app) ? root.expanded.filter(a => a !== app) : root.expanded.concat([app]);
     }
 
-    Component.onCompleted: NotificationService.markAllRead()
+    // Hovering only shows the history (§7.2: hover changes nothing); pinning
+    // the panel with a click marks everything read.
+    readonly property bool pinned: PanelService.mode === "pinned"
+
+    onPinnedChanged: if (root.pinned) NotificationService.markAllRead()
+    Component.onCompleted: if (root.pinned) NotificationService.markAllRead()
 
     Connections {
         target: NotificationService
 
         function onUnreadCountChanged() {
             root.now = Date.now();
-            if (NotificationService.unreadCount > 0)
+            if (root.pinned && NotificationService.unreadCount > 0)
                 Qt.callLater(NotificationService.markAllRead);
         }
     }

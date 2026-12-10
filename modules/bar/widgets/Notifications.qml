@@ -9,7 +9,8 @@ import qs.services.notifications
 import qs.services.theme
 
 // Notification indicator (COMPONENT_SPECS.md §22.5): a bell, with the unread count, and
-// crossed out in Do Not Disturb or without a server. A click opens the history.
+// crossed out in Do Not Disturb or without a server. Hovering shows the history;
+// a click pins it and marks everything read (P5-012).
 //
 // Settings: none.
 Item {
@@ -22,8 +23,6 @@ Item {
     property Component panel: Component {
         NotificationsPanel {}
     }
-    // Opening it marks everything as read, so hovering is not enough.
-    readonly property bool panelOnHover: false
 
     readonly property int unread: NotificationService.unreadCount
 

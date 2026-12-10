@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Notifications: hovering the bell opens the notification panel to look; the unread count stays until a click pins the panel.
 - Panels: moving from an open panel to a widget on another bar now grows the new panel out of its widget, instead of sliding it from where the old one was.
 - Bars: icons take the wallpaper's accent colour by default, so they change with each wallpaper; Settings → Icons → "Bar icon colour" chooses accent, primary, secondary or text (the light colour of before). Status icons such as updates keep their own colours.
 - Bottom bar: the sound wave keeps its old colours until the new wallpaper's sweep reaches it, instead of changing at once.

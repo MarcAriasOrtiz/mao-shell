@@ -1522,7 +1522,7 @@ Include:
 - Visual indicator when unread notifications exist.
 - Counter for unread notifications.
 
-Click opens the notification panel.
+Hovering opens the notification panel to look only; a click pins it and marks the notifications as reviewed (user decision, 2026-12-10).
 
 The indicator updates when notifications are reviewed.
 

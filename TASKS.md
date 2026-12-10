@@ -497,7 +497,7 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] Bar icons in a colour from the palette, Settings → Icons → bar icon colour (accent by default; user check 2026-12-09).
 - [x] Top bar reviewed: fine as it is (user, 2026-12-09).
 - [x] Bottom bar, media widget, panel and sound wave reviewed: fine (user, 2026-12-09).
-- [ ] Right bar (tray, notifications): the user will describe changes to how they are shown.
+- [x] Right bar reviewed: the tray stays as it is; hovering the bell opens the notification panel without marking anything read, a click pins it and marks everything read (user check 2026-12-10).
 - [ ] General Dashboard: the user wants to rethink it (to discuss).
 - [ ] Other sections still to review: launcher, power menu, each widget panel, Control Center, settings.
 - [x] Fix: a pinned panel moving to a widget on another bar grew from the old panel's place; it now grows out of the new widget (`Openness.regrow()`; user check 2026-12-09).
