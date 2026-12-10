@@ -235,3 +235,23 @@ function panelLayout(mainWidth, subWidth, gap, count, maxWidth, side) {
     }
     return { width: width, mainX: mainX, subWidth: sub, subpanels: subpanels };
 }
+
+const SIZE_ORDER = ["small", "wide", "large"];
+
+// The tile at `index` one size bigger (step 1) or smaller (step -1) among the
+// sizes its type allows; unchanged at either end.
+function resizeTile(tiles, index, step) {
+    return (tiles ?? []).map((t, i) => {
+        if (i !== index)
+            return t;
+        const allowed = SIZE_ORDER.filter(s => sizesOf(t.type).includes(s));
+        const next = allowed[allowed.indexOf(t.size) + (step > 0 ? 1 : -1)];
+        return next === undefined ? t : { type: t.type, size: next };
+    });
+}
+
+// Whether the tile can still grow (step 1) or shrink (step -1).
+function canResize(tile, step) {
+    const allowed = SIZE_ORDER.filter(s => sizesOf(tile?.type).includes(s));
+    return allowed[allowed.indexOf(tile?.size) + (step > 0 ? 1 : -1)] !== undefined;
+}

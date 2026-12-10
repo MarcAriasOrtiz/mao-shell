@@ -101,4 +101,18 @@ TestCase {
         compare(Logic.panelLayout(720, 412, 12, 1, 720, "left").subpanels, [0]);
         compare(Logic.panelLayout(720, 412, 12, 1, 720, "right").subpanels, [308]);
     }
+
+    function test_resizeTile() {
+        const t = [{ type: "clock", size: "wide" }, { type: "calendar", size: "wide" }, { type: "network", size: "small" }];
+        compare(Logic.resizeTile(t, 0, 1)[0].size, "large");
+        compare(Logic.resizeTile(t, 0, -1)[0].size, "small");
+        // The calendar has no small size; the network no large one.
+        compare(Logic.resizeTile(t, 1, -1)[1].size, "wide");
+        compare(Logic.resizeTile(t, 2, 1)[2].size, "wide");
+        compare(Logic.resizeTile(Logic.resizeTile(t, 2, 1), 2, 1)[2].size, "wide");
+        compare(t[0].size, "wide");
+        verify(Logic.canResize(t[0], 1) && Logic.canResize(t[0], -1));
+        verify(!Logic.canResize(t[1], -1) && Logic.canResize(t[1], 1));
+        verify(!Logic.canResize(t[2], -1));
+    }
 }
