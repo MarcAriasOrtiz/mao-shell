@@ -1,4 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import QtQuick.Effects
 import qs.components.controls
 import qs.components.icons
 import qs.components.motion
@@ -11,7 +14,7 @@ import qs.services.theme
 //
 // Properties: icon, title, clickable (default true), showHeader (default
 // true; without it the content starts at the top), size and screen (as a
-// tile, set by GeneralView). Given a height, content
+// tile, set by GeneralView), backdrop (a picture under the content). Given a height, content
 // that does not fit is cut at the card's padding.
 Item {
     id: root
@@ -25,6 +28,9 @@ Item {
     property string size: "wide"
     // Its size in grid cells (width, height).
     property size cells: Qt.size(2, 1)
+    // Drawn over the card's colour and under the content, cut to its round
+    // corners (a tile's picture background, such as a blurred cover).
+    property Component backdrop: null
     // Its options (dashboardLogic.optionsOf), set by GeneralView.
     property var options: ({})
     // One cell wide ("small" or "tall").
@@ -55,6 +61,32 @@ Item {
         Behavior on color {
             ColorFade {}
         }
+    }
+
+    Item {
+        anchors.fill: parent
+        visible: root.backdrop !== null
+        layer.enabled: visible
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: backdropMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+
+        Loader {
+            anchors.fill: parent
+            sourceComponent: root.backdrop
+        }
+    }
+
+    Rectangle {
+        id: backdropMask
+
+        anchors.fill: parent
+        radius: background.radius
+        visible: false
+        layer.enabled: root.backdrop !== null
     }
 
     FocusRing {

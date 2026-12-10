@@ -199,24 +199,44 @@ DashboardBlock {
             id: dateColumn
 
             visible: root.size !== "small"
-            width: analogView.beside ? Math.max(0, root.width - 2 * ThemeService.spacingMd - face.width - analogView.spacing) : implicitWidth
+            width: analogView.beside ? Math.max(0, root.width - 2 * ThemeService.spacingMd - face.width - analogView.spacing) : Math.max(weekdayBelow.implicitWidth, dateBelow.implicitWidth)
 
+            // Beside the face: as wide as the room left, wrapped.
             TextLabel {
-                anchors.horizontalCenter: analogView.beside ? undefined : parent.horizontalCenter
-                width: analogView.beside ? parent.width : implicitWidth
+                visible: analogView.beside
+                width: parent.width
                 elide: Text.ElideRight
                 text: root.weekday
             }
 
             TextLabel {
-                anchors.horizontalCenter: analogView.beside ? undefined : parent.horizontalCenter
-                width: analogView.beside ? parent.width : implicitWidth
-                wrapMode: analogView.beside ? Text.Wrap : Text.NoWrap
+                visible: analogView.beside
+                width: parent.width
+                wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 size: "sm"
                 tone: "muted"
-                text: clock.date.toLocaleString(TranslationService.locale, analogView.beside ? TranslationService.dateFormat : "d MMM")
+                text: clock.date.toLocaleString(TranslationService.locale, TranslationService.dateFormat)
+            }
+
+            // Below it: centred, short.
+            TextLabel {
+                id: weekdayBelow
+
+                visible: !analogView.beside
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.weekday
+            }
+
+            TextLabel {
+                id: dateBelow
+
+                visible: !analogView.beside
+                anchors.horizontalCenter: parent.horizontalCenter
+                size: "sm"
+                tone: "muted"
+                text: clock.date.toLocaleString(TranslationService.locale, "d MMM")
             }
         }
     }

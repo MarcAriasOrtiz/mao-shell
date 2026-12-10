@@ -155,7 +155,8 @@ Flickable {
         actions: actionsTile,
         files: filesTile,
         workspaces: workspacesTile,
-        audio: audioTile
+        audio: audioTile,
+        media: mediaTile
     })
 
     // Editing controls, above the grid.
@@ -642,5 +643,11 @@ Flickable {
         id: audioTile
 
         AudioTile {}
+    }
+
+    Component {
+        id: mediaTile
+
+        MediaTile {}
     }
 }

@@ -29,7 +29,8 @@ Scope {
         network: { title: TranslationService.tr("network.title"), component: network },
         audio: { title: TranslationService.tr("control.audio"), component: audio },
         bluetooth: { title: TranslationService.tr("bluetooth.title"), component: bluetooth },
-        files: { title: TranslationService.tr("files.title"), component: files }
+        files: { title: TranslationService.tr("files.title"), component: files },
+        media: { title: TranslationService.tr("dashboard.tile.media"), component: media }
     })
 
     Component.onCompleted: PanelService.registerPanel("dashboard", panel)
@@ -42,6 +43,12 @@ Scope {
             views: root.views
             subpanels: root.subpanels
         }
+    }
+
+    Component {
+        id: media
+
+        MediaDashboard {}
     }
 
     Component {

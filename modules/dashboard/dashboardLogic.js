@@ -58,7 +58,8 @@ const TILE_TYPES = {
     actions: [[2, 1], [1, 2], [2, 2]],
     files: [[2, 1], [2, 2]],
     workspaces: [[2, 1], [4, 1]],
-    audio: [[2, 2], [1, 1], [2, 1], [1, 2], [4, 1]]
+    audio: [[2, 2], [1, 1], [2, 1], [1, 2], [4, 1]],
+    media: [[2, 1], [1, 1], [1, 2], [2, 2], [4, 1]]
 };
 
 // Options a type offers (the tile's gear in edit mode): for each, its
@@ -74,7 +75,9 @@ const TILE_OPTIONS = {
     // How the sound shows: the volume wheel (with the sound ring), sliders
     // for the output and the microphone, the sound wave, its bars, or the
     // ring alone.
-    audio: { view: ["dial", "sliders", "wave", "bars", "ring"] }
+    audio: { view: ["dial", "sliders", "wave", "bars", "ring"] },
+    // A plain card, or the cover blurred behind it.
+    media: { background: ["plain", "cover"] }
 };
 
 // The layout before the user changes anything: the blocks of the old view.
