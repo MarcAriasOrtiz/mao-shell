@@ -500,6 +500,7 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] Right bar reviewed: the tray stays as it is; hovering the bell opens the notification panel without marking anything read, a click pins it and marks everything read (user check 2026-12-10).
 - [x] General Dashboard discussed (2026-12-10): redesign planned as P5-024.
 - [ ] Other sections still to review: launcher, power menu, each widget panel, Control Center, settings.
+- [x] One speed for everything that unfolds (user, 2026-12-10): Settings → Animations' panel duration now also times content reveals (no extra stagger), the dashboard's subpanels (room 60 %, card 40 % of it) and notification cards sliding in (out: the closing share); the setting's label and description say so. Full `check.sh`: 79 passed.
 - [x] Fix: a pinned panel moving to a widget on another bar grew from the old panel's place; it now grows out of the new widget (`Openness.regrow()`; user check 2026-12-09).
 - [x] Wallpaper selector: tried on 2026-12-09 a header with the full name, size and place, a wider toolbar, one box and a band across the carousel; the user kept the original design.
 

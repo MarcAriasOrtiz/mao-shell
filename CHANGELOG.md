@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Animations: everything that unfolds now takes the same time, the one set in Settings → Animations ("Panel and pop-out duration", 800 ms by default): panels and their content, the dashboard's subpanels (making room and the card together), windows such as the launcher, and notification cards sliding in (they leave in about a third).
 - General Dashboard: it now grows out of the bar from its button, like the widget panels, instead of floating apart; its detail subpanels open inside it, as tall as the tallest one's content and with a small "<" to go back; the part of the panel that holds them is only that tall, with soft curves where it steps down to the rest, and it widens, narrows and changes height smoothly as subpanels open and close, a new card appearing once its room is ready, and a confirmation asked from it (such as emptying the trash) appears over it without closing it. Opened by the shortcut on a monitor without the button, it grows from the middle of the right bar.
 - Notifications: hovering the bell opens the notification panel to look; the unread count stays until a click pins the panel.
 - Panels: moving from an open panel to a widget on another bar now grows the new panel out of its widget, instead of sliding it from where the old one was.

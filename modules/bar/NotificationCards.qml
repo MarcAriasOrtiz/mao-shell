@@ -82,7 +82,8 @@ Item {
                 property: "x"
                 from: root.width
                 to: 0
-                duration: ThemeService.durationSlow
+                // Timed like panels (Settings → Animations).
+                duration: ThemeService.panelDuration
                 easing.type: ThemeService.easingElastic
                 easing.overshoot: ThemeService.elasticOvershoot
             }
@@ -101,7 +102,7 @@ Item {
             NumberAnimation {
                 property: "x"
                 to: root.width
-                duration: ThemeService.durationNormal
+                duration: ThemeService.panelCloseDuration
                 easing.type: ThemeService.easingExit
             }
             NumberAnimation {

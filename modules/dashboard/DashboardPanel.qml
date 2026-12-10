@@ -81,11 +81,15 @@ Item {
             root.subTarget = root.subHeight;
     }
 
+    // Making room takes roomShare of the panel duration and the new card
+    // the rest, so a subpanel opens in the same time as any panel.
+    readonly property real roomShare: 0.6
+
     Behavior on shownWidth {
         enabled: ThemeService.moving
 
         NumberAnimation {
-            duration: ThemeService.panelDuration
+            duration: ThemeService.panelDuration * root.roomShare
             easing.type: Easing.InOutCubic
         }
     }
@@ -100,7 +104,7 @@ Item {
         enabled: ThemeService.moving && !root.stripClosed
 
         NumberAnimation {
-            duration: ThemeService.panelDuration
+            duration: ThemeService.panelDuration * root.roomShare
             easing.type: Easing.InOutCubic
         }
     }
@@ -255,7 +259,7 @@ Item {
                     property: "revealed"
                     from: 0
                     to: 1
-                    duration: ThemeService.panelDuration + 4 * ThemeService.staggerDelay
+                    duration: ThemeService.panelDuration
                     easing.type: Easing.OutQuad
                 }
 
@@ -350,7 +354,7 @@ Item {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: ThemeService.moving ? ThemeService.panelDuration / 2 : ThemeService.fadeDuration
+                    duration: ThemeService.moving ? ThemeService.panelDuration * (1 - root.roomShare) : ThemeService.fadeDuration
                     easing.type: Easing.OutQuad
                 }
             }
@@ -360,7 +364,7 @@ Item {
 
                 Behavior on x {
                     NumberAnimation {
-                        duration: ThemeService.panelDuration / 2
+                        duration: ThemeService.panelDuration * (1 - root.roomShare)
                         easing.type: ThemeService.easingElastic
                         easing.overshoot: ThemeService.elasticOvershoot
                     }

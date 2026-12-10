@@ -224,7 +224,7 @@ Scope {
                             property: "revealed"
                             from: 0
                             to: 1
-                            duration: ThemeService.panelDuration + 4 * ThemeService.staggerDelay
+                            duration: ThemeService.panelDuration
                             easing.type: Easing.OutQuad
                         }
 
