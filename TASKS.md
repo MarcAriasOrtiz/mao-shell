@@ -756,6 +756,9 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 7. Editing inside the panel: a pencil button enters edit mode; tiles are dragged to a new place, change size, are removed, and are added from a list of the missing ones; Done or Escape leaves; keyboard: arrows move the selected tile, a key changes its size, Delete removes it.
 8. Organic shapes: tiles with soft irregular curved edges and a slow, subtle movement (shader), only while the panel is shown, still with reduced motion and with animations off.
 9. Documentation (spec §21.2, §21.4, changelog) and the user's check.
+10. Free tile size (user feedback 2026-12-10, replaces the − and + buttons): a tile is `w`×`h` cells within its type's limits, resized in edit mode by dragging a grip on its corner (snapping to cells, others make room) or Shift + arrows; content adapts to its size; saved layouts with small, wide or large are converted.
+11. Tile options and the sound tile: a gear on each tile in edit mode opens its options; the sound tile shows the output and microphone volume as the volume wheel (with the sound ring), sliders, the sound wave (wave, travelling wave or bars) or the ring alone, chosen there.
+12. More tiles (user request 2026-12-10: every bar widget that makes sense, with the useful part of its panel): music, Bluetooth, notifications, timer, updates, clipboard, open and favourite applications, and the remaining widgets.
 
 **Acceptance criteria:**
 
