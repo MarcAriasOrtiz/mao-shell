@@ -41,7 +41,7 @@ DashboardBlock {
 
         TextLabel {
             horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: Math.round(Math.min(parent.parent.height * 0.48,
+            font.pixelSize: Math.round(Math.min(root.areaHeight * 0.48,
                 ThemeService.textSizeXl * (root.size === "large" ? 4.4 : root.size === "wide" ? 2.5 : 1.8)))
             font.bold: true
             mono: true

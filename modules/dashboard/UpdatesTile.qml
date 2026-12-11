@@ -21,29 +21,45 @@ DashboardBlock {
 
     readonly property string updateState: Logic.state(UpdateService.status, UpdateService.checkFailed, UpdateService.count, UpdateService.lastCheck)
     readonly property var packages: Logic.merged(UpdateService.official, UpdateService.aur)
+    readonly property real packageRow: Math.round(ThemeService.textSize * 1.4)
+
+    centerContent: true
 
     icon: Logic.icon(root.updateState)
     title: TranslationService.tr("settings.widget.updates")
     onClicked: PanelService.openSubpanel("updates")
 
     Column {
+        id: list
+
         width: parent.width
         spacing: ThemeService.spacingSm
 
-        Row {
-            spacing: ThemeService.spacingSm
+        // The count, the state and the check button (the count alone and
+        // centred one cell wide).
+        Item {
+            id: summary
+
+            width: parent.width
+            height: Math.max(count.height, check.visible ? check.height : 0)
 
             TextLabel {
+                id: count
+
                 anchors.verticalCenter: parent.verticalCenter
-                font.pixelSize: Math.round(ThemeService.textSizeXl * (root.narrow ? 1.4 : 1.8))
+                x: root.narrow ? (parent.width - width) / 2 : 0
+                font.pixelSize: Math.round(ThemeService.textSizeXl * (root.narrow ? 1.6 : 1.8))
                 mono: true
                 text: `${UpdateService.count}`
             }
 
             TextLabel {
+                anchors.left: count.right
+                anchors.leftMargin: ThemeService.spacingSm
+                anchors.right: check.left
+                anchors.rightMargin: ThemeService.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.narrow
-                width: Math.max(0, root.width - 2 * ThemeService.spacingMd - x - check.width - ThemeService.spacingSm)
                 elide: Text.ElideRight
                 size: "sm"
                 tone: "muted"
@@ -53,6 +69,7 @@ DashboardBlock {
             IconButton {
                 id: check
 
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.narrow
                 icon: "refresh"
@@ -64,12 +81,16 @@ DashboardBlock {
         }
 
         Repeater {
-            model: root.size === "large" ? root.packages.slice(0, 4) : []
+            // As many as fit between the count and the button.
+            model: root.size === "large" ? root.packages.slice(0, root.rowsThatFit(root.packageRow, list.spacing,
+                summary.height + list.spacing + (UpdateService.count > 0 ? openButton.height + list.spacing : 0))) : []
 
             TextLabel {
                 required property var modelData
 
                 width: parent.width
+                height: root.packageRow
+                verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
                 size: "sm"
                 mono: true
@@ -83,6 +104,8 @@ DashboardBlock {
             spacing: ThemeService.spacingSm
 
             ActionButton {
+                id: openButton
+
                 visible: UpdateService.count > 0
                 emphasized: true
                 text: TranslationService.tr("updates.open")

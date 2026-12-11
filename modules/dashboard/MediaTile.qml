@@ -18,8 +18,8 @@ import "../bar/widgets/mediaWidgetLogic.js" as Logic
 //   1×2  the cover, the title and the controls below;
 //   2×1  the cover beside the title, artist and controls; 4×1 adds the
 //        playback line;
-//   2×2  a larger cover beside the title, artist, controls and the
-//        playback line with its times.
+//   2×2  a large cover with the title, artist, controls and the playback
+//        line with its times centred below it.
 // Option `background`: plain, or the cover blurred behind everything. The
 // position is read each second only while the tile is shown and a player
 // exists. A click on an empty part opens the media dashboard.
@@ -99,15 +99,17 @@ DashboardBlock {
         width: parent.width
         height: parent.height
 
+        // The text goes below the cover one cell wide and at 2×2.
+        readonly property bool stacked: root.size === "tall" || root.size === "large"
         readonly property real coverSide: root.size === "small" ? Math.min(area.width, area.height)
             : root.size === "tall" ? area.width
-            : root.size === "large" ? Math.min(area.width * 0.45, area.height)
+            : root.size === "large" ? Math.min(area.width, area.height - info.height - ThemeService.spacingSm)
             : area.height
 
         CoverArt {
             id: cover
 
-            x: root.size === "small" || root.size === "tall" ? (area.width - width) / 2 : 0
+            x: root.size === "small" || area.stacked ? (area.width - width) / 2 : 0
             width: Math.max(0, area.coverSide)
             height: width
             radius: ThemeService.radius
@@ -128,9 +130,10 @@ DashboardBlock {
             id: info
 
             visible: root.size !== "small"
-            x: root.size === "tall" ? 0 : cover.width + ThemeService.spacingMd
-            y: root.size === "tall" ? cover.height + ThemeService.spacingSm : 0
-            width: root.size === "tall" ? area.width : area.width - cover.width - ThemeService.spacingMd
+            x: area.stacked ? 0 : cover.width + ThemeService.spacingMd
+            // Beside the cover: centred on it.
+            y: area.stacked ? cover.height + ThemeService.spacingSm : Math.max(0, Math.round((cover.height - info.height) / 2))
+            width: area.stacked ? area.width : area.width - cover.width - ThemeService.spacingMd
             spacing: 2
 
             TextLabel {
@@ -138,8 +141,9 @@ DashboardBlock {
                 text: root.player?.title || TranslationService.tr("media.untitled")
                 size: root.size === "large" ? "lg" : "normal"
                 font.bold: true
+                horizontalAlignment: root.size === "large" ? Text.AlignHCenter : Text.AlignLeft
                 wrapMode: Text.Wrap
-                maximumLineCount: root.size === "wide" ? 1 : 2
+                maximumLineCount: root.size === "tall" ? 2 : 1
                 elide: Text.ElideRight
             }
 
@@ -147,6 +151,7 @@ DashboardBlock {
                 width: parent.width
                 visible: text !== ""
                 elide: Text.ElideRight
+                horizontalAlignment: root.size === "large" ? Text.AlignHCenter : Text.AlignLeft
                 size: "sm"
                 text: Logic.subtitle(root.player)
             }
@@ -154,6 +159,7 @@ DashboardBlock {
             Row {
                 id: controls
 
+                x: root.size === "large" ? Math.round((parent.width - width) / 2) : 0
                 spacing: 2
 
                 IconButton {

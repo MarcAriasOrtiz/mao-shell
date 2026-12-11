@@ -22,17 +22,25 @@ DashboardBlock {
         TrashService.refresh();
     }
 
+    centerContent: true
+
     Column {
+        id: list
+
+        // One row of the list (and the trash line below it).
+        readonly property real rowHeight: Math.round(ThemeService.textSize * 1.6)
+
         width: parent.width
-        spacing: ThemeService.spacingSm
 
         Repeater {
-            model: RecentFileService.files.slice(0, root.size === "large" ? 6 : 2)
+            model: RecentFileService.files.slice(0, Math.max(1, root.rowsThatFit(list.rowHeight, 0, list.rowHeight)))
 
             TextLabel {
                 required property var modelData
 
                 width: parent.width
+                height: list.rowHeight
+                verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideMiddle
                 text: modelData.name
             }
@@ -40,6 +48,8 @@ DashboardBlock {
 
         TextLabel {
             width: parent.width
+            height: list.rowHeight
+            verticalAlignment: Text.AlignBottom
             size: "sm"
             tone: "muted"
             text: TranslationService.tr("files.trash", { n: TrashService.count })

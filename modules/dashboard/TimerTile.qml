@@ -44,19 +44,26 @@ DashboardBlock {
     title: TranslationService.tr(root.stopwatch ? "timer.stopwatch" : "timer.timer")
     showHeader: !root.narrow
 
+    centerContent: true
+
+    // The time as large as the room allows (mono digits are about 0.62 em
+    // wide), centred with its buttons.
     Grid {
-        width: parent.width
-        // Wide: the buttons beside the time.
-        columns: root.size === "wide" ? 2 : 1
+        id: layout
+
+        readonly property bool beside: root.size === "wide"
+        readonly property real room: layout.beside ? root.areaWidth - buttons.width - ThemeService.spacingMd : root.areaWidth
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        columns: layout.beside ? 2 : 1
         columnSpacing: ThemeService.spacingMd
         rowSpacing: ThemeService.spacingSm
+        horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
 
         TextLabel {
-            width: root.size === "wide" ? parent.width - buttons.width - ThemeService.spacingMd : parent.width
-            font.pixelSize: Math.round(ThemeService.textSizeXl * (root.narrow ? 1.3 : root.size === "large" ? 2.4 : 1.8))
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: ThemeService.textSize
+            font.pixelSize: Math.round(Math.min(layout.room / (Math.max(1, root.time.length) * 0.62),
+                ThemeService.textSizeXl * (root.narrow ? 1.6 : root.size === "large" ? 3.4 : 2.2)))
             mono: true
             font.bold: root.running
             tone: root.runState === "paused" ? "muted" : "normal"
@@ -86,9 +93,8 @@ DashboardBlock {
         }
 
         // 2×2 timer: start one of the presets at once.
-        Flow {
+        Row {
             visible: root.size === "large" && !root.stopwatch
-            width: root.width - 2 * ThemeService.spacingMd
             spacing: ThemeService.spacingSm
 
             Repeater {
@@ -97,9 +103,10 @@ DashboardBlock {
                 ActionButton {
                     required property int modelData
 
-                    text: TranslationService.tr("timer.minutes", { n: modelData })
+                    // Presets are in seconds.
+                    text: TranslationService.tr("timer.minutes", { n: modelData / 60 })
                     onClicked: {
-                        TimerService.setTimer(modelData * 60);
+                        TimerService.setTimer(modelData);
                         TimerService.startTimer();
                     }
                 }

@@ -18,8 +18,23 @@ DashboardBlock {
     icon: "dashboard"
     title: TranslationService.tr("dashboard.actions")
 
+    centerContent: true
+
+    // Named when the named buttons all fit; centred as a block.
     Flow {
-        width: parent.width
+        id: buttons
+
+        // Named: three to a row, as wide as the tile allows.
+        readonly property int namedWidth: Math.min(Math.round(ThemeService.textSize * 7.5), Math.floor((root.areaWidth - 2 * spacing) / 3))
+        readonly property int namedHeight: Math.round(ThemeService.textSize * 5)
+        readonly property int perRowNamed: Math.max(1, Math.floor((root.areaWidth + spacing) / (buttons.namedWidth + spacing)))
+        readonly property bool named: root.size === "large"
+            && Math.ceil(root.actions.length / buttons.perRowNamed) * (buttons.namedHeight + spacing) - spacing <= root.areaHeight
+        readonly property int itemWidth: buttons.named ? buttons.namedWidth : Math.round(ThemeService.textSize * 3)
+        readonly property int perRow: Math.max(1, Math.floor((root.areaWidth + spacing) / (buttons.itemWidth + spacing)))
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(root.actions.length, buttons.perRow) * (buttons.itemWidth + spacing) - spacing
         spacing: ThemeService.spacingSm
 
         Repeater {
@@ -32,7 +47,8 @@ DashboardBlock {
 
                 name: action.modelData.name
                 icon: action.modelData.icon
-                compact: root.size !== "large"
+                compact: !buttons.named
+                width: buttons.itemWidth
             }
         }
     }

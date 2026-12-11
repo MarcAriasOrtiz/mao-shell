@@ -24,6 +24,10 @@ DashboardBlock {
     readonly property bool on: root.adapter?.enabled ?? false
     readonly property var shown: BluetoothService.devices.filter(d => root.options.show === "paired" || d.connected)
     readonly property int connected: BluetoothService.devices.filter(d => d.connected).length
+    // A device row is as tall as its button (ActionButton's height).
+    readonly property real deviceRow: Math.max(ThemeService.textSize * 1.3 + 2 * ThemeService.spacingSm, ThemeService.barThickness - 2 * ThemeService.spacingSm)
+
+    centerContent: true
 
     icon: root.on ? "bluetooth" : "bluetooth-off"
     title: TranslationService.tr("bluetooth.title")
@@ -71,7 +75,8 @@ DashboardBlock {
         }
 
         Repeater {
-            model: root.on && !root.narrow ? root.shown.slice(0, root.size === "large" ? 6 : 1) : []
+            // As many as fit below the switch row.
+            model: root.on && !root.narrow ? root.shown.slice(0, Math.max(1, root.rowsThatFit(root.deviceRow, ThemeService.spacingSm, power.height + ThemeService.spacingSm))) : []
 
             Item {
                 id: device
@@ -97,7 +102,6 @@ DashboardBlock {
                     anchors.right: action.left
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
-                    size: "sm"
                     text: typeof device.modelData.battery === "number" && root.size === "large"
                         ? `${device.modelData.name} · ${device.modelData.battery} %` : device.modelData.name
                 }

@@ -19,12 +19,16 @@ DashboardBlock {
     title: TranslationService.tr("network.title")
     onClicked: PanelService.openSubpanel("network")
 
+    centerContent: true
+
     Column {
         width: parent.width
+        spacing: 2
 
         TextLabel {
             width: parent.width
             elide: Text.ElideRight
+            size: root.narrow ? "normal" : "lg"
             text: NetworkService.primary === null ? TranslationService.tr(NetworkText.stateKey(NetworkService.status, null, NetworkService.connectivity))
                 : NetworkService.displayName(NetworkService.primaryId, NetworkService.primary.name)
         }
@@ -34,7 +38,7 @@ DashboardBlock {
             elide: Text.ElideRight
             wrapMode: root.size === "small" ? Text.Wrap : Text.NoWrap
             maximumLineCount: 2
-            size: "sm"
+            size: root.narrow ? "sm" : "normal"
             tone: "muted"
             visible: NetworkService.primary !== null
             text: [TranslationService.tr(NetworkText.stateKey(NetworkService.status, NetworkService.primary, NetworkService.connectivity)),

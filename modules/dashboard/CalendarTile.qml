@@ -32,8 +32,10 @@ DashboardBlock {
         anchors.horizontalCenter: parent.horizontalCenter
     }
 
+    // The week (2×1), centred in the tile.
     Column {
         visible: root.size !== "large"
+        anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         spacing: ThemeService.spacingSm
 

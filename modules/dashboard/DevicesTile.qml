@@ -15,11 +15,15 @@ import "dashboardLogic.js" as Logic
 DashboardBlock {
     id: root
 
-    readonly property var devices: Logic.connectedDevices(BluetoothService.devices, root.size === "large" ? 6 : root.size === "wide" ? 2 : 1)
+    // As many devices as fit below the output.
+    readonly property var devices: Logic.connectedDevices(BluetoothService.devices,
+        Math.max(1, root.rowsThatFit(ThemeService.textSize * 1.5, 0, AudioService.sink !== null ? ThemeService.textSize * 1.8 : 0) - 1))
 
     icon: "bluetooth"
     title: TranslationService.tr("dashboard.devices")
     onClicked: PanelService.openSubpanel("bluetooth")
+
+    centerContent: true
 
     Column {
         width: parent.width
@@ -28,7 +32,7 @@ DashboardBlock {
             width: parent.width
             elide: Text.ElideRight
             visible: AudioService.sink !== null
-            size: root.size === "small" ? "sm" : "normal"
+            size: root.narrow ? "sm" : "lg"
             text: AudioService.sink?.description ?? ""
         }
 
@@ -41,8 +45,10 @@ DashboardBlock {
                 required property var modelData
 
                 width: parent.width
+                height: Math.round(ThemeService.textSize * 1.5)
+                verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
-                size: "sm"
+                size: root.narrow ? "sm" : "normal"
                 text: typeof device.modelData.battery === "number" ? `${device.modelData.name} · ${device.modelData.battery} %` : device.modelData.name
             }
         }

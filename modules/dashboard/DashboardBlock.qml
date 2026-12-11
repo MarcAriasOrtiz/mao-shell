@@ -36,11 +36,25 @@ Item {
     // One cell wide ("small" or "tall").
     readonly property bool narrow: root.size === "small" || root.size === "tall"
     property string screen: ""
-    default property alias content: body.data
+    default property alias content: inner.data
+    // Centres the content vertically in the room the tile has (for content
+    // that does not fill the tile itself).
+    property bool centerContent: false
+    // The room for the content, below the title.
+    readonly property real areaWidth: body.width
+    readonly property real areaHeight: body.height
+
+    // How many rows of `rowHeight` with `spacing` between them fit in the
+    // room left after `used` pixels.
+    function rowsThatFit(rowHeight: real, spacing: real, used: real): int {
+        if (!(rowHeight > 0))
+            return 0;
+        return Math.max(0, Math.floor((body.height - used + spacing) / (rowHeight + spacing)));
+    }
 
     signal clicked()
 
-    implicitHeight: body.y + body.childrenRect.height + ThemeService.spacingMd
+    implicitHeight: body.y + inner.childrenRect.height + ThemeService.spacingMd
     activeFocusOnTab: root.clickable
 
     Accessible.role: root.clickable ? Accessible.Button : Accessible.Grouping
@@ -145,6 +159,25 @@ Item {
         y: root.showHeader ? header.y + header.height + ThemeService.spacingMd : ThemeService.spacingMd
         width: root.width - 2 * ThemeService.spacingMd
         height: Math.max(0, root.height - body.y - ThemeService.spacingMd)
-        clip: body.childrenRect.height > body.height
+        clip: inner.used > body.height
+
+        Item {
+            id: inner
+
+            // The bottom of the visible content (childrenRect counts hidden
+            // children too).
+            readonly property real used: {
+                let bottom = 0;
+                for (const child of inner.children) {
+                    if (child.visible)
+                        bottom = Math.max(bottom, child.y + child.height);
+                }
+                return bottom;
+            }
+
+            y: root.centerContent ? Math.max(0, Math.round((body.height - inner.used) / 2)) : 0
+            width: body.width
+            height: root.centerContent ? inner.used : body.height
+        }
     }
 }

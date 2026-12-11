@@ -28,9 +28,20 @@ DashboardBlock {
         text: TranslationService.tr("dashboard.favorites.none")
     }
 
+    centerContent: true
+
+    // Named at 2×2 when the named icons all fit; centred as a block.
     AppGrid {
-        width: parent.width
-        named: root.size === "large"
+        id: apps
+
+        readonly property int namedCell: Math.round(ThemeService.textSize * 4.6)
+        readonly property int perRowNamed: Math.max(1, Math.floor((root.areaWidth + spacing) / (apps.namedCell + spacing)))
+        readonly property bool fitsNamed: Math.ceil(root.entries.length / apps.perRowNamed) * (apps.namedCell + ThemeService.textSize + spacing) - spacing <= root.areaHeight
+        readonly property int perRow: Math.max(1, Math.floor((root.areaWidth + spacing) / (apps.cell + spacing)))
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(root.entries.length, apps.perRow) * (apps.cell + spacing) - spacing
+        named: root.size === "large" && apps.fitsNamed
         model: root.entries.map(a => ({ key: a.id, name: a.name, icon: ApplicationService.iconSource(a.icon ?? ""), active: false, id: a.id }))
         onActivated: entry => {
             ApplicationService.launch(entry.id);

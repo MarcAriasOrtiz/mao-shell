@@ -21,7 +21,14 @@ DashboardBlock {
     id: root
 
     readonly property var entries: NotificationService.history.filter(e => root.options.show !== "unread" || !e.read)
-    readonly property int count: root.size === "large" ? 5 : root.cells.width >= 4 ? 2 : 1
+    // An entry: the application (small), the summary and, one row high, the
+    // body.
+    readonly property real entryHeight: ThemeService.textSize * 4
+    readonly property int columns: root.cells.width >= 4 ? 2 : 1
+    // As many as fit.
+    readonly property int count: Math.max(1, root.rowsThatFit(root.entryHeight, ThemeService.spacingSm, 0)) * root.columns
+
+    centerContent: true
 
     icon: DoNotDisturbService.active ? "bell-off" : NotificationService.unreadCount > 0 ? "bell-unread" : "bell"
     title: NotificationService.unreadCount > 0 ? TranslationService.tr("notifications.unread", { n: NotificationService.unreadCount })
@@ -31,16 +38,18 @@ DashboardBlock {
     // 1×1: the bell, the count and Do Not Disturb.
     Column {
         visible: root.narrow
-        width: parent.width
+        anchors.horizontalCenter: parent.horizontalCenter
         spacing: ThemeService.spacingSm
 
         TextLabel {
+            anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: Math.round(ThemeService.textSizeXl * 1.6)
             mono: true
             text: `${NotificationService.unreadCount}`
         }
 
         IconButton {
+            anchors.horizontalCenter: parent.horizontalCenter
             icon: "bell-off"
             iconSize: "md"
             selected: DoNotDisturbService.active
@@ -52,7 +61,7 @@ DashboardBlock {
     Grid {
         visible: !root.narrow
         width: parent.width
-        columns: root.cells.width >= 4 ? 2 : 1
+        columns: root.columns
         columnSpacing: ThemeService.spacingLg
         rowSpacing: ThemeService.spacingSm
 
@@ -82,7 +91,7 @@ DashboardBlock {
                 }
 
                 TextLabel {
-                    visible: root.size === "wide" && text !== ""
+                    visible: text !== ""
                     width: parent.width
                     elide: Text.ElideRight
                     size: "sm"

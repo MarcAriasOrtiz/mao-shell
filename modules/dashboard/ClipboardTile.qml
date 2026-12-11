@@ -18,6 +18,10 @@ DashboardBlock {
     icon: "clipboard"
     title: TranslationService.tr("settings.widget.clipboard")
     Component.onCompleted: ClipboardService.refresh()
+    // An entry (OptionRow's height with one line).
+    readonly property real entryHeight: ThemeService.textSize * 1.4 + 2 * ThemeService.spacingSm
+
+    centerContent: true
 
     Column {
         width: parent.width
@@ -32,7 +36,8 @@ DashboardBlock {
         }
 
         Repeater {
-            model: ClipboardService.items.slice(0, root.size === "large" ? 6 : 2)
+            // As many as fit (above the button at 2×2).
+            model: ClipboardService.items.slice(0, Math.max(1, root.rowsThatFit(root.entryHeight, 0, root.size === "large" ? allButton.height : 0)))
 
             OptionRow {
                 required property var modelData
@@ -48,6 +53,8 @@ DashboardBlock {
         }
 
         ActionButton {
+            id: allButton
+
             visible: root.size === "large"
             text: TranslationService.tr("utility.clipboardAll")
             onClicked: PanelService.openLauncher("v ", PanelService.activeScreen)
