@@ -91,14 +91,15 @@ const TILE_OPTIONS = {
     // What goes with the current weather at 1×2 and 4×1: the next hours or
     // the next days (2×2 shows both).
     weather: { forecast: ["hours", "days"] },
-    // Bars with the numbers, or the numbers alone.
-    performance: { view: ["bars", "numbers"] },
+    // Bars with the numbers, the numbers alone, or rings; the graph of the
+    // last minutes where there is room.
+    performance: { view: ["bars", "numbers", "rings"], history: ["on", "off"] },
     // How the sound shows: the volume wheel (with the sound ring), sliders
     // for the output and the microphone, the sound wave, its bars, or the
     // ring alone.
     audio: { view: ["dial", "sliders", "wave", "bars", "ring"] },
     // A plain card, or the cover blurred behind it.
-    media: { background: ["plain", "cover"] },
+    media: { background: ["plain", "cover"], wave: ["on", "off"] },
     // The connected devices, or every paired one.
     bluetooth: { show: ["connected", "paired"] },
     // Every notification of the history, or only the unread ones.

@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import Quickshell
 import QtQuick
 import QtQuick as QQ
 import QtQuick.Effects
@@ -7,6 +8,7 @@ import qs.components.buttons
 import qs.components.indicators
 import qs.components.text
 import "../bar/widgets"
+import qs.services.audio
 import qs.services.config
 import qs.services.media
 import qs.services.panels
@@ -20,7 +22,10 @@ import "../bar/widgets/mediaWidgetLogic.js" as Logic
 //        playback line;
 //   2×2  a large cover with the title, artist, controls and the playback
 //        line with its times centred below it.
-// Option `background`: plain, or the cover blurred behind everything. The
+// Option `background`: plain, or the cover blurred behind everything.
+// Option `wave` (two cells wide and more): the sound wave of what plays
+// (VisualizerService, the same capture as the bar's), faint behind the
+// text and controls. The
 // position is read each second only while the tile is shown and a player
 // exists. A click on an empty part opens the media dashboard.
 DashboardBlock {
@@ -31,6 +36,14 @@ DashboardBlock {
     property var position: null
     readonly property var progress: Logic.progress(root.position, root.player?.lengthSeconds)
     readonly property bool showsLine: (root.size === "large" || root.cells.width >= 4) && root.progress !== null && root.progress.length !== ""
+
+    readonly property bool showsWave: root.options.wave !== "off" && root.cells.width >= 2 && root.player !== null
+    readonly property var values: VisualizerService.values
+
+    function four(k: int): vector4d {
+        const v = root.values;
+        return Qt.vector4d(v[k] ?? 0, v[k + 1] ?? 0, v[k + 2] ?? 0, v[k + 3] ?? 0);
+    }
 
     function readPosition() {
         root.position = MediaService.position("");
@@ -80,6 +93,33 @@ DashboardBlock {
                 opacity: 0.45
             }
         }
+    }
+
+    VisualizerConsumer {
+        active: root.visible && root.showsWave
+    }
+
+    // The wave: across the bottom, beside the cover (below it at 2×2).
+    ShaderEffect {
+        readonly property color accentColor: ThemeService.accent
+
+        visible: root.showsWave && VisualizerService.running
+        x: root.size === "large" ? 0 : cover.width + ThemeService.spacingMd
+        width: parent.width - x
+        height: Math.round(parent.height * (root.size === "large" ? 0.35 : 0.6))
+        anchors.bottom: parent.bottom
+        opacity: 0.45
+        property size size: Qt.size(width, height)
+        property real base: 2
+        property real amp: height * 0.8
+        property vector4d color: Qt.vector4d(accentColor.r, accentColor.g, accentColor.b, 1)
+        property vector4d v0: root.four(0)
+        property vector4d v1: root.four(4)
+        property vector4d v2: root.four(8)
+        property vector4d v3: root.four(12)
+        property vector4d v4: root.four(16)
+        property vector4d v5: root.four(20)
+        fragmentShader: `file://${Quickshell.shellPath("assets/shaders/tilewave.frag.qsb")}`
     }
 
     TextLabel {

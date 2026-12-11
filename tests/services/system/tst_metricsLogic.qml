@@ -124,4 +124,20 @@ TestCase {
         compare(Logic.parseMilliCelsius(""), null);
         compare(Logic.parseMilliCelsius("N/A"), null);
     }
+
+    function test_pushHistory() {
+        compare(Logic.pushHistory([], 12.345, 3), [12.3]);
+        compare(Logic.pushHistory([1, 2, 3], 4, 3), [2, 3, 4]);
+        compare(Logic.pushHistory([1], null, 3), [1]);
+        compare(Logic.pushHistory([1], NaN, 3), [1]);
+        compare(Logic.pushHistory(undefined, 150, 3), [100]);
+        compare(Logic.pushHistory([], -5, 3), [0]);
+        compare(Logic.pushHistory([1, 2], 3, 0).length, 3);
+    }
+
+    function test_gpuPercent() {
+        compare(Logic.gpuPercent([{ utilization: 10 }, { utilization: 40 }]), 40);
+        compare(Logic.gpuPercent([{ utilization: null }]), null);
+        compare(Logic.gpuPercent(undefined), null);
+    }
 }
