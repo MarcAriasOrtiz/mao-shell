@@ -80,8 +80,8 @@ const TILE_TYPES = {
 const TILE_OPTIONS = {
     // Digital or with hands; seconds shown or not.
     clock: { view: ["digital", "analog"], seconds: ["off", "on"] },
-    // What goes with the current weather when there is room: the next hours
-    // or the next days.
+    // What goes with the current weather at 1×2 and 4×1: the next hours or
+    // the next days (2×2 shows both).
     weather: { forecast: ["hours", "days"] },
     // Bars with the numbers, or the numbers alone.
     performance: { view: ["bars", "numbers"] },
