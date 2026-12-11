@@ -33,12 +33,16 @@ DashboardBlock {
         return t.charAt(0).toLocaleUpperCase() + t.slice(1);
     }
 
+    // Centred in the tile; the time as large as the height allows.
     Column {
         width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
         visible: !root.analog && root.size !== "tall"
 
         TextLabel {
-            font.pixelSize: Math.round(ThemeService.textSizeXl * (root.size === "large" ? 3.4 : root.size === "wide" ? 1.9 : 1.5))
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: Math.round(Math.min(parent.parent.height * 0.48,
+                ThemeService.textSizeXl * (root.size === "large" ? 4.4 : root.size === "wide" ? 2.5 : 1.8)))
             font.bold: true
             mono: true
             text: clock.date.toLocaleString(TranslationService.locale, root.seconds ? "HH:mm:ss" : "HH:mm")
@@ -48,12 +52,14 @@ DashboardBlock {
         }
 
         TextLabel {
+            anchors.horizontalCenter: parent.horizontalCenter
             size: root.size === "large" ? "lg" : "normal"
             text: root.weekday
         }
 
         TextLabel {
             width: parent.width
+            horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             tone: "muted"
             size: root.size === "large" ? "normal" : "sm"
@@ -61,9 +67,10 @@ DashboardBlock {
         }
     }
 
-    // Tall: hours over minutes (and seconds).
+    // Tall: hours over minutes (and seconds), centred.
     Column {
         width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
         visible: !root.analog && root.size === "tall"
 
         TextLabel {
@@ -118,7 +125,8 @@ DashboardBlock {
             beside ? parent.height : parent.width)
 
         visible: root.analog
-        anchors.horizontalCenter: beside ? undefined : parent.horizontalCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
         columns: beside ? 2 : 1
         spacing: ThemeService.spacingMd
         horizontalItemAlignment: Grid.AlignHCenter

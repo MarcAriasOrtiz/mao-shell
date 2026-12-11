@@ -20,6 +20,8 @@ DashboardBlock {
     // Option `view`: bars with the numbers, or the numbers alone (always
     // alone one cell wide).
     readonly property bool numbersOnly: root.narrow || root.options.view === "numbers"
+    // Two cells high: larger text and bars.
+    readonly property bool roomy: root.cells.height >= 2
     readonly property var temperatures: SystemMetricsService.temperatures.filter(t => typeof t.celsius === "number").slice(0, 3)
 
     icon: "cpu"
@@ -30,9 +32,11 @@ DashboardBlock {
         active: root.visible
     }
 
+    // Centred in the tile; larger with room for it.
     Column {
         width: parent.width
-        spacing: ThemeService.spacingSm
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: root.roomy ? ThemeService.spacingMd : ThemeService.spacingSm
 
         Repeater {
             model: root.metrics
@@ -41,16 +45,17 @@ DashboardBlock {
                 id: metric
 
                 required property var modelData
-                readonly property real labelWidth: Math.round(ThemeService.textSize * (root.size === "small" ? 4 : 5))
-                readonly property real valueWidth: Math.round(ThemeService.textSize * 3)
+                readonly property real labelWidth: Math.round(ThemeService.textSize * (root.size === "small" ? 4 : root.roomy ? 6 : 5))
+                readonly property real valueWidth: Math.round(ThemeService.textSize * (root.roomy ? 3.6 : 3))
 
                 width: parent.width
                 spacing: ThemeService.spacingSm
 
                 TextLabel {
+                    anchors.verticalCenter: parent.verticalCenter
                     width: metric.labelWidth
                     elide: Text.ElideRight
-                    size: "sm"
+                    size: root.roomy ? "normal" : "sm"
                     text: TranslationService.tr(`performance.${metric.modelData.name}`)
                 }
 
@@ -58,13 +63,15 @@ DashboardBlock {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !root.numbersOnly
                     width: parent.width - metric.labelWidth - metric.valueWidth - 2 * ThemeService.spacingSm
+                    height: root.roomy ? 12 : 8
                     value: metric.modelData.percent / 100
                 }
 
                 TextLabel {
                     width: root.numbersOnly ? parent.width - metric.labelWidth - ThemeService.spacingSm : metric.valueWidth
+                    anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
-                    size: root.numbersOnly && !root.narrow ? "normal" : "sm"
+                    size: root.roomy && root.numbersOnly ? "lg" : root.roomy || (root.numbersOnly && !root.narrow) ? "normal" : "sm"
                     mono: true
                     text: `${metric.modelData.percent} %`
                 }
