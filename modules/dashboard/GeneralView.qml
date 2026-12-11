@@ -162,7 +162,15 @@ Flickable {
         timer: timerTile,
         updates: updatesTile,
         clipboard: clipboardTile,
-        favorites: favoritesTile
+        favorites: favoritesTile,
+        window: windowTile,
+        launcher: launcherTile,
+        dnd: dndTile,
+        keepAwake: keepAwakeTile,
+        keyboard: keyboardTile,
+        screenshot: screenshotTile,
+        power: powerTile,
+        tray: trayTile
     })
 
     // Editing controls, above the grid.
@@ -713,5 +721,53 @@ Flickable {
         id: favoritesTile
 
         FavoritesTile {}
+    }
+
+    Component {
+        id: windowTile
+
+        WindowTile {}
+    }
+
+    Component {
+        id: launcherTile
+
+        LauncherTile {}
+    }
+
+    Component {
+        id: dndTile
+
+        DoNotDisturbTile {}
+    }
+
+    Component {
+        id: keepAwakeTile
+
+        KeepAwakeTile {}
+    }
+
+    Component {
+        id: keyboardTile
+
+        KeyboardTile {}
+    }
+
+    Component {
+        id: screenshotTile
+
+        ScreenshotTile {}
+    }
+
+    Component {
+        id: powerTile
+
+        PowerTile {}
+    }
+
+    Component {
+        id: trayTile
+
+        TrayTile {}
     }
 }

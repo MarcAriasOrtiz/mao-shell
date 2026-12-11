@@ -72,7 +72,15 @@ const TILE_TYPES = {
     timer: [[2, 1], [1, 1], [2, 2]],
     updates: [[2, 1], [1, 1], [2, 2]],
     clipboard: [[2, 1], [2, 2]],
-    favorites: [[2, 1], [4, 1], [2, 2]]
+    favorites: [[2, 1], [4, 1], [2, 2]],
+    window: [[2, 1], [4, 1]],
+    launcher: [[2, 1], [4, 1]],
+    dnd: [[1, 1], [2, 1]],
+    keepAwake: [[1, 1], [2, 1]],
+    keyboard: [[1, 1], [2, 1]],
+    screenshot: [[2, 1], [1, 1]],
+    power: [[2, 1], [1, 1], [4, 1]],
+    tray: [[2, 1], [1, 1], [4, 1]]
 };
 
 // Options a type offers (the tile's gear in edit mode): for each, its
