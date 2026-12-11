@@ -33,6 +33,9 @@ Item {
     property Component backdrop: null
     // Its options (dashboardLogic.optionsOf), set by GeneralView.
     property var options: ({})
+    // A filled card, or transparent (the tile's `card` option or the
+    // panel's background, set by GeneralView).
+    property bool filled: true
     // One cell wide ("small" or "tall").
     readonly property bool narrow: root.size === "small" || root.size === "tall"
     property string screen: ""
@@ -70,7 +73,8 @@ Item {
 
         anchors.fill: parent
         radius: ThemeService.radius
-        color: pointer.containsMouse && root.clickable ? ThemeService.surfaceHovered : ThemeService.surfaceElevated
+        color: pointer.containsMouse && root.clickable ? ThemeService.surfaceHovered
+            : root.filled ? ThemeService.surfaceElevated : Qt.alpha(ThemeService.surfaceElevated, 0)
 
         Behavior on color {
             ColorFade {}

@@ -98,6 +98,12 @@ const TILE_OPTIONS = {
     timer: { mode: ["timer", "stopwatch"] }
 };
 
+// Options every tile type offers, after its own. `card`: the tile's
+// background, as the panel's (`dashboard.background`), filled or transparent.
+const COMMON_OPTIONS = {
+    card: ["auto", "filled", "transparent"]
+};
+
 // The layout before the user changes anything: the blocks of the old view.
 const DEFAULT_TILES = [
     { type: "clock", w: 2, h: 1 },
@@ -182,9 +188,30 @@ function normalizeTiles(list) {
     return out;
 }
 
-// The options a type offers: { <key>: [values] } ({} without any).
+// The options a type offers: { <key>: [values] }, its own then the common
+// ones ({} for an unknown type).
 function optionsOf(type) {
-    return TILE_OPTIONS[type] ?? {};
+    if (!TILE_TYPES[type])
+        return {};
+    return Object.assign({}, TILE_OPTIONS[type] ?? {}, COMMON_OPTIONS);
+}
+
+// Whether an option is one every type offers (its labels are shared).
+function isCommonOption(key) {
+    return Object.prototype.hasOwnProperty.call(COMMON_OPTIONS, key);
+}
+
+// The panel's tile background (`dashboard.background`): "filled" unless it
+// is "transparent".
+function panelBackground(value) {
+    return value === "transparent" ? "transparent" : "filled";
+}
+
+// Whether a tile's card is filled: its own `card` option, or the panel's
+// background when that is "auto".
+function cardFilled(tile, background) {
+    const card = optionValue(tile, "card");
+    return card === "auto" ? panelBackground(background) === "filled" : card === "filled";
 }
 
 // A tile's saved options with only known keys and values (others dropped).

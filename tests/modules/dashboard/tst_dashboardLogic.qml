@@ -136,9 +136,28 @@ TestCase {
         compare(Logic.stepSize("network", { w: 2, h: 1 }, 0, 1), { w: 2, h: 1 });
     }
 
+    function test_cardFilled() {
+        compare(Logic.panelBackground("transparent"), "transparent");
+        compare(Logic.panelBackground(undefined), "filled");
+        compare(Logic.panelBackground("nope"), "filled");
+        // "auto" (the default) follows the panel.
+        verify(Logic.cardFilled({ type: "clock" }, undefined));
+        verify(!Logic.cardFilled({ type: "clock" }, "transparent"));
+        verify(!Logic.cardFilled({ type: "clock", options: { card: "auto" } }, "transparent"));
+        // The tile's own choice wins.
+        verify(Logic.cardFilled({ type: "clock", options: { card: "filled" } }, "transparent"));
+        verify(!Logic.cardFilled({ type: "clock", options: { card: "transparent" } }, "filled"));
+        compare(Logic.normalizeTiles([{ type: "clock", options: { card: "transparent" } }])[0].options, { card: "transparent" });
+    }
+
     function test_options() {
         compare(Logic.optionsOf("audio").view[0], "dial");
-        compare(Logic.optionsOf("network"), {});
+        // Every type has the common card option, after its own.
+        compare(Logic.optionsOf("network"), { card: ["auto", "filled", "transparent"] });
+        compare(Object.keys(Logic.optionsOf("audio")), ["view", "card"]);
+        compare(Logic.optionsOf("nope"), {});
+        verify(Logic.isCommonOption("card"));
+        verify(!Logic.isCommonOption("view"));
         compare(Logic.optionsOf("clock").seconds, ["off", "on"]);
         const t = Logic.normalizeTiles([{ type: "audio", w: 2, h: 2, options: { view: "wave", nope: 1 } }, { type: "network", options: { view: "wave" } }]);
         compare(t[0].options, { view: "wave" });

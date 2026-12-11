@@ -148,7 +148,8 @@
       { "type": "workspaces", "w": 2, "h": 1 }
     ],
     "width": 0,
-    "height": 0
+    "height": 0,
+    "background": "filled"
   },
   "launcher": {
     "widthPercent": 45

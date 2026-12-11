@@ -191,6 +191,19 @@ Flickable {
             anchors.verticalCenter: parent.verticalCenter
             spacing: ThemeService.spacingSm
 
+            // The panel's tile background, for every tile left on "auto".
+            ActionButton {
+                readonly property string background: Logic.panelBackground(ConfigService.values.dashboard?.background)
+
+                visible: root.editing
+                text: TranslationService.tr(`dashboard.edit.background.${background}`)
+                onClicked: {
+                    const error = ConfigService.set("dashboard.background", background === "filled" ? "transparent" : "filled");
+                    if (error !== "")
+                        console.warn(log, `background not saved: ${error}`);
+                }
+            }
+
             ActionButton {
                 visible: root.editing
                 text: TranslationService.tr("dashboard.edit.add")
@@ -241,6 +254,8 @@ Flickable {
                 id: option
 
                 required property string modelData
+                // Where its labels are: the type's, or the shared ones.
+                readonly property string group: Logic.isCommonOption(option.modelData) ? "common" : root.optionsType
 
                 width: optionsPanel.width
                 spacing: ThemeService.spacingSm
@@ -248,7 +263,7 @@ Flickable {
                 TextLabel {
                     size: "sm"
                     tone: "muted"
-                    text: `${TranslationService.tr(`dashboard.tile.${root.optionsType}`)} · ${TranslationService.tr(`dashboard.option.${root.optionsType}.${option.modelData}`)}`
+                    text: `${TranslationService.tr(`dashboard.tile.${root.optionsType}`)} · ${TranslationService.tr(`dashboard.option.${option.group}.${option.modelData}`)}`
                 }
 
                 Flow {
@@ -262,7 +277,7 @@ Flickable {
                             required property string modelData
 
                             emphasized: Logic.optionValue(root.optionsTile, option.modelData) === modelData
-                            text: TranslationService.tr(`dashboard.option.${root.optionsType}.${option.modelData}.${modelData}`)
+                            text: TranslationService.tr(`dashboard.option.${option.group}.${option.modelData}.${modelData}`)
                             onClicked: root.setOption(root.optionsType, option.modelData, modelData)
                         }
                     }
@@ -435,6 +450,13 @@ Flickable {
                     target: content.item as DashboardBlock
                     property: "options"
                     value: host.tile.options ?? ({})
+                    when: content.item !== null
+                }
+
+                Binding {
+                    target: content.item as DashboardBlock
+                    property: "filled"
+                    value: Logic.cardFilled(host.tile, ConfigService.values.dashboard?.background)
                     when: content.item !== null
                 }
 
