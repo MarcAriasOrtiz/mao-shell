@@ -148,3 +148,39 @@ function focusWindowDispatch(address, usingLua) {
         return "";
     return usingLua ? `hl.dsp.focus({ window = "address:0x${hex}" })` : `focuswindow address:0x${hex}`;
 }
+
+// The applications on each workspace, for the dashboard's workspaces tile
+// (P5-024): `windows` is [{ workspace (id), address, appId, activated }];
+// returns { <workspace id>: [{ appId, addresses, active, focused (index of
+// the focused window, -1) }] }, one entry per application in the order its first window appears. Windows without a
+// workspace or an address are left out.
+function appsByWorkspace(windows) {
+    const out = {};
+    for (const w of Array.isArray(windows) ? windows : []) {
+        if (!w || !Number.isInteger(w.workspace) || String(w.address ?? "") === "")
+            continue;
+        const list = out[w.workspace] ?? (out[w.workspace] = []);
+        const appId = String(w.appId ?? "");
+        let app = list.find(a => a.appId === appId);
+        if (!app) {
+            app = { appId: appId, addresses: [], active: false, focused: -1 };
+            list.push(app);
+        }
+        if (w.activated === true) {
+            app.active = true;
+            app.focused = app.addresses.length;
+        }
+        app.addresses.push(String(w.address));
+    }
+    return out;
+}
+
+// The window a click on an application of a workspace focuses: the one after
+// the focused one, else its first; "" without windows.
+function nextAddress(app) {
+    const addresses = app?.addresses ?? [];
+    if (addresses.length === 0)
+        return "";
+    const at = Number.isInteger(app.focused) ? app.focused : -1;
+    return addresses[at < 0 ? 0 : (at + 1) % addresses.length];
+}

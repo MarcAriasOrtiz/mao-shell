@@ -46,6 +46,13 @@ const LEGACY_SIZES = {
     large: { w: 2, h: 2 }
 };
 
+// Types that became part of another one: a saved tile of the old type turns
+// into the new one, unless the layout already has it. The open applications
+// are shown on the workspaces tile (2026-12-11).
+const MERGED_TYPES = {
+    openApps: "workspaces"
+};
+
 // Known tile types, in the order "add" offers them, with the sizes each one
 // has a design for ([w, h] in cells); the first is the size it is added with.
 const TILE_TYPES = {
@@ -57,7 +64,7 @@ const TILE_TYPES = {
     devices: [[2, 1], [1, 1], [2, 2]],
     actions: [[2, 1], [1, 2], [2, 2]],
     files: [[2, 1], [2, 2]],
-    workspaces: [[2, 1], [4, 1]],
+    workspaces: [[2, 1], [4, 1], [2, 2]],
     audio: [[2, 2], [1, 1], [2, 1], [1, 2], [4, 1]],
     media: [[2, 1], [1, 1], [1, 2], [2, 2], [4, 1]],
     bluetooth: [[2, 1], [1, 1], [2, 2]],
@@ -65,7 +72,6 @@ const TILE_TYPES = {
     timer: [[2, 1], [1, 1], [2, 2]],
     updates: [[2, 1], [1, 1], [2, 2]],
     clipboard: [[2, 1], [2, 2]],
-    openApps: [[2, 1], [4, 1], [2, 2]],
     favorites: [[2, 1], [4, 1], [2, 2]]
 };
 
@@ -89,9 +95,7 @@ const TILE_OPTIONS = {
     bluetooth: { show: ["connected", "paired"] },
     // Every notification of the history, or only the unread ones.
     notifications: { show: ["all", "unread"] },
-    timer: { mode: ["timer", "stopwatch"] },
-    // The panel's monitor, or every monitor.
-    openApps: { monitor: ["this", "all"] }
+    timer: { mode: ["timer", "stopwatch"] }
 };
 
 // The layout before the user changes anything: the blocks of the old view.
@@ -162,7 +166,8 @@ function normalizeTiles(list) {
     const seen = {};
     const out = [];
     for (const item of list) {
-        const type = String(item?.type ?? "");
+        const saved = String(item?.type ?? "");
+        const type = MERGED_TYPES[saved] ?? saved;
         if (!TILE_TYPES[type] || seen[type])
             continue;
         seen[type] = true;

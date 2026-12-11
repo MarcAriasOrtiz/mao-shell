@@ -64,6 +64,9 @@ TestCase {
     function test_normalizeTiles() {
         compare(Logic.normalizeTiles(undefined), Logic.defaultTiles());
         compare(Logic.normalizeTiles("x"), Logic.defaultTiles());
+        // The open applications became part of the workspaces tile.
+        compare(Logic.normalizeTiles([{ type: "openApps", w: 4, h: 1, options: { monitor: "all" } }]), [{ type: "workspaces", w: 4, h: 1 }]);
+        compare(Logic.normalizeTiles([{ type: "workspaces", w: 2, h: 1 }, { type: "openApps", w: 2, h: 2 }]), [{ type: "workspaces", w: 2, h: 1 }]);
         compare(Logic.normalizeTiles([]), []);
         // Old size names are converted; sizes kept in their limits; unknown
         // and repeated types dropped.
@@ -103,7 +106,7 @@ TestCase {
         compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 2, h: 2 });
         compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 2 });
         compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
-        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio", "media", "bluetooth", "notifications", "timer", "updates", "clipboard", "openApps", "favorites"]);
+        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio", "media", "bluetooth", "notifications", "timer", "updates", "clipboard", "favorites"]);
         compare(Logic.addTile(t, "calendar")[3], { type: "calendar", w: 2, h: 2 });
         compare(Logic.addTile(t, "clock").length, 3);
         compare(Logic.addTile(t, "nope").length, 3);

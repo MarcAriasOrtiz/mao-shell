@@ -103,6 +103,32 @@ Singleton {
         return true;
     }
 
+    // The applications on each workspace (workspaceLogic.appsByWorkspace),
+    // read only by whoever shows them: a function, so nothing follows
+    // window changes while nobody asks.
+    function workspaceApps(): var {
+        if (!root.available)
+            return ({});
+        return Workspaces.appsByWorkspace(Hyprland.toplevels.values.map(t => ({
+            workspace: t.workspace?.id,
+            address: t.address,
+            appId: t.wayland?.appId ?? t.lastIpcObject?.class ?? "",
+            activated: t.activated
+        })));
+    }
+
+    // Focuses an application of workspaceApps: its next window when it is
+    // already focused (workspaceLogic.nextAddress). False when it has none.
+    function focusApp(app: var): bool {
+        if (!root.available)
+            return false;
+        const command = Workspaces.focusWindowDispatch(Workspaces.nextAddress(app), Hyprland.usingLua);
+        if (command === "")
+            return false;
+        Hyprland.dispatch(command);
+        return true;
+    }
+
     // Ends the Hyprland session. Only SessionService calls it, after the user
     // has confirmed. False without Hyprland.
     function exitSession(): bool {

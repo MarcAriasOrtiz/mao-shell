@@ -162,7 +162,6 @@ Flickable {
         timer: timerTile,
         updates: updatesTile,
         clipboard: clipboardTile,
-        openApps: openAppsTile,
         favorites: favoritesTile
     })
 
@@ -686,12 +685,6 @@ Flickable {
         id: clipboardTile
 
         ClipboardTile {}
-    }
-
-    Component {
-        id: openAppsTile
-
-        OpenAppsTile {}
     }
 
     Component {
