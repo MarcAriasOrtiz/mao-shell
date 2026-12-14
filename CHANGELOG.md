@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Sliders and dials (volume, microphone, brightness, the percentages in Settings…) follow the mouse wheel: one step per notch, up raises.
+- Settings: the list of sections scrolls when it does not fit the window.
 - Bottom bar: the sound wave, and the thinner bar under it, stop at the other widgets of the bottom bar and at the edges of a panel open on it, instead of running behind them or vanishing.
 - Open applications: icon size is a share of the bar's thickness, Settings → Open applications → Icon size (70 % by default).
 - Open applications: the icons on the bar are a little larger, and the panel that hovering one opens shows the application's logo, large, beside its name.

@@ -53,4 +53,15 @@ TestCase {
         compare(Logic.percent(0.456), "46 %");
         compare(Logic.percent(7), "100 %");
     }
+
+    function test_wheelNotches() {
+        compare(Logic.wheelNotches(0, 120, 0), { steps: 1, rest: 0 });
+        compare(Logic.wheelNotches(0, -240, 0), { steps: -2, rest: 0 });
+        // Horizontal wheels: right raises.
+        compare(Logic.wheelNotches(120, 0, 0), { steps: 1, rest: 0 });
+        // A touchpad's small movements add up.
+        compare(Logic.wheelNotches(0, 60, 0), { steps: 0, rest: 60 });
+        compare(Logic.wheelNotches(0, 60, 60), { steps: 1, rest: 0 });
+        compare(Logic.wheelNotches(NaN, undefined, 0), { steps: 0, rest: 0 });
+    }
 }

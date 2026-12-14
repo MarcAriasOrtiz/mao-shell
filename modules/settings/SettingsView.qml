@@ -86,54 +86,80 @@ FocusScope {
         height: parent.height
         color: ThemeService.surfaceElevated
 
-        Column {
-            x: ThemeService.spacingMd
-            y: ThemeService.spacingLg
-            width: parent.width - 2 * ThemeService.spacingMd
-            spacing: ThemeService.spacingMd
+        // Scrolls when the sections do not fit (mouse wheel or drag).
+        Flickable {
+            id: side
 
-            TextLabel {
-                size: "lg"
-                font.bold: true
-                text: TranslationService.tr("settings.title")
-            }
+            anchors.fill: parent
+            contentWidth: width
+            contentHeight: sideContent.height + 2 * ThemeService.spacingLg
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
-            TextField {
-                id: search
-
-                width: parent.width
-                icon: "search"
-                placeholder: TranslationService.tr("settings.search")
-                focus: true
-                Keys.onDownPressed: (results.count > 0 ? results.itemAt(0) : nav.itemAt(0))?.forceActiveFocus()
-                onAccepted: {
-                    const first = root.results[0];
-                    if (first)
-                        root.show(first.section, first.path);
-                }
+            // Keeps a row reached with the keyboard in view.
+            function reveal(item) {
+                const y = item.mapToItem(sideContent, 0, 0).y + sideContent.y;
+                if (y < side.contentY)
+                    side.contentY = Math.max(0, y - ThemeService.spacingSm);
+                else if (y + item.height > side.contentY + side.height)
+                    side.contentY = Math.min(side.contentHeight - side.height, y + item.height - side.height + ThemeService.spacingSm);
             }
 
             Column {
-                width: parent.width
-                spacing: ThemeService.spacingSm
+                id: sideContent
 
-                Repeater {
-                    id: nav
+                x: ThemeService.spacingMd
+                y: ThemeService.spacingLg
+                width: parent.width - 2 * ThemeService.spacingMd
+                spacing: ThemeService.spacingMd
 
-                    model: SettingsService.sections
+                TextLabel {
+                    size: "lg"
+                    font.bold: true
+                    text: TranslationService.tr("settings.title")
+                }
 
-                    NavRow {
-                        id: navRow
+                TextField {
+                    id: search
 
-                        required property var modelData
+                    width: parent.width
+                    icon: "search"
+                    placeholder: TranslationService.tr("settings.search")
+                    focus: true
+                    Keys.onDownPressed: (results.count > 0 ? results.itemAt(0) : nav.itemAt(0))?.forceActiveFocus()
+                    onAccepted: {
+                        const first = root.results[0];
+                        if (first)
+                            root.show(first.section, first.path);
+                    }
+                }
 
-                        width: parent.width
-                        icon: navRow.modelData.icon
-                        text: TranslationService.tr(`settings.section.${navRow.modelData.id}`)
-                        selected: search.text.trim() === "" && root.current.id === navRow.modelData.id
-                        onClicked: root.show(navRow.modelData.id, "")
-                        Keys.onUpPressed: root.move(-1)
-                        Keys.onDownPressed: root.move(1)
+                Column {
+                    width: parent.width
+                    spacing: ThemeService.spacingSm
+
+                    Repeater {
+                        id: nav
+
+                        model: SettingsService.sections
+
+                        NavRow {
+                            id: navRow
+
+                            required property var modelData
+
+                            width: parent.width
+                            icon: navRow.modelData.icon
+                            text: TranslationService.tr(`settings.section.${navRow.modelData.id}`)
+                            selected: search.text.trim() === "" && root.current.id === navRow.modelData.id
+                            onClicked: root.show(navRow.modelData.id, "")
+                            Keys.onUpPressed: root.move(-1)
+                            Keys.onDownPressed: root.move(1)
+                            onActiveFocusChanged: {
+                                if (navRow.activeFocus)
+                                    side.reveal(navRow);
+                            }
+                        }
                     }
                 }
             }
