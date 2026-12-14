@@ -794,7 +794,7 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 
 ## P5-025 — Launcher Redesign
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P5-012 (comes out of its launcher pass)
 
@@ -825,6 +825,7 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 **Evidence:**
 
 - Steps 1-3 (2026-12-14): `launcherLogic` `MODES`, `modeOf`, `queryOf`, `switchText`, `cycleMode`, `windowQuery`, `searchWindows`, `quickApps` and `applicationLogic.recentIds` (unit tests); `ApplicationService.recent`. Mode buttons under the field (current one marked; Ctrl+Tab / Ctrl+Shift+Tab), windows mode "w " (WindowService; Enter focuses), quick row with favourites then recent applications before typing (click, Ctrl+1..9). Nested captures of the quick row and of the windows mode with two test windows; focusing a window from it not exercised by hand. Full `check.sh`: 81 passed.
+- Steps 4-5 (2026-12-14): `launcher.position` (center, bottom, left) in Settings → Launcher; `PanelService.registerPanel(name, component, edge)` and `panelEdge`; `BarFrame` anchors in the middle of every bar for module panels; `OverlayHost.active` (registered as a surface only while active; a fix so that turning it off while being created no longer closes the open panel, caught by tests/integration/panels.sh); `LauncherView.inPanel` (sized from its box, background drawn by the frame). Nested captures out of the bottom and the left bar, and centred again. COMPONENT_SPECS §19.1, changelog. Full `check.sh`: 81 passed. Waiting for the user's check.
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING

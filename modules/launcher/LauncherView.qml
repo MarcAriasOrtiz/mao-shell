@@ -71,7 +71,16 @@ FocusScope {
     readonly property real iconScaling: Math.max(0.5, Math.min(3, (ConfigService.values.launcher?.iconScale ?? 100) / 100))
     readonly property int rowHeight: Math.round(Math.max((ThemeService.textSize + ThemeService.textSizeSm) * root.textScaling,
         ThemeService.textSize * 2 * root.iconScaling) + 2 * ThemeService.spacingMd + ThemeService.spacingSm)
-    readonly property real topSpace: Math.round(root.height * 0.2)
+    // As a bar panel (launcher.position bottom or left, P5-025): sized by its
+    // box from the monitor's size, without its own background (the bar frame
+    // draws it). Otherwise it fills the monitor and places the box.
+    property bool inPanel: false
+    readonly property real areaWidth: root.inPanel ? (root.Window.window?.width ?? 1280) : root.width
+    readonly property real areaHeight: root.inPanel ? Math.round((root.Window.window?.height ?? 800) * 0.8) : root.height
+    readonly property real topSpace: root.inPanel ? 0 : Math.round(root.height * 0.2)
+
+    implicitWidth: root.inPanel ? box.width : 0
+    implicitHeight: root.inPanel ? box.height : 0
     readonly property real previewHeight: Math.round(ThemeService.textSize * 9)
     readonly property var expression: Calc.expression(field.text)
     readonly property var fileQuery: root.expression === null ? FileService.fileQuery(field.text) : null
@@ -352,15 +361,16 @@ FocusScope {
     Surface {
         id: box
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: root.inPanel ? 0 : Math.round((root.width - box.width) / 2)
         y: root.topSpace
-        width: Logic.width(root.width - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
+        width: Logic.width(root.areaWidth - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
         height: extras.y + extras.height + (root.mode === "calc" ? calculator.height : root.mode === "cmd" ? commands.height : list.height)
             + (clipPreview.visible ? clipPreview.height + ThemeService.spacingMd : 0) + ThemeService.spacingMd + 2 * box.padding
         translucent: true
-        bordered: true
+        bordered: !root.inPanel
+        color: root.inPanel ? "transparent" : Qt.alpha(ThemeService.surface, ThemeService.surfaceOpacity)
         radius: ThemeService.radiusLg
-        padding: ThemeService.spacingLg
+        padding: root.inPanel ? 0 : ThemeService.spacingLg
 
         Behavior on height {
             NumberAnimation {
@@ -525,7 +535,7 @@ FocusScope {
             anchors.topMargin: ThemeService.spacingMd
             width: parent.width
             height: implicitHeight
-            maxHeight: root.height - root.topSpace - extras.y - extras.height - 2 * box.padding - 3 * ThemeService.spacingXl
+            maxHeight: root.areaHeight - root.topSpace - extras.y - extras.height - 2 * box.padding - 3 * ThemeService.spacingXl
         }
 
         // Calculator mode.
@@ -596,7 +606,7 @@ FocusScope {
             id: list
 
             visible: root.mode !== "calc" && root.mode !== "cmd"
-            readonly property int rows: Logic.rows(root.results.length, root.rowHeight, root.height - root.topSpace - extras.y - extras.height - 2 * box.padding - 3 * ThemeService.spacingXl)
+            readonly property int rows: Logic.rows(root.results.length, root.rowHeight, root.areaHeight - root.topSpace - extras.y - extras.height - 2 * box.padding - 3 * ThemeService.spacingXl)
 
             anchors.top: extras.bottom
             anchors.topMargin: ThemeService.spacingMd

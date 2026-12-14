@@ -17,7 +17,7 @@ import "panelLogic.js" as Logic
 //
 // Subpanels: openSubpanel, closeSubpanel and back (Escape or back arrow).
 // Views: showView selects the main view of the open surface or module panel.
-// Module panels: registerPanel(name, component) (see there).
+// Module panels: registerPanel(name, component, edge) (see there).
 // Launcher text: openLauncher(text, screen) opens the launcher pinned with
 // that text already typed (for example "v " for the clipboard history); the
 // launcher takes it with takeLauncherText().
@@ -75,12 +75,20 @@ Singleton {
     // Dashboard): drawn by the bars like a widget's panel, from the widget
     // that declares `panelName: <name>`, or else from the middle of the right
     // bar (BarFrame.findHost).
-    function registerPanel(name: string, component: Component) {
+    // `edge`: the bar a module panel grows from when no widget on the monitor
+    // opens it ("right" by default; "bottom", "left" or "top").
+    function registerPanel(name: string, component: Component, edge: string) {
         if (!Logic.isValidName(name) || d.panels[name] !== undefined || root.isSurface(name)) {
             console.warn(log, `cannot register panel "${name}": invalid or duplicate name`);
             return;
         }
         d.panels = Object.assign({}, d.panels, { [name]: component });
+        d.panelEdges = Object.assign({}, d.panelEdges, { [name]: ["top", "bottom", "left", "right"].includes(edge) ? edge : "right" });
+    }
+
+    // The bar a module panel grows from without a widget (registerPanel).
+    function panelEdge(name: string): string {
+        return d.panelEdges[name] ?? "right";
     }
 
     function unregisterPanel(name: string) {
@@ -88,6 +96,9 @@ Singleton {
         const panels = Object.assign({}, d.panels);
         delete panels[name];
         d.panels = panels;
+        const edges = Object.assign({}, d.panelEdges);
+        delete edges[name];
+        d.panelEdges = edges;
     }
 
     // The registered component of a module's panel, or null.
@@ -198,6 +209,7 @@ Singleton {
         property var state: Logic.CLOSED
         property var surfaces: []
         property var panels: ({})
+        property var panelEdges: ({})
         property string launcherText: ""
         property var dialog: null
         property int nextId: 1

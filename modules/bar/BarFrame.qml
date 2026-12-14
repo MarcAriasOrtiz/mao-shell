@@ -370,29 +370,60 @@ PanelWindow {
 
     // The WidgetHost found by this panel name on any bar; for a module panel
     // (PanelService.registerPanel) without a widget here, the middle of the
-    // right bar; else null.
+    // bar it was registered for (right by default); else null.
     function findHost(id: string): var {
         for (const edge of [topEdge, bottomEdge, leftEdge, rightEdge]) {
             const host = edge.findHost(id);
             if (host !== null)
                 return host;
         }
-        return PanelService.panelComponent(id) !== null ? moduleAnchor : null;
+        if (PanelService.panelComponent(id) === null)
+            return null;
+        const edge = PanelService.panelEdge(id);
+        return edge === "bottom" ? bottomAnchor : edge === "left" ? leftAnchor : edge === "top" ? topAnchor : rightAnchor;
     }
 
-    // Where a module panel grows from when no widget on this monitor opens it.
-    // It has what PanelHost reads from a WidgetHost.
-    Item {
-        id: moduleAnchor
-
-        readonly property string edge: "right"
+    // Where a module panel grows from when no widget on this monitor opens it:
+    // the middle of a bar. They have what PanelHost reads from a WidgetHost.
+    component ModuleAnchor: Item {
+        property string edge: "right"
         readonly property var panelComponent: null
         readonly property bool hovered: false
 
-        x: root.width - root.rightShown / 2
-        y: root.height / 2
         width: 0
         height: 0
+    }
+
+    ModuleAnchor {
+        id: rightAnchor
+
+        edge: "right"
+        x: root.width - root.rightShown / 2
+        y: root.height / 2
+    }
+
+    ModuleAnchor {
+        id: leftAnchor
+
+        edge: "left"
+        x: root.leftShown / 2
+        y: root.height / 2
+    }
+
+    ModuleAnchor {
+        id: bottomAnchor
+
+        edge: "bottom"
+        x: root.width / 2
+        y: root.height - root.bottomShown / 2
+    }
+
+    ModuleAnchor {
+        id: topAnchor
+
+        edge: "top"
+        x: root.width / 2
+        y: root.topShown / 2
     }
 
     // Bar areas, where widgets are placed.

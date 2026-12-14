@@ -127,6 +127,7 @@ const SECTIONS = [
         { path: "timer.sound", kind: "toggle" }
     ] },
     { id: "launcher", icon: "search", fields: [
+        { path: "launcher.position", kind: "choice", options: ["center", "bottom", "left"] },
         { path: "launcher.textScale", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
         { path: "launcher.iconScale", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
         { path: "launcher.blur", kind: "toggle" },

@@ -35,7 +35,7 @@ Scope {
         updates: { title: TranslationService.tr("settings.widget.updates"), component: updates }
     })
 
-    Component.onCompleted: PanelService.registerPanel("dashboard", panel)
+    Component.onCompleted: PanelService.registerPanel("dashboard", panel, "right")
     Component.onDestruction: PanelService.unregisterPanel("dashboard")
 
     Component {
