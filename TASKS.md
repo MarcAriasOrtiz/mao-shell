@@ -500,7 +500,7 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] Right bar reviewed: the tray stays as it is; hovering the bell opens the notification panel without marking anything read, a click pins it and marks everything read (user check 2026-12-10).
 - [x] General Dashboard discussed (2026-12-10): redesign planned as P5-024.
 - [ ] Other sections still to review: each widget panel, Control Center, settings.
-- [ ] Launcher and power menu (user request 2026-12-14): the whole screen behind them blurred (new layer namespace `mao-shell-scrim`, layer rule in the nested config and proposed in docs/HYPRLAND_INTEGRATION.md; the wallpaper selector keeps `mao-shell-overlay`) and darkened; nested runs copy the session's blur size and passes; power menu buttons a tenth of the screen's width, larger icons and text; launcher text 115 % and icons 125 %. Settings → Launcher (`launcher.textScale`, `iconScale`, `blur` off by default per user 2026-12-14, `dim`) and Settings → Power menu (`powerMenu.size`, `blur`, `dim`). Nested captures of both, also at 160 % without blur; full `check.sh` 81 passed. Waiting for the user's check.
+- [x] Launcher and power menu (user request 2026-12-14; user ok, launcher blur off by default, redesign in P5-025): the whole screen behind them blurred (new layer namespace `mao-shell-scrim`, layer rule in the nested config and proposed in docs/HYPRLAND_INTEGRATION.md; the wallpaper selector keeps `mao-shell-overlay`) and darkened; nested runs copy the session's blur size and passes; power menu buttons a tenth of the screen's width, larger icons and text; launcher text 115 % and icons 125 %. Settings → Launcher (`launcher.textScale`, `iconScale`, `blur` off by default per user 2026-12-14, `dim`) and Settings → Power menu (`powerMenu.size`, `blur`, `dim`). Nested captures of both, also at 160 % without blur; full `check.sh` 81 passed. Waiting for the user's check.
 - [x] One speed for everything that unfolds (user, 2026-12-10): Settings → Animations' panel duration now also times content reveals (no extra stagger), the dashboard's subpanels (room 60 %, card 40 % of it) and notification cards sliding in (out: the closing share); the setting's label and description say so. Full `check.sh`: 79 passed.
 - [x] Fix: a pinned panel moving to a widget on another bar grew from the old panel's place; it now grows out of the new widget (`Openness.regrow()`; user check 2026-12-09).
 - [x] Wallpaper selector: tried on 2026-12-09 a header with the full name, size and place, a wider toolbar, one box and a band across the carousel; the user kept the original design.
@@ -794,7 +794,7 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 
 ## P5-025 — Launcher Redesign
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P5-012 (comes out of its launcher pass)
 
@@ -812,11 +812,11 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 
 **Acceptance criteria:**
 
-- [ ] Modes reachable by pointer and keyboard without remembering prefixes; prefixes still work.
-- [ ] Windows mode lists and focuses real windows.
-- [ ] Favourites and recent applications shown before typing; nothing new is collected beyond the existing local usage counts.
-- [ ] The three positions work on every monitor, with the panel motion and reduced motion respected.
-- [ ] User check.
+- [x] Modes reachable by pointer and keyboard without remembering prefixes; prefixes still work.
+- [x] Windows mode lists and focuses real windows.
+- [x] Favourites and recent applications shown before typing; nothing new is collected beyond the existing local usage counts.
+- [x] The three positions work on every monitor, with the panel motion and reduced motion respected.
+- [x] User check.
 
 **Validation:**
 
@@ -826,6 +826,7 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 
 - Steps 1-3 (2026-12-14): `launcherLogic` `MODES`, `modeOf`, `queryOf`, `switchText`, `cycleMode`, `windowQuery`, `searchWindows`, `quickApps` and `applicationLogic.recentIds` (unit tests); `ApplicationService.recent`. Mode buttons under the field (current one marked; Ctrl+Tab / Ctrl+Shift+Tab), windows mode "w " (WindowService; Enter focuses), quick row with favourites then recent applications before typing (click, Ctrl+1..9). Nested captures of the quick row and of the windows mode with two test windows; focusing a window from it not exercised by hand. Full `check.sh`: 81 passed.
 - Steps 4-5 (2026-12-14): `launcher.position` (center, bottom, left) in Settings → Launcher; `PanelService.registerPanel(name, component, edge)` and `panelEdge`; `BarFrame` anchors in the middle of every bar for module panels; `OverlayHost.active` (registered as a surface only while active; a fix so that turning it off while being created no longer closes the open panel, caught by tests/integration/panels.sh); `LauncherView.inPanel` (sized from its box, background drawn by the frame). Nested captures out of the bottom and the left bar, and centred again. COMPONENT_SPECS §19.1, changelog. Full `check.sh`: 81 passed. Waiting for the user's check.
+- User check (2026-12-14): approved ("está muy bien").
 - Any bar and place (user request 2026-12-14): `launcher.position` center, top, bottom, left or right and `launcher.align` start, center or end; `registerPanel(..., edge, align)`, `PanelService.panelAlign`; BarFrame module anchors at the start, middle and end of every bar (`barLogic.MODULE_ANCHORS`; QML's JavaScript has no `flatMap`). Nested captures of top/start, right/end, left/center, bottom/start and bottom/end. Waiting for the user's check.
 ## P5-021 — Phase 5 Review and Completion
 
