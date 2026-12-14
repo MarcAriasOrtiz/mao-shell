@@ -67,7 +67,7 @@ const LIFTED = {
     weather: ["weatherWidget", ["temperature"]],
     screenshot: ["screenshotWidget", ["fullScreen", "delay"]],
     "keyboard-layout": ["keyboard", ["icon"]],
-    "open-apps": ["openApps", ["thisMonitor", "grouped", "middleClose"]],
+    "open-apps": ["openApps", ["thisMonitor", "grouped", "middleClose", "iconSize"]],
     "app-menu": ["favorites", ["apps", "icons"]]
 };
 

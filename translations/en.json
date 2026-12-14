@@ -992,6 +992,8 @@
   "settings.field.openApps.grouped.description": "One icon per application; off, one per window.",
   "settings.field.openApps.middleClose.label": "Close with the middle button",
   "settings.field.openApps.middleClose.description": "A middle click closes the application's windows, after asking.",
+  "settings.field.openApps.iconSize.label": "Icon size",
+  "settings.field.openApps.iconSize.description": "The size of the icons, as a share of the bar's thickness.",
   "settings.section.favorites": "Favourite applications",
   "settings.section.favorites.description": "The applications of the bars' favourites widget.",
   "settings.field.favorites.apps.label": "Applications",

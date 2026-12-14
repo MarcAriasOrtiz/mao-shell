@@ -118,7 +118,8 @@
   "openApps": {
     "thisMonitor": true,
     "grouped": true,
-    "middleClose": false
+    "middleClose": false,
+    "iconSize": 70
   },
   "favorites": {
     "apps": [],

@@ -593,7 +593,7 @@ Available for any bar, placed by the user (Desktop Edit Mode):
 - Power menu button (top left in the default layout).
 - Weather: current conditions icon and temperature; hovering opens the weather card.
 - Quick utilities: screenshot, clipboard history, Do Not Disturb, keep the screen on (idle inhibition) and keyboard layout.
-- Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows the application's logo, large, with its name and its windows.
+- Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows the application's logo, large, with its name and its windows. Icon size is a share of the bar's thickness, set in Settings → Open applications (70 % by default).
 - Quick application menu: a button with the user's favourite applications.
 
 ## 9.4 Workspaces
@@ -730,7 +730,7 @@ Default:
 - Fluid wave-like movement.
 - Subtle appearance.
 - CAVA-style bars on both sides of the media player (user decision, 2026-12-03), drawn as part of the bottom bar's own shape, so the bar itself seems to move with the sound (user decision, 2026-12-06).
-- By default a smooth wave of the sound's frequencies; while sound plays the bottom bar gets thinner beside the player and the wave rises from there, in the bar's colour blending into the palette's accent toward the top. The wave stays under the windows. Other styles: a travelling wave and bars (user decisions, 2026-12-08).
+- By default a smooth wave of the sound's frequencies; while sound plays the bottom bar gets thinner beside the player and the wave rises from there, in the bar's colour blending into the palette's accent toward the top. The wave stays under the windows and stops at the other widgets of the bottom bar and at the edges of a panel open on it (the player's own panel widens its gap) (user decision, 2026-12-14). Other styles: a travelling wave and bars (user decisions, 2026-12-08).
 - Wallust-compatible colours.
 
 Configurable:

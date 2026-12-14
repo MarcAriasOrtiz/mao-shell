@@ -188,8 +188,8 @@ PanelWindow {
         // cava frames with the fraction since the last one, every frame
         // drawn while the wave moves (smooth between cava's 30 per second).
         property real clock: 0
-        // Where it runs: beside the media widget, found again when the bar's
-        // widgets or size change.
+        // Where it runs: beside the media widget, up to the other widgets of
+        // the bottom bar, found again when the bar's widgets or size change.
         property var regions: []
 
         function place() {
@@ -202,15 +202,34 @@ PanelWindow {
             const host = media ? bottomEdge.findHost(media.id) : null;
             const at = host !== null && host.visible ? host.mapToItem(root.contentItem, 0, 0) : null;
             let gapLeft = at !== null ? at.x : NaN, gapRight = at !== null ? at.x + host.width : NaN;
+            // The other widgets: the wave stops where they are.
+            const taken = [];
             // A panel open on the bottom bar is wider than its widget: the
-            // wave and the lowered border leave its whole width free.
+            // wave and the lowered border leave its whole width free. The
+            // player's own panel widens the player's gap; another one is
+            // like a widget, so the wave runs up to its edges.
             const p = root.panelRect;
             if (panel.edge === "bottom" && p.width > 0) {
-                gapLeft = Number.isFinite(gapLeft) ? Math.min(gapLeft, p.x) : p.x;
-                gapRight = Number.isFinite(gapRight) ? Math.max(gapRight, p.x + p.width) : p.x + p.width;
+                const overPlayer = Number.isFinite(gapLeft) && p.x < gapRight && p.x + p.width > gapLeft;
+                if (overPlayer) {
+                    gapLeft = Math.min(gapLeft, p.x);
+                    gapRight = Math.max(gapRight, p.x + p.width);
+                } else {
+                    taken.push({ a: p.x, b: p.x + p.width });
+                }
             }
-            const regs = Wave.regions(root.inner.x + root.bottomLeftRadius, root.inner.x + root.inner.width - root.bottomRightRadius,
-                gapLeft, gapRight, wave.settings.sides ?? "both", ThemeService.spacingMd)
+            for (const w of root.widgets.bottom) {
+                if (media && w.id === media.id)
+                    continue;
+                const other = bottomEdge.findHost(w.id);
+                if (other === null || !other.visible || other.width <= 0)
+                    continue;
+                const o = other.mapToItem(root.contentItem, 0, 0);
+                taken.push({ a: o.x, b: o.x + other.width });
+            }
+            const room = Wave.bounds(root.inner.x + root.bottomLeftRadius, root.inner.x + root.inner.width - root.bottomRightRadius,
+                gapLeft, gapRight, taken);
+            const regs = Wave.regions(room.left, room.right, room.gapLeft, room.gapRight, wave.settings.sides ?? "both", ThemeService.spacingMd)
                 .map(r => ({ a: Math.round(r.a), b: Math.round(r.b), toward: r.toward }));
             // Only a real change: the hole's outline is rebuilt with them.
             if (JSON.stringify(regs) !== JSON.stringify(wave.regions))
@@ -241,7 +260,8 @@ PanelWindow {
                 + Math.min(1, Math.max(0, (Date.now() - VisualizerService.frameTime) * VisualizerService.framerate / 1000))
         }
 
-        // The media widget's size changes with the track.
+        // The media widget's size changes with the track (and other widgets'
+        // with their content).
         Timer {
             interval: 1000
             repeat: true

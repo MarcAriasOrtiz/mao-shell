@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bottom bar: the sound wave, and the thinner bar under it, stop at the other widgets of the bottom bar and at the edges of a panel open on it, instead of running behind them or vanishing.
+- Open applications: icon size is a share of the bar's thickness, Settings → Open applications → Icon size (70 % by default).
 - Open applications: the icons on the bar are a little larger, and the panel that hovering one opens shows the application's logo, large, beside its name.
 - Launcher: buttons for its modes (applications, windows, calculator, files, clipboard, commands; Ctrl+Tab switches), a windows mode to jump to an open window, and a row with your favourite and last launched applications before you type (Ctrl+1..9). Settings → Launcher → Position and Place on the bar: centred, or out of any bar like the widget panels, at its start, middle or end.
 - Power menu (and, if turned on, the launcher): the whole screen behind is blurred and darkened; the power menu's buttons are larger and grow with the screen; the launcher's text and icons are larger. Settings → Launcher (text size, icon size, blur, darkness) and Settings → Power menu (size, blur, darkness). In the user's session the blur needs one more layer rule, `mao-shell-scrim` (docs/HYPRLAND_INTEGRATION.md).

@@ -992,6 +992,8 @@
   "settings.field.openApps.grouped.description": "Un icono por aplicación; apagado, uno por ventana.",
   "settings.field.openApps.middleClose.label": "Cerrar con el botón central",
   "settings.field.openApps.middleClose.description": "El clic central cierra las ventanas de la aplicación, después de pedir confirmación.",
+  "settings.field.openApps.iconSize.label": "Tamaño de los iconos",
+  "settings.field.openApps.iconSize.description": "El tamaño de los iconos, como parte del grosor de la barra.",
   "settings.section.favorites": "Aplicaciones favoritas",
   "settings.section.favorites.description": "Las aplicaciones del widget de favoritas de las barras.",
   "settings.field.favorites.apps.label": "Aplicaciones",

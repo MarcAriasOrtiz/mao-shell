@@ -15,6 +15,20 @@ TestCase {
         compare(Wave.regions(0, 0, 0, 0, "both", 0), []);
     }
 
+    function test_bounds() {
+        // No other widgets: the whole bar.
+        compare(Wave.bounds(0, 1000, 400, 600, []), { left: 0, right: 1000, gapLeft: 400, gapRight: 600 });
+        // Up to the nearest widget on each side of the player.
+        compare(Wave.bounds(0, 1000, 400, 600, [{ a: 20, b: 80 }, { a: 100, b: 150 }, { a: 800, b: 900 }]),
+            { left: 150, right: 800, gapLeft: 400, gapRight: 600 });
+        // Without a player: a widget on the middle takes its place.
+        compare(Wave.bounds(0, 1000, NaN, NaN, [{ a: 450, b: 550 }, { a: 900, b: 950 }]),
+            { left: 0, right: 900, gapLeft: 450, gapRight: 550 });
+        compare(Wave.bounds(0, 1000, NaN, NaN, [{ a: 100, b: 200 }]), { left: 200, right: 1000, gapLeft: 500, gapRight: 500 });
+        // Empty or broken spans are ignored.
+        compare(Wave.bounds(0, 1000, 400, 600, [{ a: 50, b: 50 }, null, { a: NaN, b: 3 }]).left, 0);
+    }
+
     function test_liftAt() {
         const regs = [{ a: 0, b: 100, toward: "a" }];
         const values = [1, 1, 1];

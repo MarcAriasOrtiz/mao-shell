@@ -12,6 +12,9 @@ import qs.services.theme
 // group, then its own settings merged with its
 // defaults), `vertical` (left and right bars) and `screenScope`.
 //
+// A widget that declares `property string edge` receives its bar's edge
+// (top, bottom, left or right).
+//
 // A widget that declares `property real room` receives the length its bar
 // section can give it (Infinity when unlimited), to shrink or hide itself. Its
 // length along the bar is its width (height on a vertical bar); a widget
@@ -140,6 +143,8 @@ Item {
                 obj.widgetId = root.widget.id;
             if (obj.room !== undefined)
                 obj.room = Qt.binding(() => root.room);
+            if (obj.edge !== undefined)
+                obj.edge = Qt.binding(() => root.edge);
             d.instance = obj;
             d.status = "active";
             console.debug(log, `${d.where()} active`);

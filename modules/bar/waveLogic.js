@@ -67,6 +67,33 @@ function phase(clock, a, b, count, wavelength) {
     return p < 0 ? p + 1 : p;
 }
 
+// Where the wave may run, given the other widgets on the bottom bar
+// (`taken`: [{ a, b }] in x, the media widget left out): up to the nearest
+// widget on each side of the player, so it never runs behind one. Without a
+// player, a widget on the bar's middle takes the player's place.
+// Returns { left, right, gapLeft, gapRight } for regions().
+function bounds(innerLeft, innerRight, mediaLeft, mediaRight, taken) {
+    const spans = (Array.isArray(taken) ? taken : []).filter(t => Number.isFinite(t?.a) && Number.isFinite(t?.b) && t.b > t.a);
+    let left = Number(innerLeft), right = Number(innerRight);
+    let gl = Number(mediaLeft), gr = Number(mediaRight);
+    if (!Number.isFinite(gl) || !Number.isFinite(gr) || gr < gl) {
+        const mid = (left + right) / 2;
+        const middle = spans.find(t => t.a <= mid && t.b >= mid);
+        gl = gr = mid;
+        if (middle) {
+            gl = middle.a;
+            gr = middle.b;
+        }
+    }
+    for (const t of spans) {
+        if (t.b <= gl)
+            left = Math.max(left, t.b);
+        else if (t.a >= gr)
+            right = Math.min(right, t.a);
+    }
+    return { left: left, right: right, gapLeft: gl, gapRight: gr };
+}
+
 // Regions along the bottom border, in x, beside the media widget (or the
 // middle of the bar without one): [{ a, b, toward }] where `toward` is the
 // end next to the player ("a" or "b"), where the lowest frequencies go.

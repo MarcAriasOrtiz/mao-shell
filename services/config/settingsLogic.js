@@ -115,7 +115,8 @@ const SECTIONS = [
     { id: "openApps", icon: "app", fields: [
         { path: "openApps.thisMonitor", kind: "toggle" },
         { path: "openApps.grouped", kind: "toggle" },
-        { path: "openApps.middleClose", kind: "toggle" }
+        { path: "openApps.middleClose", kind: "toggle" },
+        { path: "openApps.iconSize", kind: "number", min: 40, max: 100, step: 5, unit: "%", slider: true }
     ] },
     { id: "favorites", icon: "apps", fields: [
         { path: "favorites.apps", kind: "favorites", max: 12 },
