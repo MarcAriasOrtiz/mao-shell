@@ -38,7 +38,7 @@ Item {
     // The group the panel shows: the last one hovered.
     property string hoveredKey: ""
     readonly property var shownGroup: root.groups.find(g => g.key === root.hoveredKey) ?? root.groups[0] ?? null
-    readonly property int box: Math.round(ThemeService.textSize * 1.6) + 8
+    readonly property int box: Math.round(ThemeService.textSize * 2) + 4
 
     property Component panel: Component {
         OpenAppsCard {
@@ -174,7 +174,7 @@ Item {
                 id: image
 
                 anchors.centerIn: parent
-                width: Math.round(ThemeService.textSize * 1.4)
+                width: Math.round(ThemeService.textSize * 1.7)
                 height: width
                 source: cell.iconSource
                 sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)

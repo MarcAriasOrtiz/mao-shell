@@ -593,7 +593,7 @@ Available for any bar, placed by the user (Desktop Edit Mode):
 - Power menu button (top left in the default layout).
 - Weather: current conditions icon and temperature; hovering opens the weather card.
 - Quick utilities: screenshot, clipboard history, Do Not Disturb, keep the screen on (idle inhibition) and keyboard layout.
-- Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows its windows.
+- Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows the application's logo, large, with its name and its windows.
 - Quick application menu: a button with the user's favourite applications.
 
 ## 9.4 Workspaces
