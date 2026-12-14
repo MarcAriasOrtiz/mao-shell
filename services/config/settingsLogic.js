@@ -126,6 +126,17 @@ const SECTIONS = [
         { path: "timer.withClock", kind: "toggle" },
         { path: "timer.sound", kind: "toggle" }
     ] },
+    { id: "launcher", icon: "search", fields: [
+        { path: "launcher.textScale", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
+        { path: "launcher.iconScale", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
+        { path: "launcher.blur", kind: "toggle" },
+        { path: "launcher.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+    ] },
+    { id: "powerMenu", icon: "power", fields: [
+        { path: "powerMenu.size", kind: "number", min: 60, max: 220, step: 5, unit: "%", slider: true },
+        { path: "powerMenu.blur", kind: "toggle" },
+        { path: "powerMenu.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+    ] },
     { id: "icons", icon: "image", fields: [
         { path: "icons.custom", kind: "toggle" },
         { path: "icons.barColor", kind: "choice", options: ["accent", "primary", "secondary", "text"] },

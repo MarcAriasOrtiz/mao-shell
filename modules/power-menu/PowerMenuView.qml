@@ -33,6 +33,12 @@ FocusScope {
 
     onWindowActiveChanged: console.debug(log, `keyboard focus ${root.windowActive}`)
 
+    // The buttons grow with the monitor (P5-012, user request 2026-12-14):
+    // about a tenth of its width each, never smaller than before.
+    // Settings → Power menu → size (percent) scales them and their icons.
+    readonly property real scaling: Math.max(0.5, Math.min(2.5, (ConfigService.values.powerMenu?.size ?? 100) / 100))
+    readonly property real buttonWidth: Math.round(Math.max(120, Math.min(260, root.width * 0.1)) * root.scaling)
+
     Component.onCompleted: {
         SessionService.clearError();
         SessionService.refresh();
@@ -47,7 +53,7 @@ FocusScope {
         translucent: true
         bordered: true
         radius: ThemeService.radiusLg
-        padding: ThemeService.spacingXl
+        padding: ThemeService.spacingXl * 1.5
 
         // Clicks on the box do not close the menu.
         MouseArea {
@@ -77,9 +83,12 @@ FocusScope {
                         required property var modelData
                         required property int index
 
-                        width: 120
-                        height: 104
+                        width: root.buttonWidth
+                        height: Math.round(root.buttonWidth * 0.9)
                         icon: modelData.icon
+                        iconSize: "xl"
+                        textSize: root.scaling >= 1.3 ? "lg" : "normal"
+                        iconScaling: root.scaling * 1.3
                         text: TranslationService.tr(`session.${modelData.name}`)
                         label: text
                         enabled: SessionService.busy === ""

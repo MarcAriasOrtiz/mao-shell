@@ -45,6 +45,7 @@ The frame's blur needs a layer rule. It is added next to the existing ones in `c
 layerrule("mao-shell-frame", { blur = true, ignore_alpha = 0 })
 layerrule("mao-shell-overlay", { blur = true, ignore_alpha = 0.7 }) -- launcher box, not its dimmed background (P4-004)
 layerrule("mao-shell-panel", { blur = true, ignore_alpha = 0 }) -- lateral panels (P4-003)
+layerrule("mao-shell-scrim", { blur = true, ignore_alpha = 0 }) -- launcher and power menu: the whole screen behind them (P5-012)
 ```
 
 ## Not proposed yet

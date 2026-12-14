@@ -13,6 +13,8 @@ Scope {
     property string screenName: ""
     property bool scrim: false
     property string layerNamespace: "mao-shell-overlay"
+    // How dark the scrim is (0..1); below 0, the theme's overlay colour.
+    property real dim: -1
     property Component content: null
 
     signal dismissed()

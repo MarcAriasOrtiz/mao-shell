@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick
 import qs.components.panels
 import qs.services.clipboard
+import qs.services.config
 import qs.services.files
 import qs.services.panels
 
@@ -19,6 +20,8 @@ Scope {
 
     OverlayHost {
         name: "launcher"
+        blurBehind: ConfigService.values.launcher?.blur ?? true
+        dim: (ConfigService.values.launcher?.dim ?? 60) / 100
 
         Component {
             LauncherView {

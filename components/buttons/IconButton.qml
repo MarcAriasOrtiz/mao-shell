@@ -13,6 +13,8 @@ import "buttonLogic.js" as Logic
 //   text:     caption; "" shows only the icon.
 //   label:    accessible name, default `text`.
 //   iconSize: "lg" (default) or another Icon size.
+//   textSize: "sm" (default) or another TextLabel size, for the text.
+//   iconScaling: 1 (default), multiplies the icon size.
 //   iconTone: "normal" (default) or another Icon tone while enabled.
 //   selected: false (default). The current item of a group: filled background,
 //             edge mark and bold caption.
@@ -27,6 +29,8 @@ Item {
     property string label: root.text
     property bool selected: false
     property string iconSize: "lg"
+    property string textSize: "sm"
+    property real iconScaling: 1
     property string iconTone: "normal"
 
     property bool hoverStyle: true
@@ -98,6 +102,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             name: root.icon
             size: root.iconSize
+            scaling: root.iconScaling
             tone: root.enabled ? root.iconTone : "disabled"
         }
 
@@ -106,7 +111,7 @@ Item {
             visible: root.text !== ""
             width: root.text === "" ? 0 : Math.min(implicitWidth, Math.max(0, root.width - 2 * ThemeService.spacingSm))
             text: root.text
-            size: "sm"
+            size: root.textSize
             font.bold: root.selected
             tone: root.enabled ? "normal" : "disabled"
         }

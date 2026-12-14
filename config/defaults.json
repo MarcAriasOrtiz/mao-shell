@@ -153,7 +153,16 @@
     "header": true
   },
   "launcher": {
-    "widthPercent": 45
+    "widthPercent": 45,
+    "textScale": 115,
+    "iconScale": 125,
+    "blur": true,
+    "dim": 60
+  },
+  "powerMenu": {
+    "size": 100,
+    "blur": true,
+    "dim": 60
   },
   "modules": {
     "disabled": []

@@ -284,6 +284,7 @@ hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ name = "mao-shell-overlay-blur", match = { namespace = "mao-shell-overlay" }, blur = true, ignore_alpha = 0.7 })
+hl.layer_rule({ name = "mao-shell-scrim-blur", match = { namespace = "mao-shell-scrim" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-panel" }, blur = true, ignore_alpha = 0 })
 
 -- Test binds for mao-shell's global shortcuts (nested instance only). The
@@ -315,6 +316,22 @@ keyboard_config() {
     printf '%s\n' "" "-- Keyboard layout copied from the user's session." "hl.config({" "    input = {" "${lines[@]}" "    }," "})"
 }
 keyboard_config >>"$hypr_config"
+
+# The same blur strength as the user's session (read, never changed), so the
+# blur behind mao-shell's surfaces looks as it will there.
+blur_config() {
+    local option value json lines=()
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+    for option in size passes; do
+        json="$(hyprctl getoption "decoration:blur:$option" -j 2>/dev/null)" || continue
+        value="$(jq -r '.int // empty' <<<"$json" 2>/dev/null)" || continue
+        [[ "$value" =~ ^[0-9]{1,3}$ ]] || continue
+        lines+=("            $option = $value,")
+    done
+    [[ ${#lines[@]} -gt 0 ]] || return 0
+    printf '%s\n' "" "-- Blur strength copied from the user's session." "hl.config({" "    decoration = {" "        blur = {" "${lines[@]}" "        }," "    }," "})"
+}
+blur_config >>"$hypr_config"
 
 # Stop a process we started: SIGTERM, wait, report if it does not exit.
 stop_pid() {

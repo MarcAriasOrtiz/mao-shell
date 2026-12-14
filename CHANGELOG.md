@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Launcher and power menu: the whole screen behind them is blurred and darkened; the power menu's buttons are larger and grow with the screen; the launcher's text and icons are larger. Settings → Launcher (text size, icon size, blur, darkness) and Settings → Power menu (size, blur, darkness). In the user's session the blur needs one more layer rule, `mao-shell-scrim` (docs/HYPRLAND_INTEGRATION.md).
 - General Dashboard: a header over the tiles with the current wallpaper blurred, a greeting, a large clock, the date and the weather; a new wallpaper sweeps in with its colours. It can be hidden in edit mode.
 - General Dashboard: tiles have soft, irregular curved edges that move slowly while the panel is open (still with reduced motion or animations off).
 - General Dashboard: tiles for every remaining bar widget (active window, launcher search, keyboard layout, Do Not Disturb, keep awake, screenshot, power, system tray); workspaces and open applications are one tile; tiles fill their room (lists as long as fit, larger values); rings and history graphs for CPU, memory and GPU; the sound wave in the music tile; filled or transparent cards.

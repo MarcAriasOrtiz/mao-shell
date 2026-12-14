@@ -14,6 +14,7 @@ import qs.services.theme
 //   icon:        icon name at the start ("" for none).
 //   secret:      true hides the characters; selection copying is then off.
 //   error:       a message: adds an error icon, an outline and the message.
+//   scaling:     1 (default), multiplies the text and icon sizes.
 // Signals: accepted() - Enter or Return; edited() - the user changed the text.
 //
 // Escape is not handled here: it belongs to the surface.
@@ -22,6 +23,7 @@ FocusScope {
 
     property alias text: input.text
     property string placeholder: ""
+    property real scaling: 1
     property string label: ""
     property string icon: ""
     property bool secret: false
@@ -72,6 +74,7 @@ FocusScope {
             visible: root.icon !== ""
             width: visible ? implicitWidth : 0
             name: root.icon
+            scaling: root.scaling
             tone: "muted"
         }
 
@@ -91,7 +94,7 @@ FocusScope {
             selectionColor: ThemeService.primary
             selectedTextColor: ThemeService.surface
             font.family: ThemeService.font
-            font.pixelSize: ThemeService.textSize
+            font.pixelSize: Math.round(ThemeService.textSize * root.scaling)
             echoMode: root.secret ? TextInput.Password : TextInput.Normal
             maximumLength: 1024
 
@@ -108,6 +111,8 @@ FocusScope {
             anchors.fill: input
             visible: input.text === "" && input.preeditText === ""
             text: root.placeholder
+            font.pixelSize: input.font.pixelSize
+            elide: Text.ElideRight
             tone: "muted"
         }
 

@@ -14,6 +14,8 @@ import qs.services.wallpaper
 Scope {
     OverlayHost {
         name: "wallpapers"
+        // The desktop behind stays sharp: only the carousel is blurred.
+        layerNamespace: "mao-shell-overlay"
 
         Component {
             WallpaperView {

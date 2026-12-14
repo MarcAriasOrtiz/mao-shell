@@ -148,7 +148,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             visible: root.scrim
-            color: ThemeService.overlay
+            color: (root.host?.dim ?? -1) < 0 ? ThemeService.overlay : Qt.alpha(ThemeService.overlay, Math.min(1, root.host.dim))
         }
 
         FocusScope {

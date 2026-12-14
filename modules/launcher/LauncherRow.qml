@@ -19,6 +19,9 @@ Item {
     signal pointed()
 
     property bool entrance: false
+    // The user's sizes for the text and the icon (Settings → Launcher).
+    property real textScaling: 1
+    property real iconScaling: 1
 
     transform: Translate {
         id: shift
@@ -77,7 +80,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: ThemeService.spacingMd
         anchors.verticalCenter: parent.verticalCenter
-        width: ThemeService.textSize * 2
+        width: Math.round(ThemeService.textSize * 2 * root.iconScaling)
         height: width
 
         Image {
@@ -95,6 +98,7 @@ Item {
             visible: root.imageSource === "" || image.status === Image.Error
             name: root.symbolic ? root.modelData.icon : "app"
             size: "lg"
+            scaling: root.iconScaling
             tone: root.symbolic ? "normal" : "muted"
         }
     }
@@ -110,6 +114,7 @@ Item {
             width: parent.width
             elide: Text.ElideMiddle
             maximumLineCount: 1
+            font.pixelSize: Math.round(ThemeService.textSize * root.textScaling)
             text: root.modelData.name
         }
 
@@ -118,6 +123,7 @@ Item {
             visible: text !== ""
             text: root.modelData.description
             size: "sm"
+            font.pixelSize: Math.round(ThemeService.textSizeSm * root.textScaling)
             tone: "muted"
             maximumLineCount: 1
         }

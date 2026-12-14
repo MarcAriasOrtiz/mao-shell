@@ -9,6 +9,7 @@ import "iconLogic.js" as Logic
 //   name:  icon name (iconLogic.js). An unknown one shows "unknown" and logs a
 //          warning; "" shows nothing.
 //   size:  "sm" | "normal" (default) | "md" (bar) | "lg" | "xl", relative to the text size.
+//   scaling: 1 (default), multiplies the size.
 //   tone:  "normal" (default) | "muted" | "disabled" | "primary" | "accent" |
 //          "success" | "warning" | "error".
 //   label: accessible name. Empty (default) for a decorative icon, which
@@ -22,9 +23,11 @@ Item {
     property string size: "normal"
     property string tone: "normal"
     property string label: ""
+    // Multiplies the size (user scales, such as the launcher's).
+    property real scaling: 1
 
     readonly property string shownName: root.name === "" || Logic.isName(root.name) ? root.name : Logic.FALLBACK
-    readonly property int pixelSize: Logic.pixelSize(root.size, ThemeService.textSize)
+    readonly property int pixelSize: Math.round(Logic.pixelSize(root.size, ThemeService.textSize) * root.scaling)
 
     implicitWidth: root.pixelSize
     implicitHeight: root.pixelSize

@@ -1051,6 +1051,8 @@ Behaviour:
 
 Hover must never execute destructive actions.
 
+Appearance (user request 2026-12-14): large buttons, about a tenth of the screen's width each, over the whole screen blurred and darkened. Settings → Power menu: size, blur on or off and how dark the screen behind gets.
+
 ---
 
 # 19. Application Launcher and Global Search
@@ -1069,6 +1071,8 @@ Appearance:
 - Translucent background.
 - Selective blur.
 - Smooth animations.
+- The whole screen behind it blurred and darkened (user request 2026-12-14).
+- Settings → Launcher: size of the text and of the icons, blur on or off and how dark the screen behind gets.
 
 Focus the search field immediately.
 

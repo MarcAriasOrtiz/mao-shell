@@ -64,7 +64,11 @@ FocusScope {
         onTriggered: root.fresh = false
     }
 
-    readonly property int rowHeight: ThemeService.textSize + ThemeService.textSizeSm + 2 * ThemeService.spacingMd + ThemeService.spacingSm
+    // Sizes of the results' text and icons (Settings → Launcher, percent).
+    readonly property real textScaling: Math.max(0.5, Math.min(3, (ConfigService.values.launcher?.textScale ?? 100) / 100))
+    readonly property real iconScaling: Math.max(0.5, Math.min(3, (ConfigService.values.launcher?.iconScale ?? 100) / 100))
+    readonly property int rowHeight: Math.round(Math.max((ThemeService.textSize + ThemeService.textSizeSm) * root.textScaling,
+        ThemeService.textSize * 2 * root.iconScaling) + 2 * ThemeService.spacingMd + ThemeService.spacingSm)
     readonly property real topSpace: Math.round(root.height * 0.2)
     readonly property real previewHeight: Math.round(ThemeService.textSize * 9)
     readonly property var expression: Calc.expression(field.text)
@@ -326,6 +330,7 @@ FocusScope {
             width: parent.width
             focus: true
             icon: "search"
+            scaling: root.textScaling
             maximumLength: 256
             placeholder: TranslationService.tr("launcher.placeholder")
             onEdited: field.error = ""
@@ -461,6 +466,8 @@ FocusScope {
 
             delegate: LauncherRow {
                 height: root.rowHeight
+                textScaling: root.textScaling
+                iconScaling: root.iconScaling
                 entrance: root.fresh
                 onLaunched: root.launch(index)
                 onPointed: list.currentIndex = index
