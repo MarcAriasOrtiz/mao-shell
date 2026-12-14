@@ -20,7 +20,7 @@ Scope {
 
     OverlayHost {
         name: "launcher"
-        blurBehind: ConfigService.values.launcher?.blur ?? true
+        blurBehind: ConfigService.values.launcher?.blur ?? false
         dim: (ConfigService.values.launcher?.dim ?? 60) / 100
 
         Component {

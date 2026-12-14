@@ -1071,7 +1071,7 @@ Appearance:
 - Translucent background.
 - Selective blur.
 - Smooth animations.
-- The whole screen behind it blurred and darkened (user request 2026-12-14).
+- The screen behind it darkened; blurring it is optional, off by default (user decision 2026-12-14).
 - Settings → Launcher: size of the text and of the icons, blur on or off and how dark the screen behind gets.
 
 Focus the search field immediately.

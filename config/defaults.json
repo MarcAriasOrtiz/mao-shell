@@ -156,7 +156,7 @@
     "widthPercent": 45,
     "textScale": 115,
     "iconScale": 125,
-    "blur": true,
+    "blur": false,
     "dim": 60
   },
   "powerMenu": {
