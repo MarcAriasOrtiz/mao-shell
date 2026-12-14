@@ -737,7 +737,7 @@ User request (2026-12-08): the sound panel's volume wheel (the output dial) gets
 
 ## P5-024 — General Dashboard Redesign
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P5-012 (comes out of its dashboard pass)
 
@@ -764,12 +764,12 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 
 **Acceptance criteria:**
 
-- [ ] The layout is edited inside the panel with the pointer and the keyboard, saved, and kept after restarting.
-- [ ] The panel grows out of the bar like the widget panels, and its size is set by the user and kept.
-- [ ] Header, grid, live data and organic shapes as described, in Wallust colours.
-- [ ] Nothing samples or animates while the panel is closed; CPU measured while open.
-- [ ] Reduced motion and animations off respected; missing services hide or dim their tiles.
-- [ ] User check.
+- [x] The layout is edited inside the panel with the pointer and the keyboard, saved, and kept after restarting.
+- [x] The panel grows out of the bar like the widget panels, and its size is set by the user and kept.
+- [x] Header, grid, live data and organic shapes as described, in Wallust colours.
+- [x] Nothing samples or animates while the panel is closed; CPU measured while open.
+- [x] Reduced motion and animations off respected; missing services hide or dim their tiles.
+- [x] User check.
 
 **Validation:**
 
@@ -789,6 +789,7 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 - Step 5, header (2026-12-14): `DashboardHeader.qml` above the tiles: the current wallpaper (WallpaperService.current, decoded 640 px wide) blurred and cut to the panel's corners, the palette's colours when there is none; greeting (`dashboardLogic.greetingPeriod`, unit tests), large clock, date, and the weather on the right. A new wallpaper is wiped in from the left over `paletteDuration` while the bars sweep their colours (at once with less motion). Out of editing the pencil sits on the header; in edit mode a "Header: on/off" button sets `dashboard.header` (default on). Media tile wave and bar wave seen moving with real Spotify playback (user's permission, 2026-12-14). Nested capture of the header with two wallpapers; the wipe itself was not caught on capture. Full `check.sh`: 80 passed.
 - Step 8, organic shapes (2026-12-14): `assets/shaders/organic.frag` (rounded rectangle whose edges bend softly from a field of sines, inside the item; whole-number time factors so the phase loops without a jump) drawn by `TileShape.qml` as each tile's card and as its backdrop mask; `dashboardLogic.shapeSeed` (unit test) gives each type its own shape. The bends move one turn in 24 s, stepped every 100 ms by one timer in `GeneralView`, only while the view is shown at the full motion level; still otherwise. CPU of the nested shell (5 s `top` samples, real Spotify playing so the bar wave runs): closed 18.6 %, open 23.8 %, open with reduced motion 1.2 %; at the full frame rate the same was about 36 %, hence the steps. Full `check.sh`: 81 passed.
 - Step 9, documentation (2026-12-14): COMPONENT_SPECS §21.4 describes the header, tiles, live visuals, organic shapes and editing (§21.2 was updated in step 2); CHANGELOG entries. Waiting for the user's check of the whole dashboard.
+- User check (2026-12-14): header, organic shapes and the music tile with real Spotify approved ("hasta aquí todo bien"). Possible later: a fixed image of the user's choice for the header instead of the wallpaper (not planned; to discuss when the user asks).
 
 ## P5-021 — Phase 5 Review and Completion
 
