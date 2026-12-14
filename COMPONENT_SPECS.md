@@ -1385,7 +1385,25 @@ Opening a third closes the oldest.
 
 ## 21.4 General Dashboard
 
-Include:
+The main view (P5-024, user decisions 2026-12-10 and 2026-12-11) is a header over a grid of tiles that the user edits inside the panel.
+
+### Header
+- A blurred crop of the current wallpaper, cut to the panel's corners (the palette's colours when no wallpaper is known), with a greeting for the part of the day, a large clock, the date and the current weather.
+- A new wallpaper is wiped in while the bars sweep in its colours; with less motion it changes at once.
+- Can be hidden from edit mode (`dashboard.header`).
+
+### Tiles
+- Packed in as many columns as the panel's width allows, scrolled when they do not fit; each tile is `w`×`h` cells within the sizes its type has something to show for, and draws from the room it has (lists show as many rows as fit, the main value grows).
+- Every bar widget that makes sense is a tile: clock, weather, calendar, performance, network, devices, quick actions, files, workspaces with their open applications, active window, launcher search, sound, music, Bluetooth, notifications, timer, updates, clipboard, favourite applications, keyboard layout, Do Not Disturb, keep awake, screenshot, power and system tray. A click opens its detail as a subpanel where it has one.
+- Live visuals: rings and short history graphs for CPU, memory and GPU; the music tile's cover and the sound wave (from the shared visualizer, no second capture).
+- Organic shapes: cards with soft, irregular curved edges that move slowly while the panel is shown at the full motion level, and stay still otherwise.
+- Filled or transparent cards, for the whole panel or per tile.
+- Tiles whose integration is missing are left out or dimmed.
+
+### Editing
+- The pencil enters edit mode: drag a tile to move it (the others make room), drag its corner grip to resize it, its gear shows its options, its ✕ removes it, "Add" lists the missing ones. Keyboard: arrows move, Shift + arrows resize, Delete removes. Done or Escape leaves. Every change is kept (`dashboard.tiles`).
+
+Its content covers:
 
 ### Main information
 - Large clock.

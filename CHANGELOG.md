@@ -4,6 +4,9 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- General Dashboard: a header over the tiles with the current wallpaper blurred, a greeting, a large clock, the date and the weather; a new wallpaper sweeps in with its colours. It can be hidden in edit mode.
+- General Dashboard: tiles have soft, irregular curved edges that move slowly while the panel is open (still with reduced motion or animations off).
+- General Dashboard: tiles for every remaining bar widget (active window, launcher search, keyboard layout, Do Not Disturb, keep awake, screenshot, power, system tray); workspaces and open applications are one tile; tiles fill their room (lists as long as fit, larger values); rings and history graphs for CPU, memory and GPU; the sound wave in the music tile; filled or transparent cards.
 - General Dashboard: tiles for Bluetooth (switch and devices to connect), notifications (the newest ones, Do Not Disturb), the timer or stopwatch, pending updates, the clipboard (copy again), open applications (focus one) and favourite applications (launch one), each with its sizes and, where useful, options.
 - General Dashboard: a music tile with the cover, the track, its controls and, when larger, the playback line; its background can be the cover, blurred.
 - General Dashboard tiles have options in edit mode (the gear): the clock digital or with hands and with or without seconds, the weather with the next hours or the next days, performance with bars or numbers only.
