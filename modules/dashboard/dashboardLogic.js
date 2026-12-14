@@ -216,6 +216,21 @@ function panelBackground(value) {
     return value === "transparent" ? "transparent" : "filled";
 }
 
+// Whether the header (the wallpaper, clock, greeting and weather above the
+// tiles) is shown: on unless turned off.
+function headerShown(value) {
+    return value !== false;
+}
+
+// The part of the day a greeting is for, from the hour (0-23): "morning"
+// from 5, "afternoon" from 12, "evening" from 20, "night" from 0.
+function greetingPeriod(hour) {
+    const h = Number(hour);
+    if (!Number.isFinite(h) || h < 0 || h >= 24)
+        return "morning";
+    return h < 5 ? "night" : h < 12 ? "morning" : h < 20 ? "afternoon" : "evening";
+}
+
 // Whether a tile's card is filled: its own `card` option, or the panel's
 // background when that is "auto".
 function cardFilled(tile, background) {

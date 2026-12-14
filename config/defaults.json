@@ -149,7 +149,8 @@
     ],
     "width": 0,
     "height": 0,
-    "background": "filled"
+    "background": "filled",
+    "header": true
   },
   "launcher": {
     "widthPercent": 45

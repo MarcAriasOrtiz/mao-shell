@@ -55,6 +55,12 @@ Flickable {
     // Where tiles were when the drag started: the drop target is found here,
     // so it does not change under the pointer as the others move.
     readonly property var basePacked: Logic.pack(root.sized, root.columns)
+    readonly property bool headerShown: Logic.headerShown(ConfigService.values.dashboard?.header)
+    // Where the toolbar and the rest start: below the header when it is shown.
+    // Out of editing the toolbar (the pencil alone) sits on the header.
+    readonly property real headerBottom: root.headerShown ? header.height + ThemeService.spacingMd : 0
+    readonly property bool toolbarOnHeader: root.headerShown && !root.editing
+    readonly property real contentTop: root.toolbarOnHeader ? root.headerBottom : root.headerBottom + toolbar.height + ThemeService.spacingMd
     readonly property var missing: Logic.missingTypes(root.saved).filter(t => t !== "workspaces" || HyprlandService.available)
 
     contentWidth: root.width
@@ -173,10 +179,21 @@ Flickable {
         tray: trayTile
     })
 
+    DashboardHeader {
+        id: header
+
+        width: root.width
+        height: implicitHeight
+        visible: root.headerShown
+    }
+
     // Editing controls, above the grid.
     Item {
         id: toolbar
 
+        x: root.toolbarOnHeader ? -ThemeService.spacingSm : 0
+        y: root.toolbarOnHeader ? ThemeService.spacingSm : root.headerBottom
+        z: 1
         width: root.width
         height: Math.max(editButton.height, doneButton.height)
 
@@ -198,6 +215,16 @@ Flickable {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: ThemeService.spacingSm
+
+            ActionButton {
+                visible: root.editing
+                text: TranslationService.tr(`dashboard.edit.header.${root.headerShown ? "on" : "off"}`)
+                onClicked: {
+                    const error = ConfigService.set("dashboard.header", !root.headerShown);
+                    if (error !== "")
+                        console.warn(log, `header not saved: ${error}`);
+                }
+            }
 
             // The panel's tile background, for every tile left on "auto".
             ActionButton {
@@ -249,7 +276,7 @@ Flickable {
     Column {
         id: optionsPanel
 
-        y: toolbar.height + ThemeService.spacingMd
+        y: root.contentTop
         width: root.width
         height: root.optionsTile !== null ? implicitHeight : 0
         visible: root.optionsTile !== null
@@ -298,7 +325,7 @@ Flickable {
     Flow {
         id: chooser
 
-        y: toolbar.height + ThemeService.spacingMd
+        y: root.contentTop
         width: root.width
         height: root.adding ? implicitHeight : 0
         visible: root.adding
@@ -326,7 +353,7 @@ Flickable {
     Item {
         id: grid
 
-        y: toolbar.height + ThemeService.spacingMd + (root.adding ? chooser.height + ThemeService.spacingMd : 0)
+        y: root.contentTop + (root.adding ? chooser.height + ThemeService.spacingMd : 0)
             + (root.optionsTile !== null ? optionsPanel.height + ThemeService.spacingMd : 0)
         width: root.width
         height: Math.max(0, root.packed.rows * (root.rowHeight + root.gap) - root.gap)

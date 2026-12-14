@@ -150,6 +150,22 @@ TestCase {
         compare(Logic.normalizeTiles([{ type: "clock", options: { card: "transparent" } }])[0].options, { card: "transparent" });
     }
 
+    function test_header() {
+        verify(Logic.headerShown(undefined));
+        verify(Logic.headerShown(true));
+        verify(!Logic.headerShown(false));
+        compare(Logic.greetingPeriod(0), "night");
+        compare(Logic.greetingPeriod(4), "night");
+        compare(Logic.greetingPeriod(5), "morning");
+        compare(Logic.greetingPeriod(11), "morning");
+        compare(Logic.greetingPeriod(12), "afternoon");
+        compare(Logic.greetingPeriod(19), "afternoon");
+        compare(Logic.greetingPeriod(20), "evening");
+        compare(Logic.greetingPeriod(23), "evening");
+        compare(Logic.greetingPeriod(NaN), "morning");
+        compare(Logic.greetingPeriod(24), "morning");
+    }
+
     function test_options() {
         compare(Logic.optionsOf("audio").view[0], "dial");
         // Every type has the common card option, after its own.
