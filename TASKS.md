@@ -807,7 +807,7 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 1. Mode buttons under the search field: Applications, Windows, Calculator, Files, Clipboard, Commands; a click (or Ctrl+Tab / Ctrl+Shift+Tab) switches mode by changing the prefix and keeps what was typed; the current one is marked. Pure logic in `launcherLogic.js` with unit tests.
 2. Windows mode ("w "): the open windows (WindowService), searched by title and application; Enter focuses the chosen one and closes the launcher.
 3. Favourites and recent applications: with nothing typed, a row of large icons above the list, the favourite applications (`favorites.apps`) then the last launched ones (usage, local); click or keyboard to launch.
-4. Position chosen in Settings → Launcher: centred (as now), out of the bottom bar or out of the left bar, growing from the bar like the widget panels and the dashboard.
+4. Position chosen in Settings → Launcher: centred (as now) or out of any bar, at its start, middle or end (user request 2026-12-14), growing from the bar like the widget panels and the dashboard.
 5. Documentation (COMPONENT_SPECS §19, changelog) and the user's check.
 
 **Acceptance criteria:**
@@ -826,6 +826,7 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 
 - Steps 1-3 (2026-12-14): `launcherLogic` `MODES`, `modeOf`, `queryOf`, `switchText`, `cycleMode`, `windowQuery`, `searchWindows`, `quickApps` and `applicationLogic.recentIds` (unit tests); `ApplicationService.recent`. Mode buttons under the field (current one marked; Ctrl+Tab / Ctrl+Shift+Tab), windows mode "w " (WindowService; Enter focuses), quick row with favourites then recent applications before typing (click, Ctrl+1..9). Nested captures of the quick row and of the windows mode with two test windows; focusing a window from it not exercised by hand. Full `check.sh`: 81 passed.
 - Steps 4-5 (2026-12-14): `launcher.position` (center, bottom, left) in Settings → Launcher; `PanelService.registerPanel(name, component, edge)` and `panelEdge`; `BarFrame` anchors in the middle of every bar for module panels; `OverlayHost.active` (registered as a surface only while active; a fix so that turning it off while being created no longer closes the open panel, caught by tests/integration/panels.sh); `LauncherView.inPanel` (sized from its box, background drawn by the frame). Nested captures out of the bottom and the left bar, and centred again. COMPONENT_SPECS §19.1, changelog. Full `check.sh`: 81 passed. Waiting for the user's check.
+- Any bar and place (user request 2026-12-14): `launcher.position` center, top, bottom, left or right and `launcher.align` start, center or end; `registerPanel(..., edge, align)`, `PanelService.panelAlign`; BarFrame module anchors at the start, middle and end of every bar (`barLogic.MODULE_ANCHORS`; QML's JavaScript has no `flatMap`). Nested captures of top/start, right/end, left/center, bottom/start and bottom/end. Waiting for the user's check.
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING

@@ -155,6 +155,7 @@
   "launcher": {
     "widthPercent": 45,
     "position": "center",
+    "align": "center",
     "textScale": 115,
     "iconScale": 125,
     "blur": false,

@@ -12,38 +12,42 @@ import qs.services.panels
 // Application launcher (COMPONENT_SPECS.md §19.1, §19.2): a "global" module
 // that opens as "launcher" on the focused monitor, through PanelService, IPC
 // or the global shortcut mao-shell:launcher. Where it appears is
-// `launcher.position` (P5-025): "center", a surface over the screen, or
-// "bottom" / "left", a bar panel growing out of the middle of that bar.
+// `launcher.position` (P5-025): "center", a surface over the screen, or a bar
+// ("top", "bottom", "left", "right"): a bar panel growing out of it, at
+// `launcher.align` ("start", left or top; "center"; "end").
 //
 // IPC: `qs ipc call launcher open <text>` opens it with that text already
 // typed, for example "c " for the calculator or "f " for files.
 Scope {
     id: root
 
-    readonly property string position: ["bottom", "left"].includes(ConfigService.values.launcher?.position) ? ConfigService.values.launcher.position : "center"
-    property string panelEdge: ""
+    readonly property string position: ["top", "bottom", "left", "right"].includes(ConfigService.values.launcher?.position) ? ConfigService.values.launcher.position : "center"
+    readonly property string align: ["start", "end"].includes(ConfigService.values.launcher?.align) ? ConfigService.values.launcher.align : "center"
+    readonly property string placement: root.position === "center" ? "" : `${root.position}:${root.align}`
+    // Where the bar panel is registered ("edge:align"), or "".
+    property string registered: ""
 
     // One registration at a time: the old one goes before the new one comes.
     function sync() {
-        if (root.panelEdge !== "" && root.panelEdge !== root.position) {
+        if (root.registered !== "" && root.registered !== root.placement) {
             PanelService.unregisterPanel("launcher");
-            root.panelEdge = "";
+            root.registered = "";
         }
-        if (root.position === "center") {
+        if (root.placement === "") {
             overlay.active = true;
             return;
         }
         overlay.active = false;
-        if (root.panelEdge === "") {
-            PanelService.registerPanel("launcher", panel, root.position);
-            root.panelEdge = root.position;
+        if (root.registered === "") {
+            PanelService.registerPanel("launcher", panel, root.position, root.align);
+            root.registered = root.placement;
         }
     }
 
-    onPositionChanged: root.sync()
+    onPlacementChanged: root.sync()
     Component.onCompleted: root.sync()
     Component.onDestruction: {
-        if (root.panelEdge !== "")
+        if (root.registered !== "")
             PanelService.unregisterPanel("launcher");
     }
 

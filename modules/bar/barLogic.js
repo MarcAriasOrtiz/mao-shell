@@ -440,3 +440,14 @@ function lensWeight(edge, p, rect, half) {
     return Math.max(0, 1 - lineDistance / half);
 }
 
+
+// The places a module panel can grow from without a widget: every bar, at its
+// start, middle or end (BarFrame's module anchors).
+const MODULE_ANCHORS = (() => {
+    const out = [];
+    for (const edge of ["top", "bottom", "left", "right"]) {
+        for (const align of ["start", "center", "end"])
+            out.push({ edge: edge, align: align });
+    }
+    return out;
+})();

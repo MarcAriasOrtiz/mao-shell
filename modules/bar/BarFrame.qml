@@ -380,50 +380,52 @@ PanelWindow {
         if (PanelService.panelComponent(id) === null)
             return null;
         const edge = PanelService.panelEdge(id);
-        return edge === "bottom" ? bottomAnchor : edge === "left" ? leftAnchor : edge === "top" ? topAnchor : rightAnchor;
+        const align = PanelService.panelAlign(id);
+        for (let i = 0; i < moduleAnchors.count; i++) {
+            const a = moduleAnchors.itemAt(i) as ModuleAnchor;
+            if (a !== null && a.edge === edge && a.align === align)
+                return a;
+        }
+        return null;
     }
 
     // Where a module panel grows from when no widget on this monitor opens it:
-    // the middle of a bar. They have what PanelHost reads from a WidgetHost.
+    // the start, middle or end of a bar (start is left or top). They have
+    // what PanelHost reads from a WidgetHost.
+    Repeater {
+        id: moduleAnchors
+
+        model: Logic.MODULE_ANCHORS
+
+        ModuleAnchor {}
+
+        onItemAdded: (index, item) => (item as ModuleAnchor).frame = root
+    }
+
     component ModuleAnchor: Item {
-        property string edge: "right"
+        id: anchor
+
+        required property var modelData
+        // The BarFrame (an inline component does not see its ids).
+        property var frame: null
+        readonly property string edge: anchor.modelData.edge
+        readonly property string align: anchor.modelData.align
         readonly property var panelComponent: null
         readonly property bool hovered: false
+        readonly property bool vertical: anchor.edge === "left" || anchor.edge === "right"
+        // Along the bar: its inner start, middle or end.
+        readonly property real along: {
+            if (anchor.frame === null)
+                return 0;
+            const lo = anchor.vertical ? anchor.frame.inner.y : anchor.frame.inner.x;
+            const len = anchor.vertical ? anchor.frame.inner.height : anchor.frame.inner.width;
+            return anchor.align === "start" ? lo : anchor.align === "end" ? lo + len : lo + len / 2;
+        }
 
+        x: anchor.frame === null ? 0 : anchor.edge === "left" ? anchor.frame.leftShown / 2 : anchor.edge === "right" ? anchor.frame.width - anchor.frame.rightShown / 2 : anchor.along
+        y: anchor.frame === null ? 0 : anchor.edge === "top" ? anchor.frame.topShown / 2 : anchor.edge === "bottom" ? anchor.frame.height - anchor.frame.bottomShown / 2 : anchor.along
         width: 0
         height: 0
-    }
-
-    ModuleAnchor {
-        id: rightAnchor
-
-        edge: "right"
-        x: root.width - root.rightShown / 2
-        y: root.height / 2
-    }
-
-    ModuleAnchor {
-        id: leftAnchor
-
-        edge: "left"
-        x: root.leftShown / 2
-        y: root.height / 2
-    }
-
-    ModuleAnchor {
-        id: bottomAnchor
-
-        edge: "bottom"
-        x: root.width / 2
-        y: root.height - root.bottomShown / 2
-    }
-
-    ModuleAnchor {
-        id: topAnchor
-
-        edge: "top"
-        x: root.width / 2
-        y: root.topShown / 2
     }
 
     // Bar areas, where widgets are placed.

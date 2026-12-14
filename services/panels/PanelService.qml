@@ -17,7 +17,7 @@ import "panelLogic.js" as Logic
 //
 // Subpanels: openSubpanel, closeSubpanel and back (Escape or back arrow).
 // Views: showView selects the main view of the open surface or module panel.
-// Module panels: registerPanel(name, component, edge) (see there).
+// Module panels: registerPanel(name, component, edge, align) (see there).
 // Launcher text: openLauncher(text, screen) opens the launcher pinned with
 // that text already typed (for example "v " for the clipboard history); the
 // launcher takes it with takeLauncherText().
@@ -76,19 +76,25 @@ Singleton {
     // that declares `panelName: <name>`, or else from the middle of the right
     // bar (BarFrame.findHost).
     // `edge`: the bar a module panel grows from when no widget on the monitor
-    // opens it ("right" by default; "bottom", "left" or "top").
-    function registerPanel(name: string, component: Component, edge: string) {
+    // opens it ("right" by default; "bottom", "left" or "top"), and `align`
+    // where on it ("center" by default; "start", left or top; "end").
+    function registerPanel(name: string, component: Component, edge: string, align: string) {
         if (!Logic.isValidName(name) || d.panels[name] !== undefined || root.isSurface(name)) {
             console.warn(log, `cannot register panel "${name}": invalid or duplicate name`);
             return;
         }
         d.panels = Object.assign({}, d.panels, { [name]: component });
         d.panelEdges = Object.assign({}, d.panelEdges, { [name]: ["top", "bottom", "left", "right"].includes(edge) ? edge : "right" });
+        d.panelAligns = Object.assign({}, d.panelAligns, { [name]: ["start", "end"].includes(align) ? align : "center" });
     }
 
     // The bar a module panel grows from without a widget (registerPanel).
     function panelEdge(name: string): string {
         return d.panelEdges[name] ?? "right";
+    }
+
+    function panelAlign(name: string): string {
+        return d.panelAligns[name] ?? "center";
     }
 
     function unregisterPanel(name: string) {
@@ -99,6 +105,9 @@ Singleton {
         const edges = Object.assign({}, d.panelEdges);
         delete edges[name];
         d.panelEdges = edges;
+        const aligns = Object.assign({}, d.panelAligns);
+        delete aligns[name];
+        d.panelAligns = aligns;
     }
 
     // The registered component of a module's panel, or null.
@@ -210,6 +219,7 @@ Singleton {
         property var surfaces: []
         property var panels: ({})
         property var panelEdges: ({})
+        property var panelAligns: ({})
         property string launcherText: ""
         property var dialog: null
         property int nextId: 1

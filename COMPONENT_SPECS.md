@@ -1073,7 +1073,7 @@ Appearance:
 - Smooth animations.
 - The screen behind it darkened; blurring it is optional, off by default (user decision 2026-12-14).
 - Settings → Launcher: size of the text and of the icons, blur on or off and how dark the screen behind gets.
-- Position (user decision 2026-12-14, P5-025): centred, or growing out of the middle of the bottom or the left bar like the widget panels; chosen in Settings → Launcher.
+- Position (user decision 2026-12-14, P5-025): centred without a bar, or growing out of any bar (top, bottom, left, right) like the widget panels, at its start (left or top), middle or end; chosen in Settings → Launcher (position and place on the bar).
 - Mode buttons under the search field (Applications, Windows, Calculator, Files, Clipboard, Commands): a click or Ctrl+Tab / Ctrl+Shift+Tab switches mode and keeps the query; the prefixes still work.
 - Windows mode ("w "): the open windows by title and application; Enter focuses one.
 - Before typing, a row with the favourite applications and then the last launched ones (local usage counts); a click or Ctrl+1..9 launches one.
