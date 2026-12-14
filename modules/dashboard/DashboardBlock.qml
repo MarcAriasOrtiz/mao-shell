@@ -43,6 +43,10 @@ Item {
     // Centres the content vertically in the room the tile has (for content
     // that does not fill the tile itself).
     property bool centerContent: false
+    // Its organic shape (P5-024 step 8, set by GeneralView): the seed that
+    // makes it its own and where its slow movement is (0..2π).
+    property real shapeSeed: 0
+    property real shapePhase: 0
     // The room for the content, below the title.
     readonly property real areaWidth: body.width
     readonly property real areaHeight: body.height
@@ -68,15 +72,16 @@ Item {
     Keys.onEnterPressed: root.clicked()
     Keys.onSpacePressed: root.clicked()
 
-    Rectangle {
+    TileShape {
         id: background
 
         anchors.fill: parent
-        radius: ThemeService.radius
-        color: pointer.containsMouse && root.clickable ? ThemeService.surfaceHovered
+        seed: root.shapeSeed
+        phase: root.shapePhase
+        fill: pointer.containsMouse && root.clickable ? ThemeService.surfaceHovered
             : root.filled ? ThemeService.surfaceElevated : Qt.alpha(ThemeService.surfaceElevated, 0)
 
-        Behavior on color {
+        Behavior on fill {
             ColorFade {}
         }
     }
@@ -98,11 +103,13 @@ Item {
         }
     }
 
-    Rectangle {
+    TileShape {
         id: backdropMask
 
         anchors.fill: parent
-        radius: background.radius
+        seed: root.shapeSeed
+        phase: root.shapePhase
+        fill: "white"
         visible: false
         layer.enabled: root.backdrop !== null
     }

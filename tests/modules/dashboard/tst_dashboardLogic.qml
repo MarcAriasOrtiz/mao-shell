@@ -166,6 +166,15 @@ TestCase {
         compare(Logic.greetingPeriod(24), "morning");
     }
 
+    function test_shapeSeed() {
+        compare(Logic.shapeSeed("clock"), Logic.shapeSeed("clock"));
+        verify(Logic.shapeSeed("clock") !== Logic.shapeSeed("weather"));
+        for (const t of ["", "clock", "notifications", undefined]) {
+            const s = Logic.shapeSeed(t);
+            verify(s >= 0 && s < 1, `${t}: ${s}`);
+        }
+    }
+
     function test_options() {
         compare(Logic.optionsOf("audio").view[0], "dial");
         // Every type has the common card option, after its own.

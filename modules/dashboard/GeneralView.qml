@@ -55,6 +55,22 @@ Flickable {
     // Where tiles were when the drag started: the drop target is found here,
     // so it does not change under the pointer as the others move.
     readonly property var basePacked: Logic.pack(root.sized, root.columns)
+    // The tiles' organic shapes move slowly while the view is shown at the
+    // full motion level (P5-024 step 8); otherwise they keep their shape.
+    readonly property bool shapesMoving: root.visible && ThemeService.moving
+        && PanelService.activeName === "dashboard" && PanelService.mode === "pinned"
+    property real shapePhase: 0
+
+    // One turn in 24 s, in steps of 100 ms: the bends move less than a
+    // tenth of a pixel a step, so it looks smooth without drawing the panel
+    // at the full frame rate.
+    Timer {
+        interval: 100
+        repeat: true
+        running: root.shapesMoving
+        onTriggered: root.shapePhase = (root.shapePhase + 2 * Math.PI * interval / 24000) % (2 * Math.PI)
+    }
+
     readonly property bool headerShown: Logic.headerShown(ConfigService.values.dashboard?.header)
     // Where the toolbar and the rest start: below the header when it is shown.
     // Out of editing the toolbar (the pencil alone) sits on the header.
@@ -499,6 +515,20 @@ Flickable {
                     target: content.item as DashboardBlock
                     property: "cells"
                     value: Qt.size(host.place?.w ?? 1, host.place?.h ?? 1)
+                    when: content.item !== null
+                }
+
+                Binding {
+                    target: content.item as DashboardBlock
+                    property: "shapeSeed"
+                    value: Logic.shapeSeed(host.type)
+                    when: content.item !== null
+                }
+
+                Binding {
+                    target: content.item as DashboardBlock
+                    property: "shapePhase"
+                    value: root.shapePhase
                     when: content.item !== null
                 }
 

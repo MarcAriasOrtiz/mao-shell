@@ -231,6 +231,16 @@ function greetingPeriod(hour) {
     return h < 5 ? "night" : h < 12 ? "morning" : h < 20 ? "afternoon" : "evening";
 }
 
+// A number in [0, 1) that is always the same for a tile type: the seed of
+// its organic shape, so each tile bends in its own way.
+function shapeSeed(type) {
+    const text = String(type ?? "");
+    let h = 0;
+    for (let i = 0; i < text.length; i++)
+        h = (h * 31 + text.charCodeAt(i)) % 9973;
+    return h / 9973;
+}
+
 // Whether a tile's card is filled: its own `card` option, or the panel's
 // background when that is "auto".
 function cardFilled(tile, background) {
