@@ -65,7 +65,8 @@ Item {
     // Everything but applications (settings, files, actions, clipboard items)
     // uses the shell's own icons.
     readonly property bool symbolic: ["setting", "file", "action", "clip"].includes(root.modelData.kind)
-    readonly property string imageSource: root.symbolic ? "" : ApplicationService.iconSource(root.modelData.icon)
+    readonly property string imageSource: root.symbolic ? "" : root.modelData.iconUrl !== undefined ? root.modelData.iconUrl
+        : ApplicationService.iconSource(root.modelData.icon)
 
     width: ListView.view?.width ?? 0
 

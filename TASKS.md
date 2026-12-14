@@ -792,6 +792,39 @@ User decisions (2026-12-10): the General Dashboard's main view becomes editable 
 - Step 9, documentation (2026-12-14): COMPONENT_SPECS §21.4 describes the header, tiles, live visuals, organic shapes and editing (§21.2 was updated in step 2); CHANGELOG entries. Waiting for the user's check of the whole dashboard.
 - User check (2026-12-14): header, organic shapes and the music tile with real Spotify approved ("hasta aquí todo bien"). Possible later: a fixed image of the user's choice for the header instead of the wallpaper (not planned; to discuss when the user asks).
 
+## P5-025 — Launcher Redesign
+
+- **Status:** IN_PROGRESS
+- **Priority:** HIGH
+- **Dependencies:** P5-012 (comes out of its launcher pass)
+
+**Description:**
+
+User request (2026-12-14), after comparing with their rofi launcher (wallpaper half, mode buttons, window mode): a launcher that does more and can sit where the user chooses.
+
+**Steps (each committed on its own once its checks pass):**
+
+1. Mode buttons under the search field: Applications, Windows, Calculator, Files, Clipboard, Commands; a click (or Ctrl+Tab / Ctrl+Shift+Tab) switches mode by changing the prefix and keeps what was typed; the current one is marked. Pure logic in `launcherLogic.js` with unit tests.
+2. Windows mode ("w "): the open windows (WindowService), searched by title and application; Enter focuses the chosen one and closes the launcher.
+3. Favourites and recent applications: with nothing typed, a row of large icons above the list, the favourite applications (`favorites.apps`) then the last launched ones (usage, local); click or keyboard to launch.
+4. Position chosen in Settings → Launcher: centred (as now), out of the bottom bar or out of the left bar, growing from the bar like the widget panels and the dashboard.
+5. Documentation (COMPONENT_SPECS §19, changelog) and the user's check.
+
+**Acceptance criteria:**
+
+- [ ] Modes reachable by pointer and keyboard without remembering prefixes; prefixes still work.
+- [ ] Windows mode lists and focuses real windows.
+- [ ] Favourites and recent applications shown before typing; nothing new is collected beyond the existing local usage counts.
+- [ ] The three positions work on every monitor, with the panel motion and reduced motion respected.
+- [ ] User check.
+
+**Validation:**
+
+- Unit tests for the logic; nested runs with captures; user check.
+
+**Evidence:**
+
+- Steps 1-3 (2026-12-14): `launcherLogic` `MODES`, `modeOf`, `queryOf`, `switchText`, `cycleMode`, `windowQuery`, `searchWindows`, `quickApps` and `applicationLogic.recentIds` (unit tests); `ApplicationService.recent`. Mode buttons under the field (current one marked; Ctrl+Tab / Ctrl+Shift+Tab), windows mode "w " (WindowService; Enter focuses), quick row with favourites then recent applications before typing (click, Ctrl+1..9). Nested captures of the quick row and of the windows mode with two test windows; focusing a window from it not exercised by hand. Full `check.sh`: 81 passed.
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING

@@ -51,6 +51,12 @@ function sortByUsage(apps, usage) {
         || a.id.localeCompare(b.id));
 }
 
+// Application ids by when they were last launched, newest first.
+function recentIds(usage) {
+    const u = usage ?? {};
+    return Object.keys(u).filter(id => (u[id]?.last ?? 0) > 0).sort((a, b) => u[b].last - u[a].last || a.localeCompare(b));
+}
+
 // Settings applications (desktop category "Settings"), by name.
 function settingsApps(apps) {
     return apps.filter(a => a.settings).sort((a, b) => a.match.name.localeCompare(b.match.name) || a.id.localeCompare(b.id));

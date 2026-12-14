@@ -12,6 +12,7 @@ import "applicationLogic.js" as Logic
 // launching.
 //
 //   - apps: [{ id, name, description, icon, terminal }], most used first.
+//   - recent: application ids, last launched first.
 //   - search(query): the matching ones, best match first.
 //   - iconSource(icon): image URL, "" when there is none.
 //   - applicationIcon(name): image URL of the application whose desktop entry best
@@ -41,6 +42,9 @@ Singleton {
     readonly property string terminal: d.terminal
 
     readonly property var apps: Logic.sortByUsage(d.snapshots, d.usage)
+    // Application ids by when they were last launched, newest first (the
+    // same local usage counts; empty while they are off).
+    readonly property var recent: root.usageEnabled ? Logic.recentIds(d.usage) : []
     // Installed system settings applications (desktop category "Settings"),
     // by name: the Control Center opens them (COMPONENT_SPECS.md §21.8).
     readonly property var settingsApps: Logic.settingsApps(d.snapshots)

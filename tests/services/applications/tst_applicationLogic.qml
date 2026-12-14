@@ -93,4 +93,9 @@ TestCase {
         compare(Logic.launchCommand(["a"], true, "").error, "launcher.error.terminal");
         compare(Logic.launchCommand([], false, "").error, "launcher.error.command");
     }
+
+    function test_recentIds() {
+        compare(Logic.recentIds({ a: { count: 3, last: 10 }, b: { count: 1, last: 30 }, c: { count: 2, last: 0 } }), ["b", "a"]);
+        compare(Logic.recentIds(undefined), []);
+    }
 }
