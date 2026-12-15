@@ -50,10 +50,30 @@ function toggles(state) {
         { id: "bluetooth", icon: btOn ? "bluetooth" : "bluetooth-off", key: "bluetooth.title", on: btOn,
           available: bt.present === true && bt.blocked !== true },
         { id: "dnd", icon: s.dnd === true ? "bell-off" : "bell", key: "dnd.title", on: s.dnd === true, available: true },
-        { id: "keepAwake", icon: awake.active === true ? "coffee" : "coffee-off", key: "dashboard.tile.keepAwake",
+        { id: "keepAwake", icon: awake.active === true ? "coffee" : "coffee-off", key: "control.toggle.keepAwake",
           on: awake.available === true && awake.active === true, available: awake.available === true },
         { id: "mic", icon: micMuted ? "mic-muted" : "mic", key: "control.toggle.micMuted", on: micMuted,
           available: mic.present === true },
         { id: "game", icon: "gamepad", key: "control.toggle.game", on: game, available: true }
     ];
+}
+
+// Sections of mao-shell's settings the Control Center opens directly
+// (P5-026), with their icons. A separate button opens Settings where it
+// was left.
+const SETTINGS_SHORTCUTS = [
+    { section: "bars", icon: "dashboard" },
+    { section: "wallpaper", icon: "image" },
+    { section: "animations", icon: "gauge" },
+    { section: "icons", icon: "edit" },
+    { section: "shortcuts", icon: "keyboard" },
+    { section: "notifications", icon: "bell" }
+];
+
+// What a block uses, shown after its title (P5-026): the backend's name
+// while its service is ready, else "".
+function backend(kind, ready) {
+    if (ready !== true)
+        return "";
+    return ({ audio: "PipeWire", bluetooth: "BlueZ", network: "NetworkManager" })[kind] ?? "";
 }

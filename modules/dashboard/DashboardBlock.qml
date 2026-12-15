@@ -14,13 +14,16 @@ import qs.services.theme
 //
 // Properties: icon, title, clickable (default true), showHeader (default
 // true; without it the content starts at the top), size and screen (as a
-// tile, set by GeneralView), backdrop (a picture under the content). Given a height, content
+// tile, set by GeneralView), backdrop (a picture under the content), note
+// (muted, after the title). Given a height, content
 // that does not fit is cut at the card's padding.
 Item {
     id: root
 
     property string icon: ""
     property string title: ""
+    // A muted note after the title, such as what a block uses (P5-026).
+    property string note: ""
     property bool clickable: true
     property bool showHeader: true
     // As a tile of the main view (P5-024): its size ("small", "wide" or
@@ -138,6 +141,15 @@ Item {
         TextLabel {
             anchors.verticalCenter: parent.verticalCenter
             text: root.title
+            size: "sm"
+            tone: "muted"
+        }
+
+        TextLabel {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.note !== ""
+            opacity: 0.7
+            text: `· ${root.note}`
             size: "sm"
             tone: "muted"
         }

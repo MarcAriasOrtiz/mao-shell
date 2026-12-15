@@ -866,7 +866,8 @@ User request (2026-12-15): the Control Center is the place to change things quic
 
 **Evidence:**
 
-- (none yet)
+- Step 1 (2026-12-15, 7a228ff): `QuickToggles.qml` (six TileButtons, six per row or three when narrow), `controlLogic.toggles` (unit tests); the Wi-Fi and Bluetooth switches moved out of their blocks into the row. Nested capture with every fake: Wi-Fi and Bluetooth on, the rest off.
+- Steps 2-6 (2026-12-15): `DevicePicker.qml` (current device; with more than one, a click unfolds the list to choose, AudioService.setDefault); settings shortcuts (`controlLogic.SETTINGS_SHORTCUTS`: bars, wallpaper, animations, icons, shortcuts, notifications, tested against settingsLogic's sections) plus an "All settings" button; settings applications as icons (`SettingsApp.compact`, the hovered one named beside the title); session actions row (TileRow, SessionService; dry run in nested sessions); `DashboardBlock.note` with `controlLogic.backend` (PipeWire, BlueZ, NetworkManager while the service is ready). Nested capture with every fake; unit tests 581 passed, qmllint clean. Waiting for the user's check by hand (toggles, device choice, shortcuts).
 
 ## P5-021 — Phase 5 Review and Completion
 

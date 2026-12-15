@@ -13,6 +13,7 @@ import qs.services.bluetooth
 import qs.services.config
 import qs.services.network
 import qs.services.panels
+import qs.services.session
 import qs.services.system
 import qs.services.theme
 import "controlLogic.js" as Logic
@@ -22,7 +23,7 @@ import "../../services/system/powerLogic.js" as Power
 
 // The Control Center (COMPONENT_SPECS.md §21.5–21.8): the second view of the
 // General Dashboard's panel. Network, audio, Bluetooth, display and system
-// blocks; a click on a block's free space opens its detail as a subpanel,
+// blocks under a row of quick toggles (P5-026); a click on a block's free space opens its detail as a subpanel,
 // while its own controls act in place. Brightness and battery appear only
 // when the hardware has them; the settings applications are the installed
 // ones. Everything comes from the services.
@@ -157,6 +158,7 @@ Flickable {
                     height: implicitHeight
                     icon: Audio.outputIcon(AudioService.sink)
                     title: TranslationService.tr("control.audio")
+                    note: Logic.backend("audio", AudioService.status === "ready")
                     onClicked: PanelService.openSubpanel("audio")
 
                     Column {
@@ -171,13 +173,12 @@ Flickable {
                             text: TranslationService.tr("audio.unavailable")
                         }
 
-                        TextLabel {
+                        DevicePicker {
                             visible: AudioService.sink !== null
                             width: parent.width
-                            elide: Text.ElideRight
-                            size: "sm"
-                            tone: "muted"
-                            text: AudioService.sink?.description ?? ""
+                            kind: "sink"
+                            devices: AudioService.sinks
+                            current: AudioService.sink
                         }
 
                         Level {
@@ -192,13 +193,12 @@ Flickable {
                             onRequested: value => AudioService.setVolume("sink", value)
                         }
 
-                        TextLabel {
+                        DevicePicker {
                             visible: AudioService.source !== null
                             width: parent.width
-                            elide: Text.ElideRight
-                            size: "sm"
-                            tone: "muted"
-                            text: AudioService.source?.description ?? ""
+                            kind: "source"
+                            devices: AudioService.sources
+                            current: AudioService.source
                         }
 
                         Level {
@@ -260,6 +260,7 @@ Flickable {
                     height: implicitHeight
                     icon: NetworkText.icon(NetworkService.primary, NetworkService.wifi)
                     title: TranslationService.tr("network.title")
+                    note: Logic.backend("network", NetworkService.status === "ready")
                     onClicked: PanelService.openSubpanel("network")
 
                     Column {
@@ -332,6 +333,7 @@ Flickable {
                     height: implicitHeight
                     icon: BluetoothService.adapter?.enabled ? "bluetooth" : "bluetooth-off"
                     title: TranslationService.tr("bluetooth.title")
+                    note: Logic.backend("bluetooth", BluetoothService.status === "ready")
                     onClicked: PanelService.openSubpanel("bluetooth")
 
                     Column {
@@ -438,24 +440,87 @@ Flickable {
                     }
                 }
 
-                // mao-shell's own settings live in mao-shell (§21.8).
-                ActionButton {
-                    text: TranslationService.tr("control.maoSettings")
-                    onClicked: {
-                        SettingsService.openSection("", "");
-                        PanelService.close("dashboard");
+                // mao-shell's own settings live in mao-shell (§21.8): a
+                // button per section opened most (P5-026).
+                Column {
+                    width: parent.width
+                    spacing: ThemeService.spacingSm
+
+                    Item {
+                        width: parent.width
+                        height: Math.max(settingsLabel.implicitHeight, allSettings.height)
+
+                        TextLabel {
+                            id: settingsLabel
+
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: "sm"
+                            tone: "muted"
+                            text: TranslationService.tr("control.maoSettings")
+                        }
+
+                        // Settings where it was left.
+                        ActionButton {
+                            id: allSettings
+
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: TranslationService.tr("control.allSettings")
+                            onClicked: {
+                                SettingsService.openSection("", "");
+                                PanelService.close("dashboard");
+                            }
+                        }
+                    }
+
+                    Grid {
+                        id: shortcuts
+
+                        readonly property real minimum: Math.round(ThemeService.textSize * 6.5)
+
+                        width: parent.width
+                        columns: Math.max(1, Math.min(Logic.SETTINGS_SHORTCUTS.length,
+                            Math.floor((width + spacing) / (minimum + spacing))))
+                        spacing: ThemeService.spacingSm
+
+                        Repeater {
+                            model: Logic.SETTINGS_SHORTCUTS
+
+                            TileButton {
+                                required property var modelData
+
+                                width: (shortcuts.width - shortcuts.spacing * (shortcuts.columns - 1)) / shortcuts.columns
+                                height: Math.round(ThemeService.textSize * 4)
+                                icon: modelData.icon
+                                text: TranslationService.tr(`settings.section.${modelData.section}`)
+                                onClicked: {
+                                    SettingsService.openSection(modelData.section, "");
+                                    PanelService.close("dashboard");
+                                }
+                            }
+                        }
                     }
                 }
 
+                // The installed settings applications as icons; the one
+                // under the pointer or focused is named beside the title.
                 Column {
+                    id: apps
+
+                    property string hoveredName: ""
+
                     visible: root.settingsApps.length > 0
                     width: parent.width
                     spacing: ThemeService.spacingSm
 
                     TextLabel {
+                        width: parent.width
+                        elide: Text.ElideRight
                         size: "sm"
                         tone: "muted"
-                        text: TranslationService.tr("control.settingsApps")
+                        text: apps.hoveredName === "" ? TranslationService.tr("control.settingsApps")
+                            : `${TranslationService.tr("control.settingsApps")} · ${apps.hoveredName}`
                     }
 
                     Flow {
@@ -469,8 +534,31 @@ Flickable {
                                 required property var modelData
 
                                 app: modelData
+                                compact: true
+                                onHoveredChanged: {
+                                    if (hovered)
+                                        apps.hoveredName = modelData.name ?? "";
+                                    else if (apps.hoveredName === (modelData.name ?? ""))
+                                        apps.hoveredName = "";
+                                }
                             }
                         }
+                    }
+                }
+
+                // The session actions, without opening the power menu.
+                // Those that ask first do so over the panel
+                // (SessionService.request); suspend closes it first.
+                TileRow {
+                    width: parent.width
+                    height: Math.round(ThemeService.textSize * 4)
+                    enabled: SessionService.busy === ""
+                    model: SessionService.actions.filter(a => a.available)
+                        .map(a => ({ id: a.name, icon: a.icon, text: TranslationService.tr(`session.${a.name}`) }))
+                    onActivated: id => {
+                        if (id === "suspend")
+                            PanelService.close("dashboard");
+                        SessionService.request(id);
                     }
                 }
             }

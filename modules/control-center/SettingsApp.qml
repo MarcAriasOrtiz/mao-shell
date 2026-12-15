@@ -9,7 +9,7 @@ import qs.services.panels
 import qs.services.theme
 
 // One installed settings application (COMPONENT_SPECS.md §21.8): its icon and
-// name. A click (or Enter/Space when focused) launches it through
+// name (or only the icon, `compact`). A click (or Enter/Space when focused) launches it through
 // ApplicationService and closes the panel.
 //
 // Properties: app (an ApplicationService snapshot).
@@ -17,6 +17,9 @@ Item {
     id: root
 
     property var app: null
+    // Only the icon, larger (P5-026); the name stays its accessible name.
+    property bool compact: false
+    readonly property bool hovered: pointer.containsMouse || root.activeFocus
     readonly property string imageSource: ApplicationService.iconSource(root.app?.icon ?? "")
 
     function launch() {
@@ -27,7 +30,7 @@ Item {
     }
 
     implicitWidth: row.width + 2 * ThemeService.spacingMd
-    implicitHeight: Math.max(icon.height, name.height) + 2 * ThemeService.spacingSm
+    implicitHeight: (root.compact ? icon.height : Math.max(icon.height, name.height)) + 2 * ThemeService.spacingSm
     width: implicitWidth
     height: implicitHeight
     activeFocusOnTab: true
@@ -67,7 +70,7 @@ Item {
             id: icon
 
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.round(ThemeService.textSize * 1.5)
+            width: Math.round(ThemeService.textSize * (root.compact ? 2 : 1.5))
             height: width
 
             Image {
@@ -93,6 +96,7 @@ Item {
             id: name
 
             anchors.verticalCenter: parent.verticalCenter
+            visible: !root.compact
             size: "sm"
             text: root.app?.name ?? ""
         }

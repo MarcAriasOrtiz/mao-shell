@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../../modules/control-center/controlLogic.js" as Logic
+import "../../../services/config/settingsLogic.js" as Settings
 
 TestCase {
     name: "ControlLogic"
@@ -45,5 +46,19 @@ TestCase {
         compare(off[1].icon, "bluetooth-off");
         compare(off[4].on, false);
         compare(off[5].on, false);
+    }
+
+    function test_settingsShortcuts() {
+        for (const s of Logic.SETTINGS_SHORTCUTS)
+            verify(Settings.section(s.section) !== null, s.section);
+        compare(Logic.SETTINGS_SHORTCUTS.length, 6);
+    }
+
+    function test_backend() {
+        compare(Logic.backend("audio", true), "PipeWire");
+        compare(Logic.backend("bluetooth", true), "BlueZ");
+        compare(Logic.backend("network", true), "NetworkManager");
+        compare(Logic.backend("audio", false), "");
+        compare(Logic.backend("other", true), "");
     }
 }
