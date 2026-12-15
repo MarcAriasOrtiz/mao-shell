@@ -156,4 +156,18 @@ TestCase {
         verify(text.endsWith("\n"));
         compare(Logic.parse(text).value, user);
     }
+
+    function test_dashboardPages() {
+        compare(Logic.dashboardPages({ version: 2 }), { version: 2 });
+        compare(Logic.dashboardPages({ dashboard: { width: 800 } }), { dashboard: { width: 800 } });
+        const tiles = [{ type: "clock", w: 2, h: 1 }];
+        compare(Logic.dashboardPages({ dashboard: { tiles: tiles, header: false, width: 800 } }),
+            { dashboard: { pages: [{ id: "general", tiles: tiles, header: false }], width: 800 } });
+        compare(Logic.dashboardPages({ dashboard: { header: true } }), { dashboard: { pages: [{ id: "general", header: true }] } });
+        const kept = [{ id: "general" }, { id: "page-1" }];
+        compare(Logic.dashboardPages({ dashboard: { tiles: tiles, pages: kept } }), { dashboard: { pages: kept } });
+        const user = { dashboard: { tiles: tiles } };
+        Logic.dashboardPages(user);
+        compare(user, { dashboard: { tiles: tiles } });
+    }
 }

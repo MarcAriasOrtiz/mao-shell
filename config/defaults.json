@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "language": "auto",
   "accessibility": {
     "reducedMotion": false,
@@ -137,21 +137,42 @@
     "terminal": "auto"
   },
   "dashboard": {
-    "tiles": [
-      { "type": "clock", "w": 2, "h": 1 },
-      { "type": "weather", "w": 2, "h": 1 },
-      { "type": "calendar", "w": 2, "h": 2 },
-      { "type": "performance", "w": 2, "h": 1 },
-      { "type": "network", "w": 2, "h": 1 },
-      { "type": "actions", "w": 2, "h": 1 },
-      { "type": "devices", "w": 2, "h": 1 },
-      { "type": "files", "w": 2, "h": 1 },
-      { "type": "workspaces", "w": 2, "h": 1 }
+    "pages": [
+      {
+        "id": "general",
+        "name": "",
+        "icon": "",
+        "header": true,
+        "tiles": [
+          { "type": "clock", "w": 2, "h": 1 },
+          { "type": "weather", "w": 2, "h": 1 },
+          { "type": "calendar", "w": 2, "h": 2 },
+          { "type": "performance", "w": 2, "h": 1 },
+          { "type": "network", "w": 2, "h": 1 },
+          { "type": "actions", "w": 2, "h": 1 },
+          { "type": "devices", "w": 2, "h": 1 },
+          { "type": "files", "w": 2, "h": 1 },
+          { "type": "workspaces", "w": 2, "h": 1 }
+        ]
+      },
+      {
+        "id": "control",
+        "name": "",
+        "icon": "",
+        "header": false,
+        "tiles": [
+          { "type": "audio", "w": 2, "h": 2, "options": { "view": "sliders" } },
+          { "type": "network", "w": 2, "h": 1 },
+          { "type": "bluetooth", "w": 2, "h": 1 },
+          { "type": "dnd", "w": 1, "h": 1 },
+          { "type": "keepAwake", "w": 1, "h": 1 },
+          { "type": "power", "w": 4, "h": 1 }
+        ]
+      }
     ],
     "width": 0,
     "height": 0,
-    "background": "filled",
-    "header": true
+    "background": "filled"
   },
   "launcher": {
     "widthPercent": 45,

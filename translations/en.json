@@ -377,6 +377,7 @@
   "dashboard.workspaces.none": "No applications open",
   "dashboard.favorites.none": "Choose your favourites in Settings → Favourite applications",
   "dashboard.general": "General",
+  "dashboard.page.untitled": "Untitled page",
   "dashboard.resize": "Resize the panel",
   "dashboard.performance": "Performance",
   "dashboard.actions": "Quick actions",

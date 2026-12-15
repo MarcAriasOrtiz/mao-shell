@@ -1,5 +1,7 @@
 .pragma library
 
+.import "../../components/icons/iconLogic.js" as Icons
+
 // Pure logic of the General Dashboard (COMPONENT_SPECS.md §21.4).
 
 // Quick actions in display order. Each is offered only when its integration
@@ -36,7 +38,7 @@ function address(primary) {
 //
 // The main view is a grid of tiles. A tile is { type, w, h }: its width and
 // height in grid cells, one of the sizes its type has a design for. Each type appears at
-// most once. The layout is saved as `dashboard.tiles` (ConfigService);
+// most once. The layout is saved in its page of `dashboard.pages` (ConfigService);
 // anything invalid there is dropped or corrected here. Layouts saved with a
 // size name (small 1×1, wide 2×1, large 2×2) are converted.
 
@@ -126,6 +128,149 @@ const DEFAULT_TILES = [
     { type: "workspaces", w: 2, h: 1 }
 ];
 
+// The Control page's layout before the user changes anything (P5-026).
+const DEFAULT_CONTROL_TILES = [
+    { type: "audio", w: 2, h: 2, options: { view: "sliders" } },
+    { type: "network", w: 2, h: 1 },
+    { type: "bluetooth", w: 2, h: 1 },
+    { type: "dnd", w: 1, h: 1 },
+    { type: "keepAwake", w: 1, h: 1 },
+    { type: "power", w: 4, h: 1 }
+];
+
+// Pages of the dashboard (P5-026): General and Control are built in, can be
+// renamed, get another icon and other tiles, but not be deleted; the user's
+// own pages can. A page: { id, name, icon, header, tiles }; name "" is the
+// built-in name (translated), icon "" the default one.
+const BUILT_IN_PAGES = {
+    general: { icon: "dashboard", header: true, tiles: DEFAULT_TILES },
+    control: { icon: "settings", header: false, tiles: DEFAULT_CONTROL_TILES }
+};
+const PAGE_ICON = "dashboard";
+const PAGE_NAME_MAX = 40;
+const PAGES_MAX = 12;
+
+function isBuiltInPage(id) {
+    return Object.prototype.hasOwnProperty.call(BUILT_IN_PAGES, id);
+}
+
+function copyTiles(list) {
+    return list.map(t => {
+        const tile = { type: t.type, w: t.w, h: t.h };
+        if (t.options)
+            tile.options = Object.assign({}, t.options);
+        return tile;
+    });
+}
+
+function defaultPages() {
+    return Object.keys(BUILT_IN_PAGES).map(id => ({
+        id: id, name: "", icon: "", header: BUILT_IN_PAGES[id].header, tiles: copyTiles(BUILT_IN_PAGES[id].tiles)
+    }));
+}
+
+// The saved pages made safe: valid ids (lower-case letters, digits and "-",
+// each once), names cut to PAGE_NAME_MAX, known icons only, at most
+// PAGES_MAX; the built-in pages always there (a missing one comes back at
+// its place with its default tiles). A value that is not an array gives the
+// default pages. A built-in page without a tiles array gets its default
+// tiles; the user's own page an empty one.
+function normalizePages(list) {
+    if (!Array.isArray(list))
+        return defaultPages();
+    const out = [];
+    const seen = {};
+    for (const item of list) {
+        const id = String(item?.id ?? "");
+        if (!/^[a-z0-9-]{1,24}$/.test(id) || seen[id])
+            continue;
+        if (out.length >= PAGES_MAX && !isBuiltInPage(id))
+            continue;
+        seen[id] = true;
+        const builtIn = BUILT_IN_PAGES[id];
+        const tiles = Array.isArray(item.tiles) ? normalizeTiles(item.tiles) : builtIn ? copyTiles(builtIn.tiles) : [];
+        out.push({
+            id: id,
+            name: String(item.name ?? "").trim().slice(0, PAGE_NAME_MAX),
+            icon: Icons.isName(item.icon) ? item.icon : "",
+            header: typeof item.header === "boolean" ? item.header : (builtIn?.header ?? false),
+            tiles: tiles
+        });
+    }
+    const ids = Object.keys(BUILT_IN_PAGES);
+    ids.forEach((id, index) => {
+        if (seen[id])
+            return;
+        const page = defaultPages()[index];
+        out.splice(Math.min(index, out.length), 0, page);
+    });
+    return out;
+}
+
+// The icon a page shows: its own, else its default.
+function pageIcon(page) {
+    if (Icons.isName(page?.icon))
+        return page.icon;
+    return BUILT_IN_PAGES[page?.id]?.icon ?? PAGE_ICON;
+}
+
+// What a page is called: { text } when the user named it, else { key }, the
+// translation key of the built-in name ("dashboard.page.untitled" for an
+// own page without a name).
+function pageTitle(page) {
+    const name = String(page?.name ?? "").trim();
+    if (name !== "")
+        return { text: name, key: "" };
+    if (page?.id === "general")
+        return { text: "", key: "dashboard.general" };
+    if (page?.id === "control")
+        return { text: "", key: "control.title" };
+    return { text: "", key: "dashboard.page.untitled" };
+}
+
+// The first free id "page-<n>".
+function newPageId(pages) {
+    const used = {};
+    for (const p of pages ?? [])
+        used[p.id] = true;
+    let n = 1;
+    while (used[`page-${n}`])
+        n++;
+    return `page-${n}`;
+}
+
+// The pages with a new empty one at the end: { pages, id }; id "" (and the
+// pages unchanged) when there are already PAGES_MAX.
+function addPage(pages, name, icon) {
+    const list = normalizePages(pages);
+    if (list.length >= PAGES_MAX)
+        return { pages: list, id: "" };
+    const id = newPageId(list);
+    list.push({ id: id, name: String(name ?? "").trim().slice(0, PAGE_NAME_MAX), icon: Icons.isName(icon) ? icon : "", header: false, tiles: [] });
+    return { pages: list, id: id };
+}
+
+// The pages without an own page (built-in ones stay).
+function removePage(pages, id) {
+    const list = normalizePages(pages);
+    return isBuiltInPage(id) ? list : list.filter(p => p.id !== id);
+}
+
+// The pages with some fields of one changed: { name?, icon?, header?, tiles? }.
+function updatePage(pages, id, changes) {
+    return normalizePages(normalizePages(pages).map(p => p.id === id ? Object.assign({}, p, changes ?? {}) : p));
+}
+
+// The pages with one moved from index `from` to index `to`.
+function movePage(pages, from, to) {
+    const list = normalizePages(pages);
+    if (from < 0 || from >= list.length || to < 0 || to >= list.length || from === to)
+        return list;
+    const [page] = list.splice(from, 1);
+    list.splice(to, 0, page);
+    return list;
+}
+
 function tileTypes() {
     return Object.keys(TILE_TYPES);
 }
@@ -214,12 +359,6 @@ function isCommonOption(key) {
 // is "transparent".
 function panelBackground(value) {
     return value === "transparent" ? "transparent" : "filled";
-}
-
-// Whether the header (the wallpaper, clock, greeting and weather above the
-// tiles) is shown: on unless turned off.
-function headerShown(value) {
-    return value !== false;
 }
 
 // The part of the day a greeting is for, from the hour (0-23): "morning"

@@ -13,7 +13,8 @@ import qs.services.theme
 import "dashboardLogic.js" as Logic
 
 // The General Dashboard's main view (COMPONENT_SPECS.md §21.4, P5-024): a grid
-// of tiles from `dashboard.tiles` (dashboardLogic.normalizeTiles), packed in
+// of tiles from its page in `dashboard.pages` (dashboardLogic.normalizePages;
+// every page of the dashboard is one of these, P5-026), packed in
 // as many columns as its width allows (dashboardLogic.pack) and scrolled when
 // they do not fit. Each tile is small (1×1 cells), wide (2×1) or large (2×2)
 // and draws itself for its size; a click on one opens its detail as a
@@ -35,7 +36,11 @@ Flickable {
     readonly property real cellWidth: (root.width - (root.columns - 1) * root.gap) / root.columns
     readonly property real rowHeight: Math.round(ThemeService.textSize * 9)
     // The saved layout, and the one shown (what is available).
-    readonly property var saved: Logic.normalizeTiles(ConfigService.values.dashboard?.tiles)
+    // The page shown (P5-026): set by the panel.
+    property string pageId: "general"
+    readonly property var pages: Logic.normalizePages(ConfigService.values.dashboard?.pages)
+    readonly property var page: root.pages.find(p => p.id === root.pageId) ?? null
+    readonly property var saved: root.page?.tiles ?? []
     readonly property var tiles: root.saved.filter(t => t.type !== "workspaces" || HyprlandService.available)
 
     property bool editing: false
@@ -71,7 +76,7 @@ Flickable {
         onTriggered: root.shapePhase = (root.shapePhase + 2 * Math.PI * interval / 24000) % (2 * Math.PI)
     }
 
-    readonly property bool headerShown: Logic.headerShown(ConfigService.values.dashboard?.header)
+    readonly property bool headerShown: root.page?.header ?? false
     // Where the toolbar and the rest start: below the header when it is shown.
     // Out of editing the toolbar (the pencil alone) sits on the header.
     readonly property real headerBottom: root.headerShown ? header.height + ThemeService.spacingMd : 0
@@ -95,9 +100,14 @@ Flickable {
     // without Hyprland) at the end.
     function save(list) {
         const hidden = root.saved.filter(t => !root.tiles.some(s => s.type === t.type));
-        const error = ConfigService.set("dashboard.tiles", list.concat(hidden));
+        root.savePage({ tiles: list.concat(hidden) }, "layout");
+    }
+
+    // Saves some fields of this page ({ tiles?, header? }).
+    function savePage(changes: var, what: string) {
+        const error = ConfigService.set("dashboard.pages", Logic.updatePage(root.pages, root.pageId, changes));
         if (error !== "")
-            console.warn(log, `layout not saved: ${error}`);
+            console.warn(log, `${what} not saved: ${error}`);
     }
 
     function indexOf(type: string): int {
@@ -235,11 +245,7 @@ Flickable {
             ActionButton {
                 visible: root.editing
                 text: TranslationService.tr(`dashboard.edit.header.${root.headerShown ? "on" : "off"}`)
-                onClicked: {
-                    const error = ConfigService.set("dashboard.header", !root.headerShown);
-                    if (error !== "")
-                        console.warn(log, `header not saved: ${error}`);
-                }
+                onClicked: root.savePage({ header: !root.headerShown }, "header")
             }
 
             // The panel's tile background, for every tile left on "auto".

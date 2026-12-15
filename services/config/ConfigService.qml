@@ -16,7 +16,7 @@ Singleton {
 
     // Version of the configuration format this code understands. Must match
     // "version" in config/defaults.json.
-    readonly property int currentVersion: 2
+    readonly property int currentVersion: 3
 
     // Merged configuration: defaults with valid user overrides applied.
     // Empty object until the defaults are loaded.
@@ -83,7 +83,8 @@ Singleton {
 
     // Migrations from one format version to the next: { 1: user => user }.
     // 1 -> 2: bar widget options become shared groups (widgetRegistry.js).
-    readonly property var migrations: ({ 1: Registry.liftOptions })
+    // 2 -> 3: the dashboard's tiles and header move into its General page.
+    readonly property var migrations: ({ 1: Registry.liftOptions, 2: Logic.dashboardPages })
 
     QtObject {
         id: d

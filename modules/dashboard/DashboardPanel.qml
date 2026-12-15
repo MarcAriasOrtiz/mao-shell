@@ -22,7 +22,8 @@ import "dashboardLogic.js" as Logic
 // monitor allows; open subpanels widen the panel.
 //
 // Properties:
-//   views:     [{ name, icon, text, component }], in sidebar order.
+//   views:     [{ name, icon, text, component, page? }], in sidebar order;
+//              `page` is given to the view's `pageId` (P5-026).
 //   subpanels: { <name>: { title, component } }.
 //   edge:      the bar it hangs from (set by PanelHost).
 // Views already visited stay loaded while the panel is open, so they keep
@@ -298,6 +299,13 @@ Item {
                 active: view.visited
                 visible: view.current
                 sourceComponent: view.modelData.component
+                // A page of tiles (P5-026) learns which one it is.
+                Binding {
+                    target: view.item
+                    property: "pageId"
+                    value: view.modelData.page ?? ""
+                    when: view.modelData.page !== undefined && view.status === Loader.Ready
+                }
             }
         }
     }

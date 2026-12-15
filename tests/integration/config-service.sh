@@ -27,7 +27,7 @@ section "set"
 expect "set valid value" "$(ipc_config set accessibility.reducedMotion true)" "ok"
 expect "value applied" "$(ipc_config get accessibility.reducedMotion)" "true"
 wait_for "file written" test -s "$cfg"
-expect "file contains only the override" "$(jq -c . "$cfg")" '{"accessibility":{"reducedMotion":true},"version":2}'
+expect "file contains only the override" "$(jq -c . "$cfg")" '{"accessibility":{"reducedMotion":true},"version":3}'
 expect "unknown setting rejected" "$(ipc_config set nope 1)" 'error: unknown setting "nope"'
 expect "wrong type rejected" "$(ipc_config set accessibility.highContrast '"yes"')" 'error: "accessibility.highContrast" expects boolean, got string'
 expect "group rejected" "$(ipc_config set accessibility '{}')" 'error: "accessibility" is a group, set its settings individually'
@@ -49,12 +49,19 @@ expect "unknown key does not degrade" "$(ipc_config status)" "ready"
 expect "set keeps unknown keys" "$(ipc_config set accessibility.reducedMotion true)" "ok"
 wait_for "unknown key kept in file" bash -c "jq -e '.extra == 1 and .accessibility.reducedMotion == true' '$cfg'"
 
-section "migration 1 -> 2"
+section "migration 1 -> 3"
 printf '{ "version": 1, "bars": { "top": { "widgets": [{ "type": "clock", "id": "c", "settings": { "format": "hh:mm" } }] } } }\n' >"$cfg"
 wait_for "widget option lifted" get_is clock.format '"hh:mm"'
 expect "migrated file written on the next change" "$(ipc_config set accessibility.highContrast true)" "ok"
-wait_for "file migrated" bash -c "jq -e '.version == 2 and .clock.format == \"hh:mm\" and (.bars.top.widgets[0] | has(\"settings\") | not)' '$cfg'"
+wait_for "file migrated" bash -c "jq -e '.version == 3 and .clock.format == \"hh:mm\" and (.bars.top.widgets[0] | has(\"settings\") | not)' '$cfg'"
 expect "version 1 kept as a backup" "$(jq -c .version "$cfg.v1.bak")" "1"
+
+section "migration 2 -> 3"
+printf '{ "version": 2, "dashboard": { "tiles": [{ "type": "clock", "w": 1, "h": 1 }], "header": false, "width": 800 } }\n' >"$cfg"
+wait_for "dashboard tiles read from the General page" get_is dashboard.pages '[{"id":"general","tiles":[{"type":"clock","w":1,"h":1}],"header":false}]'
+expect "migrated file written on the next change" "$(ipc_config set accessibility.highContrast true)" "ok"
+wait_for "file migrated" bash -c "jq -e '.version == 3 and .dashboard.pages[0].id == \"general\" and .dashboard.width == 800 and (.dashboard | has(\"tiles\") or has(\"header\") | not)' '$cfg'"
+expect "version 2 kept as a backup" "$(jq -c .version "$cfg.v2.bak")" "2"
 
 section "invalid values"
 printf '{ "version": 1, "accessibility": { "reducedMotion": "on", "highContrast": true } }\n' >"$cfg"

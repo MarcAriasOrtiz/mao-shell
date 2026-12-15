@@ -151,9 +151,6 @@ TestCase {
     }
 
     function test_header() {
-        verify(Logic.headerShown(undefined));
-        verify(Logic.headerShown(true));
-        verify(!Logic.headerShown(false));
         compare(Logic.greetingPeriod(0), "night");
         compare(Logic.greetingPeriod(4), "night");
         compare(Logic.greetingPeriod(5), "morning");
@@ -200,6 +197,63 @@ TestCase {
         // Resizing keeps the options.
         compare(Logic.resizeTile(changed, 0, 1, 1)[0], { type: "audio", w: 1, h: 1, options: { view: "ring" } });
     }
+
+    function test_normalizePages() {
+        const def = Logic.normalizePages(undefined);
+        compare(def.map(p => p.id), ["general", "control"]);
+        compare(def[0].header, true);
+        compare(def[1].header, false);
+        compare(def[0].tiles, Logic.defaultTiles());
+        compare(def[1].tiles[0], { type: "audio", w: 2, h: 2, options: { view: "sliders" } });
+        // Only General saved (after the v3 migration): Control comes back.
+        const only = Logic.normalizePages([{ id: "general", tiles: [{ type: "clock", w: 1, h: 1 }], header: false }]);
+        compare(only.map(p => p.id), ["general", "control"]);
+        compare(only[0].tiles, [{ type: "clock", w: 1, h: 1 }]);
+        compare(only[0].header, false);
+        // Own pages, bad ids, duplicates, long names, unknown icons.
+        const mixed = Logic.normalizePages([{ id: "page-1", name: "  Música  ", icon: "music" }, { id: "Bad Id" },
+            { id: "page-1" }, { id: "control", name: "x".repeat(60), icon: "nope", tiles: [] }]);
+        compare(mixed.map(p => p.id), ["general", "page-1", "control"]);
+        compare(mixed[1], { id: "page-1", name: "Música", icon: "music", header: false, tiles: [] });
+        compare(mixed[2].name.length, 40);
+        compare(mixed[2].icon, "");
+        compare(mixed[2].tiles, []);
+    }
+
+    function test_pageIconAndTitle() {
+        compare(Logic.pageIcon({ id: "general" }), "dashboard");
+        compare(Logic.pageIcon({ id: "control" }), "settings");
+        compare(Logic.pageIcon({ id: "page-1" }), "dashboard");
+        compare(Logic.pageIcon({ id: "control", icon: "music" }), "music");
+        compare(Logic.pageTitle({ id: "general" }), { text: "", key: "dashboard.general" });
+        compare(Logic.pageTitle({ id: "control" }), { text: "", key: "control.title" });
+        compare(Logic.pageTitle({ id: "page-2", name: " " }), { text: "", key: "dashboard.page.untitled" });
+        compare(Logic.pageTitle({ id: "control", name: "Ajustes" }), { text: "Ajustes", key: "" });
+    }
+
+    function test_pageEditing() {
+        let r = Logic.addPage(undefined, "Juegos", "gamepad");
+        compare(r.id, "page-1");
+        compare(r.pages.map(p => p.id), ["general", "control", "page-1"]);
+        compare(r.pages[2].icon, "gamepad");
+        r = Logic.addPage(r.pages, "", "");
+        compare(r.id, "page-2");
+        let pages = Logic.removePage(r.pages, "page-1");
+        compare(pages.map(p => p.id), ["general", "control", "page-2"]);
+        compare(Logic.removePage(pages, "general").length, 3);
+        compare(Logic.removePage(pages, "control").length, 3);
+        pages = Logic.updatePage(pages, "control", { name: "Ajustes", icon: "gamepad", header: true });
+        compare(pages[1].name, "Ajustes");
+        compare(pages[1].header, true);
+        pages = Logic.updatePage(pages, "page-2", { tiles: [{ type: "dnd", w: 1, h: 1 }] });
+        compare(pages[2].tiles, [{ type: "dnd", w: 1, h: 1 }]);
+        pages = Logic.movePage(pages, 2, 0);
+        compare(pages.map(p => p.id), ["page-2", "general", "control"]);
+        compare(Logic.movePage(pages, 0, 9).map(p => p.id), ["page-2", "general", "control"]);
+        let many = undefined;
+        for (let i = 0; i < 20; i++)
+            many = Logic.addPage(many, "", "").pages;
+        compare(many.length, 12);
+        compare(Logic.addPage(many, "", "").id, "");
+    }
 }
-
-
