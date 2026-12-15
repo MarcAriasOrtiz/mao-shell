@@ -129,43 +129,16 @@ Flickable {
         }
     }
 
-    // A row with a text and a switch on the right.
-    component SwitchRow: Item {
-        id: row
-
-        property string text: ""
-        property alias checked: toggle.checked
-        property alias busy: toggle.busy
-        property alias switchEnabled: toggle.enabled
-
-        signal requested(bool value)
-
-        width: parent?.width ?? 0
-        height: toggle.height
-
-        TextLabel {
-            anchors.left: parent.left
-            anchors.right: toggle.left
-            anchors.rightMargin: ThemeService.spacingSm
-            anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideRight
-            text: row.text
-        }
-
-        Toggle {
-            id: toggle
-
-            anchors.right: parent.right
-            label: row.text
-            onRequested: value => row.requested(value)
-        }
-    }
-
     Column {
         id: column
 
         width: root.width
         spacing: ThemeService.spacingLg
+
+        // One click on/off for what is changed most (P5-026).
+        QuickToggles {
+            width: parent.width
+        }
 
         Item {
             width: parent.width
@@ -326,15 +299,6 @@ Flickable {
                             }
                         }
 
-                        SwitchRow {
-                            visible: NetworkService.wifi !== null
-                            text: TranslationService.tr("network.wifi")
-                            checked: NetworkService.wifi?.enabled ?? false
-                            busy: NetworkService.request?.action === "enable" || NetworkService.request?.action === "disable"
-                            switchEnabled: NetworkService.wifi?.hardwareEnabled ?? false
-                            onRequested: value => NetworkService.setWifiEnabled(value)
-                        }
-
                         Repeater {
                             model: NetworkService.vpns
 
@@ -380,15 +344,6 @@ Flickable {
                             wrapMode: Text.Wrap
                             tone: "muted"
                             text: TranslationService.tr("bluetooth.unavailable")
-                        }
-
-                        SwitchRow {
-                            visible: BluetoothService.adapter !== null
-                            text: TranslationService.tr(BluetoothService.adapter?.enabled ? "bluetooth.on" : "bluetooth.off")
-                            checked: BluetoothService.adapter?.enabled ?? false
-                            busy: ["enable", "disable"].includes(BluetoothService.request?.action ?? "")
-                            switchEnabled: BluetoothService.adapter !== null && BluetoothService.adapter.state !== "blocked"
-                            onRequested: value => BluetoothService.setEnabled(value)
                         }
 
                         Repeater {

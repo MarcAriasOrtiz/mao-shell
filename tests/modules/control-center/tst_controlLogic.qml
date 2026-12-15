@@ -25,4 +25,25 @@ TestCase {
         compare(Logic.batteryDetail({ state: "full" }, { hours: 1, minutes: 0 }).key, "control.battery.state.full");
         compare(Logic.batteryDetail({ state: "weird" }, null).key, "control.battery.state.unknown");
     }
+
+    function test_toggles() {
+        const empty = Logic.toggles(null);
+        compare(empty.map(t => t.id), ["wifi", "bluetooth", "dnd", "keepAwake", "mic", "game"]);
+        compare(empty.filter(t => t.available).map(t => t.id), ["dnd", "game"]);
+        compare(empty.filter(t => t.on).length, 0);
+        const full = Logic.toggles({ wifi: { present: true, enabled: true, hardwareEnabled: true },
+            bluetooth: { present: true, enabled: true }, dnd: true, keepAwake: { available: true, active: true },
+            mic: { present: true, muted: true }, animations: false });
+        compare(full.filter(t => t.on).length, 6);
+        compare(full.filter(t => t.available).length, 6);
+        compare(full[0].icon, "wifi");
+        compare(full[4].icon, "mic-muted");
+        const off = Logic.toggles({ wifi: { present: true, enabled: false, hardwareEnabled: false },
+            bluetooth: { present: true, enabled: false, blocked: true }, mic: { present: true, muted: false }, animations: true });
+        compare(off[0], { id: "wifi", icon: "wifi-off", key: "network.wifi", on: false, available: false });
+        compare(off[1].available, false);
+        compare(off[1].icon, "bluetooth-off");
+        compare(off[4].on, false);
+        compare(off[5].on, false);
+    }
 }

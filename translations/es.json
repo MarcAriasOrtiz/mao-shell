@@ -485,6 +485,8 @@
   "settings.error.json": "El valor no es JSON válido.",
   "launcher.settingsSection": "Sección de ajustes",
   "control.maoSettings": "Ajustes de mao-shell",
+  "control.toggle.micMuted": "Silenciar micro",
+  "control.toggle.game": "Modo juego",
   "settings.section.notifications": "Notificaciones",
   "settings.section.notifications.description": "Tarjetas, No molestar y reglas por aplicación. Solo mientras mao-shell muestra las notificaciones.",
   "settings.field.notifications.popups.label": "Mostrar tarjetas",
