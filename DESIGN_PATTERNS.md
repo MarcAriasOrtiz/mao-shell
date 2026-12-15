@@ -52,6 +52,10 @@ The theme system provides semantic tokens for:
 - `textSizeSm`
 - `textSizeLg`
 - `textSizeXl`
+- `iconSize` (base of `Icon` sizes)
+
+**Scale** (P5-015)
+- `uiScale`, `textScale`: the interface and text scales as factors (Settings → Appearance → Size). Spacing, radii, bar thickness and `iconSize` follow `uiScale`; text sizes follow both. A fixed pixel size that is not a token is written as `Math.round(N * ThemeService.uiScale)`; sizes derived from `textSize` follow the text scale too.
 
 **Animation**
 - `duration`

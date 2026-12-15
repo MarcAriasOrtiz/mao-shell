@@ -577,13 +577,22 @@ Create, save, rename, duplicate, delete, preview and select palettes, and return
 
 ## P5-015 — Typography, Density and Accessibility
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-013
 
 **Description:**
 
 Typographic hierarchy, monospaced numerals, density modes, independent text and UI scaling, high contrast (§8.6, §8.8, §34.8).
+
+User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size", not changed by the profiles: text size (letters only) and interface scale (everything: text, icons, spacing, radii, bars, panels), like a desktop zoom; the Settings content grows with them, so on a large screen raising the scale fills more of it.
+
+**Steps:**
+
+1. `accessibility.textScale` and `accessibility.uiScale` (75-200 %) in the defaults and the Settings catalogue; `buildTokens` scales the tokens (unit tests); icons follow the interface scale, not the text size.
+2. Fixed pixel sizes in components and modules go through the interface scale.
+3. Nested captures at 75, 100, 150 and 200 %; user check.
+4. Rest of the task (typographic hierarchy, monospaced numerals, high contrast review).
 
 **Acceptance criteria:**
 
@@ -593,7 +602,9 @@ Typographic hierarchy, monospaced numerals, density modes, independent text and 
 
 - Screenshots at each level; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Steps 1-3 (2026-12-15): `accessibility.uiScale` and `textScale` (defaults 100, Settings → Appearance → Size, sliders 75-200 %); `buildTokens` scales spacing, radii, focus ring, bar thickness and `iconSize` by the interface scale and text sizes by both (`tst_themeLogic` `test_scales`: values, clamping, density combined); `Icon` uses `iconSize`; about 45 fixed pixel sizes in components and modules go through `ThemeService.uiScale`. Fixed on the way: a slider beside a field's name kept the y the column gave it and dropped below its row. Nested captures on a 1920×1080 virtual output: Settings at 100 %, interface 150 %, text 150 %; dashboard and launcher at 75 % and 200 %. Full `check.sh` 81 passed. Known limit: at 200 % on a 1920 px screen the top bar runs out of room and the workspaces overlap the metrics. Waiting for the user's check; step 4 pending.
 
 ## P5-016 — Window Effects
 
