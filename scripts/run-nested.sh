@@ -333,6 +333,23 @@ blur_config() {
 }
 blur_config >>"$hypr_config"
 
+# The same gaps and border as the user's session (read, never changed), so
+# windows sit as close to the bars as they will there. Hyprland's default
+# gaps (20) are much wider. Gaps that differ per side are left out.
+gaps_config() {
+    local option value json lines=()
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+    for option in gaps_in gaps_out border_size; do
+        json="$(hyprctl getoption "general:$option" -j 2>/dev/null)" || continue
+        value="$(jq -r 'if .int != null then .int else (.css // "" | split(" ") | unique | if length == 1 then .[0] else "" end) end' <<<"$json" 2>/dev/null)" || continue
+        [[ "$value" =~ ^[0-9]{1,3}$ ]] || { log "warning: not copying the session's $option (not one number)"; continue; }
+        lines+=("        $option = $value,")
+    done
+    [[ ${#lines[@]} -gt 0 ]] || return 0
+    printf '%s\n' "" "-- Gaps and border copied from the user's session." "hl.config({" "    general = {" "${lines[@]}" "    }," "})"
+}
+gaps_config >>"$hypr_config"
+
 # Stop a process we started: SIGTERM, wait, report if it does not exit.
 stop_pid() {
     local pid="$1" name="$2" waited=0
