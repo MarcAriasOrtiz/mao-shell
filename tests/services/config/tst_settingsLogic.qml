@@ -17,8 +17,8 @@ TestCase {
         const icons = Logic.SECTIONS.map(s => s.icon);
         compare(new Set(icons).size, icons.length);
         compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
-        compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
-        compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });
+        compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", block: "left", kind: "widgets", edge: "left" });
+        compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", block: "layouts", kind: "layouts" });
         compare(Logic.sectionOf("layouts.profiles"), "bars");
         compare(Logic.validate("layouts.profiles", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.top.visibility").options, ["always", "autohide", "hidden"]);
@@ -87,6 +87,18 @@ TestCase {
         compare(Logic.validate("notifications.dnd.exceptions", listLike, defaults), { value: ["Signal", "Steam"], error: "" });
         compare(Logic.list("x"), null);
         compare(Logic.list(null), null);
+    }
+
+    function test_blocks() {
+        // Consecutive fields with the same block share a card; no block is split.
+        compare(Logic.blocks(Logic.section("launcher")).map(b => [b.id, b.fields.length]), [["place", 2], ["size", 2], ["backdrop", 2]]);
+        compare(Logic.blocks(Logic.section("clipboard")).map(b => [b.id, b.fields.length]), [["", 2]]);
+        compare(Logic.blocks(null), []);
+        for (const s of Logic.SECTIONS) {
+            const ids = Logic.blocks(s).map(b => b.id);
+            compare(new Set(ids).size, ids.length, s.id);
+            compare(Logic.blocks(s).reduce((n, b) => n + b.fields.length, 0), s.fields.length, s.id);
+        }
     }
 
     function test_icons() {

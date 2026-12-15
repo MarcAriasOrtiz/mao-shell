@@ -8,7 +8,7 @@
 // sections, their fields and how each value is checked before ConfigService
 // saves it. Pure, so it can be unit tested.
 //
-// A field is { path, kind, ... }:
+// A field is { path, kind, block?, ... } (`block`: see blocks()):
 //   kind "toggle": a boolean;
 //   kind "choice": one of `options` (strings);
 //   kind "number": an integer between `min` and `max`;
@@ -35,12 +35,12 @@ const SECTIONS = [
     // configuration paths: SettingsService turns them into the `appearance`
     // object (appearanceLogic.js); changing a detail switches to Custom.
     { id: "appearance", icon: "brightness", group: "general", fields: [
-        { path: "appearance.profile", kind: "choice", options: ["minimal", "glass", "balanced", "compact", "custom"] },
-        { path: "appearance.opacity", kind: "number", min: 50, max: 100, step: 2, unit: "%", slider: true },
-        { path: "appearance.blur", kind: "toggle" },
-        { path: "appearance.cards", kind: "choice", options: ["filled", "transparent"] },
-        { path: "appearance.density", kind: "choice", options: ["comfortable", "compact"] },
-        { path: "appearance.motion", kind: "choice", options: ["full", "quick", "reduced"] }
+        { path: "appearance.profile", block: "profile", kind: "choice", options: ["minimal", "glass", "balanced", "compact", "custom"] },
+        { path: "appearance.opacity", block: "details", kind: "number", min: 50, max: 100, step: 2, unit: "%", slider: true },
+        { path: "appearance.blur", block: "details", kind: "toggle" },
+        { path: "appearance.cards", block: "details", kind: "choice", options: ["filled", "transparent"] },
+        { path: "appearance.density", block: "details", kind: "choice", options: ["comfortable", "compact"] },
+        { path: "appearance.motion", block: "details", kind: "choice", options: ["full", "quick", "reduced"] }
     ] },
     { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
@@ -48,13 +48,13 @@ const SECTIONS = [
     ] },
     // Motion (P5-001, P5-002): numbers with `slider` show as sliders.
     { id: "animations", icon: "sparkles", group: "general", fields: [
-        { path: "accessibility.animations", kind: "toggle" },
-        { path: "animations.panelDuration", kind: "number", min: 200, max: 2000, step: 50, unit: "ms", slider: true },
-        { path: "animations.workspaceDuration", kind: "number", min: 100, max: 1500, step: 50, unit: "ms", slider: true },
-        { path: "bars.hover.swell", kind: "number", min: 0, max: 100, slider: true },
-        { path: "bars.hover.lift", kind: "number", min: 0, max: 100, slider: true },
-        { path: "bars.hover.zoom", kind: "number", min: 0, max: 100, slider: true },
-        { path: "bars.hover.width", kind: "number", min: 50, max: 200, slider: true }
+        { path: "accessibility.animations", block: "panels", kind: "toggle" },
+        { path: "animations.panelDuration", block: "panels", kind: "number", min: 200, max: 2000, step: 50, unit: "ms", slider: true },
+        { path: "animations.workspaceDuration", block: "panels", kind: "number", min: 100, max: 1500, step: 50, unit: "ms", slider: true },
+        { path: "bars.hover.swell", block: "barHover", kind: "number", min: 0, max: 100, slider: true },
+        { path: "bars.hover.lift", block: "barHover", kind: "number", min: 0, max: 100, slider: true },
+        { path: "bars.hover.zoom", block: "barHover", kind: "number", min: 0, max: 100, slider: true },
+        { path: "bars.hover.width", block: "barHover", kind: "number", min: 50, max: 200, slider: true }
     ] },
     { id: "icons", icon: "shapes", group: "general", fields: [
         { path: "icons.custom", kind: "toggle" },
@@ -65,13 +65,13 @@ const SECTIONS = [
         { path: "shortcuts", kind: "shortcuts" }
     ] },
     { id: "system", icon: "battery", group: "general", fields: [
-        { path: "power.alerts", kind: "toggle" },
-        { path: "power.lowPercent", kind: "number", min: 5, max: 50 },
-        { path: "power.criticalPercent", kind: "number", min: 1, max: 30 }
+        { path: "power.alerts", block: "battery", kind: "toggle" },
+        { path: "power.lowPercent", block: "battery", kind: "number", min: 5, max: 50 },
+        { path: "power.criticalPercent", block: "battery", kind: "number", min: 1, max: 30 }
     ] },
-    { id: "bars", icon: "layout", group: "desktop", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
-        { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
-        { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
+    { id: "bars", icon: "layout", group: "desktop", fields: [{ path: "layouts.profiles", block: "layouts", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
+        { path: `bars.${edge}.visibility`, block: edge, kind: "choice", options: BarSettings.VISIBILITY },
+        { path: `bars.${edge}.widgets`, block: edge, kind: "widgets", edge: edge }
     ])) },
     { id: "wallpaper", icon: "image", group: "desktop", fields: [
         { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
@@ -79,37 +79,37 @@ const SECTIONS = [
         { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
     ] },
     { id: "launcher", icon: "search", group: "desktop", fields: [
-        { path: "launcher.position", kind: "choice", options: ["center", "top", "bottom", "left", "right"] },
-        { path: "launcher.align", kind: "choice", options: ["start", "center", "end"] },
-        { path: "launcher.textScale", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
-        { path: "launcher.iconScale", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
-        { path: "launcher.blur", kind: "toggle" },
-        { path: "launcher.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+        { path: "launcher.position", block: "place", kind: "choice", options: ["center", "top", "bottom", "left", "right"] },
+        { path: "launcher.align", block: "place", kind: "choice", options: ["start", "center", "end"] },
+        { path: "launcher.textScale", block: "size", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
+        { path: "launcher.iconScale", block: "size", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
+        { path: "launcher.blur", block: "backdrop", kind: "toggle" },
+        { path: "launcher.dim", block: "backdrop", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
     ] },
     { id: "powerMenu", icon: "power", group: "desktop", fields: [
-        { path: "powerMenu.size", kind: "number", min: 60, max: 220, step: 5, unit: "%", slider: true },
-        { path: "powerMenu.blur", kind: "toggle" },
-        { path: "powerMenu.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+        { path: "powerMenu.size", block: "size", kind: "number", min: 60, max: 220, step: 5, unit: "%", slider: true },
+        { path: "powerMenu.blur", block: "backdrop", kind: "toggle" },
+        { path: "powerMenu.dim", block: "backdrop", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
     ] },
     { id: "notifications", icon: "bell", group: "desktop", fields: [
-        { path: "notifications.popups", kind: "toggle" },
-        { path: "notifications.maxCards", kind: "number", min: 1, max: 6 },
-        { path: "notifications.dnd.scheduled", kind: "toggle" },
-        { path: "notifications.dnd.from", kind: "time" },
-        { path: "notifications.dnd.to", kind: "time" },
-        { path: "notifications.dnd.allowCritical", kind: "toggle" },
-        { path: "notifications.dnd.exceptions", kind: "apps" },
-        { path: "notifications.rules", kind: "rules" }
+        { path: "notifications.popups", block: "popups", kind: "toggle" },
+        { path: "notifications.maxCards", block: "popups", kind: "number", min: 1, max: 6 },
+        { path: "notifications.dnd.scheduled", block: "dnd", kind: "toggle" },
+        { path: "notifications.dnd.from", block: "dnd", kind: "time" },
+        { path: "notifications.dnd.to", block: "dnd", kind: "time" },
+        { path: "notifications.dnd.allowCritical", block: "dnd", kind: "toggle" },
+        { path: "notifications.dnd.exceptions", block: "dnd", kind: "apps" },
+        { path: "notifications.rules", block: "rules", kind: "rules" }
     ] },
     { id: "clipboard", icon: "clipboard", group: "desktop", fields: [
         { path: "clipboard.recording", kind: "toggle" },
         { path: "clipboard.maxItems", kind: "number", min: 10, max: 5000 }
     ] },
     { id: "screenshot", icon: "camera", group: "desktop", fields: [
-        { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
-        { path: "screenshot.copy", kind: "toggle" },
-        { path: "screenshotWidget.fullScreen", kind: "toggle" },
-        { path: "screenshotWidget.delay", kind: "number", min: 0, max: 10, step: 1, unit: "s" }
+        { path: "screenshot.directory", block: "capture", kind: "text", max: 512, check: "path" },
+        { path: "screenshot.copy", block: "capture", kind: "toggle" },
+        { path: "screenshotWidget.fullScreen", block: "widget", kind: "toggle" },
+        { path: "screenshotWidget.delay", block: "widget", kind: "number", min: 0, max: 10, step: 1, unit: "s" }
     ] },
     // Options of bar widgets, shared by every widget of the type
     // (widgetRegistry `shared`; user decision 2026-12-07).
@@ -117,13 +117,13 @@ const SECTIONS = [
         { path: "clock.format", kind: "text", max: 32 }
     ] },
     { id: "weather", icon: "weather-partly", group: "widgets", fields: [
-        { path: "weather.enabled", kind: "toggle" },
-        { path: "weather.withClock", kind: "toggle" },
-        { path: "weatherWidget.temperature", kind: "toggle" },
-        { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
-        { path: "weather.autoLocate", kind: "toggle" },
-        { path: "weather.city", kind: "text", max: 100 },
-        { path: "weather.coordinates", kind: "text", max: 40, check: "coordinates" }
+        { path: "weather.enabled", block: "show", kind: "toggle" },
+        { path: "weather.withClock", block: "show", kind: "toggle" },
+        { path: "weatherWidget.temperature", block: "show", kind: "toggle" },
+        { path: "weather.units", block: "show", kind: "choice", options: ["celsius", "fahrenheit"] },
+        { path: "weather.autoLocate", block: "location", kind: "toggle" },
+        { path: "weather.city", block: "location", kind: "text", max: 100 },
+        { path: "weather.coordinates", block: "location", kind: "text", max: 40, check: "coordinates" }
     ] },
     { id: "timer", icon: "timer", group: "widgets", fields: [
         { path: "timer.defaultMinutes", kind: "number", min: 1, max: 1439, step: 1, unit: "min" },
@@ -150,23 +150,23 @@ const SECTIONS = [
         { path: "performance.gpu", kind: "toggle" }
     ] },
     { id: "audio", icon: "volume", group: "widgets", fields: [
-        { path: "audio.output", kind: "toggle" },
-        { path: "audio.input", kind: "toggle" },
-        { path: "audio.percent", kind: "toggle" },
-        { path: "audio.dial", kind: "toggle" },
-        { path: "audio.ring", kind: "toggle" },
-        { path: "audio.step", kind: "number", min: 1, max: 20, step: 1, unit: "%" }
+        { path: "audio.output", block: "show", kind: "toggle" },
+        { path: "audio.input", block: "show", kind: "toggle" },
+        { path: "audio.percent", block: "show", kind: "toggle" },
+        { path: "audio.dial", block: "show", kind: "toggle" },
+        { path: "audio.ring", block: "show", kind: "toggle" },
+        { path: "audio.step", block: "control", kind: "number", min: 1, max: 20, step: 1, unit: "%" }
     ] },
     { id: "visualizer", icon: "music", group: "widgets", fields: [
-        { path: "visualizer.enabled", kind: "toggle" },
-        { path: "visualizer.style", kind: "choice", options: ["wave", "ripple", "bars"] },
-        { path: "visualizer.sides", kind: "choice", options: ["both", "left", "right"] },
-        { path: "visualizer.height", kind: "number", min: 4, max: 60, step: 1, unit: "px", slider: true },
-        { path: "visualizer.lower", kind: "number", min: 0, max: 90, step: 5, unit: "%", slider: true },
-        { path: "visualizer.gradient", kind: "toggle" },
-        { path: "visualizer.boost", kind: "toggle" },
-        { path: "visualizer.sensitivity", kind: "number", min: 10, max: 300, step: 10, unit: "%", slider: true },
-        { path: "visualizer.smoothing", kind: "number", min: 0, max: 100, step: 5, slider: true }
+        { path: "visualizer.enabled", block: "look", kind: "toggle" },
+        { path: "visualizer.style", block: "look", kind: "choice", options: ["wave", "ripple", "bars"] },
+        { path: "visualizer.sides", block: "look", kind: "choice", options: ["both", "left", "right"] },
+        { path: "visualizer.height", block: "look", kind: "number", min: 4, max: 60, step: 1, unit: "px", slider: true },
+        { path: "visualizer.lower", block: "look", kind: "number", min: 0, max: 90, step: 5, unit: "%", slider: true },
+        { path: "visualizer.gradient", block: "look", kind: "toggle" },
+        { path: "visualizer.boost", block: "response", kind: "toggle" },
+        { path: "visualizer.sensitivity", block: "response", kind: "number", min: 10, max: 300, step: 10, unit: "%", slider: true },
+        { path: "visualizer.smoothing", block: "response", kind: "number", min: 0, max: 100, step: 5, slider: true }
     ] },
     { id: "network", icon: "wifi", group: "widgets", fields: [
         { path: "networkWidget.vpn", kind: "toggle" }
@@ -178,6 +178,20 @@ const SECTIONS = [
         { path: "keyboard.icon", kind: "toggle" }
     ] }
 ];
+
+// A section's fields in blocks, each shown as one card under its title
+// (settings.block.<section>.<block>): consecutive fields with the same
+// `block`; fields without one form a block without a title.
+function blocks(section) {
+    const out = [];
+    for (const f of section?.fields ?? []) {
+        const id = f.block ?? "";
+        if (out.length === 0 || out[out.length - 1].id !== id)
+            out.push({ id: id, fields: [] });
+        out[out.length - 1].fields.push(f);
+    }
+    return out;
+}
 
 function sectionIds() {
     return SECTIONS.map(s => s.id);

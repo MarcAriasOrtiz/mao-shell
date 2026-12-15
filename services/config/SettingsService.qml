@@ -20,6 +20,7 @@ import "../theme/appearanceLogic.js" as Appearance
 //   - apply(path, value): checks the value (settingsLogic.validate) and saves
 //     it with ConfigService at once. Returns "" or the translation key of why
 //     it was refused; nothing is saved then.
+//   - blocks(id): the fields of a section in titled blocks (settingsLogic).
 //   - search(query, max): translated settings and sections matching a query,
 //     [{ section, path, label, description, sectionTitle, icon }].
 //   - barWidgets(edge), widgetTypes(edge): a bar's widgets as the editor
@@ -43,6 +44,11 @@ Singleton {
     signal raiseRequested()
 
     // The Settings section with a widget type's options ("bars" for none).
+    // The fields of section `id` in blocks (settingsLogic.blocks).
+    function blocks(id: string): var {
+        return Logic.blocks(Logic.section(id));
+    }
+
     function sectionForWidget(type: string): string {
         return Logic.sectionForWidget(type);
     }

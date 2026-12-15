@@ -34,11 +34,12 @@ FocusScope {
         const path = SettingsService.focusPath;
         if (path === "")
             return;
-        for (let i = 0; i < fields.count; i++) {
-            const item = fields.itemAt(i) as SettingField;
-            if (item && item.path === path) {
+        for (let i = 0; i < blocks.count; i++) {
+            const item = (blocks.itemAt(i) as FieldBlock)?.field(path) ?? null;
+            if (item) {
                 item.focusControl();
-                page.contentY = Math.max(0, Math.min(item.y, page.contentHeight - page.height));
+                const y = item.mapToItem(content, 0, 0).y;
+                page.contentY = Math.max(0, Math.min(y, page.contentHeight - page.height));
                 return;
             }
         }
@@ -301,18 +302,105 @@ FocusScope {
                     }
                 }
 
+                // The fields, in blocks (settingsLogic.blocks).
                 Repeater {
-                    id: fields
+                    id: blocks
 
-                    model: root.current.fields
+                    model: SettingsService.blocks(root.current.id)
 
-                    SettingField {
+                    FieldBlock {
                         required property var modelData
 
-                        field: modelData
+                        width: parent.width
+                        block: modelData
                     }
                 }
             }
+        }
+    }
+
+    // A block of the section: its title and one card with its fields,
+    // separated by thin lines.
+    component FieldBlock: Column {
+        id: blockView
+
+        property var block: null
+
+        // The SettingField of `path` in this block, or null.
+        function field(path: string): SettingField {
+            for (let i = 0; i < rows.count; i++) {
+                const row = rows.itemAt(i) as FieldRow;
+                if (row && row.item.path === path)
+                    return row.item;
+            }
+            return null;
+        }
+
+        topPadding: blockView.block?.id !== "" ? ThemeService.spacingMd : 0
+        spacing: ThemeService.spacingSm
+
+        TextLabel {
+            visible: blockView.block?.id !== ""
+            leftPadding: ThemeService.spacingSm
+            size: "sm"
+            tone: "muted"
+            font.bold: true
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 1
+            text: visible ? TranslationService.tr(`settings.block.${root.current.id}.${blockView.block.id}`) : ""
+        }
+
+        Rectangle {
+            width: blockView.width
+            height: rowsColumn.height
+            radius: ThemeService.radiusLg
+            color: ThemeService.surfaceElevated
+            border.width: 1
+            border.color: ThemeService.border
+
+            Column {
+                id: rowsColumn
+
+                width: parent.width
+
+                Repeater {
+                    id: rows
+
+                    model: blockView.block?.fields ?? []
+
+                    FieldRow {
+                        required property var modelData
+                        required property int index
+
+                        width: rowsColumn.width
+                        first: index === 0
+                        fieldData: modelData
+                    }
+                }
+            }
+        }
+    }
+
+    // A field of a block's card, under a line unless it is the first.
+    component FieldRow: Column {
+        id: fieldRow
+
+        property bool first: true
+        property var fieldData: null
+        readonly property alias item: settingField
+
+        Rectangle {
+            visible: !fieldRow.first
+            x: ThemeService.spacingLg
+            width: fieldRow.width - 2 * ThemeService.spacingLg
+            height: 1
+            color: ThemeService.border
+        }
+
+        SettingField {
+            id: settingField
+
+            field: fieldRow.fieldData
         }
     }
 

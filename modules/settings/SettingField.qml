@@ -52,13 +52,13 @@ FocusScope {
     width: parent?.width ?? 0
     height: implicitHeight
 
-    // The card.
+    // A row of its block's card (SettingsView): a light accent while it has
+    // the focus.
     Rectangle {
         anchors.fill: parent
-        radius: ThemeService.radiusLg
-        color: ThemeService.surfaceElevated
-        border.width: 1
-        border.color: root.activeFocus ? ThemeService.primary : ThemeService.border
+        radius: ThemeService.radius
+        color: Qt.alpha(ThemeService.primary, 0.08)
+        visible: root.activeFocus
     }
 
     Column {
