@@ -157,35 +157,59 @@ DashboardBlock {
         }
 
         // sliders (with the devices when tall enough, to choose another) ----------------
+        // Output and microphone each centred in half of the tile, so they
+        // spread over its height.
         Column {
             visible: root.view === "sliders"
             width: parent.width
-            spacing: root.cells.height >= 2 ? ThemeService.spacingMd : ThemeService.spacingSm
+            height: parent.height
 
-            DevicePicker {
-                visible: root.cells.height >= 2
+            Item {
                 width: parent.width
-                kind: "sink"
-                devices: AudioService.sinks
-                current: root.sink
+                height: parent.height / 2
+
+                Column {
+                    width: parent.width
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: ThemeService.spacingSm
+
+                    DevicePicker {
+                        visible: root.cells.height >= 2
+                        width: parent.width
+                        kind: "sink"
+                        devices: AudioService.sinks
+                        current: root.sink
+                    }
+
+                    SoundRow {
+                        width: parent.width
+                        kind: "sink"
+                    }
+                }
             }
 
-            SoundRow {
+            Item {
                 width: parent.width
-                kind: "sink"
-            }
+                height: parent.height / 2
 
-            DevicePicker {
-                visible: root.cells.height >= 2 && root.source !== null
-                width: parent.width
-                kind: "source"
-                devices: AudioService.sources
-                current: root.source
-            }
+                Column {
+                    width: parent.width
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: ThemeService.spacingSm
 
-            SoundRow {
-                width: parent.width
-                kind: "source"
+                    DevicePicker {
+                        visible: root.cells.height >= 2 && root.source !== null
+                        width: parent.width
+                        kind: "source"
+                        devices: AudioService.sources
+                        current: root.source
+                    }
+
+                    SoundRow {
+                        width: parent.width
+                        kind: "source"
+                    }
+                }
             }
         }
 

@@ -29,8 +29,27 @@ DashboardBlock {
         text: TranslationService.tr("control.noSettingsApps")
     }
 
-    Flow {
-        width: root.areaWidth
+    // Square buttons as large as the tile allows (up to a limit), in the
+    // number of columns that makes them largest, centred.
+    Grid {
+        id: grid
+
+        readonly property int count: ApplicationService.settingsApps.length
+        // { cell, columns }: the largest square for the count, within limits.
+        readonly property var fit: {
+            let best = { cell: 0, columns: 1 };
+            for (let c = 1; c <= Math.max(1, grid.count); c++) {
+                const rows = Math.ceil(grid.count / c);
+                const size = Math.min((root.areaWidth - (c - 1) * spacing) / c, (root.areaHeight - (rows - 1) * spacing) / rows);
+                if (size > best.cell)
+                    best = { cell: size, columns: c };
+            }
+            return { cell: Math.max(ThemeService.textSize * 2, Math.min(best.cell, ThemeService.textSize * 5.5)), columns: best.columns };
+        }
+        readonly property real cell: grid.fit.cell
+
+        anchors.centerIn: parent
+        columns: grid.fit.columns
         spacing: ThemeService.spacingSm
 
         Repeater {
@@ -39,6 +58,9 @@ DashboardBlock {
             SettingsApp {
                 required property var modelData
 
+                width: grid.cell
+                height: grid.cell
+                iconSize: grid.cell * 0.62
                 app: modelData
                 compact: true
                 onHoveredChanged: {

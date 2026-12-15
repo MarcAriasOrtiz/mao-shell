@@ -37,7 +37,13 @@ DashboardBlock {
         readonly property int perRow: Math.max(1, Math.min(grid.count, Math.floor((root.areaWidth + spacing) / (grid.minimum + spacing))))
         readonly property bool compact: Math.ceil(grid.count / grid.perRow) * (grid.named + spacing) - spacing > root.areaHeight
 
+        readonly property int rowCount: Math.ceil(grid.count / grid.columns)
+        // Named buttons share the tile's height, up to a limit.
+        readonly property real buttonHeight: Math.min(Math.round(ThemeService.textSize * 6),
+            Math.max(grid.named, (root.areaHeight - (grid.rowCount - 1) * spacing) / grid.rowCount))
+
         width: root.areaWidth
+        anchors.verticalCenter: parent.verticalCenter
         columns: grid.compact ? grid.count : grid.perRow
         spacing: ThemeService.spacingSm
 
@@ -48,7 +54,7 @@ DashboardBlock {
                 required property var modelData
 
                 width: (grid.width - grid.spacing * (grid.columns - 1)) / grid.columns
-                height: grid.compact ? Math.min(root.areaHeight, width) : grid.named
+                height: grid.compact ? Math.min(root.areaHeight, width) : grid.buttonHeight
                 compact: grid.compact
                 icon: modelData.icon
                 text: TranslationService.tr(modelData.section === "" ? "control.allSettings.short" : `settings.section.${modelData.section}`)
