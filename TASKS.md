@@ -835,7 +835,7 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 - Any bar and place (user request 2026-12-14): `launcher.position` center, top, bottom, left or right and `launcher.align` start, center or end; `registerPanel(..., edge, align)`, `PanelService.panelAlign`; BarFrame module anchors at the start, middle and end of every bar (`barLogic.MODULE_ANCHORS`; QML's JavaScript has no `flatMap`). Nested captures of top/start, right/end, left/center, bottom/start and bottom/end. Waiting for the user's check.
 ## P5-026 — Control Center Redesign
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P5-012 (comes out of its Control Center pass)
 
@@ -861,10 +861,10 @@ After seeing steps 1-6 (2026-12-15) the user changed the approach: the Control C
 
 **Acceptance criteria:**
 
-- [ ] Every toggle reflects and changes the real state through its service; unavailable ones are dimmed, not hidden silently.
-- [ ] Device choice, settings shortcuts, system applications and session actions work by pointer and keyboard.
-- [ ] Nested runs with the fakes never touch the user's real audio, network or Bluetooth.
-- [ ] User check.
+- [x] Every toggle reflects and changes the real state through its service; unavailable ones are dimmed, not hidden silently.
+- [x] Device choice, settings shortcuts, system applications and session actions work by pointer and keyboard.
+- [x] Nested runs with the fakes never touch the user's real audio, network or Bluetooth.
+- [x] User check (2026-12-15: pages, page editor and the Control tiles in the nested session with every fake; ok).
 
 **Validation:**
 
