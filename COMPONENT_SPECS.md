@@ -2132,6 +2132,8 @@ Examples:
 - Wallpaper.
 - Palettes.
 
+The window lists its sections in three groups (General, Desktop, Widgets), shows each section under a header with its icon, and each setting as a card; short exclusive choices are joined segments (P5-012, user decision 2026-12-15).
+
 ## 34.3 Advanced Settings
 
 Include:

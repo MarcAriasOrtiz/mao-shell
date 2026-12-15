@@ -8,7 +8,14 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "notifications", "clipboard", "wallpaper", "screenshot", "clock", "workspaces", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard", "openApps", "favorites", "timer", "launcher", "powerMenu", "icons", "bars", "shortcuts", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "icons", "shortcuts", "system",
+            "bars", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
+            "clock", "weather", "timer", "workspaces", "openApps", "favorites", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard"]);
+        // Sections of a group are together, and every section has a distinct icon.
+        const groups = Logic.SECTIONS.map(s => s.group);
+        compare(groups.filter((g, i) => i === 0 || groups[i - 1] !== g), ["general", "desktop", "widgets"]);
+        const icons = Logic.SECTIONS.map(s => s.icon);
+        compare(new Set(icons).size, icons.length);
         compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
         compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });

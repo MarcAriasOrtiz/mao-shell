@@ -37,30 +37,47 @@ FocusScope {
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : widgetEditor.active ? widgetEditor : favorites.active ? favorites : appList).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : favorites.active ? favorites : appList).forceActiveFocus();
     }
+
+    // Short controls sit on the right of the name; the rest go below it.
+    readonly property string kind: root.field?.kind ?? ""
+    readonly property bool sliderKind: root.kind === "number" && root.field?.slider === true
+    readonly property bool segmentsInline: root.kind === "choice" && segments.implicitWidth <= root.width * 0.55
+    readonly property bool segmentsShown: root.kind === "choice" && segments.implicitWidth <= column.width
+    readonly property bool sliderInline: root.sliderKind && root.width >= ThemeService.textSize * 44
+    readonly property bool inline: root.kind === "toggle" || root.kind === "number" || root.kind === "time" || root.segmentsInline || root.sliderInline
 
     implicitHeight: column.height + 2 * ThemeService.spacingMd
     width: parent?.width ?? 0
     height: implicitHeight
 
+    // The card.
+    Rectangle {
+        anchors.fill: parent
+        radius: ThemeService.radiusLg
+        color: ThemeService.surfaceElevated
+        border.width: 1
+        border.color: root.activeFocus ? ThemeService.primary : ThemeService.border
+    }
+
     Column {
         id: column
 
-        x: 0
+        x: ThemeService.spacingLg
         y: ThemeService.spacingMd
-        width: root.width
+        width: root.width - 2 * ThemeService.spacingLg
         spacing: ThemeService.spacingSm
 
         Item {
             width: parent.width
-            height: Math.max(texts.height, toggle.visible ? toggle.height : 0)
+            height: Math.max(texts.height, inlineHost.height)
 
             Column {
                 id: texts
 
                 anchors.left: parent.left
-                anchors.right: toggle.visible ? toggle.left : parent.right
+                anchors.right: root.inline ? inlineHost.left : parent.right
                 anchors.rightMargin: ThemeService.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -79,23 +96,46 @@ FocusScope {
                 }
             }
 
+            // Holds the short controls (they move here from below).
+            Row {
+                id: inlineHost
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: ThemeService.spacingSm
+            }
+
             Toggle {
                 id: toggle
 
+                parent: inlineHost
                 visible: root.field?.kind === "toggle"
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 checked: root.current === true
                 onRequested: value => root.apply(value)
             }
         }
 
-        // Choice: one row per option.
+        // Choice: joined segments, or one row per option when they do not
+        // fit the width.
+        SegmentedChoice {
+            id: segments
+
+            parent: root.segmentsInline ? inlineHost : column
+            visible: root.segmentsShown
+            width: implicitWidth
+            height: visible ? implicitHeight : 0
+            label: TranslationService.tr(`settings.field.${root.path}.label`)
+            options: root.field?.kind === "choice"
+                ? root.field.options.map(o => ({ value: o, text: TranslationService.tr(`settings.option.${root.path}.${o}`) })) : []
+            selected: typeof root.current === "string" ? root.current : ""
+            onChosen: value => root.apply(value)
+        }
+
         Column {
             id: choices
 
-            visible: root.field?.kind === "choice"
+            visible: root.kind === "choice" && !root.segmentsShown
             width: Math.min(parent.width, 420)
 
             Repeater {
@@ -122,6 +162,7 @@ FocusScope {
             readonly property real min: root.field?.min ?? 0
             readonly property real max: root.field?.max ?? 100
 
+            parent: root.sliderInline ? inlineHost : column
             visible: root.field?.kind === "number" && root.field?.slider === true
             spacing: ThemeService.spacingMd
 
@@ -146,6 +187,7 @@ FocusScope {
         Row {
             id: number
 
+            parent: inlineHost
             visible: root.field?.kind === "number" && root.field?.slider !== true
             spacing: ThemeService.spacingSm
 
@@ -190,6 +232,7 @@ FocusScope {
         TextField {
             id: textField
 
+            parent: root.kind === "time" ? inlineHost : column
             visible: root.textual
             width: root.field?.kind === "time" ? Math.round(ThemeService.textSize * 7) : Math.min(parent.width, 420)
             label: TranslationService.tr(`settings.field.${root.path}.label`)

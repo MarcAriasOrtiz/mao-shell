@@ -22,7 +22,7 @@ FocusScope {
 
     readonly property var current: SettingsService.sections.find(s => s.id === SettingsService.section) ?? SettingsService.sections[0]
     readonly property var results: search.text.trim() === "" ? [] : SettingsService.search(search.text, 20)
-    readonly property real sidebarWidth: Math.round(ThemeService.textSize * 15)
+    readonly property real sidebarWidth: Math.round(ThemeService.textSize * 17)
 
     function show(section: string, path: string) {
         search.text = "";
@@ -147,8 +147,12 @@ FocusScope {
                             id: navRow
 
                             required property var modelData
+                            required property int index
 
                             width: parent.width
+                            // The first section of each group carries its title.
+                            heading: navRow.index === 0 || SettingsService.sections[navRow.index - 1].group !== navRow.modelData.group
+                                ? TranslationService.tr(`settings.group.${navRow.modelData.group}`) : ""
                             icon: navRow.modelData.icon
                             text: TranslationService.tr(`settings.section.${navRow.modelData.id}`)
                             selected: search.text.trim() === "" && root.current.id === navRow.modelData.id
@@ -182,9 +186,9 @@ FocusScope {
         Column {
             id: content
 
-            x: ThemeService.spacingXl
+            x: Math.max(ThemeService.spacingXl, Math.round((page.width - content.width) / 2))
             y: ThemeService.spacingXl
-            width: Math.min(page.width - 2 * ThemeService.spacingXl, 720)
+            width: Math.min(page.width - 2 * ThemeService.spacingXl, Math.round(ThemeService.textSize * 64))
             spacing: ThemeService.spacingSm
 
             // Search results.
@@ -228,32 +232,62 @@ FocusScope {
             Column {
                 visible: search.text.trim() === ""
                 width: parent.width
-                spacing: 0
+                spacing: ThemeService.spacingSm
 
-                Row {
-                    spacing: ThemeService.spacingMd
-
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: root.current.icon
-                        size: "lg"
-                    }
-
-                    TextLabel {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: "lg"
-                        font.bold: true
-                        text: TranslationService.tr(`settings.section.${root.current.id}`)
-                    }
-                }
-
-                TextLabel {
+                // Header: the section's icon in a bubble of the accent, its
+                // group, name and description.
+                Item {
                     width: parent.width
-                    topPadding: ThemeService.spacingSm
-                    bottomPadding: ThemeService.spacingMd
-                    wrapMode: Text.Wrap
-                    tone: "muted"
-                    text: TranslationService.tr(`settings.section.${root.current.id}.description`)
+                    height: Math.max(bubble.height, headerTexts.height) + ThemeService.spacingLg
+
+                    Rectangle {
+                        id: bubble
+
+                        width: Math.round(ThemeService.textSize * 3.6)
+                        height: width
+                        radius: width / 2
+                        color: Qt.alpha(ThemeService.primary, 0.16)
+                        border.width: 1
+                        border.color: Qt.alpha(ThemeService.primary, 0.45)
+
+                        Icon {
+                            anchors.centerIn: parent
+                            name: root.current.icon
+                            size: "xl"
+                            tone: "primary"
+                        }
+                    }
+
+                    Column {
+                        id: headerTexts
+
+                        anchors.left: bubble.right
+                        anchors.leftMargin: ThemeService.spacingLg
+                        anchors.right: parent.right
+                        anchors.verticalCenter: bubble.verticalCenter
+
+                        TextLabel {
+                            size: "sm"
+                            tone: "muted"
+                            font.bold: true
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: 1
+                            text: TranslationService.tr(`settings.group.${root.current.group}`)
+                        }
+
+                        TextLabel {
+                            size: "xl"
+                            font.bold: true
+                            text: TranslationService.tr(`settings.section.${root.current.id}`)
+                        }
+
+                        TextLabel {
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            tone: "muted"
+                            text: TranslationService.tr(`settings.section.${root.current.id}.description`)
+                        }
+                    }
                 }
 
                 // Bars: edit them on the desktop instead (P4-020).
@@ -286,6 +320,7 @@ FocusScope {
     component NavRow: Item {
         id: row
 
+        property string heading: ""
         property string icon: ""
         property string text: ""
         property string detail: ""
@@ -293,7 +328,7 @@ FocusScope {
 
         signal clicked()
 
-        implicitHeight: Math.max(rowIcon.height, labels.height) + 2 * ThemeService.spacingSm
+        implicitHeight: body.height + (row.heading === "" ? 0 : groupTitle.height)
         height: implicitHeight
         activeFocusOnTab: true
 
@@ -306,72 +341,97 @@ FocusScope {
         Keys.onEnterPressed: row.clicked()
         Keys.onSpacePressed: row.clicked()
 
-        Rectangle {
-            id: background
+        // A group's title above its first section.
+        TextLabel {
+            id: groupTitle
 
-            anchors.fill: parent
-            radius: ThemeService.radius
-            color: row.selected ? ThemeService.surfaceHovered : pointer.containsMouse ? ThemeService.surfaceHovered : "transparent"
+            visible: row.heading !== ""
+            x: ThemeService.spacingSm
+            width: parent.width - x
+            topPadding: ThemeService.spacingMd
+            bottomPadding: ThemeService.spacingSm
+            size: "sm"
+            tone: "muted"
+            font.bold: true
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 1
+            text: row.heading
         }
 
-        // Edge mark: the selection is not shown by colour alone.
-        Rectangle {
-            visible: row.selected
-            width: 3
-            height: parent.height - 2 * ThemeService.spacingSm
-            anchors.verticalCenter: parent.verticalCenter
-            radius: 1.5
-            color: ThemeService.primary
-        }
+        Item {
+            id: body
 
-        FocusRing {
-            shown: row.activeFocus
-            radius: background.radius
-        }
+            y: row.heading === "" ? 0 : groupTitle.height
+            width: parent.width
+            height: Math.max(rowIcon.height, labels.height) + 2 * ThemeService.spacingSm
 
-        Icon {
-            id: rowIcon
+            Rectangle {
+                id: background
 
-            x: ThemeService.spacingMd
-            anchors.verticalCenter: parent.verticalCenter
-            name: row.icon
-            size: "normal"
-            tone: row.selected ? "normal" : "muted"
-        }
-
-        Column {
-            id: labels
-
-            anchors.left: rowIcon.right
-            anchors.leftMargin: ThemeService.spacingMd
-            anchors.right: parent.right
-            anchors.rightMargin: ThemeService.spacingSm
-            anchors.verticalCenter: parent.verticalCenter
-
-            TextLabel {
-                width: parent.width
-                elide: Text.ElideRight
-                font.bold: row.selected
-                text: row.text
+                anchors.fill: parent
+                radius: ThemeService.radius
+                color: row.selected ? ThemeService.surfaceHovered : pointer.containsMouse ? ThemeService.surfaceHovered : "transparent"
             }
 
-            TextLabel {
-                visible: row.detail !== ""
-                width: parent.width
-                elide: Text.ElideRight
-                size: "sm"
-                tone: "muted"
-                text: row.detail
+            // Edge mark: the selection is not shown by colour alone.
+            Rectangle {
+                visible: row.selected
+                width: 3
+                height: parent.height - 2 * ThemeService.spacingSm
+                anchors.verticalCenter: parent.verticalCenter
+                radius: 1.5
+                color: ThemeService.primary
             }
-        }
 
-        MouseArea {
-            id: pointer
+            FocusRing {
+                shown: row.activeFocus
+                radius: background.radius
+            }
 
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: row.clicked()
+            Icon {
+                id: rowIcon
+
+                x: ThemeService.spacingMd
+                anchors.verticalCenter: parent.verticalCenter
+                name: row.icon
+                size: "normal"
+                tone: row.selected ? "normal" : "muted"
+            }
+
+            Column {
+                id: labels
+
+                anchors.left: rowIcon.right
+                anchors.leftMargin: ThemeService.spacingMd
+                anchors.right: parent.right
+                anchors.rightMargin: ThemeService.spacingSm
+                anchors.verticalCenter: parent.verticalCenter
+
+                TextLabel {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    font.bold: row.selected
+                    text: row.text
+                }
+
+                TextLabel {
+                    visible: row.detail !== ""
+                    width: parent.width
+                    elide: Text.ElideRight
+                    size: "sm"
+                    tone: "muted"
+                    text: row.detail
+                }
+            }
+
+            MouseArea {
+                id: pointer
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: row.clicked()
+            }
         }
     }
 }

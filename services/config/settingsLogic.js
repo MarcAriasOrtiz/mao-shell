@@ -28,15 +28,15 @@
 // ConfigService checks the type again; ranges and options are checked here.
 
 const SECTIONS = [
-    { id: "language", icon: "language", fields: [
+    { id: "language", icon: "language", group: "general", fields: [
         { path: "language", kind: "choice", options: ["auto", "es", "en"] }
     ] },
-    { id: "accessibility", icon: "visibility", fields: [
+    { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
         { path: "accessibility.highContrast", kind: "toggle" }
     ] },
     // Motion (P5-001, P5-002): numbers with `slider` show as sliders.
-    { id: "animations", icon: "gauge", fields: [
+    { id: "animations", icon: "sparkles", group: "general", fields: [
         { path: "accessibility.animations", kind: "toggle" },
         { path: "animations.panelDuration", kind: "number", min: 200, max: 2000, step: 50, unit: "ms", slider: true },
         { path: "animations.workspaceDuration", kind: "number", min: 100, max: 1500, step: 50, unit: "ms", slider: true },
@@ -45,7 +45,42 @@ const SECTIONS = [
         { path: "bars.hover.zoom", kind: "number", min: 0, max: 100, slider: true },
         { path: "bars.hover.width", kind: "number", min: 50, max: 200, slider: true }
     ] },
-    { id: "notifications", icon: "bell", fields: [
+    { id: "icons", icon: "shapes", group: "general", fields: [
+        { path: "icons.custom", kind: "toggle" },
+        { path: "icons.barColor", kind: "choice", options: ["accent", "primary", "secondary", "text"] },
+        { path: "icons.base", kind: "icons" }
+    ] },
+    { id: "shortcuts", icon: "command", group: "general", fields: [
+        { path: "shortcuts", kind: "shortcuts" }
+    ] },
+    { id: "system", icon: "battery", group: "general", fields: [
+        { path: "power.alerts", kind: "toggle" },
+        { path: "power.lowPercent", kind: "number", min: 5, max: 50 },
+        { path: "power.criticalPercent", kind: "number", min: 1, max: 30 }
+    ] },
+    { id: "bars", icon: "layout", group: "desktop", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
+        { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
+        { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
+    ])) },
+    { id: "wallpaper", icon: "image", group: "desktop", fields: [
+        { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
+    ] },
+    { id: "launcher", icon: "search", group: "desktop", fields: [
+        { path: "launcher.position", kind: "choice", options: ["center", "top", "bottom", "left", "right"] },
+        { path: "launcher.align", kind: "choice", options: ["start", "center", "end"] },
+        { path: "launcher.textScale", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
+        { path: "launcher.iconScale", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
+        { path: "launcher.blur", kind: "toggle" },
+        { path: "launcher.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+    ] },
+    { id: "powerMenu", icon: "power", group: "desktop", fields: [
+        { path: "powerMenu.size", kind: "number", min: 60, max: 220, step: 5, unit: "%", slider: true },
+        { path: "powerMenu.blur", kind: "toggle" },
+        { path: "powerMenu.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+    ] },
+    { id: "notifications", icon: "bell", group: "desktop", fields: [
         { path: "notifications.popups", kind: "toggle" },
         { path: "notifications.maxCards", kind: "number", min: 1, max: 6 },
         { path: "notifications.dnd.scheduled", kind: "toggle" },
@@ -55,16 +90,11 @@ const SECTIONS = [
         { path: "notifications.dnd.exceptions", kind: "apps" },
         { path: "notifications.rules", kind: "rules" }
     ] },
-    { id: "clipboard", icon: "clipboard", fields: [
+    { id: "clipboard", icon: "clipboard", group: "desktop", fields: [
         { path: "clipboard.recording", kind: "toggle" },
         { path: "clipboard.maxItems", kind: "number", min: 10, max: 5000 }
     ] },
-    { id: "wallpaper", icon: "image", fields: [
-        { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
-        { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
-        { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
-    ] },
-    { id: "screenshot", icon: "camera", fields: [
+    { id: "screenshot", icon: "camera", group: "desktop", fields: [
         { path: "screenshot.directory", kind: "text", max: 512, check: "path" },
         { path: "screenshot.copy", kind: "toggle" },
         { path: "screenshotWidget.fullScreen", kind: "toggle" },
@@ -72,19 +102,43 @@ const SECTIONS = [
     ] },
     // Options of bar widgets, shared by every widget of the type
     // (widgetRegistry `shared`; user decision 2026-12-07).
-    { id: "clock", icon: "calendar", fields: [
+    { id: "clock", icon: "calendar", group: "widgets", fields: [
         { path: "clock.format", kind: "text", max: 32 }
     ] },
-    { id: "workspaces", icon: "dashboard", fields: [
+    { id: "weather", icon: "weather-partly", group: "widgets", fields: [
+        { path: "weather.enabled", kind: "toggle" },
+        { path: "weather.withClock", kind: "toggle" },
+        { path: "weatherWidget.temperature", kind: "toggle" },
+        { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
+        { path: "weather.autoLocate", kind: "toggle" },
+        { path: "weather.city", kind: "text", max: 100 },
+        { path: "weather.coordinates", kind: "text", max: 40, check: "coordinates" }
+    ] },
+    { id: "timer", icon: "timer", group: "widgets", fields: [
+        { path: "timer.defaultMinutes", kind: "number", min: 1, max: 1439, step: 1, unit: "min" },
+        { path: "timer.withClock", kind: "toggle" },
+        { path: "timer.sound", kind: "toggle" }
+    ] },
+    { id: "workspaces", icon: "dashboard", group: "widgets", fields: [
         { path: "workspaces.minimum", kind: "number", min: 0, max: 20, step: 1 },
         { path: "workspaces.scroll", kind: "toggle" }
     ] },
-    { id: "performance", icon: "gauge", fields: [
+    { id: "openApps", icon: "app", group: "widgets", fields: [
+        { path: "openApps.thisMonitor", kind: "toggle" },
+        { path: "openApps.grouped", kind: "toggle" },
+        { path: "openApps.middleClose", kind: "toggle" },
+        { path: "openApps.iconSize", kind: "number", min: 40, max: 100, step: 5, unit: "%", slider: true }
+    ] },
+    { id: "favorites", icon: "star", group: "widgets", fields: [
+        { path: "favorites.apps", kind: "favorites", max: 12 },
+        { path: "favorites.icons", kind: "toggle" }
+    ] },
+    { id: "performance", icon: "gauge", group: "widgets", fields: [
         { path: "performance.cpu", kind: "toggle" },
         { path: "performance.memory", kind: "toggle" },
         { path: "performance.gpu", kind: "toggle" }
     ] },
-    { id: "audio", icon: "volume", fields: [
+    { id: "audio", icon: "volume", group: "widgets", fields: [
         { path: "audio.output", kind: "toggle" },
         { path: "audio.input", kind: "toggle" },
         { path: "audio.percent", kind: "toggle" },
@@ -92,7 +146,7 @@ const SECTIONS = [
         { path: "audio.ring", kind: "toggle" },
         { path: "audio.step", kind: "number", min: 1, max: 20, step: 1, unit: "%" }
     ] },
-    { id: "visualizer", icon: "music", fields: [
+    { id: "visualizer", icon: "music", group: "widgets", fields: [
         { path: "visualizer.enabled", kind: "toggle" },
         { path: "visualizer.style", kind: "choice", options: ["wave", "ripple", "bars"] },
         { path: "visualizer.sides", kind: "choice", options: ["both", "left", "right"] },
@@ -103,68 +157,14 @@ const SECTIONS = [
         { path: "visualizer.sensitivity", kind: "number", min: 10, max: 300, step: 10, unit: "%", slider: true },
         { path: "visualizer.smoothing", kind: "number", min: 0, max: 100, step: 5, slider: true }
     ] },
-    { id: "network", icon: "wifi", fields: [
+    { id: "network", icon: "wifi", group: "widgets", fields: [
         { path: "networkWidget.vpn", kind: "toggle" }
     ] },
-    { id: "bluetooth", icon: "bluetooth", fields: [
+    { id: "bluetooth", icon: "bluetooth", group: "widgets", fields: [
         { path: "bluetooth.count", kind: "toggle" }
     ] },
-    { id: "keyboard", icon: "keyboard", fields: [
+    { id: "keyboard", icon: "keyboard", group: "widgets", fields: [
         { path: "keyboard.icon", kind: "toggle" }
-    ] },
-    { id: "openApps", icon: "app", fields: [
-        { path: "openApps.thisMonitor", kind: "toggle" },
-        { path: "openApps.grouped", kind: "toggle" },
-        { path: "openApps.middleClose", kind: "toggle" },
-        { path: "openApps.iconSize", kind: "number", min: 40, max: 100, step: 5, unit: "%", slider: true }
-    ] },
-    { id: "favorites", icon: "apps", fields: [
-        { path: "favorites.apps", kind: "favorites", max: 12 },
-        { path: "favorites.icons", kind: "toggle" }
-    ] },
-    { id: "timer", icon: "timer", fields: [
-        { path: "timer.defaultMinutes", kind: "number", min: 1, max: 1439, step: 1, unit: "min" },
-        { path: "timer.withClock", kind: "toggle" },
-        { path: "timer.sound", kind: "toggle" }
-    ] },
-    { id: "launcher", icon: "search", fields: [
-        { path: "launcher.position", kind: "choice", options: ["center", "top", "bottom", "left", "right"] },
-        { path: "launcher.align", kind: "choice", options: ["start", "center", "end"] },
-        { path: "launcher.textScale", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
-        { path: "launcher.iconScale", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
-        { path: "launcher.blur", kind: "toggle" },
-        { path: "launcher.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
-    ] },
-    { id: "powerMenu", icon: "power", fields: [
-        { path: "powerMenu.size", kind: "number", min: 60, max: 220, step: 5, unit: "%", slider: true },
-        { path: "powerMenu.blur", kind: "toggle" },
-        { path: "powerMenu.dim", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
-    ] },
-    { id: "icons", icon: "image", fields: [
-        { path: "icons.custom", kind: "toggle" },
-        { path: "icons.barColor", kind: "choice", options: ["accent", "primary", "secondary", "text"] },
-        { path: "icons.base", kind: "icons" }
-    ] },
-    { id: "bars", icon: "dashboard", fields: [{ path: "layouts.profiles", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
-        { path: `bars.${edge}.visibility`, kind: "choice", options: BarSettings.VISIBILITY },
-        { path: `bars.${edge}.widgets`, kind: "widgets", edge: edge }
-    ])) },
-    { id: "shortcuts", icon: "keyboard", fields: [
-        { path: "shortcuts", kind: "shortcuts" }
-    ] },
-    { id: "weather", icon: "weather-partly", fields: [
-        { path: "weather.enabled", kind: "toggle" },
-        { path: "weather.withClock", kind: "toggle" },
-        { path: "weatherWidget.temperature", kind: "toggle" },
-        { path: "weather.units", kind: "choice", options: ["celsius", "fahrenheit"] },
-        { path: "weather.autoLocate", kind: "toggle" },
-        { path: "weather.city", kind: "text", max: 100 },
-        { path: "weather.coordinates", kind: "text", max: 40, check: "coordinates" }
-    ] },
-    { id: "system", icon: "battery", fields: [
-        { path: "power.alerts", kind: "toggle" },
-        { path: "power.lowPercent", kind: "number", min: 5, max: 50 },
-        { path: "power.criticalPercent", kind: "number", min: 1, max: 30 }
     ] }
 ];
 
