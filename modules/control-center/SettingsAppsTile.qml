@@ -18,7 +18,8 @@ DashboardBlock {
     clickable: false
     icon: "apps"
     title: TranslationService.tr("control.settingsApps")
-    note: root.hoveredName
+    subtitle: root.hoveredName
+    subtitleRoom: true
 
     TextLabel {
         visible: ApplicationService.settingsApps.length === 0

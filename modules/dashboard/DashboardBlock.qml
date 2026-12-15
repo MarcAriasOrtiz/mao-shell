@@ -24,6 +24,11 @@ Item {
     property string title: ""
     // A muted note after the title, such as what a block uses (P5-026).
     property string note: ""
+    // A line under the title (cut to the tile's width), such as the name of
+    // what the pointer is over. With `subtitleRoom` its line is kept even
+    // while empty, so the content does not move when it appears.
+    property string subtitle: ""
+    property bool subtitleRoom: false
     property bool clickable: true
     property bool showHeader: true
     // As a tile of the main view (P5-024): its size ("small", "wide" or
@@ -146,13 +151,34 @@ Item {
         }
 
         TextLabel {
+            id: noteLabel
+
             anchors.verticalCenter: parent.verticalCenter
             visible: root.note !== ""
+            // Cut where the tile ends (and before the arrow).
+            width: Math.max(0, Math.min(implicitWidth, root.width - header.x - noteLabel.x - ThemeService.spacingMd
+                - (root.clickable ? ThemeService.textSize * 1.5 : 0)))
+            elide: Text.ElideRight
             opacity: 0.7
             text: `· ${root.note}`
             size: "sm"
             tone: "muted"
         }
+    }
+
+    TextLabel {
+        id: subtitleLabel
+
+        readonly property bool shown: root.showHeader && (root.subtitleRoom || root.subtitle !== "")
+
+        x: ThemeService.spacingMd
+        y: header.y + header.height + 2
+        width: root.width - 2 * ThemeService.spacingMd
+        height: subtitleLabel.shown ? implicitHeight : 0
+        visible: subtitleLabel.shown
+        elide: Text.ElideRight
+        text: root.subtitle
+        font.bold: true
     }
 
     Icon {
@@ -179,7 +205,7 @@ Item {
         id: body
 
         x: ThemeService.spacingMd
-        y: root.showHeader ? header.y + header.height + ThemeService.spacingMd : ThemeService.spacingMd
+        y: root.showHeader ? (subtitleLabel.shown ? subtitleLabel.y + subtitleLabel.height : header.y + header.height) + ThemeService.spacingMd : ThemeService.spacingMd
         width: root.width - 2 * ThemeService.spacingMd
         height: Math.max(0, root.height - body.y - ThemeService.spacingMd)
         clip: inner.used > body.height
