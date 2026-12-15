@@ -1391,14 +1391,20 @@ Maximum two simultaneous subpanels.
 
 Opening a third closes the oldest.
 
+### Pages
+- The sidebar lists the dashboard's pages (P5-026, user decisions 2026-12-15): General, Control and any the user adds, each a grid of tiles edited the same way.
+- General and Control can be renamed, get another icon and have their tiles edited, but not be deleted. Pages the user adds can also be deleted (a second click confirms). At most 12 pages.
+- In edit mode, "Page" shows the page's name (empty keeps the built-in name), a grid of mao-shell's icons to choose its icon (a new page starts with General's icon; an icon of one's own is set in Settings → Icons), moving it up or down, a new page and deleting it.
+- Every page is kept in `dashboard.pages`.
+
 ## 21.4 General Dashboard
 
-The main view (P5-024, user decisions 2026-12-10 and 2026-12-11) is a header over a grid of tiles that the user edits inside the panel.
+The first page (P5-024, user decisions 2026-12-10 and 2026-12-11) is a header over a grid of tiles that the user edits inside the panel. Every page is drawn and edited the same way.
 
 ### Header
 - A blurred crop of the current wallpaper, cut to the panel's corners (the palette's colours when no wallpaper is known), with a greeting for the part of the day, a large clock, the date and the current weather.
 - A new wallpaper is wiped in while the bars sweep in its colours; with less motion it changes at once.
-- Can be hidden from edit mode (`dashboard.header`).
+- An option of each page, set from edit mode: on for General, off for Control and new pages.
 
 ### Tiles
 - Packed in as many columns as the panel's width allows, scrolled when they do not fit; each tile is `w`×`h` cells within the sizes its type has something to show for, and draws from the room it has (lists show as many rows as fit, the main value grows).
@@ -1409,7 +1415,7 @@ The main view (P5-024, user decisions 2026-12-10 and 2026-12-11) is a header ove
 - Tiles whose integration is missing are left out or dimmed.
 
 ### Editing
-- The pencil enters edit mode: drag a tile to move it (the others make room), drag its corner grip to resize it, its gear shows its options, its ✕ removes it, "Add" lists the missing ones. Keyboard: arrows move, Shift + arrows resize, Delete removes. Done or Escape leaves. Every change is kept (`dashboard.tiles`).
+- The pencil enters edit mode: drag a tile to move it (the others make room), drag its corner grip to resize it, its gear shows its options, its ✕ removes it, "Add" lists the missing ones. Keyboard: arrows move, Shift + arrows resize, Delete removes. Done or Escape leaves. Every change is kept in the page's tiles.
 
 Its content covers:
 
@@ -1438,7 +1444,15 @@ Wallust controls the automatic palette.
 
 ## 21.5 Control Center
 
-Include:
+The Control page of the dashboard (P5-026, user decision 2026-12-15): tiles to change things quickly and to reach settings, in a proposed layout the user can edit like any page. Its tiles can also be added to other pages:
+
+- Quick toggles: Wi-Fi, Bluetooth, Do Not Disturb, keep awake, microphone mute and game mode (animations off), all together or one per tile; unavailable ones are dimmed.
+- Sound with output and input device choice; sound, network and Bluetooth tiles name the backend they use (PipeWire, NetworkManager, BlueZ).
+- Brightness and battery, only when the hardware has them.
+- Shortcuts to mao-shell's settings sections and the installed system settings applications.
+- Network, Bluetooth and power tiles shared with General.
+
+It covers:
 
 ### Network
 - Connection status.

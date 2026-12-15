@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Dashboard: pages. General, Control and pages of your own, each a grid of tiles edited the same way; in edit mode, "Page" changes its name, picks its icon from a grid, moves it up or down, adds a new page or deletes one of your own (General and Control stay). The header with the wallpaper and greeting is an option of each page. The configuration format moves to version 3: the General layout and its header move into its page, and the old file is kept as `config.json.v2.bak` at the next change.
+- Control Center: now the Control page of the dashboard, a proposed layout of tiles you can edit: quick toggles (Wi-Fi, Bluetooth, Do Not Disturb, keep awake, microphone mute, game mode), sound with the output and input device choice, network, Bluetooth, brightness and battery (when the hardware has them), shortcuts to mao-shell's settings, the system settings applications and power. These tiles can be added to any page; sound, network and Bluetooth name what they use (PipeWire, NetworkManager, BlueZ).
 - Sliders and dials (volume, microphone, brightness, the percentages in Settings…) follow the mouse wheel: one step per notch, up raises.
 - Settings: the list of sections scrolls when it does not fit the window.
 - Bottom bar: the sound wave, and the thinner bar under it, stop at the other widgets of the bottom bar and at the edges of a panel open on it, instead of running behind them or vanishing.
