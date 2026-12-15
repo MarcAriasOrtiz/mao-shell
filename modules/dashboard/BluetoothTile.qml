@@ -10,6 +10,7 @@ import qs.services.config
 import qs.services.panels
 import qs.services.theme
 import "../bar/widgets/bluetoothWidgetLogic.js" as Bt
+import "../control-center/controlLogic.js" as Control
 
 // Dashboard tile (P5-024): Bluetooth's switch and its devices.
 //   1×1  the switch and how many devices are connected;
@@ -31,6 +32,7 @@ DashboardBlock {
 
     icon: root.on ? "bluetooth" : "bluetooth-off"
     title: TranslationService.tr("bluetooth.title")
+    note: root.narrow ? "" : Control.backend("bluetooth", BluetoothService.status === "ready")
     onClicked: PanelService.openSubpanel("bluetooth")
 
     Column {

@@ -10,11 +10,14 @@ import qs.services.config
 import qs.services.panels
 import qs.services.theme
 import "../bar/widgets/audioWidgetLogic.js" as Audio
+import "../control-center"
+import "../control-center/controlLogic.js" as Control
 
 // Dashboard tile (P5-024): the sound, shown as its `view` option says:
 //   dial     the volume wheel with the sound ring inside (and, when there is
 //            room beside it, the output's name and the microphone);
-//   sliders  output and microphone sliders with their mute buttons;
+//   sliders  output and microphone sliders with their mute buttons (and,
+//            from two rows, the devices, a click unfolds them to choose);
 //   wave     the sound wave filling the tile, the volume over it;
 //   bars     the same as bars;
 //   ring     the sound ring alone, the volume in the middle.
@@ -42,6 +45,7 @@ DashboardBlock {
 
     icon: Audio.outputIcon(root.sink)
     title: TranslationService.tr("control.audio")
+    note: root.narrow ? "" : Control.backend("audio", AudioService.status === "ready")
     showHeader: root.view === "sliders"
     onClicked: PanelService.openSubpanel("audio")
 
@@ -152,19 +156,18 @@ DashboardBlock {
             }
         }
 
-        // sliders (with the devices' names when tall enough) ----------------
+        // sliders (with the devices when tall enough, to choose another) ----------------
         Column {
             visible: root.view === "sliders"
             width: parent.width
             spacing: root.cells.height >= 2 ? ThemeService.spacingMd : ThemeService.spacingSm
 
-            TextLabel {
+            DevicePicker {
                 visible: root.cells.height >= 2
                 width: parent.width
-                elide: Text.ElideRight
-                size: "sm"
-                tone: "muted"
-                text: root.sink?.description ?? ""
+                kind: "sink"
+                devices: AudioService.sinks
+                current: root.sink
             }
 
             SoundRow {
@@ -172,13 +175,12 @@ DashboardBlock {
                 kind: "sink"
             }
 
-            TextLabel {
+            DevicePicker {
                 visible: root.cells.height >= 2 && root.source !== null
                 width: parent.width
-                elide: Text.ElideRight
-                size: "sm"
-                tone: "muted"
-                text: root.source?.description ?? ""
+                kind: "source"
+                devices: AudioService.sources
+                current: root.source
             }
 
             SoundRow {

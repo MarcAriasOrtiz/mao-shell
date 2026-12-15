@@ -82,7 +82,17 @@ const TILE_TYPES = {
     keyboard: [[1, 1], [2, 1]],
     screenshot: [[2, 1], [1, 1]],
     power: [[2, 1], [1, 1], [4, 1]],
-    tray: [[2, 1], [1, 1], [4, 1]]
+    tray: [[2, 1], [1, 1], [4, 1]],
+    // Control tiles (P5-026).
+    toggles: [[4, 1], [2, 2], [2, 1]],
+    wifi: [[1, 1], [2, 1]],
+    bluetoothPower: [[1, 1], [2, 1]],
+    micMute: [[1, 1], [2, 1]],
+    gameMode: [[1, 1], [2, 1]],
+    brightness: [[2, 1], [4, 1]],
+    battery: [[2, 1], [1, 1]],
+    settings: [[4, 1], [2, 2], [2, 1]],
+    settingsApps: [[2, 1], [4, 1]]
 };
 
 // Options a type offers (the tile's gear in edit mode): for each, its
@@ -130,12 +140,15 @@ const DEFAULT_TILES = [
 
 // The Control page's layout before the user changes anything (P5-026).
 const DEFAULT_CONTROL_TILES = [
+    { type: "toggles", w: 4, h: 1 },
     { type: "audio", w: 2, h: 2, options: { view: "sliders" } },
     { type: "network", w: 2, h: 1 },
     { type: "bluetooth", w: 2, h: 1 },
-    { type: "dnd", w: 1, h: 1 },
-    { type: "keepAwake", w: 1, h: 1 },
-    { type: "power", w: 4, h: 1 }
+    { type: "brightness", w: 2, h: 1 },
+    { type: "battery", w: 2, h: 1 },
+    { type: "settings", w: 4, h: 1 },
+    { type: "settingsApps", w: 2, h: 1 },
+    { type: "power", w: 2, h: 1 }
 ];
 
 // Pages of the dashboard (P5-026): General and Control are built in, can be

@@ -8,6 +8,7 @@ import qs.services.panels
 import qs.services.theme
 import "dashboardLogic.js" as Logic
 import "../bar/widgets/networkWidgetLogic.js" as NetworkText
+import "../control-center/controlLogic.js" as Control
 
 // Dashboard tile (P5-024): the main connection, its state and address. A
 // click opens the network dashboard as a subpanel.
@@ -17,6 +18,7 @@ DashboardBlock {
 
     icon: NetworkText.icon(NetworkService.primary, NetworkService.wifi)
     title: TranslationService.tr("network.title")
+    note: root.narrow ? "" : Control.backend("network", NetworkService.status === "ready")
     onClicked: PanelService.openSubpanel("network")
 
     centerContent: true

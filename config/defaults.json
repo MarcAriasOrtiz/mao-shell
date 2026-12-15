@@ -161,12 +161,15 @@
         "icon": "",
         "header": false,
         "tiles": [
+          { "type": "toggles", "w": 4, "h": 1 },
           { "type": "audio", "w": 2, "h": 2, "options": { "view": "sliders" } },
           { "type": "network", "w": 2, "h": 1 },
           { "type": "bluetooth", "w": 2, "h": 1 },
-          { "type": "dnd", "w": 1, "h": 1 },
-          { "type": "keepAwake", "w": 1, "h": 1 },
-          { "type": "power", "w": 4, "h": 1 }
+          { "type": "brightness", "w": 2, "h": 1 },
+          { "type": "battery", "w": 2, "h": 1 },
+          { "type": "settings", "w": 4, "h": 1 },
+          { "type": "settingsApps", "w": 2, "h": 1 },
+          { "type": "power", "w": 2, "h": 1 }
         ]
       }
     ],

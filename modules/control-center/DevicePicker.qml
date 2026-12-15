@@ -33,13 +33,15 @@ Column {
     Item {
         id: header
 
+        readonly property bool hovered: root.choosable && pointer.containsMouse
+
         width: parent.width
-        height: Math.max(name.implicitHeight, chevron.height)
+        height: Math.max(label.implicitHeight, chevron.height)
         activeFocusOnTab: root.choosable
 
         Accessible.role: Accessible.ComboBox
         Accessible.name: TranslationService.tr(root.kind === "sink" ? "control.outputDevice" : "control.inputDevice")
-        Accessible.description: name.text
+        Accessible.description: label.text
         Accessible.onPressAction: header.activate()
 
         function activate() {
@@ -52,7 +54,7 @@ Column {
         Keys.onSpacePressed: header.activate()
 
         TextLabel {
-            id: name
+            id: label
 
             anchors.left: parent.left
             anchors.right: chevron.left
@@ -60,7 +62,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             size: "sm"
-            tone: pointer.containsMouse && root.choosable ? "normal" : "muted"
+            tone: header.hovered ? "normal" : "muted"
             text: root.current?.description ?? ""
         }
 

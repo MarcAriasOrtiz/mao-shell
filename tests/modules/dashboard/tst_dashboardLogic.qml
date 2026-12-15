@@ -106,7 +106,8 @@ TestCase {
         compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 2, h: 2 });
         compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 2 });
         compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
-        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio", "media", "bluetooth", "notifications", "timer", "updates", "clipboard", "favorites", "window", "launcher", "dnd", "keepAwake", "keyboard", "screenshot", "power", "tray"]);
+        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio", "media", "bluetooth", "notifications", "timer", "updates", "clipboard", "favorites", "window", "launcher", "dnd", "keepAwake", "keyboard", "screenshot", "power", "tray",
+            "toggles", "wifi", "bluetoothPower", "micMute", "gameMode", "brightness", "battery", "settings", "settingsApps"]);
         compare(Logic.addTile(t, "calendar")[3], { type: "calendar", w: 2, h: 2 });
         compare(Logic.addTile(t, "clock").length, 3);
         compare(Logic.addTile(t, "nope").length, 3);
@@ -204,7 +205,8 @@ TestCase {
         compare(def[0].header, true);
         compare(def[1].header, false);
         compare(def[0].tiles, Logic.defaultTiles());
-        compare(def[1].tiles[0], { type: "audio", w: 2, h: 2, options: { view: "sliders" } });
+        compare(def[1].tiles[0], { type: "toggles", w: 4, h: 1 });
+        compare(def[1].tiles[1], { type: "audio", w: 2, h: 2, options: { view: "sliders" } });
         // Only General saved (after the v3 migration): Control comes back.
         const only = Logic.normalizePages([{ id: "general", tiles: [{ type: "clock", w: 1, h: 1 }], header: false }]);
         compare(only.map(p => p.id), ["general", "control"]);

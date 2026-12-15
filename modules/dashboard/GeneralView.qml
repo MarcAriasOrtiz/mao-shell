@@ -9,8 +9,10 @@ import qs.components.text
 import qs.services.config
 import qs.services.hyprland
 import qs.services.panels
+import qs.services.system
 import qs.services.theme
 import "dashboardLogic.js" as Logic
+import "../control-center"
 
 // The General Dashboard's main view (COMPONENT_SPECS.md §21.4, P5-024): a grid
 // of tiles from its page in `dashboard.pages` (dashboardLogic.normalizePages;
@@ -18,8 +20,8 @@ import "dashboardLogic.js" as Logic
 // as many columns as its width allows (dashboardLogic.pack) and scrolled when
 // they do not fit. Each tile is small (1×1 cells), wide (2×1) or large (2×2)
 // and draws itself for its size; a click on one opens its detail as a
-// subpanel. Tiles whose integration is missing (workspaces without Hyprland)
-// are left out.
+// subpanel. Tiles whose integration is missing (workspaces without Hyprland,
+// brightness without a backlight, battery without one) are left out.
 //
 // Editing (pencil button): tiles are outlined and their content stops taking
 // input; dragging one moves it (the others make room as it goes), its
@@ -41,7 +43,7 @@ Flickable {
     readonly property var pages: Logic.normalizePages(ConfigService.values.dashboard?.pages)
     readonly property var page: root.pages.find(p => p.id === root.pageId) ?? null
     readonly property var saved: root.page?.tiles ?? []
-    readonly property var tiles: root.saved.filter(t => t.type !== "workspaces" || HyprlandService.available)
+    readonly property var tiles: root.saved.filter(t => root.shown(t.type))
 
     property bool editing: false
     property bool adding: false
@@ -82,7 +84,22 @@ Flickable {
     readonly property real headerBottom: root.headerShown ? header.height + ThemeService.spacingMd : 0
     readonly property bool toolbarOnHeader: root.headerShown && !root.editing
     readonly property real contentTop: root.toolbarOnHeader ? root.headerBottom : root.headerBottom + toolbar.height + ThemeService.spacingMd
-    readonly property var missing: Logic.missingTypes(root.saved).filter(t => t !== "workspaces" || HyprlandService.available)
+    readonly property var missing: Logic.missingTypes(root.saved).filter(t => root.shown(t))
+
+    // Tiles whose integration is missing are left out: workspaces without
+    // Hyprland, brightness without a backlight, battery without a battery.
+    function shown(type: string): bool {
+        switch (type) {
+        case "workspaces":
+            return HyprlandService.available;
+        case "brightness":
+            return BrightnessService.available;
+        case "battery":
+            return PowerService.battery !== null;
+        default:
+            return true;
+        }
+    }
 
     contentWidth: root.width
     contentHeight: grid.y + Math.max(0, root.packed.rows * (root.rowHeight + root.gap) - root.gap)
@@ -202,7 +219,16 @@ Flickable {
         keyboard: keyboardTile,
         screenshot: screenshotTile,
         power: powerTile,
-        tray: trayTile
+        tray: trayTile,
+        toggles: togglesTile,
+        wifi: wifiTile,
+        bluetoothPower: bluetoothPowerTile,
+        micMute: micMuteTile,
+        gameMode: gameModeTile,
+        brightness: brightnessTile,
+        battery: batteryTile,
+        settings: settingsTile,
+        settingsApps: settingsAppsTile
     })
 
     DashboardHeader {
@@ -832,5 +858,67 @@ Flickable {
         id: trayTile
 
         TrayTile {}
+    }
+
+    Component {
+        id: togglesTile
+
+        TogglesTile {}
+    }
+
+    Component {
+        id: wifiTile
+
+        SwitchTile {
+            toggle: "wifi"
+        }
+    }
+
+    Component {
+        id: bluetoothPowerTile
+
+        SwitchTile {
+            toggle: "bluetooth"
+        }
+    }
+
+    Component {
+        id: micMuteTile
+
+        SwitchTile {
+            toggle: "mic"
+        }
+    }
+
+    Component {
+        id: gameModeTile
+
+        SwitchTile {
+            toggle: "game"
+        }
+    }
+
+    Component {
+        id: brightnessTile
+
+        BrightnessTile {}
+    }
+
+    Component {
+        id: batteryTile
+
+        BatteryTile {}
+    }
+
+    Component {
+        id: settingsTile
+
+        SettingsTile {}
+    }
+
+    Component {
+        id: settingsAppsTile
+
+        SettingsAppsTile {}
     }
 }
