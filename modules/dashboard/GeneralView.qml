@@ -395,7 +395,10 @@ Flickable {
         pages: root.pages
         page: root.page
         onChanged: (pages, show) => {
-            const error = ConfigService.set("dashboard.pages", pages);
+            // A list passed through a `var` signal argument arrives as a list
+            // object, not an array (nor are the tile lists inside it): copy it
+            // back into plain JSON values.
+            const error = ConfigService.set("dashboard.pages", JSON.parse(JSON.stringify(pages)));
             if (error !== "") {
                 console.warn(log, `pages not saved: ${error}`);
                 return;
