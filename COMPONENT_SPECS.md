@@ -1824,13 +1824,15 @@ These capabilities are not part of the initial frontend implementation.
 Support:
 
 ### Visual profiles
-Examples:
+Settings → Appearance (P5-013, user decisions 2026-12-15). A profile sets the bars' and panels' opacity (one value: they are one shape), blur, the dashboard's cards, density and motion together:
 
-- Minimal.
-- Glass.
-- Balanced.
-- Compact.
-- Custom.
+- Minimal: opaque, no blur, transparent cards, reduced motion.
+- Glass: 60 % opacity, blur, transparent cards.
+- Balanced (default): 88 %, blur, filled cards.
+- Compact: Balanced with less spacing, thinner bars and quicker animations.
+- Custom: the user's values, kept while another profile is chosen; changing any detail switches to Custom.
+
+Accessibility settings (high contrast, reduced motion, animations off) take precedence over the profile. Blur is turned off without touching the user's Hyprland configuration (the bars move to a layer no rule blurs).
 
 ### Bar distribution profiles
 

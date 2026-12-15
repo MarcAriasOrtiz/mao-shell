@@ -8,7 +8,7 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "animations", "icons", "shortcuts", "system",
+        compare(Logic.sectionIds(), ["language", "appearance", "accessibility", "animations", "icons", "shortcuts", "system",
             "bars", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
             "clock", "weather", "timer", "workspaces", "openApps", "favorites", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard"]);
         // Sections of a group are together, and every section has a distinct icon.

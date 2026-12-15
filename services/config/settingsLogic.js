@@ -31,6 +31,17 @@ const SECTIONS = [
     { id: "language", icon: "language", group: "general", fields: [
         { path: "language", kind: "choice", options: ["auto", "es", "en"] }
     ] },
+    // Visual profile (P5-013): `appearance.profile` and the details are not
+    // configuration paths: SettingsService turns them into the `appearance`
+    // object (appearanceLogic.js); changing a detail switches to Custom.
+    { id: "appearance", icon: "brightness", group: "general", fields: [
+        { path: "appearance.profile", kind: "choice", options: ["minimal", "glass", "balanced", "compact", "custom"] },
+        { path: "appearance.opacity", kind: "number", min: 50, max: 100, step: 2, unit: "%", slider: true },
+        { path: "appearance.blur", kind: "toggle" },
+        { path: "appearance.cards", kind: "choice", options: ["filled", "transparent"] },
+        { path: "appearance.density", kind: "choice", options: ["comfortable", "compact"] },
+        { path: "appearance.motion", kind: "choice", options: ["full", "quick", "reduced"] }
+    ] },
     { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
         { path: "accessibility.highContrast", kind: "toggle" }

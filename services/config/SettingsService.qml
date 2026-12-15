@@ -7,6 +7,7 @@ import QtQuick
 import qs.services.config
 import "settingsLogic.js" as Logic
 import "barSettingsLogic.js" as BarLogic
+import "../theme/appearanceLogic.js" as Appearance
 
 // The settings window's shared state and its only way to change settings
 // (COMPONENT_SPECS.md §34.2, §34.4). The window itself is the module
@@ -63,6 +64,10 @@ Singleton {
     }
 
     function value(path: string): var {
+        if (path.startsWith("appearance.")) {
+            const key = path.slice("appearance.".length);
+            return key === "profile" ? Appearance.profileOf(ConfigService.values.appearance) : Appearance.effective(ConfigService.values.appearance)[key];
+        }
         return ConfigService.get(path);
     }
 
@@ -70,6 +75,23 @@ Singleton {
         const checked = Logic.validate(path, value, ConfigService.values);
         if (checked.error !== "")
             return checked.error;
+        // The visual profile: a profile, or a detail that makes it Custom.
+        if (path.startsWith("appearance.")) {
+            const key = path.slice("appearance.".length);
+            const current = ConfigService.values.appearance;
+            if (JSON.stringify(root.value(path)) === JSON.stringify(checked.value))
+                return "";
+            const next = key === "profile" ? Appearance.choose(current, checked.value) : Appearance.customize(current, key, checked.value);
+            if (next === null)
+                return "settings.error.option";
+            const error = ConfigService.setAll([{ path: "appearance.profile", value: next.profile }]
+                .concat(Object.keys(next.custom).map(k => ({ path: `appearance.custom.${k}`, value: next.custom[k] }))));
+            if (error !== "") {
+                console.warn(log, `${path} not saved: ${error}`);
+                return "settings.error.save";
+            }
+            return "";
+        }
         if (JSON.stringify(ConfigService.get(path)) === JSON.stringify(checked.value))
             return "";
         const error = ConfigService.set(path, checked.value);

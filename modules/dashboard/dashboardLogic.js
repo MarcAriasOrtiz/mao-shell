@@ -120,7 +120,7 @@ const TILE_OPTIONS = {
 };
 
 // Options every tile type offers, after its own. `card`: the tile's
-// background, as the panel's (`dashboard.background`), filled or transparent.
+// background, as the panel's (the visual profile's cards, ThemeService.cards), filled or transparent.
 const COMMON_OPTIONS = {
     card: ["auto", "filled", "transparent"]
 };
@@ -368,7 +368,7 @@ function isCommonOption(key) {
     return Object.prototype.hasOwnProperty.call(COMMON_OPTIONS, key);
 }
 
-// The panel's tile background (`dashboard.background`): "filled" unless it
+// The panel's tile background (ThemeService.cards): "filled" unless it
 // is "transparent".
 function panelBackground(value) {
     return value === "transparent" ? "transparent" : "filled";

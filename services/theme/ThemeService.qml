@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services.config
 import "themeLogic.js" as Logic
+import "appearanceLogic.js" as Appearance
 
 // Single source of visual design tokens (DESIGN_PATTERNS.md §1).
 //
@@ -121,6 +122,15 @@ Singleton {
     readonly property real disabledOpacity: d.built.tokens.disabledOpacity
     readonly property bool blurEnabled: d.built.tokens.blurEnabled
 
+    // --- Visual profile (P5-013) ---------------------------------------------------
+    // The profile chosen (appearanceLogic.PROFILE_IDS) and the values in
+    // effect { opacity, blur, cards, density, motion }; the tokens above
+    // follow them. Changed through SettingsService (appearance.*).
+    readonly property string profile: Appearance.profileOf(ConfigService.values.appearance)
+    readonly property var appearance: Appearance.effective(ConfigService.values.appearance)
+    // The dashboard's tile cards: "filled" or "transparent".
+    readonly property string cards: root.appearance.cards
+
     // Shows a Wallust palette now, ahead of the palette file (the wallpaper
     // selector uses the one it made beforehand for the image just applied;
     // the file, rewritten by Wallust a moment later, has the same colours).
@@ -226,7 +236,8 @@ Singleton {
             animations: root.animations,
             highContrast: root.highContrast,
             panelDuration: ConfigService.values.animations?.panelDuration,
-            workspaceDuration: ConfigService.values.animations?.workspaceDuration
+            workspaceDuration: ConfigService.values.animations?.workspaceDuration,
+            appearance: root.appearance
         })
 
         // Colour transition: shown = blend(from, built.colors, progress).

@@ -277,16 +277,17 @@ Flickable {
                 onClicked: root.savePage({ header: !root.headerShown }, "header")
             }
 
-            // The panel's tile background, for every tile left on "auto".
+            // The tile cards, for every tile left on "auto": a detail of the
+            // visual profile (P5-013), so changing it makes the profile Custom.
             ActionButton {
-                readonly property string background: Logic.panelBackground(ConfigService.values.dashboard?.background)
+                readonly property string background: ThemeService.cards
 
                 visible: root.editing
                 text: TranslationService.tr(`dashboard.edit.background.${background}`)
                 onClicked: {
-                    const error = ConfigService.set("dashboard.background", background === "filled" ? "transparent" : "filled");
+                    const error = SettingsService.apply("appearance.cards", background === "filled" ? "transparent" : "filled");
                     if (error !== "")
-                        console.warn(log, `background not saved: ${error}`);
+                        console.warn(log, `cards not saved: ${error}`);
                 }
             }
 
@@ -591,7 +592,7 @@ Flickable {
                 Binding {
                     target: content.item as DashboardBlock
                     property: "filled"
-                    value: Logic.cardFilled(host.tile, ConfigService.values.dashboard?.background)
+                    value: Logic.cardFilled(host.tile, ThemeService.cards)
                     when: content.item !== null
                 }
 

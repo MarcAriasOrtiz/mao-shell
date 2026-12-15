@@ -483,7 +483,7 @@ CAVA-style bars on both sides of the media player, drawn as part of the bottom b
 
 ## P5-012 — Design Pass by Section
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P5-001 to P5-005
 
@@ -501,18 +501,18 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] General Dashboard discussed (2026-12-10): redesign planned as P5-024.
 - [x] Widget panels reviewed side by side (`tests/visual/PanelsPreview.qml`, nested run with every fake): fine as they are (user, 2026-12-15).
 - [x] Control Center discussed (2026-12-15): redesign planned as P5-026.
-- [ ] Other sections still to review: settings. Redesign (user 2026-12-15, "dale caña" to all five): switches filled with `primary` when on; choices as `SegmentedChoice` (a list only when they do not fit); sections in groups (General, Desktop, Widgets) with distinct icons (new star, layout, shapes, command, sparkles) and a wider list; a header with the icon in an accent bubble and the group; every field a card with short controls on the right; content centred, up to 64 text sizes wide. Unit test of groups and icons; nested captures (sound wave, notifications, bars); full `check.sh` 81 passed. Waiting for the user's check.
+- [x] Settings window. Redesign (user 2026-12-15, "dale caña" to all five): switches filled with `primary` when on; choices as `SegmentedChoice` (a list only when they do not fit); sections in groups (General, Desktop, Widgets) with distinct icons (new star, layout, shapes, command, sparkles) and a wider list; a header with the icon in an accent bubble and the group; every field a card with short controls on the right; content centred, up to 64 text sizes wide. Unit test of groups and icons; nested captures (sound wave, notifications, bars); full `check.sh` 81 passed. Tiles fitted to their room afterwards (a57181f, 670d469). User went on to P5-013 after seeing it (2026-12-15).
 - [x] Settings window and sliders (user, 2026-12-14): the section list scrolls (Flickable, keyboard keeps the row in view); every Slider and Dial takes the mouse wheel (RangeInput `onWheel`, `rangeLogic.wheelNotches` with unit tests, `wheelOnHover` to require focus instead). Full `check.sh`: 81 passed. User check 2026-12-15 in a nested run (`--temp-config --fake-media`): the page scrolls with the pointer over its fields, sliders and dials take the wheel, the section list scrolls; ok.
 - [x] Open applications widget (user, 2026-12-14): bar icons larger (22 px in a 30 px cell, which fits the side bars); its panel shows the application's logo large (≈44 px) beside its name, over the windows. Nested run with kitty, Dolphin and pavucontrol; user ok. Full `check.sh`: 81 passed.
 - [x] Bottom bar wave and open applications size (user, 2026-12-14): the wave and the lowered border run only up to the nearest other bottom widget on each side of the player (`waveLogic.bounds`, unit tests) and up to a panel open on the bottom bar (the player's panel still widens its gap); `openApps.iconSize` (40-100 %, default 70) of the bar's thickness, widgets get their bar's `edge` from WidgetHost. Full `check.sh`: 81 passed. Nested run with Spotify and widgets on the bottom and top bars; user ok.
-- [x] Launcher and power menu (user request 2026-12-14; user ok, launcher blur off by default, redesign in P5-025): the whole screen behind them blurred (new layer namespace `mao-shell-scrim`, layer rule in the nested config and proposed in docs/HYPRLAND_INTEGRATION.md; the wallpaper selector keeps `mao-shell-overlay`) and darkened; nested runs copy the session's blur size and passes; power menu buttons a tenth of the screen's width, larger icons and text; launcher text 115 % and icons 125 %. Settings → Launcher (`launcher.textScale`, `iconScale`, `blur` off by default per user 2026-12-14, `dim`) and Settings → Power menu (`powerMenu.size`, `blur`, `dim`). Nested captures of both, also at 160 % without blur; full `check.sh` 81 passed. Waiting for the user's check.
+- [x] Launcher and power menu (user request 2026-12-14; user ok, launcher blur off by default, redesign in P5-025): the whole screen behind them blurred (new layer namespace `mao-shell-scrim`, layer rule in the nested config and proposed in docs/HYPRLAND_INTEGRATION.md; the wallpaper selector keeps `mao-shell-overlay`) and darkened; nested runs copy the session's blur size and passes; power menu buttons a tenth of the screen's width, larger icons and text; launcher text 115 % and icons 125 %. Settings → Launcher (`launcher.textScale`, `iconScale`, `blur` off by default per user 2026-12-14, `dim`) and Settings → Power menu (`powerMenu.size`, `blur`, `dim`). Nested captures of both, also at 160 % without blur; full `check.sh` 81 passed. Tiles fitted to their room afterwards (a57181f, 670d469). User went on to P5-013 after seeing it (2026-12-15).
 - [x] One speed for everything that unfolds (user, 2026-12-10): Settings → Animations' panel duration now also times content reveals (no extra stagger), the dashboard's subpanels (room 60 %, card 40 % of it) and notification cards sliding in (out: the closing share); the setting's label and description say so. Full `check.sh`: 79 passed.
 - [x] Fix: a pinned panel moving to a widget on another bar grew from the old panel's place; it now grows out of the new widget (`Openness.regrow()`; user check 2026-12-09).
 - [x] Wallpaper selector: tried on 2026-12-09 a header with the full name, size and place, a wider toolbar, one box and a band across the carousel; the user kept the original design.
 
 **Acceptance criteria:**
 
-- [ ] Every section has had its pass, with the user's check (ROADMAP Phase 5 criterion).
+- [x] Every section has had its pass, with the user's check (ROADMAP Phase 5 criterion).
 
 **Validation:**
 
@@ -524,13 +524,23 @@ One section at a time, the visual changes the user asks for (design notes above)
 
 ## P5-013 — Visual Profiles and Surface Materials
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** P5-012
 
 **Description:**
 
 Minimal, Glass, Balanced and Compact profiles and a custom one, with transparency and blur per bar and panel (§8.4, §34.7).
+
+User decisions (2026-12-15): one transparency for the bars and the panels that grow out of them (they are one shape; §8.4's "independent settings" for bars and extended panels is satisfied by the launcher's and power menu's own blur and the dashboard cards); blur off by moving the frame to a layer namespace without a rule (the bars are drawn again once; the user's Hyprland configuration is not touched); profiles: Minimal (opaque, no blur, transparent cards, reduced motion), Glass (60 %, blur, transparent cards), Balanced (today's look: 88 %, blur, filled cards), Compact (Balanced, denser spacing and thinner bars, quicker animations), Custom (the user's values, kept while another profile is chosen; changing any detail switches to Custom). Section Settings → Appearance.
+
+**Steps:**
+
+1. `appearanceLogic.js` (pure, unit tests): profiles, effective values, customizing a detail; `appearance` in the defaults; configuration version 4 moves `dashboard.background` into it.
+2. ThemeService applies the effective values: surface opacity, blur, density (spacing, bar thickness), motion (reduced, quick), cards; the dashboard and its toolbar button use them. Accessibility (reduced motion, high contrast) still wins.
+3. Frame blur on/off through its layer namespace.
+4. Settings → Appearance: the profile and each detail.
+5. Captures of each profile; documentation; user check.
 
 **Acceptance criteria:**
 
@@ -541,7 +551,9 @@ Minimal, Glass, Balanced and Compact profiles and a custom one, with transparenc
 
 - Unit tests; screenshots of each profile; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Steps 1-4 (2026-12-15): `appearanceLogic.js` (profiles, `effective`, `customize`, `choose`, migration 3 → 4) with `tst_appearanceLogic.qml` (profiles, custom kept, tokens: Glass 0.6, Minimal opaque without blur and reduced, Compact denser and quicker, high contrast and animations off win); `config-service.sh` section "migration 3 -> 4" (transparent background read as Custom, `.v3.bak`); ThemeService `profile`, `appearance`, `cards`; dashboard cards and its toolbar button go through the profile; Settings → Appearance (profile as segments, opacity slider, blur, cards, density, motion). Blur: the frame moves to `mao-shell-plain` and is made again (checked in a nested run: `hyprctl layers` shows `mao-shell-plain` with blur off and `mao-shell-frame` again with it on; a live namespace change alone did not apply). Nested captures of the dashboard with each profile (cards, density and thinner bars visible; the nested desktop has no wallpaper, so transparency is not visible there) and of Settings → Appearance. Fixed on the way: a segmented choice moved beside a field's name spilled out of its card (now two fixed copies). Waiting for the user's check in a real session for transparency and blur.
 
 ## P5-014 — Custom Palettes
 

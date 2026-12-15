@@ -289,6 +289,11 @@ const BASE_TOKENS = {
 const PANEL_DURATION_LIMITS = [200, 2000];
 const WORKSPACE_DURATION_LIMITS = [100, 1500];
 const PANEL_CLOSE_SHARE = 0.37;
+// Visual profiles (appearanceLogic.js): "quick" motion's share of every
+// duration, and "compact" density's spacing and bar thickness scales.
+const QUICK_SHARE = 0.6;
+const COMPACT_SPACING = 0.75;
+const COMPACT_BAR = 0.85;
 
 // A duration setting (ms) within its limits; `fallback` when it is not a
 // number.
@@ -312,19 +317,42 @@ function motionLevel(opts) {
 }
 
 // Builds every token from a raw palette and the accessibility options
-// { reducedMotion, animations, highContrast, panelDuration, workspaceDuration }. An invalid palette falls back
-// to FALLBACK_PALETTE. Returns { tokens, colors, paletteError }.
+// { reducedMotion, animations, highContrast, panelDuration, workspaceDuration }
+// and the visual profile's values in effect, `appearance`
+// (appearanceLogic.effective: opacity, blur, density, motion; P5-013). An
+// invalid palette falls back to FALLBACK_PALETTE. Accessibility wins over
+// the profile. Returns { tokens, colors, paletteError }.
 function buildTokens(rawPalette, options) {
     const opts = options || {};
+    const look = opts.appearance || {};
     const checked = validatePalette(rawPalette);
     const palette = checked.ok ? checked.palette : validatePalette(FALLBACK_PALETTE).palette;
     const colors = mapPalette(palette, opts);
 
     const tokens = Object.assign({}, BASE_TOKENS);
     tokens.motion = motionLevel(opts);
+    if (tokens.motion === "full" && look.motion === "reduced")
+        tokens.motion = "reduced";
     tokens.panelDuration = panelDuration(opts.panelDuration);
-    tokens.panelCloseDuration = Math.round(tokens.panelDuration * PANEL_CLOSE_SHARE);
     tokens.workspaceDuration = durationSetting(opts.workspaceDuration, WORKSPACE_DURATION_LIMITS, BASE_TOKENS.workspaceDuration);
+    // Quick motion: every movement shorter.
+    if (look.motion === "quick") {
+        for (const key of ["durationFast", "durationNormal", "durationSlow", "panelDuration", "workspaceDuration", "revealDuration", "revealStagger", "staggerDelay"])
+            tokens[key] = Math.round(tokens[key] * QUICK_SHARE);
+    }
+    tokens.panelCloseDuration = Math.round(tokens.panelDuration * PANEL_CLOSE_SHARE);
+    // Density: spacing and bar thickness.
+    if (look.density === "compact") {
+        for (const key of ["spacingSm", "spacing", "spacingMd", "spacingLg", "spacingXl"])
+            tokens[key] = Math.max(2, Math.round(tokens[key] * COMPACT_SPACING));
+        tokens.barThickness = Math.round(tokens.barThickness * COMPACT_BAR);
+        tokens.barThicknessTop = Math.round(tokens.barThicknessTop * COMPACT_BAR);
+    }
+    // Materials.
+    if (typeof look.opacity === "number" && Number.isFinite(look.opacity))
+        tokens.surfaceOpacity = Math.min(1, Math.max(0.5, look.opacity / 100));
+    if (typeof look.blur === "boolean")
+        tokens.blurEnabled = look.blur;
     if (tokens.motion !== "full") {
         tokens.workspaceDuration = 0;
         tokens.paletteDuration = tokens.motion === "reduced" ? 120 : 0;

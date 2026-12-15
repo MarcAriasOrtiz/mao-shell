@@ -20,7 +20,9 @@ import "waveLogic.js" as Wave
 // input region is the frame only, so clicks in the desktop area inside the
 // frame, including the rounded corners, reach the windows below. The frame
 // uses the `surface` colour with `surfaceOpacity`; blur comes from the
-// compositor's layer rule for the "mao-shell-frame" namespace.
+// compositor's layer rule for the "mao-shell-frame" namespace. With the
+// visual profile's blur off (ThemeService.blurEnabled, P5-013) the frame
+// moves to "mao-shell-plain", which no rule matches.
 //
 // Each bar has a visibility mode (BarEdgeState): the frame follows the
 // thickness each bar currently shows, an inner corner's radius scales with
@@ -291,7 +293,7 @@ PanelWindow {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         mask: Region {}
-        WlrLayershell.namespace: "mao-shell-frame"
+        WlrLayershell.namespace: ThemeService.blurEnabled ? "mao-shell-frame" : "mao-shell-plain"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -515,7 +517,7 @@ PanelWindow {
         }
     }
 
-    WlrLayershell.namespace: "mao-shell-frame"
+    WlrLayershell.namespace: ThemeService.blurEnabled ? "mao-shell-frame" : "mao-shell-plain"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: root.panelPinned || root.editScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

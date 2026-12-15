@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "configLogic.js" as Logic
 import "../../core/widgetRegistry.js" as Registry
+import "../theme/appearanceLogic.js" as Appearance
 
 // Single owner of persistent configuration (DESIGN_PATTERNS.md §5).
 //
@@ -16,7 +17,7 @@ Singleton {
 
     // Version of the configuration format this code understands. Must match
     // "version" in config/defaults.json.
-    readonly property int currentVersion: 3
+    readonly property int currentVersion: 4
 
     // Merged configuration: defaults with valid user overrides applied.
     // Empty object until the defaults are loaded.
@@ -84,7 +85,7 @@ Singleton {
     // Migrations from one format version to the next: { 1: user => user }.
     // 1 -> 2: bar widget options become shared groups (widgetRegistry.js).
     // 2 -> 3: the dashboard's tiles and header move into its General page.
-    readonly property var migrations: ({ 1: Registry.liftOptions, 2: Logic.dashboardPages })
+    readonly property var migrations: ({ 1: Registry.liftOptions, 2: Logic.dashboardPages, 3: Appearance.fromDashboardBackground })
 
     QtObject {
         id: d

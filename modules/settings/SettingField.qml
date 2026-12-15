@@ -37,7 +37,7 @@ FocusScope {
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : favorites.active ? favorites : appList).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : inlineSegments.visible ? inlineSegments : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : favorites.active ? favorites : appList).forceActiveFocus();
     }
 
     // Short controls sit on the right of the name; the rest go below it.
@@ -103,6 +103,12 @@ FocusScope {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: ThemeService.spacingSm
+
+                Segments {
+                    id: inlineSegments
+
+                    visible: root.segmentsInline
+                }
             }
 
             Toggle {
@@ -118,18 +124,12 @@ FocusScope {
 
         // Choice: joined segments, or one row per option when they do not
         // fit the width.
-        SegmentedChoice {
+        // (Below the name; the copy on its right is in inlineHost.)
+        Segments {
             id: segments
 
-            parent: root.segmentsInline ? inlineHost : column
-            visible: root.segmentsShown
-            width: implicitWidth
+            visible: root.segmentsShown && !root.segmentsInline
             height: visible ? implicitHeight : 0
-            label: TranslationService.tr(`settings.field.${root.path}.label`)
-            options: root.field?.kind === "choice"
-                ? root.field.options.map(o => ({ value: o, text: TranslationService.tr(`settings.option.${root.path}.${o}`) })) : []
-            selected: typeof root.current === "string" ? root.current : ""
-            onChosen: value => root.apply(value)
         }
 
         Column {
@@ -459,5 +459,15 @@ FocusScope {
                 onClicked: choiceRow.chosen(choice.modelData)
             }
         }
+    }
+
+    // A choice's options as joined segments.
+    component Segments: SegmentedChoice {
+        width: implicitWidth
+        label: TranslationService.tr(`settings.field.${root.path}.label`)
+        options: root.field?.kind === "choice"
+            ? root.field.options.map(o => ({ value: o, text: TranslationService.tr(`settings.option.${root.path}.${o}`) })) : []
+        selected: typeof root.current === "string" ? root.current : ""
+        onChosen: value => root.apply(value)
     }
 }
