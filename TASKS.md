@@ -843,15 +843,21 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 
 User request (2026-12-15): the Control Center is the place to change things quickly and to reach settings (COMPONENT_SPECS §21.5); the dashboard is for looking. Everything uses what is installed or already in mao-shell; night light (needs `hyprsunset`) and power profiles (need `power-profiles-daemon`) stay out because they are not installed.
 
+After seeing steps 1-6 (2026-12-15) the user changed the approach: the Control Center becomes a page of tiles like the General one, with control and settings tiles in a proposed layout the user can edit; and the dashboard gets pages: the user can add their own, with the name and icon they choose. Decisions (2026-12-15): General and Control can be renamed, get another icon and have their tiles edited, but not be deleted; pages the user adds can also be deleted. The icon is chosen from a grid of mao-shell's icons (a new page starts with General's icon; an SVG of one's own stays in Settings → Icons). The header (wallpaper and greeting) is an option of each page: on for General, off for Control and new pages.
+
 **Steps (each committed on its own once its checks pass):**
 
-1. Quick toggles: a row of large pills at the top, on/off with one click: Wi-Fi, Bluetooth, do not disturb, keep awake, microphone mute, game mode (animations off). A pill is dimmed when its service is unavailable (no Wi-Fi hardware, no adapter).
-2. Audio devices: output and input chosen from the audio block itself (AudioService.setDefault).
-3. Shortcuts to mao-shell settings: buttons that open Settings at Appearance, Bars, Wallpapers, Shortcuts and Notifications.
-4. System applications (pavucontrol, nm-connection-editor...) as a row of small icons instead of a large block.
-5. Session actions (lock when available, suspend, restart, shut down) as a small row at the bottom, through SessionService (asks first where it does now).
-6. What each block uses: a small muted line naming the backend (PipeWire, BlueZ, NetworkManager), from the services.
-7. Documentation (COMPONENT_SPECS §21.5, changelog) and the user's check.
+1. Quick toggles row (done; becomes a tile in step 9).
+2. Audio device choice (done; DevicePicker, reused by a tile).
+3. Shortcuts to mao-shell settings (done; becomes a tile).
+4. System applications as icons (done; becomes a tile).
+5. Session actions row (done; the existing power tile covers it).
+6. Backend names after block titles (done; `DashboardBlock.note`, kept for the control tiles).
+7. Pages in the configuration: `dashboard.pages` [{ id, name, icon, header, tiles }], General and Control built in; config v3 migration moves `dashboard.tiles` and `dashboard.header` into the General page. Pure logic with unit tests.
+8. Every page drawn by the tile view (GeneralView by page); the panel's view list comes from the pages.
+9. Control tiles: quick toggles, one tile per toggle (Wi-Fi, Bluetooth, microphone, game mode; do not disturb and keep awake exist), sound with device choice, brightness (only with a backlight), battery (only with one), settings shortcuts, settings applications; the Control page's proposed layout uses them with the network, Bluetooth and power tiles. ControlView goes.
+10. Page editing: add a page (name and icon), rename, change icon from a grid, header on/off, delete own pages; keyboard and pointer.
+11. Documentation (COMPONENT_SPECS §21, changelog) and the user's check.
 
 **Acceptance criteria:**
 
