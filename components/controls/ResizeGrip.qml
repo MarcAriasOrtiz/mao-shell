@@ -35,8 +35,8 @@ Item {
     signal stepped(point grow)
     signal reset()
 
-    width: 24
-    height: 24
+    width: Math.round(24 * ThemeService.uiScale)
+    height: Math.round(24 * ThemeService.uiScale)
     activeFocusOnTab: true
 
     Accessible.role: Accessible.Button

@@ -16,9 +16,9 @@ Scope {
         id: window
 
         title: TranslationService.tr("settings.windowTitle")
-        implicitWidth: 960
-        implicitHeight: 660
-        minimumSize: Qt.size(640, 420)
+        implicitWidth: Math.round(960 * ThemeService.uiScale)
+        implicitHeight: Math.round(660 * ThemeService.uiScale)
+        minimumSize: Qt.size(Math.round(640 * ThemeService.uiScale), Math.round(420 * ThemeService.uiScale))
         color: ThemeService.surface
         visible: false
 

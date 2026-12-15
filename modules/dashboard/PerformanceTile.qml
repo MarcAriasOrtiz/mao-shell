@@ -89,7 +89,7 @@ DashboardBlock {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !root.numbersOnly
                         width: parent.width - metric.labelWidth - metric.valueWidth - 2 * ThemeService.spacingSm
-                        height: metric.large ? 12 : 8
+                        height: Math.round((metric.large ? 12 : 8) * ThemeService.uiScale)
                         value: metric.modelData.percent / 100
                     }
 

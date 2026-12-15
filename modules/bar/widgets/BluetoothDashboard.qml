@@ -17,7 +17,7 @@ import "bluetoothWidgetLogic.js" as Logic
 Column {
     id: root
 
-    readonly property int contentWidth: 360
+    readonly property int contentWidth: Math.round(360 * ThemeService.uiScale)
     readonly property var adapter: BluetoothService.adapter
     readonly property bool on: root.adapter?.enabled ?? false
     property bool searching: false

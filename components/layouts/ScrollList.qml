@@ -34,8 +34,8 @@ FocusScope {
 
     signal activated(index: int)
 
-    implicitWidth: 280
-    implicitHeight: 240
+    implicitWidth: Math.round(280 * ThemeService.uiScale)
+    implicitHeight: Math.round(240 * ThemeService.uiScale)
     opacity: root.enabled ? 1 : ThemeService.disabledOpacity
 
     ListView {

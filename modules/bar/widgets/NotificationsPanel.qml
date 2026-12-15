@@ -18,7 +18,7 @@ import "updatesWidgetLogic.js" as Times
 Column {
     id: root
 
-    readonly property int contentWidth: 380
+    readonly property int contentWidth: Math.round(380 * ThemeService.uiScale)
     property var expanded: []
     readonly property var rows: Logic.rows(NotificationService.history, root.expanded)
     property double now: Date.now()
@@ -157,7 +157,7 @@ Column {
         readonly property int headerHeight: Math.round(ThemeService.textSize * 2.6)
 
         width: parent.width
-        implicitHeight: Math.max(list.headerHeight * 2, Math.min(420, list.total))
+        implicitHeight: Math.max(list.headerHeight * 2, Math.min(Math.round(420 * ThemeService.uiScale), list.total))
         // Rows have different heights: an estimate is enough to size the list.
         readonly property real total: root.rows.reduce((sum, r) => sum + (r.header ? list.headerHeight : list.headerHeight * 1.6), 0)
         label: TranslationService.tr("notifications.title")

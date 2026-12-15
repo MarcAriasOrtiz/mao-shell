@@ -22,8 +22,8 @@ Rectangle {
 
     readonly property real level: Number.isFinite(root.value) ? Math.max(0, Math.min(1, root.value)) : 0
 
-    implicitWidth: root.vertical ? 8 : 160
-    implicitHeight: root.vertical ? 48 : 8
+    implicitWidth: Math.round((root.vertical ? 8 : 160) * ThemeService.uiScale)
+    implicitHeight: Math.round((root.vertical ? 48 : 8) * ThemeService.uiScale)
     radius: Math.min(width, height) / 2
     color: ThemeService.surfaceHovered
 

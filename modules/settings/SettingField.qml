@@ -136,7 +136,7 @@ FocusScope {
             id: choices
 
             visible: root.kind === "choice" && !root.segmentsShown
-            width: Math.min(parent.width, 420)
+            width: Math.min(parent.width, Math.round(420 * ThemeService.uiScale))
 
             Repeater {
                 model: root.field?.kind === "choice" ? root.field.options : []
@@ -163,6 +163,9 @@ FocusScope {
             readonly property real max: root.field?.max ?? 100
 
             parent: root.sliderInline ? inlineHost : column
+            // Centred beside the name: a Row does not reset the y the column
+            // gave it before it moved there.
+            anchors.verticalCenter: root.sliderInline ? parent?.verticalCenter : undefined
             visible: root.field?.kind === "number" && root.field?.slider === true
             spacing: ThemeService.spacingMd
 

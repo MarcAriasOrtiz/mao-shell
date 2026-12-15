@@ -12,7 +12,7 @@ import "networkWidgetLogic.js" as Logic
 Column {
     id: root
 
-    readonly property int contentWidth: 360
+    readonly property int contentWidth: Math.round(360 * ThemeService.uiScale)
     readonly property var primary: NetworkService.primary
     readonly property var traffic: NetworkService.traffic[root.primary?.device ?? ""] ?? null
 

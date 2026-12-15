@@ -204,7 +204,7 @@ Item {
         Column {
             id: sidebar
 
-            width: 72
+            width: Math.round(72 * ThemeService.uiScale)
             spacing: ThemeService.spacingSm
 
             Repeater {

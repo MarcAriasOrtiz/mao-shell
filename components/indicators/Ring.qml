@@ -27,8 +27,8 @@ Item {
         MoveAnimation { speed: "fast" }
     }
 
-    implicitWidth: 64
-    implicitHeight: 64
+    implicitWidth: Math.round(64 * ThemeService.uiScale)
+    implicitHeight: Math.round(64 * ThemeService.uiScale)
 
     Accessible.role: Accessible.ProgressBar
     Accessible.name: root.label

@@ -18,8 +18,8 @@ RangeInput {
     readonly property real thickness: Math.max(8, root.width * 0.08)
     readonly property real arcRadius: (Math.min(root.width, root.height) - root.thickness) / 2 - 2
 
-    implicitWidth: 140
-    implicitHeight: 140
+    implicitWidth: Math.round(140 * ThemeService.uiScale)
+    implicitHeight: Math.round(140 * ThemeService.uiScale)
 
     valueAt: (x, y, previous) => Logic.fromAngle(x - root.width / 2, y - root.height / 2, previous)
 

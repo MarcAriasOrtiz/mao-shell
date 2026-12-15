@@ -37,7 +37,7 @@ FocusScope {
     // about a tenth of its width each, never smaller than before.
     // Settings → Power menu → size (percent) scales them and their icons.
     readonly property real scaling: Math.max(0.5, Math.min(2.5, (ConfigService.values.powerMenu?.size ?? 100) / 100))
-    readonly property real buttonWidth: Math.round(Math.max(120, Math.min(260, root.width * 0.1)) * root.scaling)
+    readonly property real buttonWidth: Math.round(Math.max(120, Math.min(260, root.width * 0.1)) * root.scaling * ThemeService.uiScale)
 
     Component.onCompleted: {
         SessionService.clearError();
@@ -122,7 +122,7 @@ FocusScope {
                 }
 
                 TextLabel {
-                    width: Math.max(240, row.width - errorIcon.width - ThemeService.spacing)
+                    width: Math.max(Math.round(240 * ThemeService.uiScale), row.width - errorIcon.width - ThemeService.spacing)
                     text: SessionService.error === "" ? "" : TranslationService.tr(SessionService.error)
                     wrapMode: Text.Wrap
                 }

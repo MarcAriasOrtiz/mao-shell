@@ -164,7 +164,7 @@ Scope {
 
                     x: ThemeService.spacingMd
                     y: ThemeService.spacingLg
-                    width: 72
+                    width: Math.round(72 * ThemeService.uiScale)
                     spacing: ThemeService.spacingSm
 
                     Repeater {

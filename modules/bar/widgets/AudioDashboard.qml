@@ -21,7 +21,7 @@ import "audioWidgetLogic.js" as Logic
 Column {
     id: root
 
-    readonly property int contentWidth: 360
+    readonly property int contentWidth: Math.round(360 * ThemeService.uiScale)
 
     width: root.contentWidth
     spacing: ThemeService.spacingLg
@@ -130,8 +130,8 @@ Column {
 
                 visible: output.showDial
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 168
-                height: 168
+                width: Math.round(168 * ThemeService.uiScale)
+                height: Math.round(168 * ThemeService.uiScale)
                 enabled: Logic.known(AudioService.sink)
                 label: TranslationService.tr("audio.outputVolume")
                 value: AudioService.sink?.volume ?? 0

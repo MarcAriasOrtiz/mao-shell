@@ -33,7 +33,7 @@ FocusScope {
     signal accepted()
     signal edited()
 
-    implicitWidth: 240
+    implicitWidth: Math.round(240 * ThemeService.uiScale)
     implicitHeight: box.height + (root.error === "" ? 0 : ThemeService.spacingSm + message.implicitHeight)
     opacity: root.enabled ? 1 : ThemeService.disabledOpacity
 

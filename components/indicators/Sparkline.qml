@@ -24,8 +24,8 @@ Item {
         return list.map((v, i) => Qt.point(start + i * step, root.height - Math.max(0, Math.min(top, v)) / top * (root.height - 2) - 1));
     }
 
-    implicitWidth: 120
-    implicitHeight: 40
+    implicitWidth: Math.round(120 * ThemeService.uiScale)
+    implicitHeight: Math.round(40 * ThemeService.uiScale)
 
     Shape {
         anchors.fill: parent

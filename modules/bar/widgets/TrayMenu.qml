@@ -30,7 +30,7 @@ Column {
 
     signal done()
 
-    width: 280
+    width: Math.round(280 * ThemeService.uiScale)
     spacing: ThemeService.spacingSm
 
     function back() {

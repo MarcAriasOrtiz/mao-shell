@@ -78,7 +78,7 @@ DashboardBlock {
         Item {
             id: dialView
 
-            readonly property real side: Math.min(area.height, root.narrow ? area.width : Math.min(area.width, 168))
+            readonly property real side: Math.min(area.height, root.narrow ? area.width : Math.min(area.width, Math.round(168 * ThemeService.uiScale)))
 
             visible: root.view === "dial"
             anchors.fill: parent
@@ -117,7 +117,7 @@ DashboardBlock {
 
                 IconButton {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: dial.width >= 96
+                    visible: dial.width >= 96 * ThemeService.uiScale
                     icon: Audio.outputIcon(root.sink)
                     iconSize: "md"
                     label: TranslationService.tr(root.sink?.muted ? "audio.unmute" : "audio.mute")
@@ -129,7 +129,7 @@ DashboardBlock {
             Column {
                 id: side
 
-                visible: !root.narrow && area.width - dialView.side > 160
+                visible: !root.narrow && area.width - dialView.side > 160 * ThemeService.uiScale
                 anchors.left: dial.right
                 anchors.leftMargin: ThemeService.spacingLg
                 anchors.right: parent.right

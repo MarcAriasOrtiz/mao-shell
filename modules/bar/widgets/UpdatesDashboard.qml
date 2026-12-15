@@ -15,7 +15,7 @@ import "updatesWidgetLogic.js" as Logic
 Column {
     id: root
 
-    readonly property int contentWidth: 380
+    readonly property int contentWidth: Math.round(380 * ThemeService.uiScale)
     readonly property string updateState: Logic.state(UpdateService.status, UpdateService.checkFailed, UpdateService.count, UpdateService.lastCheck)
     readonly property var packages: Logic.merged(UpdateService.official, UpdateService.aur)
     property double now: Date.now()

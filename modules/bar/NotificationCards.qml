@@ -23,7 +23,7 @@ import "../../services/notifications/notificationLogic.js" as Logic
 Item {
     id: root
 
-    property real maxHeight: 600
+    property real maxHeight: Math.round(600 * ThemeService.uiScale)
     readonly property var groups: Logic.groups(NotificationService.popups)
     readonly property int count: Math.min(root.groups.length, Math.max(1, ConfigService.values.notifications?.maxCards ?? 3))
     property string expandedApp: ""
@@ -32,7 +32,7 @@ Item {
     // A card is still sliding out.
     readonly property bool leaving: removing.running
 
-    width: 360
+    width: Math.round(360 * ThemeService.uiScale)
     height: Math.min(view.contentHeight, root.maxHeight)
     clip: true
 

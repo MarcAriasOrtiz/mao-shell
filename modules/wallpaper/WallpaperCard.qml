@@ -20,9 +20,9 @@ Item {
     property var image: null
     property bool current: false
     // Full size of the selected card; the others are narrower and shorter.
-    property real fullWidth: 400
-    property real fullHeight: 300
-    property real sideWidth: 160
+    property real fullWidth: Math.round(400 * ThemeService.uiScale)
+    property real fullHeight: Math.round(300 * ThemeService.uiScale)
+    property real sideWidth: Math.round(160 * ThemeService.uiScale)
     // Horizontal slant: how far the top edge sits right of the bottom one,
     // per pixel of height.
     property real slant: 0.32
