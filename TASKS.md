@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024) → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -500,7 +500,8 @@ One section at a time, the visual changes the user asks for (design notes above)
 - [x] Right bar reviewed: the tray stays as it is; hovering the bell opens the notification panel without marking anything read, a click pins it and marks everything read (user check 2026-12-10).
 - [x] General Dashboard discussed (2026-12-10): redesign planned as P5-024.
 - [x] Widget panels reviewed side by side (`tests/visual/PanelsPreview.qml`, nested run with every fake): fine as they are (user, 2026-12-15).
-- [ ] Other sections still to review: Control Center, settings.
+- [x] Control Center discussed (2026-12-15): redesign planned as P5-026.
+- [ ] Other sections still to review: settings.
 - [x] Settings window and sliders (user, 2026-12-14): the section list scrolls (Flickable, keyboard keeps the row in view); every Slider and Dial takes the mouse wheel (RangeInput `onWheel`, `rangeLogic.wheelNotches` with unit tests, `wheelOnHover` to require focus instead). Full `check.sh`: 81 passed. User check 2026-12-15 in a nested run (`--temp-config --fake-media`): the page scrolls with the pointer over its fields, sliders and dials take the wheel, the section list scrolls; ok.
 - [x] Open applications widget (user, 2026-12-14): bar icons larger (22 px in a 30 px cell, which fits the side bars); its panel shows the application's logo large (≈44 px) beside its name, over the windows. Nested run with kitty, Dolphin and pavucontrol; user ok. Full `check.sh`: 81 passed.
 - [x] Bottom bar wave and open applications size (user, 2026-12-14): the wave and the lowered border run only up to the nearest other bottom widget on each side of the player (`waveLogic.bounds`, unit tests) and up to a panel open on the bottom bar (the player's panel still widens its gap); `openApps.iconSize` (40-100 %, default 70) of the bar's thickness, widgets get their bar's `edge` from WidgetHost. Full `check.sh`: 81 passed. Nested run with Spotify and widgets on the bottom and top bars; user ok.
@@ -832,6 +833,41 @@ User request (2026-12-14), after comparing with their rofi launcher (wallpaper h
 - Steps 4-5 (2026-12-14): `launcher.position` (center, bottom, left) in Settings → Launcher; `PanelService.registerPanel(name, component, edge)` and `panelEdge`; `BarFrame` anchors in the middle of every bar for module panels; `OverlayHost.active` (registered as a surface only while active; a fix so that turning it off while being created no longer closes the open panel, caught by tests/integration/panels.sh); `LauncherView.inPanel` (sized from its box, background drawn by the frame). Nested captures out of the bottom and the left bar, and centred again. COMPONENT_SPECS §19.1, changelog. Full `check.sh`: 81 passed. Waiting for the user's check.
 - User check (2026-12-14): approved ("está muy bien").
 - Any bar and place (user request 2026-12-14): `launcher.position` center, top, bottom, left or right and `launcher.align` start, center or end; `registerPanel(..., edge, align)`, `PanelService.panelAlign`; BarFrame module anchors at the start, middle and end of every bar (`barLogic.MODULE_ANCHORS`; QML's JavaScript has no `flatMap`). Nested captures of top/start, right/end, left/center, bottom/start and bottom/end. Waiting for the user's check.
+## P5-026 — Control Center Redesign
+
+- **Status:** IN_PROGRESS
+- **Priority:** HIGH
+- **Dependencies:** P5-012 (comes out of its Control Center pass)
+
+**Description:**
+
+User request (2026-12-15): the Control Center is the place to change things quickly and to reach settings (COMPONENT_SPECS §21.5); the dashboard is for looking. Everything uses what is installed or already in mao-shell; night light (needs `hyprsunset`) and power profiles (need `power-profiles-daemon`) stay out because they are not installed.
+
+**Steps (each committed on its own once its checks pass):**
+
+1. Quick toggles: a row of large pills at the top, on/off with one click: Wi-Fi, Bluetooth, do not disturb, keep awake, microphone mute, game mode (animations off). A pill is dimmed when its service is unavailable (no Wi-Fi hardware, no adapter).
+2. Audio devices: output and input chosen from the audio block itself (AudioService.setDefault).
+3. Shortcuts to mao-shell settings: buttons that open Settings at Appearance, Bars, Wallpapers, Shortcuts and Notifications.
+4. System applications (pavucontrol, nm-connection-editor...) as a row of small icons instead of a large block.
+5. Session actions (lock when available, suspend, restart, shut down) as a small row at the bottom, through SessionService (asks first where it does now).
+6. What each block uses: a small muted line naming the backend (PipeWire, BlueZ, NetworkManager), from the services.
+7. Documentation (COMPONENT_SPECS §21.5, changelog) and the user's check.
+
+**Acceptance criteria:**
+
+- [ ] Every toggle reflects and changes the real state through its service; unavailable ones are dimmed, not hidden silently.
+- [ ] Device choice, settings shortcuts, system applications and session actions work by pointer and keyboard.
+- [ ] Nested runs with the fakes never touch the user's real audio, network or Bluetooth.
+- [ ] User check.
+
+**Validation:**
+
+- Unit tests for new pure logic; nested runs with every fake and captures; full `check.sh`; user check.
+
+**Evidence:**
+
+- (none yet)
+
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
