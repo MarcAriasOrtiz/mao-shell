@@ -8,7 +8,7 @@ import "iconLogic.js" as Logic
 // Properties:
 //   name:  icon name (iconLogic.js). An unknown one shows "unknown" and logs a
 //          warning; "" shows nothing.
-//   size:  "sm" | "normal" (default) | "md" (bar) | "lg" | "xl", relative to the text size.
+//   size:  "sm" | "normal" (default) | "md" (bar) | "lg" | "xl", relative to ThemeService.iconSize (the interface scale).
 //   scaling: 1 (default), multiplies the size.
 //   tone:  "normal" (default) | "muted" | "disabled" | "primary" | "accent" |
 //          "success" | "warning" | "error".
@@ -27,7 +27,7 @@ Item {
     property real scaling: 1
 
     readonly property string shownName: root.name === "" || Logic.isName(root.name) ? root.name : Logic.FALLBACK
-    readonly property int pixelSize: Math.round(Logic.pixelSize(root.size, ThemeService.textSize) * root.scaling)
+    readonly property int pixelSize: Math.round(Logic.pixelSize(root.size, ThemeService.iconSize) * root.scaling)
 
     implicitWidth: root.pixelSize
     implicitHeight: root.pixelSize

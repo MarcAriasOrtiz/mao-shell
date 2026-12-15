@@ -86,6 +86,12 @@ Singleton {
     readonly property int textSize: d.built.tokens.textSize
     readonly property int textSizeLg: d.built.tokens.textSizeLg
     readonly property int textSizeXl: d.built.tokens.textSizeXl
+    // Base of icon sizes: follows the interface scale, not the text scale.
+    readonly property int iconSize: d.built.tokens.iconSize
+    // Interface and text scales as factors (1 = 100 %), for the few fixed
+    // sizes that are not tokens (P5-015).
+    readonly property real uiScale: d.built.tokens.uiScale
+    readonly property real textScale: d.built.tokens.textScale
 
     // --- Animation --------------------------------------------------------------
     // Durations are 0 with reduced motion; animations must use these tokens.
@@ -237,7 +243,9 @@ Singleton {
             highContrast: root.highContrast,
             panelDuration: ConfigService.values.animations?.panelDuration,
             workspaceDuration: ConfigService.values.animations?.workspaceDuration,
-            appearance: root.appearance
+            appearance: root.appearance,
+            uiScale: ConfigService.values.accessibility?.uiScale,
+            textScale: ConfigService.values.accessibility?.textScale
         })
 
         // Colour transition: shown = blend(from, built.colors, progress).

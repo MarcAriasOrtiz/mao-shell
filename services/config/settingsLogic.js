@@ -40,7 +40,10 @@ const SECTIONS = [
         { path: "appearance.blur", block: "details", kind: "toggle" },
         { path: "appearance.cards", block: "details", kind: "choice", options: ["filled", "transparent"] },
         { path: "appearance.density", block: "details", kind: "choice", options: ["comfortable", "compact"] },
-        { path: "appearance.motion", block: "details", kind: "choice", options: ["full", "quick", "reduced"] }
+        { path: "appearance.motion", block: "details", kind: "choice", options: ["full", "quick", "reduced"] },
+        // Size (P5-015): not part of the profiles.
+        { path: "accessibility.uiScale", block: "size", kind: "number", min: 75, max: 200, step: 5, unit: "%", slider: true },
+        { path: "accessibility.textScale", block: "size", kind: "number", min: 75, max: 200, step: 5, unit: "%", slider: true }
     ] },
     { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },

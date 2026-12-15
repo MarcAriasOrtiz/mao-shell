@@ -14,7 +14,9 @@
   "accessibility": {
     "reducedMotion": false,
     "animations": true,
-    "highContrast": false
+    "highContrast": false,
+    "textScale": 100,
+    "uiScale": 100
   },
   "animations": {
     "panelDuration": 800,

@@ -251,6 +251,9 @@ const BASE_TOKENS = {
     textSize: 13,
     textSizeLg: 16,
     textSizeXl: 20,
+    // Base of icon sizes (Icon.qml): the text size before the text scale,
+    // so icons follow the interface scale only (P5-015).
+    iconSize: 13,
 
     // Motion (P5-001). Durations move things (position, size, scale) and are
     // 0 below the "full" level; fades keep a short duration with "reduced".
@@ -294,6 +297,15 @@ const PANEL_CLOSE_SHARE = 0.37;
 const QUICK_SHARE = 0.6;
 const COMPACT_SPACING = 0.75;
 const COMPACT_BAR = 0.85;
+// Interface and text scales (accessibility.uiScale, textScale; P5-015), in
+// per cent.
+const SCALE_LIMITS = [75, 200];
+
+// A scale setting (per cent) as a factor within its limits; 1 when it is not
+// a number.
+function scaleFactor(value) {
+    return durationSetting(value, SCALE_LIMITS, 100) / 100;
+}
 
 // A duration setting (ms) within its limits; `fallback` when it is not a
 // number.
@@ -317,7 +329,8 @@ function motionLevel(opts) {
 }
 
 // Builds every token from a raw palette and the accessibility options
-// { reducedMotion, animations, highContrast, panelDuration, workspaceDuration }
+// { reducedMotion, animations, highContrast, panelDuration, workspaceDuration,
+// uiScale, textScale }
 // and the visual profile's values in effect, `appearance`
 // (appearanceLogic.effective: opacity, blur, density, motion; P5-013). An
 // invalid palette falls back to FALLBACK_PALETTE. Accessibility wins over
@@ -348,6 +361,18 @@ function buildTokens(rawPalette, options) {
         tokens.barThickness = Math.round(tokens.barThickness * COMPACT_BAR);
         tokens.barThicknessTop = Math.round(tokens.barThicknessTop * COMPACT_BAR);
     }
+    // Interface scale: every size; text scale: letters only.
+    const ui = scaleFactor(opts.uiScale);
+    const text = scaleFactor(opts.textScale);
+    tokens.uiScale = ui;
+    tokens.textScale = text;
+    for (const key of ["spacingSm", "spacing", "spacingMd", "spacingLg", "spacingXl", "radiusSm", "radius", "radiusLg",
+                       "barThickness", "barThicknessTop", "iconSize"])
+        tokens[key] = Math.round(tokens[key] * ui);
+    for (const key of ["focusRingWidth", "barIndicatorThickness"])
+        tokens[key] = Math.max(1, Math.round(tokens[key] * ui));
+    for (const key of ["textSizeSm", "textSize", "textSizeLg", "textSizeXl"])
+        tokens[key] = Math.round(tokens[key] * ui * text);
     // Materials.
     if (typeof look.opacity === "number" && Number.isFinite(look.opacity))
         tokens.surfaceOpacity = Math.min(1, Math.max(0.5, look.opacity / 100));

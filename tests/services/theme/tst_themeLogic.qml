@@ -210,6 +210,25 @@ TestCase {
         compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: 700, animations: false }).tokens.workspaceDuration, 0);
     }
 
+    function test_scales() {
+        const at = o => Logic.buildTokens(Logic.FALLBACK_PALETTE, o).tokens;
+        const base = at({});
+        compare([base.uiScale, base.textScale, base.textSize, base.iconSize, base.spacing], [1, 1, 13, 13, 8]);
+        // Interface scale: every size, icons and text included.
+        const big = at({ uiScale: 200 });
+        compare([big.textSize, big.iconSize, big.spacing, big.radius, big.barThickness, big.barThicknessTop, big.focusRingWidth], [26, 26, 16, 20, 60, 76, 4]);
+        // Text scale: letters only.
+        const text = at({ textScale: 150 });
+        compare([text.textSize, text.textSizeXl, text.iconSize, text.spacing, text.barThickness], [20, 30, 13, 8, 30]);
+        // Both multiply; out of range or not a number is clamped or ignored.
+        compare(at({ uiScale: 150, textScale: 150 }).textSize, 29);
+        compare(at({ uiScale: 10, textScale: 900 }).textSize, Math.round(13 * 0.75 * 2));
+        compare(at({ uiScale: "x", textScale: null }).textSize, 13);
+        compare(at({ uiScale: 75 }).focusRingWidth, 2);
+        // Density and scale combine.
+        compare(at({ uiScale: 200, appearance: { density: "compact" } }).spacing, 12);
+    }
+
     function test_highContrastOverrides() {
         const normal = Logic.buildTokens(Logic.FALLBACK_PALETTE, {});
         const hc = Logic.buildTokens(Logic.FALLBACK_PALETTE, { highContrast: true });
