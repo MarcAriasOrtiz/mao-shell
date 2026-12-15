@@ -72,7 +72,8 @@ const SECTIONS = [
         { path: "power.lowPercent", block: "battery", kind: "number", min: 5, max: 50 },
         { path: "power.criticalPercent", block: "battery", kind: "number", min: 1, max: 30 }
     ] },
-    { id: "bars", icon: "layout", group: "desktop", fields: [{ path: "layouts.profiles", block: "layouts", kind: "layouts" }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
+    { id: "bars", icon: "layout", group: "desktop", fields: [{ path: "layouts.profiles", block: "layouts", kind: "layouts" },
+        { path: "bars.windowGap", block: "windows", kind: "number", min: 0, max: 60, step: 1, unit: "px", slider: true }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
         { path: `bars.${edge}.visibility`, block: edge, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, block: edge, kind: "widgets", edge: edge }
     ])) },

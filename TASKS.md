@@ -605,6 +605,7 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 **Evidence:**
 
 - Steps 1-3 (2026-12-15): `accessibility.uiScale` and `textScale` (defaults 100, Settings → Appearance → Size, sliders 75-200 %); `buildTokens` scales spacing, radii, focus ring, bar thickness and `iconSize` by the interface scale and text sizes by both (`tst_themeLogic` `test_scales`: values, clamping, density combined); `Icon` uses `iconSize`; about 45 fixed pixel sizes in components and modules go through `ThemeService.uiScale`. Fixed on the way: a slider beside a field's name kept the y the column gave it and dropped below its row. Nested captures on a 1920×1080 virtual output: Settings at 100 %, interface 150 %, text 150 %; dashboard and launcher at 75 % and 200 %. Full `check.sh` 81 passed. Known limit: at 200 % on a 1920 px screen the top bar runs out of room and the workspaces overlap the metrics. Waiting for the user's check; step 4 pending.
+- User request (2026-12-15, after seeing the nested session with its gaps fixed to the session's 4 px): about 15 px between bars and windows. `bars.windowGap` (default 11 px, plus Hyprland's `gaps_out`; follows the interface scale) is added to each always-visible bar's exclusive zone, Settings → Bars → Windows; `tst_barLogic` updated; nested run: reserved 41/49 px, about 15 px visible.
 
 ## P5-016 — Window Effects
 

@@ -206,6 +206,7 @@
     "disabled": []
   },
   "bars": {
+    "windowGap": 11,
     "hover": {
       "swell": 50,
       "lift": 35,

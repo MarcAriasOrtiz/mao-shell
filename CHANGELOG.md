@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bars: windows keep a space from the bars, Settings → Bars → Windows → "Space to the windows" (11 px by default, on top of Hyprland's own gaps; it follows the interface scale). The nested development session now uses the gaps and border of your Hyprland instead of Hyprland's defaults.
 - Size: Settings → Appearance → Size has an interface scale (a zoom of the whole shell: text, icons, spacing, bars and panels) and a text size (letters only), each from 75 % to 200 %. The profiles do not change them.
 - Settings: the settings of a section are grouped in titled blocks, each one card with thin lines between its settings; sliders beside a setting's name no longer drop below their row.
 - Visual profiles: Settings → Appearance chooses Minimal (opaque, calm), Glass (transparent and blurred), Balanced (the usual look), Compact (denser, thinner bars, quicker) or Custom, and each detail: bar and panel opacity, blur, dashboard cards, density and motion. Changing a detail switches to Custom, which keeps your values. The configuration format moves to version 4: the dashboard's card background moves into the profile, and the old file is kept as `config.json.v3.bak` at the next change.

@@ -261,6 +261,7 @@ All four bars are enabled by default, even if no widgets are assigned.
 - Users cannot freely resize bar thickness.
 - The bars adapt to resolution, scaling and orientation.
 - Extended panels may adapt their dimensions independently.
+- An always-visible bar keeps a space between itself and the windows, set in Settings → Bars (`bars.windowGap`, 11 px by default, on top of Hyprland's own gaps; user request 2026-12-15).
 
 ## 5.4 Reactive Cursor Behaviour
 

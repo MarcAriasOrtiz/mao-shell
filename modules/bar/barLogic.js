@@ -36,8 +36,20 @@ function shownThickness(mode, revealed, full, indicator) {
 }
 
 // Space reserved from normal windows: only "always" bars reserve.
-function reservedThickness(mode, full) {
-    return mode === "always" ? full : 0;
+function reservedThickness(mode, full, gap) {
+    if (mode !== "always")
+        return 0;
+    return full + windowGap(gap);
+}
+
+// Room a bar keeps between itself and the windows, on top of Hyprland's own
+// gaps (setting `bars.windowGap`, px; user 2026-12-15).
+const WINDOW_GAP_DEFAULT = 11;
+const WINDOW_GAP_LIMITS = [0, 60];
+function windowGap(value) {
+    if (typeof value !== "number" || !Number.isFinite(value))
+        return WINDOW_GAP_DEFAULT;
+    return Math.round(Math.min(WINDOW_GAP_LIMITS[1], Math.max(WINDOW_GAP_LIMITS[0], value)));
 }
 
 // Position of a panel along one axis: centred on `center`, kept inside

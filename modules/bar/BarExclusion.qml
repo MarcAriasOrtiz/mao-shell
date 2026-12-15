@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import qs.services.config
 import qs.services.theme
 import "barLogic.js" as Logic
 
@@ -29,9 +30,14 @@ PanelWindow {
         left: root.edge === "left" || !root.vertical
         right: root.edge === "right" || !root.vertical
     }
-    implicitWidth: root.vertical ? root.thickness : 0
-    implicitHeight: root.vertical ? 0 : root.thickness
-    exclusiveZone: Logic.reservedThickness(root.mode, root.thickness)
+    // The bar and the room it keeps for the windows (bars.windowGap, which
+    // follows the interface scale).
+    readonly property int reserved: Logic.reservedThickness(root.mode, root.thickness,
+        Logic.windowGap(ConfigService.values.bars?.windowGap) * ThemeService.uiScale)
+
+    implicitWidth: root.vertical ? Math.max(1, root.reserved) : 0
+    implicitHeight: root.vertical ? 0 : Math.max(1, root.reserved)
+    exclusiveZone: root.reserved
     color: "transparent"
     // An empty region: pointer input passes through to BarFrame.
     mask: Region {}

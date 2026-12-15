@@ -24,7 +24,11 @@ TestCase {
     }
 
     function test_reservedThickness() {
-        compare(Logic.reservedThickness("always", 38), 38);
+        compare(Logic.reservedThickness("always", 38), 49);
+        compare(Logic.reservedThickness("always", 38, 0), 38);
+        compare(Logic.reservedThickness("always", 38, 15), 53);
+        compare(Logic.reservedThickness("autohide", 38, 15), 0);
+        compare([Logic.windowGap(undefined), Logic.windowGap(-3), Logic.windowGap(99), Logic.windowGap(7.4)], [11, 0, 60, 7]);
         compare(Logic.reservedThickness("autohide", 38), 0);
         compare(Logic.reservedThickness("hidden", 38), 0);
     }
