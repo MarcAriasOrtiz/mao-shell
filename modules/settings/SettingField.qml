@@ -43,8 +43,11 @@ FocusScope {
     // Short controls sit on the right of the name; the rest go below it.
     readonly property string kind: root.field?.kind ?? ""
     readonly property bool sliderKind: root.kind === "number" && root.field?.slider === true
-    readonly property bool segmentsInline: root.kind === "choice" && segments.implicitWidth <= root.width * 0.55
-    readonly property bool segmentsShown: root.kind === "choice" && segments.implicitWidth <= column.width
+    // A number with `presets`: chosen among those values as segments.
+    readonly property bool presetKind: root.kind === "number" && (root.field?.presets?.length ?? 0) > 0
+    readonly property bool segmentKind: root.kind === "choice" || root.presetKind
+    readonly property bool segmentsInline: root.segmentKind && segments.implicitWidth <= root.width * 0.55
+    readonly property bool segmentsShown: root.segmentKind && segments.implicitWidth <= column.width
     readonly property bool sliderInline: root.sliderKind && root.width >= ThemeService.textSize * 44
     readonly property bool inline: root.kind === "toggle" || root.kind === "number" || root.kind === "time" || root.segmentsInline || root.sliderInline
 
@@ -191,7 +194,7 @@ FocusScope {
             id: number
 
             parent: inlineHost
-            visible: root.field?.kind === "number" && root.field?.slider !== true
+            visible: root.field?.kind === "number" && root.field?.slider !== true && !root.presetKind
             spacing: ThemeService.spacingSm
 
             IconButton {
@@ -468,9 +471,11 @@ FocusScope {
     component Segments: SegmentedChoice {
         width: implicitWidth
         label: TranslationService.tr(`settings.field.${root.path}.label`)
-        options: root.field?.kind === "choice"
+        options: root.presetKind
+            ? Array.from(root.field.presets, p => ({ value: String(p), text: `${p} ${root.field.unit ?? ""}`.trim() }))
+            : root.field?.kind === "choice"
             ? root.field.options.map(o => ({ value: o, text: TranslationService.tr(`settings.option.${root.path}.${o}`) })) : []
-        selected: typeof root.current === "string" ? root.current : ""
-        onChosen: value => root.apply(value)
+        selected: root.presetKind ? String(root.current) : typeof root.current === "string" ? root.current : ""
+        onChosen: value => root.apply(root.presetKind ? Number(value) : value)
     }
 }

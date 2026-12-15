@@ -1835,7 +1835,7 @@ Settings → Appearance (P5-013, user decisions 2026-12-15). A profile sets the 
 
 Accessibility settings (high contrast, reduced motion, animations off) take precedence over the profile. Blur is turned off without touching the user's Hyprland configuration (the bars move to a layer no rule blurs).
 
-Size (P5-015, user decisions 2026-12-15), in the same section and not changed by the profiles: interface scale (a zoom of the whole shell: text, icons, spacing, bars and panels) and text size (the letters only, on top of it), each 75-200 %. The Settings content grows with them, so a larger scale fills more of a large screen.
+Size (P5-015, user decisions 2026-12-15), in the same section and not changed by the profiles: interface scale (a zoom of the whole shell: text, icons, spacing, bars and panels) and text size (the letters only, on top of it), each chosen among 75, 100, 120 and 140 % (user 2026-12-15: a slider changed too much at once; the configuration accepts 75-200 %). The Settings content grows with them, so a larger scale fills more of a large screen.
 
 ### Bar distribution profiles
 

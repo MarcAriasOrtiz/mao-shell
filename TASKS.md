@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016) → (P5-017 to P5-020) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -524,7 +524,7 @@ One section at a time, the visual changes the user asks for (design notes above)
 
 ## P5-013 — Visual Profiles and Surface Materials
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-012
 
@@ -544,8 +544,8 @@ User decisions (2026-12-15): one transparency for the bars and the panels that g
 
 **Acceptance criteria:**
 
-- [ ] A profile sets materials, density and motion together; the custom one keeps the user's choices.
-- [ ] Applied live and consistent across components.
+- [x] A profile sets materials, density and motion together; the custom one keeps the user's choices.
+- [x] Applied live and consistent across components.
 
 **Validation:**
 
@@ -553,7 +553,7 @@ User decisions (2026-12-15): one transparency for the bars and the panels that g
 
 **Evidence:**
 
-- Steps 1-4 (2026-12-15): `appearanceLogic.js` (profiles, `effective`, `customize`, `choose`, migration 3 → 4) with `tst_appearanceLogic.qml` (profiles, custom kept, tokens: Glass 0.6, Minimal opaque without blur and reduced, Compact denser and quicker, high contrast and animations off win); `config-service.sh` section "migration 3 -> 4" (transparent background read as Custom, `.v3.bak`); ThemeService `profile`, `appearance`, `cards`; dashboard cards and its toolbar button go through the profile; Settings → Appearance (profile as segments, opacity slider, blur, cards, density, motion). Blur: the frame moves to `mao-shell-plain` and is made again (checked in a nested run: `hyprctl layers` shows `mao-shell-plain` with blur off and `mao-shell-frame` again with it on; a live namespace change alone did not apply). Nested captures of the dashboard with each profile (cards, density and thinner bars visible; the nested desktop has no wallpaper, so transparency is not visible there) and of Settings → Appearance. Fixed on the way: a segmented choice moved beside a field's name spilled out of its card (now two fixed copies). Waiting for the user's check in a real session for transparency and blur.
+- Steps 1-4 (2026-12-15): `appearanceLogic.js` (profiles, `effective`, `customize`, `choose`, migration 3 → 4) with `tst_appearanceLogic.qml` (profiles, custom kept, tokens: Glass 0.6, Minimal opaque without blur and reduced, Compact denser and quicker, high contrast and animations off win); `config-service.sh` section "migration 3 -> 4" (transparent background read as Custom, `.v3.bak`); ThemeService `profile`, `appearance`, `cards`; dashboard cards and its toolbar button go through the profile; Settings → Appearance (profile as segments, opacity slider, blur, cards, density, motion). Blur: the frame moves to `mao-shell-plain` and is made again (checked in a nested run: `hyprctl layers` shows `mao-shell-plain` with blur off and `mao-shell-frame` again with it on; a live namespace change alone did not apply). Nested captures of the dashboard with each profile (cards, density and thinner bars visible; the nested desktop has no wallpaper, so transparency is not visible there) and of Settings → Appearance. Fixed on the way: a segmented choice moved beside a field's name spilled out of its card (now two fixed copies). User check (2026-12-15): transparency and blur ok in the nested session with a wallpaper (the user's session still runs Waybar, so the nested one is where mao-shell runs).
 
 ## P5-014 — Custom Palettes
 
@@ -604,7 +604,7 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 
 **Evidence:**
 
-- Steps 1-3 (2026-12-15): `accessibility.uiScale` and `textScale` (defaults 100, Settings → Appearance → Size, sliders 75-200 %); `buildTokens` scales spacing, radii, focus ring, bar thickness and `iconSize` by the interface scale and text sizes by both (`tst_themeLogic` `test_scales`: values, clamping, density combined); `Icon` uses `iconSize`; about 45 fixed pixel sizes in components and modules go through `ThemeService.uiScale`. Fixed on the way: a slider beside a field's name kept the y the column gave it and dropped below its row. Nested captures on a 1920×1080 virtual output: Settings at 100 %, interface 150 %, text 150 %; dashboard and launcher at 75 % and 200 %. Full `check.sh` 81 passed. Known limit: at 200 % on a 1920 px screen the top bar runs out of room and the workspaces overlap the metrics. Waiting for the user's check; step 4 pending.
+- Steps 1-3 (2026-12-15): `accessibility.uiScale` and `textScale` (defaults 100, Settings → Appearance → Size, sliders 75-200 %); `buildTokens` scales spacing, radii, focus ring, bar thickness and `iconSize` by the interface scale and text sizes by both (`tst_themeLogic` `test_scales`: values, clamping, density combined); `Icon` uses `iconSize`; about 45 fixed pixel sizes in components and modules go through `ThemeService.uiScale`. Fixed on the way: a slider beside a field's name kept the y the column gave it and dropped below its row. Nested captures on a 1920×1080 virtual output: Settings at 100 %, interface 150 %, text 150 %; dashboard and launcher at 75 % and 200 %. Full `check.sh` 81 passed. Known limit: at 200 % on a 1920 px screen the top bar runs out of room and the workspaces overlap the metrics. After the user's check (2026-12-15: the slider changed too much and too abruptly) the two scales are chosen among 75, 100, 120 and 140 % as segments (a number field with `presets`); nested capture of Settings → Appearance with 120 % chosen. Step 4 pending.
 - User request (2026-12-15, after seeing the nested session with its gaps fixed to the session's 4 px): about 15 px between bars and windows. `bars.windowGap` (default 11 px, plus Hyprland's `gaps_out`; follows the interface scale) is added to each always-visible bar's exclusive zone, Settings → Bars → Windows; `tst_barLogic` updated; nested run: reserved 41/49 px, about 15 px visible.
 
 ## P5-016 — Window Effects
@@ -903,6 +903,27 @@ After seeing steps 1-6 (2026-12-15) the user changed the approach: the Control C
 - Step 10 (2026-12-15): `PageEditor.qml` behind a "Page" button in edit mode: name (saved after a 600 ms pause or Enter; empty keeps the built-in name), icon grid of mao-shell's icons, move up/down, new page (shown at once), delete own pages (a second click within 4 s confirms); an empty page says how to fill it. The panel's sidebar and views are matched by name (ScriptModel), so renaming keeps the view being edited. Nested capture of an own page added through IPC (sidebar with its name and icon, empty-page hint). Editing by hand not yet exercised: user check.
 - Step 10 fix (2026-12-15, f188a05): the editor's changes were refused by ConfigService ("expects array, got object": a list through a `var` signal argument arrives as a list object); now copied to plain JSON first. User check in the nested session: creating, renaming, icon, moving and deleting pages work.
 - Step 11 (2026-12-15): COMPONENT_SPECS §21.3 (pages), §21.4 (header per page), §21.5 (the Control page); DESIGN_PATTERNS dashboard and control tiles entries; CHANGELOG.
+
+## P5-027 — Focus Left on Controls After a Click
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** none
+
+**Description:**
+
+User request (2026-12-15): after clicking a button, a segmented choice or a slider (or the minus and plus of a number), the control keeps looking selected, with its focus ring or highlight, even after clicking elsewhere, which looks ugly. The visible focus should stay for keyboard navigation (§8.8) but not remain after a mouse click, and clicking outside should clear it.
+
+**Acceptance criteria:**
+
+- [ ] A control clicked with the mouse does not stay highlighted once the pointer leaves it or the user clicks elsewhere.
+- [ ] Keyboard focus is still visible when moving with Tab and the arrow keys.
+
+**Validation:**
+
+- Nested captures before and after a click and with keyboard navigation; user check.
+
+**Evidence:** —
 
 ## P5-021 — Phase 5 Review and Completion
 

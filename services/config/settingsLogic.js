@@ -11,7 +11,8 @@
 // A field is { path, kind, block?, ... } (`block`: see blocks()):
 //   kind "toggle": a boolean;
 //   kind "choice": one of `options` (strings);
-//   kind "number": an integer between `min` and `max`;
+//   kind "number": an integer between `min` and `max`; with `presets`
+//                  (values) it is chosen among them as segments;
 //   kind "text":   a string of at most `max` characters, checked by `check`
 //                  ("coordinates", "path": absolute or "~/...", or none);
 //   kind "time":   "HH:mm";
@@ -42,8 +43,10 @@ const SECTIONS = [
         { path: "appearance.density", block: "details", kind: "choice", options: ["comfortable", "compact"] },
         { path: "appearance.motion", block: "details", kind: "choice", options: ["full", "quick", "reduced"] },
         // Size (P5-015): not part of the profiles.
-        { path: "accessibility.uiScale", block: "size", kind: "number", min: 75, max: 200, step: 5, unit: "%", slider: true },
-        { path: "accessibility.textScale", block: "size", kind: "number", min: 75, max: 200, step: 5, unit: "%", slider: true }
+        // Fixed steps (user 2026-12-15: a slider changed too much too
+        // abruptly); the theme still reads 75-200 % from the configuration.
+        { path: "accessibility.uiScale", block: "size", kind: "number", min: 75, max: 200, unit: "%", presets: [75, 100, 120, 140] },
+        { path: "accessibility.textScale", block: "size", kind: "number", min: 75, max: 200, unit: "%", presets: [75, 100, 120, 140] }
     ] },
     { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
