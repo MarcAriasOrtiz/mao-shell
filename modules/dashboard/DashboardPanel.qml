@@ -210,7 +210,12 @@ Item {
             Repeater {
                 id: navigation
 
-                model: root.views
+                // Matched by name: renaming a page or changing its icon
+                // updates its button in place.
+                model: ScriptModel {
+                    values: root.views
+                    objectProp: "name"
+                }
 
                 delegate: IconButton {
                     required property var modelData
@@ -238,7 +243,12 @@ Item {
         }
 
         Repeater {
-            model: root.views
+            // Matched by name, so a view (and what is being edited in it)
+            // stays when its page is renamed or gets another icon.
+            model: ScriptModel {
+                values: root.views
+                objectProp: "name"
+            }
 
             delegate: Loader {
                 id: view

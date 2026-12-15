@@ -47,6 +47,8 @@ Flickable {
 
     property bool editing: false
     property bool adding: false
+    // The page's own settings (name, icon, place, new page) above the grid.
+    property bool pageEditing: false
     // The tile whose options are shown above the grid, or "".
     property string optionsType: ""
     readonly property var optionsTile: root.tiles.find(t => t.type === root.optionsType) ?? null
@@ -182,6 +184,7 @@ Flickable {
     function leaveEditing() {
         root.editing = false;
         root.adding = false;
+        root.pageEditing = false;
         root.optionsType = "";
         root.dragFrom = -1;
         root.dragTo = -1;
@@ -289,9 +292,21 @@ Flickable {
 
             ActionButton {
                 visible: root.editing
+                emphasized: root.pageEditing
+                text: TranslationService.tr("dashboard.page.edit")
+                onClicked: {
+                    root.pageEditing = !root.pageEditing;
+                    root.adding = false;
+                    root.optionsType = "";
+                }
+            }
+
+            ActionButton {
+                visible: root.editing
                 text: TranslationService.tr("dashboard.edit.add")
                 onClicked: {
                     root.adding = !root.adding;
+                    root.pageEditing = false;
                     root.optionsType = "";
                 }
             }
@@ -369,6 +384,39 @@ Flickable {
         }
     }
 
+    // The page itself (P5-026).
+    PageEditor {
+        id: pageEditor
+
+        y: root.contentTop
+        width: root.width
+        height: root.pageEditing ? implicitHeight : 0
+        visible: root.pageEditing
+        pages: root.pages
+        page: root.page
+        onChanged: (pages, show) => {
+            const error = ConfigService.set("dashboard.pages", pages);
+            if (error !== "") {
+                console.warn(log, `pages not saved: ${error}`);
+                return;
+            }
+            if (show !== "" && show !== root.pageId) {
+                root.leaveEditing();
+                Qt.callLater(() => PanelService.showView(show));
+            }
+        }
+    }
+
+    // An empty page says how to fill it.
+    TextLabel {
+        y: root.contentTop
+        width: root.width
+        visible: !root.editing && root.tiles.length === 0
+        wrapMode: Text.Wrap
+        tone: "muted"
+        text: TranslationService.tr("dashboard.page.empty")
+    }
+
     // The tiles that can be added.
     Flow {
         id: chooser
@@ -403,6 +451,7 @@ Flickable {
 
         y: root.contentTop + (root.adding ? chooser.height + ThemeService.spacingMd : 0)
             + (root.optionsTile !== null ? optionsPanel.height + ThemeService.spacingMd : 0)
+            + (root.pageEditing ? pageEditor.height + ThemeService.spacingMd : 0)
         width: root.width
         height: Math.max(0, root.packed.rows * (root.rowHeight + root.gap) - root.gap)
 
@@ -645,6 +694,7 @@ Flickable {
                             label: TranslationService.tr("dashboard.edit.options")
                             onClicked: {
                                 root.optionsType = root.optionsType === host.type ? "" : host.type;
+                                root.pageEditing = false;
                                 root.adding = false;
                                 root.contentY = 0;
                             }
