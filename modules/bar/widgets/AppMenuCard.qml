@@ -7,6 +7,7 @@ import qs.services.applications
 import qs.services.config
 import qs.services.panels
 import qs.services.theme
+import qs.services.focus
 
 // Panel of the quick application menu (P5-010): the favourite applications
 // that are installed, each with its icon and name; a click, Enter or Space
@@ -60,8 +61,8 @@ Column {
                 width: root.width
                 height: Math.round(ThemeService.textSize * 2.4)
                 radius: ThemeService.radiusSm
-                color: pointer.containsMouse || item.activeFocus ? ThemeService.surfaceHovered : "transparent"
-                border.width: item.activeFocus ? 2 : 0
+                color: pointer.containsMouse || item.activeFocus && FocusService.keyboard ? ThemeService.surfaceHovered : "transparent"
+                border.width: item.activeFocus && FocusService.keyboard ? 2 : 0
                 border.color: ThemeService.borderFocused
                 activeFocusOnTab: true
 

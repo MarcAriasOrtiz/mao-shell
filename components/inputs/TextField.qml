@@ -130,6 +130,7 @@ FocusScope {
 
         FocusRing {
             shown: input.activeFocus
+            always: true
             radius: box.radius + ThemeService.focusRingWidth * 2
         }
     }

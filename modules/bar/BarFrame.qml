@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import qs.components.controls
 import qs.services.audio
 import qs.services.config
 import qs.components.motion
@@ -887,4 +888,6 @@ PanelWindow {
         frame: root
         screenScope: root.screenScope
     }
+
+    FocusWatch {}
 }

@@ -906,7 +906,7 @@ After seeing steps 1-6 (2026-12-15) the user changed the approach: the Control C
 
 ## P5-027 — Focus Left on Controls After a Click
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** none
 

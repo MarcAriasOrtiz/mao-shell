@@ -10,6 +10,7 @@ import qs.services.config
 import qs.services.notifications
 import qs.services.panels
 import qs.services.theme
+import qs.services.focus
 import "../../../services/notifications/notificationLogic.js" as Logic
 import "updatesWidgetLogic.js" as Times
 
@@ -162,7 +163,7 @@ Column {
         readonly property real total: root.rows.reduce((sum, r) => sum + (r.header ? list.headerHeight : list.headerHeight * 1.6), 0)
         label: TranslationService.tr("notifications.title")
         emptyText: TranslationService.tr("notifications.none")
-        showCurrent: list.activeFocus
+        showCurrent: list.activeFocus && FocusService.keyboard
         model: root.rows.length
         onActivated: index => root.toggleApp(root.rows[index]?.app ?? "")
 

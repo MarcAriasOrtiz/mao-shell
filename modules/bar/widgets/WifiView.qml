@@ -11,6 +11,7 @@ import qs.services.config
 import qs.services.network
 import qs.services.panels
 import qs.services.theme
+import qs.services.focus
 
 // Wi-Fi switch, networks, and one network's page: connect (with its password),
 // disconnect and forget (COMPONENT_SPECS.md §14.4). It scans while it exists. The
@@ -92,7 +93,7 @@ Column {
             emptyText: TranslationService.tr("network.wifi.searching")
             // By index, so a signal change does not rebuild the rows.
             model: NetworkService.sortedWifi.length
-            showCurrent: networks.activeFocus
+            showCurrent: networks.activeFocus && FocusService.keyboard
             onActivated: index => root.choose(NetworkService.sortedWifi[index]?.name ?? "")
 
             delegate: Item {

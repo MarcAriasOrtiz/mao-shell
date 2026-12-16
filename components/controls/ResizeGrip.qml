@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.services.theme
+import qs.services.focus
 
 // A corner grip to resize the item it sits in (P5-024): six dots in a
 // triangle pointing into `corner`. It does not resize anything itself; it
@@ -55,8 +56,8 @@ Item {
             width: 3
             height: 3
             radius: 1.5
-            color: root.activeFocus || hover.hovered || drag.active ? ThemeService.text : ThemeService.textMuted
-            opacity: root.activeFocus || hover.hovered || drag.active ? 1 : 0.6
+            color: root.activeFocus && FocusService.keyboard || hover.hovered || drag.active ? ThemeService.text : ThemeService.textMuted
+            opacity: root.activeFocus && FocusService.keyboard || hover.hovered || drag.active ? 1 : 0.6
             x: root.sx > 0 ? 4 + modelData[0] * step : root.width - 7 - modelData[0] * step
             y: root.sy > 0 ? 4 + modelData[1] * step : root.height - 7 - modelData[1] * step
         }

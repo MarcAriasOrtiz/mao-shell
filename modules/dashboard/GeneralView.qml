@@ -11,6 +11,7 @@ import qs.services.hyprland
 import qs.services.panels
 import qs.services.system
 import qs.services.theme
+import qs.services.focus
 import "dashboardLogic.js" as Logic
 import "../control-center"
 
@@ -633,8 +634,8 @@ Flickable {
                         anchors.fill: parent
                         radius: ThemeService.radius
                         color: "transparent"
-                        border.width: host.activeFocus || host.dragged ? 2 : 1
-                        border.color: host.activeFocus || host.dragged ? ThemeService.borderFocused : ThemeService.border
+                        border.width: host.activeFocus && FocusService.keyboard || host.dragged ? 2 : 1
+                        border.color: host.activeFocus && FocusService.keyboard || host.dragged ? ThemeService.borderFocused : ThemeService.border
                     }
 
                     MouseArea {

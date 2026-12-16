@@ -6,6 +6,7 @@ import qs.components.layouts
 import qs.components.text
 import qs.services.config
 import qs.services.theme
+import qs.services.focus
 import "bluetoothWidgetLogic.js" as Logic
 
 // Bluetooth devices under their category. rows come from bluetoothWidgetLogic's
@@ -25,7 +26,7 @@ ScrollList {
     }
     // By index, so a battery change does not rebuild the rows.
     model: root.rows.length
-    showCurrent: root.activeFocus
+    showCurrent: root.activeFocus && FocusService.keyboard
     onActivated: index => root.chosen(root.rows[index]?.device.address ?? "")
 
     delegate: Item {

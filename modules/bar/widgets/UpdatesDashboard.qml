@@ -8,6 +8,7 @@ import qs.components.text
 import qs.services.config
 import qs.services.theme
 import qs.services.updates
+import qs.services.focus
 import "updatesWidgetLogic.js" as Logic
 
 // Update details (COMPONENT_SPECS.md §17): state, sources, last check, age of the newest
@@ -130,7 +131,7 @@ Column {
         width: root.contentWidth
         implicitHeight: Math.min(8, root.packages.length) * list.rowHeight
         label: TranslationService.tr("updates.packages")
-        showCurrent: list.activeFocus
+        showCurrent: list.activeFocus && FocusService.keyboard
         model: root.packages.length
 
         delegate: Item {

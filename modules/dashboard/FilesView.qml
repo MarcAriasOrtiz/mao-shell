@@ -8,6 +8,7 @@ import qs.components.text
 import qs.services.config
 import qs.services.files
 import qs.services.theme
+import qs.services.focus
 
 // Files and trash (COMPONENT_SPECS.md §25), the dashboard's "files"
 // subpanel: recently used files (open, open their folder), the file manager,
@@ -118,7 +119,7 @@ Column {
         height: Math.max(root.rowHeight, Math.min(RecentFileService.files.length, 5) * root.rowHeight)
         label: TranslationService.tr("files.recent")
         model: RecentFileService.files
-        showCurrent: activeFocus
+        showCurrent: activeFocus && FocusService.keyboard
         emptyText: TranslationService.tr(RecentFileService.status === "unavailable" ? "files.recent.unavailable"
             : RecentFileService.status === "ready" ? "files.recent.none" : "files.loading")
         onActivated: index => root.show(RecentFileService.open(RecentFileService.files[index]?.path ?? ""))
@@ -175,7 +176,7 @@ Column {
         height: Math.max(root.rowHeight, Math.min(TrashService.items.length, 5) * root.rowHeight)
         label: TranslationService.tr("files.trash", { n: TrashService.count })
         model: TrashService.items
-        showCurrent: activeFocus
+        showCurrent: activeFocus && FocusService.keyboard
         emptyText: TranslationService.tr(TrashService.status === "ready" ? "files.trash.none"
             : TrashService.status === "error" ? "files.trash.error.failed" : "files.loading")
 

@@ -7,6 +7,7 @@ import qs.components.text
 import qs.services.applications
 import qs.services.panels
 import qs.services.theme
+import qs.services.focus
 
 // One installed settings application (COMPONENT_SPECS.md §21.8): its icon and
 // name (or only the icon, `compact`). A click (or Enter/Space when focused) launches it through
@@ -21,7 +22,7 @@ Item {
     property bool compact: false
     // The icon's size in pixels; 0 for the default one.
     property real iconSize: 0
-    readonly property bool hovered: pointer.containsMouse || root.activeFocus
+    readonly property bool hovered: pointer.containsMouse || root.activeFocus && FocusService.keyboard
     readonly property string imageSource: ApplicationService.iconSource(root.app?.icon ?? "")
 
     function launch() {

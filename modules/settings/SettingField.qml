@@ -8,6 +8,7 @@ import qs.components.text
 import qs.services.config
 import qs.services.notifications
 import qs.services.theme
+import qs.services.focus
 
 // One setting (a field of settingsLogic.js): its name, description and the
 // control for its kind. Every change goes to SettingsService.apply at once;
@@ -61,7 +62,7 @@ FocusScope {
         anchors.fill: parent
         radius: ThemeService.radius
         color: Qt.alpha(ThemeService.primary, 0.08)
-        visible: root.activeFocus
+        visible: root.activeFocus && FocusService.keyboard
     }
 
     Column {

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
+import qs.components.controls
 import qs.components.motion
 import qs.services.panels
 import qs.services.theme
@@ -185,4 +186,6 @@ PanelWindow {
             }
         }
     }
+
+    FocusWatch {}
 }

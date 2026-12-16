@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import qs.components.controls
 import qs.services.config
 import qs.services.theme
 
@@ -31,6 +32,8 @@ Scope {
             anchors.fill: parent
             focus: true
         }
+
+        FocusWatch {}
     }
 
     Connections {
