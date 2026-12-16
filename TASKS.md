@@ -906,7 +906,7 @@ After seeing steps 1-6 (2026-12-15) the user changed the approach: the Control C
 
 ## P5-027 — Focus Left on Controls After a Click
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** none
 
@@ -916,14 +916,14 @@ User request (2026-12-15): after clicking a button, a segmented choice or a slid
 
 **Acceptance criteria:**
 
-- [ ] A control clicked with the mouse does not stay highlighted once the pointer leaves it or the user clicks elsewhere.
-- [ ] Keyboard focus is still visible when moving with Tab and the arrow keys.
+- [x] A control clicked with the mouse does not stay highlighted once the pointer leaves it or the user clicks elsewhere.
+- [x] Keyboard focus is still visible when moving with Tab and the arrow keys.
 
 **Validation:**
 
 - Nested captures before and after a click and with keyboard navigation; user check.
 
-**Evidence:** —
+**Evidence:** 2eeec92: `FocusService` (`qs.services.focus`) and one `FocusWatch` per window; `FocusRing` and the other focus highlights follow `FocusService.keyboard`, text inputs keep theirs (`always`). Unit tests `tst_focusLogic`; `check.sh` 81/81; nested run without QML errors; user checked clicks and keyboard navigation in the nested session (2026-12-16).
 
 ## P5-021 — Phase 5 Review and Completion
 

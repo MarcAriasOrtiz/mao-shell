@@ -69,7 +69,7 @@ Singleton {
     // The old process must exit before the new one starts (onExited).
     onCavaConfigChanged: {
         if (proc.running) {
-            d.restart = true;
+            d.stopping = true;
             proc.running = false;
         }
     }
@@ -78,8 +78,11 @@ Singleton {
         id: d
 
         property var consumers: ({})
-        // Stopped for a new configuration: start again once it has exited.
-        property bool restart: false
+        // Stopped by us (no longer wanted, or a new configuration): once it
+        // has exited, check again whether it is wanted. A consumer released
+        // and taken again at once (a bar frame made again) wants it back
+        // before the old process is gone. A crash is not retried.
+        property bool stopping: false
         property int nextKey: 1
         // null until checked.
         property var cava: null
@@ -103,6 +106,7 @@ Singleton {
                 proc.running = true;
                 console.info(log, "cava started");
             } else if (!root.wanted && proc.running) {
+                d.stopping = true;
                 proc.running = false;
             }
             if (!root.wanted)
@@ -139,8 +143,8 @@ Singleton {
         onExited: (code, status) => {
             console.info(log, `cava stopped (${code})`);
             d.clear();
-            if (d.restart) {
-                d.restart = false;
+            if (d.stopping) {
+                d.stopping = false;
                 Qt.callLater(d.update);
             }
         }

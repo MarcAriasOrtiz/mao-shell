@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Bottom bar: the sound wave no longer stops for good after turning high contrast on or off, or after a profile change that turns the blur on or off.
+- Focus: a button, choice, slider or number clicked with the mouse no longer stays highlighted. The focus ring and the other focus highlights show only while you move with the keyboard (Tab, the arrow keys, a shortcut that opens a panel); text fields keep showing where you type.
 - Bars: windows keep a space from the bars, Settings → Bars → Windows → "Space to the windows" (11 px by default, on top of Hyprland's own gaps; it follows the interface scale). The nested development session now uses the gaps and border of your Hyprland instead of Hyprland's defaults.
 - Size: Settings → Appearance → Size has an interface scale (a zoom of the whole shell: text, icons, spacing, bars and panels) and a text size (letters only), each chosen among 75, 100, 120 and 140 %. The profiles do not change them.
 - Settings: the settings of a section are grouped in titled blocks, each one card with thin lines between its settings; sliders beside a setting's name no longer drop below their row.
