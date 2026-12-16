@@ -46,7 +46,11 @@ const SECTIONS = [
         // Fixed steps (user 2026-12-15: a slider changed too much too
         // abruptly); the theme still reads 75-200 % from the configuration.
         { path: "accessibility.uiScale", block: "size", kind: "number", min: 75, max: 200, unit: "%", presets: [75, 100, 120, 140] },
-        { path: "accessibility.textScale", block: "size", kind: "number", min: 75, max: 200, unit: "%", presets: [75, 100, 120, 140] }
+        { path: "accessibility.textScale", block: "size", kind: "number", min: 75, max: 200, unit: "%", presets: [75, 100, 120, 140] },
+        // Fonts (P5-015): an installed family, "" for the system's default.
+        { path: "fonts.interface", block: "fonts", kind: "font", max: 128 },
+        { path: "fonts.headings", block: "fonts", kind: "font", max: 128 },
+        { path: "fonts.numbers", block: "fonts", kind: "font", max: 128 }
     ] },
     { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
@@ -277,6 +281,15 @@ function validate(path, value, values) {
         if (f.check === "coordinates" && text !== "" && Weather.parseCoordinates(text) === null)
             return { value: value, error: "settings.error.coordinates" };
         return { value: text, error: "" };
+    }
+    // A font family name; whether it is installed is the picker's concern
+    // (a missing one is replaced by Qt with a similar font).
+    if (f.kind === "font") {
+        if (typeof value !== "string")
+            return { value: value, error: "settings.error.type" };
+        // eslint-disable-next-line no-control-regex
+        const name = value.replace(/[\u0000-\u001f\u007f]+/g, "").trim();
+        return name.length > f.max ? { value: value, error: "settings.error.tooLong" } : { value: name, error: "" };
     }
     if (f.kind === "time")
         return typeof value === "string" && Dnd.minutes(value.trim()) !== null ? { value: value.trim(), error: "" } : { value: value, error: "settings.error.time" };

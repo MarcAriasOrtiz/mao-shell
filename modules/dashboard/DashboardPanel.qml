@@ -467,7 +467,8 @@ Item {
                 anchors.rightMargin: ThemeService.spacingLg
                 anchors.verticalCenter: backButton.verticalCenter
                 text: sub.spec?.title ?? ""
-                size: "lg"
+                size: "xl"
+                heading: true
             }
 
             Loader {

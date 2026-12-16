@@ -210,6 +210,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         TextLabel {
+            size: "display"
+            heading: true
             text: TranslationService.tr(`dashboard.greeting.${Logic.greetingPeriod(clock.date.getHours())}`)
         }
 

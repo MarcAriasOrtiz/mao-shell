@@ -210,6 +210,23 @@ TestCase {
         compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: 700, animations: false }).tokens.workspaceDuration, 0);
     }
 
+    function test_fonts() {
+        const at = o => Logic.buildTokens(Logic.FALLBACK_PALETTE, o).tokens;
+        const base = at({});
+        compare([base.font, base.fontHeading, base.fontMono], ["sans-serif", "sans-serif", "monospace"]);
+        compare([base.textSizeDisplay, base.headingWeight], [28, 600]);
+        // Headings follow the interface font unless chosen.
+        const inter = at({ fonts: { interface: " Inter ", headings: "", numbers: "JetBrains Mono" } });
+        compare([inter.font, inter.fontHeading, inter.fontMono], ["Inter", "Inter", "JetBrains Mono"]);
+        compare(at({ fonts: { interface: "Inter", headings: "Lora" } }).fontHeading, "Lora");
+        // Not a string, empty, too long or control characters only: the default.
+        const bad = at({ fonts: { interface: 12, headings: "x".repeat(200), numbers: "\u0001" } });
+        compare([bad.font, bad.fontHeading, bad.fontMono], ["sans-serif", "sans-serif", "monospace"]);
+        compare(at({ fonts: null }).font, "sans-serif");
+        // The display size follows both scales.
+        compare(at({ uiScale: 200, textScale: 150 }).textSizeDisplay, 84);
+    }
+
     function test_scales() {
         const at = o => Logic.buildTokens(Logic.FALLBACK_PALETTE, o).tokens;
         const base = at({});

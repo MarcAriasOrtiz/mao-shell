@@ -62,7 +62,8 @@ Column {
         TextLabel {
             anchors.verticalCenter: parent.verticalCenter
             text: TranslationService.tr("dnd.title")
-            size: "lg"
+            size: "xl"
+            heading: true
         }
 
         Toggle {
@@ -131,7 +132,8 @@ Column {
 
             anchors.verticalCenter: parent.verticalCenter
             text: TranslationService.tr("notifications.title")
-            size: "lg"
+            size: "xl"
+            heading: true
         }
 
         ActionButton {

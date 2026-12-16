@@ -245,12 +245,18 @@ const BASE_TOKENS = {
     // Indicator line left on screen by an auto-hide bar (§5.2).
     barIndicatorThickness: 3,
 
+    // Fonts: the system's defaults unless chosen in Settings → Appearance
+    // (fonts.*, P5-015). Headings use the interface font unless chosen.
     font: "sans-serif",
+    fontHeading: "sans-serif",
     fontMono: "monospace",
     textSizeSm: 11,
     textSize: 13,
     textSizeLg: 16,
     textSizeXl: 20,
+    // Headings (P5-015): the largest size, semibold (Font.DemiBold).
+    textSizeDisplay: 28,
+    headingWeight: 600,
     // Base of icon sizes (Icon.qml): the text size before the text scale,
     // so icons follow the interface scale only (P5-015).
     iconSize: 13,
@@ -297,6 +303,18 @@ const PANEL_CLOSE_SHARE = 0.37;
 const QUICK_SHARE = 0.6;
 const COMPACT_SPACING = 0.75;
 const COMPACT_BAR = 0.85;
+// A chosen font family: trimmed, without control characters, at most
+// FONT_NAME_MAX long; "" or anything else means `fallback`. A family that is
+// not installed is replaced by Qt with a similar one.
+const FONT_NAME_MAX = 128;
+function fontFamily(value, fallback) {
+    if (typeof value !== "string")
+        return fallback;
+    // eslint-disable-next-line no-control-regex
+    const name = value.replace(/[\u0000-\u001f\u007f]+/g, "").trim();
+    return name === "" || name.length > FONT_NAME_MAX ? fallback : name;
+}
+
 // Interface and text scales (accessibility.uiScale, textScale; P5-015), in
 // per cent.
 const SCALE_LIMITS = [75, 200];
@@ -330,7 +348,7 @@ function motionLevel(opts) {
 
 // Builds every token from a raw palette and the accessibility options
 // { reducedMotion, animations, highContrast, panelDuration, workspaceDuration,
-// uiScale, textScale }
+// uiScale, textScale, fonts: { interface, headings, numbers } }
 // and the visual profile's values in effect, `appearance`
 // (appearanceLogic.effective: opacity, blur, density, motion; P5-013). An
 // invalid palette falls back to FALLBACK_PALETTE. Accessibility wins over
@@ -371,8 +389,13 @@ function buildTokens(rawPalette, options) {
         tokens[key] = Math.round(tokens[key] * ui);
     for (const key of ["focusRingWidth", "barIndicatorThickness"])
         tokens[key] = Math.max(1, Math.round(tokens[key] * ui));
-    for (const key of ["textSizeSm", "textSize", "textSizeLg", "textSizeXl"])
+    for (const key of ["textSizeSm", "textSize", "textSizeLg", "textSizeXl", "textSizeDisplay"])
         tokens[key] = Math.round(tokens[key] * ui * text);
+    // Fonts.
+    const fonts = opts.fonts || {};
+    tokens.font = fontFamily(fonts.interface, BASE_TOKENS.font);
+    tokens.fontHeading = fontFamily(fonts.headings, tokens.font);
+    tokens.fontMono = fontFamily(fonts.numbers, BASE_TOKENS.fontMono);
     // Materials.
     if (typeof look.opacity === "number" && Number.isFinite(look.opacity))
         tokens.surfaceOpacity = Math.min(1, Math.max(0.5, look.opacity / 100));

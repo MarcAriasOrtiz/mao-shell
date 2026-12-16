@@ -277,8 +277,8 @@ FocusScope {
                         }
 
                         TextLabel {
-                            size: "xl"
-                            font.bold: true
+                            size: "display"
+                            heading: true
                             text: TranslationService.tr(`settings.section.${root.current.id}`)
                         }
 

@@ -82,10 +82,13 @@ Singleton {
     // --- Typography -------------------------------------------------------------
     readonly property string font: d.built.tokens.font
     readonly property string fontMono: d.built.tokens.fontMono
+    readonly property string fontHeading: d.built.tokens.fontHeading
+    readonly property int headingWeight: d.built.tokens.headingWeight
     readonly property int textSizeSm: d.built.tokens.textSizeSm
     readonly property int textSize: d.built.tokens.textSize
     readonly property int textSizeLg: d.built.tokens.textSizeLg
     readonly property int textSizeXl: d.built.tokens.textSizeXl
+    readonly property int textSizeDisplay: d.built.tokens.textSizeDisplay
     // Base of icon sizes: follows the interface scale, not the text scale.
     readonly property int iconSize: d.built.tokens.iconSize
     // Interface and text scales as factors (1 = 100 %), for the few fixed
@@ -245,7 +248,8 @@ Singleton {
             workspaceDuration: ConfigService.values.animations?.workspaceDuration,
             appearance: root.appearance,
             uiScale: ConfigService.values.accessibility?.uiScale,
-            textScale: ConfigService.values.accessibility?.textScale
+            textScale: ConfigService.values.accessibility?.textScale,
+            fonts: ConfigService.values.fonts
         })
 
         // Colour transition: shown = blend(from, built.colors, progress).

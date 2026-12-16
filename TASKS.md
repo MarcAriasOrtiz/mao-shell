@@ -592,7 +592,9 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 1. `accessibility.textScale` and `accessibility.uiScale` (75-200 %) in the defaults and the Settings catalogue; `buildTokens` scales the tokens (unit tests); icons follow the interface scale, not the text size.
 2. Fixed pixel sizes in components and modules go through the interface scale.
 3. Nested captures at 75, 100, 150 and 200 %; user check.
-4. Rest of the task (typographic hierarchy, monospaced numerals, high contrast review).
+4. Rest of the task (typographic hierarchy, monospaced numerals, high contrast review). High contrast reviewed by the user in the nested session (2026-12-16); monospaced numerals already in the changing values (clock, percentages, counters, temperatures, timer), the weather tile's maximum and minimum left.
+   User decisions (2026-12-16): three levels, heading (a new `display` size, about 28 px, semibold), body (13 px, regular) and notes (small, muted), applied the same way to the Settings section header, the dashboard greeting and panel titles.
+5. Fonts (user request, 2026-12-16): Settings → Appearance, block "Fonts", chooses the interface, headings and numbers fonts among the installed families (searchable list, each name drawn in its font, "System default" first). Saved as `fonts.interface`, `fonts.headings`, `fonts.numbers` ("" = system default); applied at once through the theme tokens.
 
 **Acceptance criteria:**
 

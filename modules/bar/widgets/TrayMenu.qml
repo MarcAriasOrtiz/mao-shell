@@ -90,7 +90,8 @@ Column {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: root.item === null ? "" : (root.item.title || root.item.tooltipTitle || root.item.id)
-            size: "lg"
+            size: "xl"
+            heading: true
             elide: Text.ElideRight
         }
     }

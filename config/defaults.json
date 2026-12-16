@@ -18,6 +18,11 @@
     "textScale": 100,
     "uiScale": 100
   },
+  "fonts": {
+    "interface": "",
+    "headings": "",
+    "numbers": ""
+  },
   "animations": {
     "panelDuration": 800,
     "workspaceDuration": 450

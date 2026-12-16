@@ -10,6 +10,7 @@ TestCase {
         compare(Logic.sizeToken("normal"), "textSize");
         compare(Logic.sizeToken("lg"), "textSizeLg");
         compare(Logic.sizeToken("xl"), "textSizeXl");
+        compare(Logic.sizeToken("display"), "textSizeDisplay");
     }
 
     function test_toneTokens() {

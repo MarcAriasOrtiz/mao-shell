@@ -1178,5 +1178,17 @@
   "settings.block.audio.show": "Qué se muestra",
   "settings.block.audio.control": "Control",
   "settings.block.visualizer.look": "Aspecto",
-  "settings.block.visualizer.response": "Respuesta"
+  "settings.block.visualizer.response": "Respuesta",
+  "settings.block.appearance.fonts": "Fuentes",
+  "settings.field.fonts.interface.label": "Fuente de la interfaz",
+  "settings.field.fonts.interface.description": "El texto de las barras, paneles y ajustes.",
+  "settings.field.fonts.headings.label": "Fuente de los títulos",
+  "settings.field.fonts.headings.description": "Títulos de los ajustes, saludo del dashboard y títulos de los paneles. Por defecto, la de la interfaz.",
+  "settings.field.fonts.numbers.label": "Fuente de los números",
+  "settings.field.fonts.numbers.description": "Relojes, porcentajes y contadores. Mejor una monoespaciada, para que no bailen al cambiar.",
+  "settings.font.default": "Predeterminada del sistema",
+  "settings.font.choose": "Cambiar",
+  "settings.font.close": "Cerrar",
+  "settings.font.search": "Buscar fuentes instaladas",
+  "settings.font.none": "Ninguna fuente coincide"
 }

@@ -5,10 +5,13 @@ import "textLogic.js" as Logic
 // Themed text element: font, size and colour come from ThemeService tokens.
 //
 // Properties (in addition to Text's own):
-//   size: "sm" | "normal" (default) | "lg" | "xl"  -> textSizeSm/textSize/textSizeLg/textSizeXl
+//   size: "sm" | "normal" (default) | "lg" | "xl" | "display"
+//         -> textSizeSm/textSize/textSizeLg/textSizeXl/textSizeDisplay
 //   tone: "normal" (default) | "muted" | "disabled" -> text/textMuted/textDisabled
 //   mono: false (default). true uses fontMono with tabular numerals, for values
 //         that must stay aligned while they change (clocks, percentages).
+//   heading: false (default). true uses fontHeading at headingWeight, for
+//         titles (Settings sections, the dashboard greeting, panel titles).
 //
 // An unknown size or tone falls back to "normal" and logs a warning.
 // Text is rendered as plain text by default, so external strings are never
@@ -20,16 +23,25 @@ Text {
     property string size: Logic.DEFAULT_SIZE
     property string tone: Logic.DEFAULT_TONE
     property bool mono: false
+    property bool heading: false
 
     readonly property string sizeToken: Logic.sizeToken(root.size) || Logic.sizeToken(Logic.DEFAULT_SIZE)
     readonly property string toneToken: Logic.toneToken(root.tone) || Logic.toneToken(Logic.DEFAULT_TONE)
 
     color: ThemeService[root.toneToken]
-    font.family: root.mono ? ThemeService.fontMono : ThemeService.font
+    font.family: root.mono ? ThemeService.fontMono : root.heading ? ThemeService.fontHeading : ThemeService.font
     font.pixelSize: ThemeService[root.sizeToken]
     font.features: root.mono ? { "tnum": 1 } : ({})
     textFormat: Text.PlainText
     elide: Text.ElideRight
+
+    // Only headings set the weight, so `font.bold` keeps working elsewhere.
+    Binding {
+        target: root
+        property: "font.weight"
+        value: ThemeService.headingWeight
+        when: root.heading
+    }
 
     LoggingCategory {
         id: log

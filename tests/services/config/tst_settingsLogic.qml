@@ -144,4 +144,11 @@ TestCase {
         compare(Logic.search(entries, "tiempo unidades", 8).map(e => e.path), ["weather.units"]);
         compare(Logic.search(entries, "tiempo", 1).length, 1);
     }
+
+    function test_fontField() {
+        compare(Logic.validate("fonts.interface", "  Inter ", {}), { value: "Inter", error: "" });
+        compare(Logic.validate("fonts.numbers", "", {}), { value: "", error: "" });
+        compare(Logic.validate("fonts.headings", 3, {}).error, "settings.error.type");
+        compare(Logic.validate("fonts.headings", "x".repeat(129), {}).error, "settings.error.tooLong");
+    }
 }

@@ -38,7 +38,7 @@ FocusScope {
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : inlineSegments.visible ? inlineSegments : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : favorites.active ? favorites : appList).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : inlineSegments.visible ? inlineSegments : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : fontPicker.active ? fontPicker : favorites.active ? favorites : appList).forceActiveFocus();
     }
 
     // Short controls sit on the right of the name; the rest go below it.
@@ -301,6 +301,25 @@ FocusScope {
                 max: root.field?.max ?? 12
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 onRequested: list => root.apply(list)
+            }
+        }
+
+        // An installed font family (P5-015).
+        Loader {
+            id: fontPicker
+
+            active: root.field?.kind === "font"
+            visible: fontPicker.active
+            width: parent.width
+
+            sourceComponent: FontPicker {
+                width: fontPicker.width
+                value: typeof root.current === "string" ? root.current : ""
+                // What "System default" stands for: headings follow the
+                // interface font.
+                fallback: root.path === "fonts.numbers" ? "monospace" : root.path === "fonts.headings" ? ThemeService.font : "sans-serif"
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: family => root.apply(family)
             }
         }
 

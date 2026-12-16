@@ -48,6 +48,9 @@ The theme system provides semantic tokens for:
 **Typography**
 - `font`
 - `fontMono`
+- `fontHeading`, `headingWeight` (600)
+- `textSizeDisplay` (28 px before the scales)
+- `font`, `fontHeading` and `fontMono` come from the `fonts.*` settings ("" = the system's `sans-serif` and `monospace`; headings follow the interface font).
 - `textSize`
 - `textSizeSm`
 - `textSizeLg`
@@ -182,7 +185,7 @@ Components bind to `ThemeService` directly (`import qs.services.theme`, §1). Ea
 | `IconButton` | `qs.components.buttons` | Icon button with optional caption: `icon`, `iconSize`, `text`, `label`, `selected` (filled, edge mark and bold caption). `hoverStyle: false` with `pointed()` lets the pointer move the focus instead of adding a second highlight. Signals `clicked()`, `pointed()`. |
 | `OverlayHost`, `LateralPanel` | `qs.components.panels` | Main surfaces opened through `PanelService`; see "Surfaces" in §21. |
 | `FocusRing` | `qs.components.controls` | The single focus indicator: a `borderFocused` outline, `focusRingWidth` thick, just outside its parent. Every interactive component uses it (`shown: activeFocus`). It is drawn only while `FocusService.keyboard` (`qs.services.focus`) is true, like `:focus-visible`: a pointer press in any mao-shell window hides it, and the focus moving more than 400 ms after a press or release (Tab, arrow keys, a shortcut that opens a surface) shows it again. `always: true` keeps it after a click, for text inputs. Each window holds one `FocusWatch` (a passive `PointHandler` and `Window.activeFocusItem`), and other focus highlights (rows, list marks) also follow `FocusService.keyboard`. |
-| `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`), `tone` (`normal`, `muted`, `disabled`) and `mono` (`fontMono` with tabular numerals). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
+| `TextLabel` | `qs.components.text` | Themed `Text`: `size` (`sm`, `normal`, `lg`, `xl`, `display`), `tone` (`normal`, `muted`, `disabled`), `mono` (`fontMono` with tabular numerals) and `heading` (`fontHeading` at `headingWeight`, for titles: `display` for the Settings section and the dashboard greeting, `xl` for panel and dialog titles). Plain text and right elision by default. Unknown variants fall back to `normal` with a warning. Only tones with guaranteed text contrast are offered. |
 | `Icon` | `qs.components.icons` | Icon from `assets/icons/`: `name`, `size` (relative to the text size; `md` in the bars), `tone` (theme colours) and `label` (accessible name; empty for decorative icons). Names are in `iconLogic.js`, each with a 24x24 SVG. Only the shape is used and the theme gives the colour. State variants are separate icons. |
 | `Toggle` | `qs.components.controls` | On/off switch: `checked` (reported state), `busy`, `text` or `label`; on, its track is filled with `primary` and the knob shows a check mark. Signal `requested(value)`. |
 | `Slider`, `Dial` | `qs.components.controls` | Value 0..1 on the shared `RangeInput`: `value` (reported), `step`, `precision`, `label`. Signal `requested(value)`, repeated while dragging, and `committed(value)`, once at the end. An outline shows the requested value during a drag. Logic in `rangeLogic.js`. |

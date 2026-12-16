@@ -507,6 +507,8 @@ Use a clear typographic hierarchy.
 - Expressive headings.
 - Readable body text.
 - Monospaced numerals where useful.
+- Three levels: headings (larger, semibold), body text and notes (smaller, muted).
+- The interface, headings and numbers fonts can be chosen in Settings → Appearance among the installed fonts (decided 2026-12-16).
 - Consistent spacing.
 - Adaptive density.
 
