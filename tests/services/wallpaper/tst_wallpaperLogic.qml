@@ -200,13 +200,33 @@ TestCase {
         verify(!Logic.validName("1-2-3-4./x"));
         verify(!Logic.validName("../1-2-3-4"));
 
-        compare(Logic.variantArgs("/c/variants", "/u/w.toml", "/t.json", { path: "/w/a.png", key: "1-2-3-4" }, ["normal", "soft", "bogus"]),
-            ["/c/variants", "/u/w.toml", "/t.json", "/w/a.png", "1-2-3-4.normal", "", "/w/a.png", "1-2-3-4.soft", "softdark16"]);
+        compare(Logic.variantArgs("/c/variants", "/u/w.toml", "/t.json", { path: "/w/a.png", key: "1-2-3-4" }, ["soft", "bogus"]),
+            ["/c/variants", "/u/w.toml", "/t.json", "/w/a.png", "1-2-3-4.soft", "softdark16"]);
 
         const r = Logic.parseVariants(`pal 1-2-3-4.soft ${JSON.stringify(ok)}\npal 1-2-3-4.bogus ${JSON.stringify(ok)}\n`
             + `pal 9-9-9-9.light ${JSON.stringify(ok)}\nnopal 1-2-3-4.light\npal 1-2-3-4.sober {}\npal 1-2-3-4 ${JSON.stringify(ok)}\n`, "1-2-3-4");
         compare(Array.from(r.ok.keys()), ["soft"]);
         compare(r.ok.get("soft").color1, "#3060C0");
         compare(r.bad.sort(), ["light", "sober"]);
+
+        // Normal is the palette itself; failures only when tried again.
+        compare(Logic.missingVariants(undefined, undefined, () => false), ["complementary", "intense", "soft", "sober", "light"]);
+        compare(Logic.missingVariants(new Set(["soft", "light"]), new Set(["intense"]), () => false), ["complementary", "sober"]);
+        compare(Logic.missingVariants(new Set(["soft"]), new Set(["intense"]), id => id === "intense"), ["complementary", "intense", "sober", "light"]);
+
+        const split = Logic.splitPaletteBatch(`pal 1-2-3-4 ${JSON.stringify(ok)}\npal 1-2-3-4.soft ${JSON.stringify(ok)}\n`
+            + `nopal 1-2-3-4.light\nnopal 1-2-3-5\npal 1-2-3-4.bogus ${JSON.stringify(ok)}\n`);
+        compare(Array.from(split.palettes.keys()), ["1-2-3-4"]);
+        compare(split.bad, ["1-2-3-5"]);
+        compare(Array.from(split.variants.get("1-2-3-4").keys()), ["soft"]);
+        compare(split.variantBad.get("1-2-3-4"), ["light"]);
+
+        // Scanned: made and failed variants of each image; stale ones go.
+        const sc = Logic.parseScan("w1-2\t5\t9\t/w/a.png\u0000v1-2-5-9.soft.json\u0000v1-2-5-9.light.pbad\u0000v1-2-5-9.bogus.json\u0000v../x.soft.json\u0000v7-7-7-7.soft.json\u0000", "/w");
+        compare(Array.from(sc.variants.get("1-2-5-9")), ["soft"]);
+        compare(Array.from(sc.variantBad.get("1-2-5-9")), ["light"]);
+        compare(sc.variantFiles.length, 3);
+        compare(Logic.staleFiles(sc.images, new Set(), new Set(), [], [], sc.variantFiles),
+            ["variants/7-7-7-7.soft.json", "variants/7-7-7-7.soft.wallust"]);
     }
 }

@@ -470,7 +470,7 @@ Wallust defines the colours (user decision, 2026-12-17). Users can:
 - Preview a palette without applying it.
 - Return to automatic Wallust colours.
 
-A chosen palette is applied through Wallust (`wallust cs`), so the user's other Wallust templates follow it.
+The variants of every image in the wallpaper folder are made little by little in the background, the current wallpaper's first, and kept until the image is removed, so none is made twice (user decision, 2026-12-17). A chosen palette is applied through Wallust (`wallust cs`), so the user's other Wallust templates follow it.
 
 ## 8.4 Transparency and Blur
 

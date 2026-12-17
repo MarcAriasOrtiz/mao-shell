@@ -30,13 +30,16 @@ const TRANSITION = { type: "any", duration: "2", fps: "60", bezier: ".43,1.19,1,
 //   of "w" when the path itself is a link),
 //   "t<file name>" for each thumbnail (".jpg") or failure mark (".bad" for
 //   the thumbnail, ".pbad" for the palette),
-//   "p<file name>\t<contents>" for each Wallust palette ("<key>.json").
+//   "p<file name>\t<contents>" for each Wallust palette ("<key>.json"),
+//   "v<file name>" for each Wallust variant in $2/variants
+//   ("<key>.<variant>.json", or ".pbad" when it failed; P5-014).
 // $3 is MAX_IMAGES. The extension tests come after it, from EXTENSIONS.
 // Exit 2: the root is not a directory.
 const SCAN_SCRIPT = 'root=$1; thumbs=$2; max=$3; shift 3; [ -d "$root" ] || exit 2; '
     + 'find -L "$root" -type f \\( "$@" \\) \\( -xtype l -printf "l%D-%i\\t%s\\t%T@\\t%p\\0" -o -printf "w%D-%i\\t%s\\t%T@\\t%p\\0" \\) 2>/dev/null | head -z -n "$max"; '
     + 'if [ -d "$thumbs" ]; then find "$thumbs" -maxdepth 1 -type f \\( -name "*.jpg" -o -name "*.bad" -o -name "*.pbad" \\) -printf "t%f\\0" 2>/dev/null; '
-    + 'for f in "$thumbs"/*.json; do [ -f "$f" ] || continue; printf "p%s\\t" "${f##*/}"; head -c 4096 "$f" | tr -d "\\n\\000"; printf "\\0"; done; fi; true';
+    + 'for f in "$thumbs"/*.json; do [ -f "$f" ] || continue; printf "p%s\\t" "${f##*/}"; head -c 4096 "$f" | tr -d "\\n\\000"; printf "\\0"; done; '
+    + 'if [ -d "$thumbs/variants" ]; then find "$thumbs/variants" -maxdepth 1 -type f \\( -name "*.json" -o -name "*.pbad" \\) -printf "v%f\\0" 2>/dev/null; fi; fi; true';
 
 // Makes thumbnails: $1 the thumbnail directory, $2 the box size, $3 the JPEG
 // quality, then pairs of <image path> <key>. Each image is read through a
@@ -56,7 +59,7 @@ const THUMB_SCRIPT = 'dir=$1; size=$2; q=$3; shift 3; umask 077; mkdir -p "$dir"
 // Removes from $1 the files named in $2, $3..., one per line in each (names
 // from staleFiles: keys and fixed extensions only). Several names per
 // argument, so many files fit the command limits (pruneArgs).
-const PRUNE_SCRIPT = 'cd "$1" 2>/dev/null || exit 0; shift; printf "%s\\n" "$@" | grep -E "^[0-9_-]+\\.(jpg|bad|json|wallust|pbad)$" | xargs -r rm -f --';
+const PRUNE_SCRIPT = 'cd "$1" 2>/dev/null || exit 0; shift; printf "%s\\n" "$@" | grep -E "^(variants/)?[0-9_-]+(\\.[a-z]+)?\\.(jpg|bad|json|wallust|pbad)$" | xargs -r rm -f --';
 // Most file names removed per scan (the rest go with the next ones), and
 // names per argument (CommandRunner takes 64 arguments of 4096 characters).
 const MAX_PRUNE = 2000;
@@ -183,8 +186,23 @@ function parseScan(output, root) {
     const palettes = new Map();
     const paletteFiles = new Set();
     const paletteBad = new Set();
+    const variants = new Map();
+    const variantBad = new Map();
+    const variantFiles = [];
     let listed = 0;
     for (const record of String(output ?? "").split("\u0000")) {
+        if (record.startsWith("v")) {
+            const file = record.slice(1);
+            const m = /^(\d+-\d+-\d+-\d+(?:_\d+)?)\.([a-z]+)\.(json|pbad)$/.exec(file);
+            if (!m || variantOf(m[2]) === null)
+                continue;
+            variantFiles.push({ key: m[1], file: file });
+            const into = m[3] === "json" ? variants : variantBad;
+            if (!into.has(m[1]))
+                into.set(m[1], new Set());
+            into.get(m[1]).add(m[2]);
+            continue;
+        }
         if (record.startsWith("p")) {
             const tab = record.indexOf("\t");
             const name = tab > 0 ? record.slice(1, tab) : "";
@@ -239,7 +257,8 @@ function parseScan(output, root) {
         }
     }
     images.sort((a, b) => naturalCompare(a.rel, b.rel));
-    return { images: images, thumbs: thumbs, bad: bad, palettes: palettes, paletteFiles: paletteFiles, paletteBad: paletteBad, truncated: listed >= MAX_IMAGES };
+    return { images: images, thumbs: thumbs, bad: bad, palettes: palettes, paletteFiles: paletteFiles, paletteBad: paletteBad,
+        variants: variants, variantBad: variantBad, variantFiles: variantFiles, truncated: listed >= MAX_IMAGES };
 }
 
 // Images that need a thumbnail: neither made nor failed before.
@@ -249,10 +268,14 @@ function missing(images, thumbs, bad) {
 
 // Thumbnail, palette and mark file names of images that are gone or
 // changed: keys in `thumbs`, `bad`, `paletteFiles` (every "<key>.json",
-// valid or not) or `paletteBad` that no image has any more.
-function staleFiles(images, thumbs, bad, paletteFiles, paletteBad) {
+// valid or not), `paletteBad` or `variantFiles` ({ key, file } in
+// "variants/") that no image has any more.
+function staleFiles(images, thumbs, bad, paletteFiles, paletteBad, variantFiles) {
     const keys = new Set(images.map(i => i.key));
     const out = [];
+    for (const v of (variantFiles ?? []))
+        if (!keys.has(v.key))
+            out.push(`variants/${v.file}`, ...(v.file.endsWith(".json") ? [`variants/${v.file.slice(0, -5)}.wallust`] : []));
     for (const k of (paletteFiles ?? []))
         if (!keys.has(k))
             out.push(`${k}.json`, `${k}.wallust`);
@@ -408,14 +431,51 @@ function variantOf(id) {
     return VARIANTS.find(v => v.id === id) ?? null;
 }
 
-// Lists the variants kept for one image: $1 the variants directory, $2 the
-// image's key. The variants of other images are deleted first (only the
-// current wallpaper's are kept, about 1 KB each). Prints "pal <key>.<id>
-// <palette JSON>" for each made, "nopal <key>.<id>" for each that failed.
-const VARIANT_READ_SCRIPT = 'dir=$1; key=$2; mkdir -p "${dir:?}" && cd "$dir" || exit 1; '
-    + 'for f in *; do [ -f "$f" ] || continue; case "$f" in "$key".*) ;; *) rm -f -- "$f";; esac; done; '
-    + 'for f in "$key".*.json; do [ -s "$f" ] || continue; printf "pal %s " "${f%.json}"; tr -d "\\n" < "$f"; echo; done; '
-    + 'for f in "$key".*.pbad; do [ -e "$f" ] && echo "nopal ${f%.pbad}"; done; true';
+// Reads the variants kept for one image: $1 the variants directory, $2 the
+// image's key. Prints "pal <key>.<id> <palette JSON>" for each made.
+const VARIANT_READ_SCRIPT = 'cd "${1:?}" 2>/dev/null || exit 0; key=$2; '
+    + 'for f in "$key".*.json; do [ -s "$f" ] || continue; printf "pal %s " "${f%.json}"; tr -d "\\n" < "$f"; echo; done; true';
+
+// The variants `image` still needs (Normal is its wallpaper palette, made
+// apart): neither made (`made`, a Set of ids or undefined) nor failed
+// (`failed`), unless a failure is to be tried again (`retry(id)`).
+function missingVariants(made, failed, retry) {
+    return VARIANTS.filter(v => v.id !== "normal" && !(made?.has(v.id))
+        && (!(failed?.has(v.id)) || retry(v.id))).map(v => v.id);
+}
+
+// Splits a palette batch: wallpaper palettes ("<key>") and variants
+// ("<key>.<id>"): { palettes: Map key -> palette, bad: [keys],
+// variants: Map key -> Map id -> palette, variantBad: Map key -> [ids] }.
+function splitPaletteBatch(output) {
+    const batch = parsePaletteBatch(output);
+    const out = { palettes: new Map(), bad: [], variants: new Map(), variantBad: new Map() };
+    const split = name => {
+        const dot = name.indexOf(".");
+        return dot < 0 ? null : { key: name.slice(0, dot), id: name.slice(dot + 1) };
+    };
+    for (const [name, palette] of batch.ok) {
+        const v = split(name);
+        if (v === null)
+            out.palettes.set(name, palette);
+        else if (variantOf(v.id) !== null) {
+            if (!out.variants.has(v.key))
+                out.variants.set(v.key, new Map());
+            out.variants.get(v.key).set(v.id, palette);
+        }
+    }
+    for (const name of batch.bad) {
+        const v = split(name);
+        if (v === null)
+            out.bad.push(name);
+        else if (variantOf(v.id) !== null) {
+            if (!out.variantBad.has(v.key))
+                out.variantBad.set(v.key, []);
+            out.variantBad.get(v.key).push(v.id);
+        }
+    }
+    return out;
+}
 
 // PALETTE_SCRIPT's arguments for the variants `ids` of `image`.
 function variantArgs(dir, userConfig, template, image, ids) {

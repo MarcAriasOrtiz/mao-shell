@@ -47,6 +47,13 @@ import "wallpaperLogic.js" as Logic
 //     those palettes); bind palettesVersion. palettesPending;
 //     palettesStatus: "ready", "off" (too many images) or "unavailable" (no
 //     Wallust);
+//   - variants (P5-014): after the palettes, the Wallust variants of every
+//     image's palette (wallpaperLogic VARIANTS, Normal being the palette
+//     itself) are made the same way, one image at a time, and kept in
+//     <thumbDir>/variants as "<key>.<variant>.json" and ".wallust" until the
+//     image goes; so each is made once. variantIds(key) (bind
+//     variantsVersion), variantsPending, prioritize(key) puts an image's
+//     first (the current wallpaper's);
 //   - current: the image awww shows; apply(path) returns "" or a
 //     translation key; applying, applyError. When the image's palette is
 //     ready, the theme takes it as soon as awww shows the image
@@ -75,6 +82,7 @@ Singleton {
     readonly property string wallustConfig: Quickshell.env("MAO_SHELL_WALLUST_CONFIG")
         || `${Quickshell.env("XDG_CONFIG_HOME") || `${root.home}/.config`}/wallust/wallust.toml`
     readonly property string wallustTemplate: Quickshell.shellPath("config/wallust/mao-shell.json")
+    readonly property string variantDir: `${root.thumbDir}/variants`
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
 
     readonly property string status: d.awww === null ? "initializing" : d.awww ? "ready" : "unavailable"
@@ -89,6 +97,9 @@ Singleton {
     readonly property bool applying: d.applyStep !== ""
     readonly property int palettesVersion: d.palettesVersion
     readonly property int palettesPending: d.paletteQueue.length + d.paletteInFlight
+    readonly property int variantsVersion: d.variantsVersion
+    // Images whose variants are still to be made.
+    readonly property int variantsPending: d.variantQueue.length + (paletter.variants ? 1 : 0)
     readonly property string palettesStatus: !d.wallust || !Logic.paletteDirOk(root.thumbDir) ? "unavailable"
         : d.images.length > Logic.MAX_PALETTES ? "off" : "ready"
     // [{ tone, color }]: the colour families of the images' palettes.
@@ -141,6 +152,22 @@ Singleton {
     function paletteOf(key: string): var {
         void root.palettesVersion;
         return d.palettes.get(key) ?? null;
+    }
+
+    // The variants made for an image: a Set of ids (Normal not included).
+    function variantIds(key: string): var {
+        void root.variantsVersion;
+        return d.variants.get(key) ?? new Set();
+    }
+
+    // Makes `key`'s palette and variants next (the current wallpaper's).
+    function prioritize(key: string) {
+        const first = list => {
+            const i = list.findIndex(x => x.key === key);
+            return i <= 0 ? list : [list[i]].concat(list.slice(0, i), list.slice(i + 1));
+        };
+        d.paletteQueue = first(d.paletteQueue);
+        d.variantQueue = first(d.variantQueue);
     }
 
     function tonesOf(key: string): var {
@@ -210,6 +237,13 @@ Singleton {
         property var paletteRetried: new Set()
         property var paletteQueue: []
         property int paletteInFlight: 0
+        // key -> Set of variant ids made, or failed.
+        property var variants: new Map()
+        property var variantBad: new Map()
+        // "<key>.<id>" failures already tried again in this shell run.
+        property var variantRetried: new Set()
+        property var variantQueue: []
+        property int variantsVersion: 0
         property int palettesVersion: 0
         property var swatches: []
         property bool wallust: false
@@ -259,23 +293,53 @@ Singleton {
 
         function queuePalettes() {
             const busy = new Set(paletter.keys);
+            const current = d.images.find(i => i.path === d.current)?.key ?? "";
             d.paletteQueue = root.palettesStatus !== "ready" ? []
                 : d.images.filter(i => !d.palettes.has(i.key) && !d.paletteBad.has(i.key) && !d.bad.has(i.key) && !busy.has(i.key));
+            d.variantQueue = root.palettesStatus !== "ready" ? []
+                : d.images.filter(i => !d.bad.has(i.key) && !d.paletteBad.has(i.key) && !busy.has(i.key) && d.missingVariants(i.key).length > 0);
+            if (current !== "")
+                root.prioritize(current);
             d.nextPalettes();
         }
 
+        function missingVariants(key: string): var {
+            return Logic.missingVariants(d.variants.get(key), d.variantBad.get(key), id => !d.variantRetried.has(`${key}.${id}`));
+        }
+
         function nextPalettes() {
-            if (root.palettesStatus !== "ready" || paletter.running || d.paletteQueue.length === 0)
+            if (root.palettesStatus !== "ready" || paletter.running)
                 return;
-            const batch = d.paletteQueue.slice(0, Logic.PALETTE_BATCH);
-            d.paletteQueue = d.paletteQueue.slice(Logic.PALETTE_BATCH);
-            paletter.keys = batch.map(i => i.key);
-            paletter.command = ["nice", "-n", "19", "sh", "-c", Logic.PALETTE_SCRIPT, "sh"]
-                .concat(Logic.paletteArgs(root.thumbDir, root.wallustConfig, root.wallustTemplate, batch));
-            if (paletter.run())
-                d.paletteInFlight = batch.length;
-            else
-                d.paletteQueue = [];
+            if (d.paletteQueue.length > 0) {
+                const batch = d.paletteQueue.slice(0, Logic.PALETTE_BATCH);
+                d.paletteQueue = d.paletteQueue.slice(Logic.PALETTE_BATCH);
+                paletter.keys = batch.map(i => i.key);
+                paletter.variants = false;
+                paletter.command = ["nice", "-n", "19", "sh", "-c", Logic.PALETTE_SCRIPT, "sh"]
+                    .concat(Logic.paletteArgs(root.thumbDir, root.wallustConfig, root.wallustTemplate, batch));
+                if (paletter.run())
+                    d.paletteInFlight = batch.length;
+                else
+                    d.paletteQueue = [];
+                return;
+            }
+            // Then the variants, one image at a time, once its palette is made.
+            while (d.variantQueue.length > 0) {
+                const image = d.variantQueue[0];
+                d.variantQueue = d.variantQueue.slice(1);
+                const ids = d.palettes.has(image.key) ? d.missingVariants(image.key) : [];
+                if (ids.length === 0)
+                    continue;
+                for (const id of ids)
+                    d.variantRetried.add(`${image.key}.${id}`);
+                paletter.keys = [image.key];
+                paletter.variants = true;
+                paletter.command = ["nice", "-n", "19", "sh", "-c", Logic.PALETTE_SCRIPT, "sh"]
+                    .concat(Logic.variantArgs(root.variantDir, root.wallustConfig, root.wallustTemplate, image, ids));
+                if (!paletter.run())
+                    d.variantQueue = [];
+                return;
+            }
         }
 
         function batchDone(worker: var, result: var) {
@@ -366,6 +430,16 @@ Singleton {
             d.paletteBad = new Set(Array.from(scan.paletteBad).filter(k => d.paletteRetried.has(k)));
             for (const k of scan.paletteBad)
                 d.paletteRetried.add(k);
+            d.variants = scan.variants;
+            // As palettes: a failure of an earlier run is tried again once.
+            const variantBad = new Map();
+            for (const [k, ids] of scan.variantBad) {
+                const kept = new Set(Array.from(ids).filter(id => d.variantRetried.has(`${k}.${id}`)));
+                if (kept.size > 0)
+                    variantBad.set(k, kept);
+            }
+            d.variantBad = variantBad;
+            d.variantsVersion += 1;
             d.truncated = scan.truncated;
             d.setImages(scan.images);
             d.queue = Logic.missing(scan.images, scan.thumbs, scan.bad).filter(i => !inFlight.has(i.key));
@@ -375,11 +449,15 @@ Singleton {
             // Images that are gone or changed. Never after an empty or cut scan,
             // so an unmounted folder does not wipe the cache.
             const stale = (scan.images.length > 0 && !scan.truncated
-                ? Logic.staleFiles(scan.images, scan.thumbs, scan.bad, scan.paletteFiles, scan.paletteBad) : []).slice(0, Logic.MAX_PRUNE);
+                ? Logic.staleFiles(scan.images, scan.thumbs, scan.bad, scan.paletteFiles, scan.paletteBad, scan.variantFiles) : []).slice(0, Logic.MAX_PRUNE);
             if (stale.length > 0 && !pruner.running) {
                 pruner.command = ["sh", "-c", Logic.PRUNE_SCRIPT, "sh"].concat(Logic.pruneArgs(root.thumbDir, stale));
                 pruner.run();
                 for (const f of stale) {
+                    if (f.startsWith("variants/")) {
+                        d.variants.delete(f.slice(9, f.indexOf(".")));
+                        continue;
+                    }
                     const key = f.slice(0, f.lastIndexOf("."));
                     d.thumbs.delete(key);
                     d.bad.delete(key);
@@ -427,30 +505,51 @@ Singleton {
         id: paletter
 
         property var keys: []
+        // Making variants (P5-014) rather than palettes.
+        property bool variants: false
 
         label: "wallpaper palettes"
         timeoutMs: 180000
         onFinished: result => {
             d.paletteInFlight = 0;
             if (result.outcome === "ok") {
-                const done = Logic.parsePaletteBatch(result.stdout);
-                for (const k of done.ok.keys())
-                    d.palettes.set(k, done.ok.get(k));
+                const done = Logic.splitPaletteBatch(result.stdout);
+                for (const [k, palette] of done.palettes)
+                    d.palettes.set(k, palette);
                 for (const k of done.bad) {
                     d.paletteBad.add(k);
                     d.paletteRetried.add(k);
                 }
                 if (done.bad.length > 0)
                     console.info(log, `${done.bad.length} palette(s) could not be made`);
-                d.palettesUpdated();
+                for (const [k, made] of done.variants) {
+                    const ids = d.variants.get(k) ?? new Set();
+                    for (const id of made.keys())
+                        ids.add(id);
+                    d.variants.set(k, ids);
+                }
+                for (const [k, failed] of done.variantBad) {
+                    const ids = d.variantBad.get(k) ?? new Set();
+                    for (const id of failed)
+                        ids.add(id);
+                    d.variantBad.set(k, ids);
+                }
+                if (paletter.variants)
+                    d.variantsVersion += 1;
+                else
+                    d.palettesUpdated();
             } else if (result.outcome !== "cancelled") {
                 // Not retried in a loop: the next scan tries again.
                 console.warn(log, `palettes: batch ${result.outcome}`);
                 d.paletteQueue = [];
             }
+            const wasVariants = paletter.variants;
             paletter.keys = [];
-            if (d.paletteQueue.length === 0)
-                console.info(log, `palettes ready (${d.palettes.size})`);
+            paletter.variants = false;
+            if (!wasVariants && d.paletteQueue.length === 0)
+                console.info(log, `palettes ready (${d.palettes.size}), ${d.variantQueue.length} image(s) to make variants of`);
+            else if (wasVariants && d.variantQueue.length === 0)
+                console.info(log, `variants ready (${d.variants.size} image(s))`);
             d.nextPalettes();
         }
     }
@@ -539,6 +638,7 @@ Singleton {
                 status: root.status, scan: root.scanStatus, folder: root.folder, images: root.images.length,
                 thumbs: d.thumbs.size, invalid: d.bad.size, pending: root.thumbsPending,
                 palettes: d.palettes.size, palettesPending: root.palettesPending, palettesStatus: root.palettesStatus,
+                variants: Array.from(d.variants.values()).reduce((n, ids) => n + ids.size, 0), variantsPending: root.variantsPending,
                 tones: d.swatches.map(s => s.tone),
                 truncated: root.truncated, current: root.current, applying: root.applying, error: root.applyError
             });
