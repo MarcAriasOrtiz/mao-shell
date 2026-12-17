@@ -592,8 +592,7 @@ FocusScope {
                     rightPadding: ThemeService.spacingSm
                     size: "sm"
                     tone: "muted"
-                    text: TranslationService.tr(WallpaperService.palettesStatus === "ready" ? "wallpaper.palettePending"
-                        : WallpaperService.palettesStatus === "off" ? "wallpaper.paletteOff" : "wallpaper.paletteUnavailable")
+                    text: TranslationService.tr(WallpaperService.palettesStatus === "ready" ? "wallpaper.palettePending" : "wallpaper.paletteUnavailable")
                 }
             }
         }

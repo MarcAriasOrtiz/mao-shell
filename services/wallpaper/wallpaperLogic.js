@@ -90,9 +90,8 @@ const PALETTE_SCRIPT = 'dir=$1; conf=$2; tpl=$3; shift 3; umask 077; command -v 
     + 'if [ -s "$cfg/out.json" ] && [ -s "$w" ] && cp -f "$w" "$dir/$key.wallust" && mv -f "$cfg/out.json" "$dir/$key.json"; then rm -f "${dir:?}/${key:?}.pbad"; printf "pal %s " "$key"; tr -d "\\n" < "$dir/$key.json"; echo; '
     + 'else rm -f "${dir:?}/${key:?}.wallust"; : > "$dir/$key.pbad"; echo "nopal $key"; fi; rm -rf "${cfg:?}/cache"; done';
 
-// Most images whose palettes are made ahead of time (about two seconds each):
-// above it, palettes are left to the moment an image is applied.
-const MAX_PALETTES = 400;
+// Every image's palette is made ahead of time, however many there are (user
+// decision, 2026-12-17: kept so that changing the wallpaper is instant).
 const PALETTE_BATCH = 4;
 
 // Applies $1 to every monitor with awww, starting awww-daemon first when it

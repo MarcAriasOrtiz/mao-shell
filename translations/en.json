@@ -884,7 +884,6 @@
   "wallpaper.randomPick": "Random · {name}",
   "wallpaper.palettesPending": "{count} palettes to make",
   "wallpaper.palettePending": "Making its Wallust palette…",
-  "wallpaper.paletteOff": "Too many images to make every palette ahead of time",
   "wallpaper.paletteUnavailable": "Wallust is not installed, so palettes cannot be shown",
   "wallpaper.keys": "Click or Enter applies it to every monitor · ←/→ move · ↑/↓ colour · Esc closes",
   "wallpaper.tone.all": "Every colour",

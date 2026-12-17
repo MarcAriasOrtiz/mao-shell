@@ -884,7 +884,6 @@
   "wallpaper.randomPick": "Aleatorio · {name}",
   "wallpaper.palettesPending": "faltan {count} paletas",
   "wallpaper.palettePending": "Calculando su paleta de Wallust…",
-  "wallpaper.paletteOff": "Demasiadas imágenes para calcular todas las paletas por adelantado",
   "wallpaper.paletteUnavailable": "Wallust no está instalado, así que no se pueden mostrar paletas",
   "wallpaper.keys": "Clic o Intro lo aplica en todos los monitores · ←/→ moverse · ↑/↓ color · Esc cierra",
   "wallpaper.tone.all": "Todos los colores",

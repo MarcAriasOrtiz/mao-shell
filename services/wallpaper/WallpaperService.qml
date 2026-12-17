@@ -38,15 +38,13 @@ import "wallpaperLogic.js" as Logic
 //     images are deleted after a scan. thumbUrl(key) (bind thumbsVersion),
 //     invalid(key): the image could not be read; thumbsPending;
 //   - palettes: the Wallust palette of each image is made ahead of time in
-//     the background (one batch at a time, lowest priority, at most
-//     MAX_PALETTES images) with the user's Wallust settings and a temporary
+//     the background (one batch at a time, lowest priority, every image) with the user's Wallust settings and a temporary
 //     Wallust cache, and kept next to the thumbnails as <key>.json (for
 //     mao-shell) and <key>.wallust (Wallust's own, for `wallust cs`). A
 //     palette that failed is tried again once per shell run. paletteOf(key), tonesOf(key) (colour
 //     families, for the filter) and swatches (the filter's colours, from
 //     those palettes); bind palettesVersion. palettesPending;
-//     palettesStatus: "ready", "off" (too many images) or "unavailable" (no
-//     Wallust);
+//     palettesStatus: "ready" or "unavailable" (no Wallust);
 //   - variants (P5-014): after the palettes, the Wallust variants of every
 //     image's palette (wallpaperLogic VARIANTS, Normal being the palette
 //     itself) are made the same way, one image at a time, and kept in
@@ -100,8 +98,7 @@ Singleton {
     readonly property int variantsVersion: d.variantsVersion
     // Images whose variants are still to be made.
     readonly property int variantsPending: d.variantQueue.length + (paletter.variants ? 1 : 0)
-    readonly property string palettesStatus: !d.wallust || !Logic.paletteDirOk(root.thumbDir) ? "unavailable"
-        : d.images.length > Logic.MAX_PALETTES ? "off" : "ready"
+    readonly property string palettesStatus: !d.wallust || !Logic.paletteDirOk(root.thumbDir) ? "unavailable" : "ready"
     // [{ tone, color }]: the colour families of the images' palettes.
     readonly property var swatches: d.swatches
 

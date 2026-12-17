@@ -1345,7 +1345,7 @@ Hover never applies a wallpaper.
 
 Requested by the user on 2026-12-06. The folder is meant to hold a chosen set of wallpapers rather than a large collection.
 
-- The Wallust palette of every image in the folder is made ahead of time, in the background, with the user's own Wallust settings (without their templates), up to 400 images. Only the resulting palette is kept, next to the thumbnails (a few hundred bytes per image): Wallust's own cache, 20 to 120 MB per image, is not kept (user decision, 2026-12-06). Palettes are made again when an image changes and removed with it; one that failed is tried again once each time mao-shell starts.
+- The Wallust palette of every image in the folder is made ahead of time, in the background, with the user's own Wallust settings (without their templates), for every image however many there are, so changing the wallpaper is instant (user decision, 2026-12-17; until then up to 400 images). Only the resulting palette is kept, next to the thumbnails (a few hundred bytes per image): Wallust's own cache, 20 to 120 MB per image, is not kept (user decision, 2026-12-06). Palettes are made again when an image changes and removed with it; one that failed is tried again once each time mao-shell starts.
 - Without a palette script, applying uses the kept palette (`wallust cs`), so the user's Wallust templates are updated at once without working out the palette again. A user's own script still runs Wallust on the image.
 - The selector shows the previewed image's palette.
 - The colour filter has one swatch per colour family found in those palettes (red, orange, yellow, green, cyan, blue, purple, pink, grey). Every swatch takes its colour from the palettes, and choosing one shows the images that have that family.
