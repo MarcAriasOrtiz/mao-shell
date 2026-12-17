@@ -66,20 +66,23 @@ const PRUNE_CHUNK = 64;
 // theme can follow at once. $1 the thumbnail directory, $2 the user's
 // wallust.toml (its settings, without its templates, are used, so the palette
 // is the one the user's own run makes), $3 the mao-shell template, then pairs
-// of <image path> <key>. Each run has a configuration of its own with only
+// of triples <image path> <name> <mode>: the palette is kept as
+// "<name>.json" and "<name>.wallust", made with Wallust's palette mode
+// <mode> ("" for the user's own; P5-014 variants). Each run has a configuration of its own with only
 // the mao-shell template, no terminal sequences and no hooks; the image is
 // read through a link with a fixed name. Wallust's cache keeps 20 to 120 MB
 // per image, so each image gets a temporary one, deleted after it (user
 // decision, 2026-12-06); only Wallust's final palette is kept, as
 // "<key>.wallust" (about 450 bytes), which `wallust cs` applies at once.
-// Prints "pal <key> <palette JSON on one line>" or "nopal <key>" per image;
-// a failure leaves "<key>.pbad". Exit 3: Wallust is not installed.
+// Prints "pal <name> <palette JSON on one line>" or "nopal <name>" per image;
+// a failure leaves "<name>.pbad". Exit 3: Wallust is not installed.
 const PALETTE_SCRIPT = 'dir=$1; conf=$2; tpl=$3; shift 3; umask 077; command -v wallust >/dev/null 2>&1 || exit 3; '
     + 'cfg="${dir:?}/.wallust-$$"; trap \'rm -rf "${cfg:?}"\' EXIT; mkdir -p "$cfg/templates" || exit 1; '
     + '{ if [ -r "$conf" ]; then sed "/^[[:space:]]*\\[/,\\$d" "$conf"; fi; printf "\\n[templates]\\nmao-shell.template = \\"mao-shell.json\\"\\nmao-shell.target = \\"%s/out.json\\"\\n" "$cfg"; } > "$cfg/wallust.toml" || exit 1; '
     + 'cp "$tpl" "$cfg/templates/mao-shell.json" || exit 1; link="$cfg/source"; '
-    + 'while [ $# -ge 2 ]; do src=$1; key=$2; shift 2; rm -f "${cfg:?}/out.json"; ln -sfn "$src" "$link" || continue; '
-    + 'XDG_CACHE_HOME="$cfg/cache" wallust -d "$cfg" run -s -q --no-hooks "$link" >/dev/null 2>&1; '
+    + 'while [ $# -ge 3 ]; do src=$1; key=$2; mode=$3; shift 3; rm -f "${cfg:?}/out.json"; ln -sfn "$src" "$link" || continue; '
+    + 'if [ -n "$mode" ]; then XDG_CACHE_HOME="$cfg/cache" wallust -d "$cfg" run -s -q --no-hooks -p "$mode" "$link" >/dev/null 2>&1; '
+    + 'else XDG_CACHE_HOME="$cfg/cache" wallust -d "$cfg" run -s -q --no-hooks "$link" >/dev/null 2>&1; fi; '
     + 'w=$(find "$cfg/cache" -type f -name "*_*_*_*" 2>/dev/null | head -n 1); '
     + 'if [ -s "$cfg/out.json" ] && [ -s "$w" ] && cp -f "$w" "$dir/$key.wallust" && mv -f "$cfg/out.json" "$dir/$key.json"; then rm -f "${dir:?}/${key:?}.pbad"; printf "pal %s " "$key"; tr -d "\\n" < "$dir/$key.json"; echo; '
     + 'else rm -f "${dir:?}/${key:?}.wallust"; : > "$dir/$key.pbad"; echo "nopal $key"; fi; rm -rf "${cfg:?}/cache"; done';
@@ -368,12 +371,80 @@ function parsePalette(text) {
     return out;
 }
 
-// PALETTE_SCRIPT's arguments for a batch of images.
-function paletteArgs(dir, userConfig, template, images) {
+// PALETTE_SCRIPT's arguments for a batch of images, made with Wallust's
+// palette mode `mode` ("" or left out: the user's own).
+function paletteArgs(dir, userConfig, template, images, mode) {
     const args = [dir, userConfig, template];
     for (const i of images)
-        args.push(i.path, i.key);
+        args.push(i.path, i.key, validMode(mode) ? mode : "");
     return args;
+}
+
+// A key, or a key and a variant ("<key>.<variant>"): the names of the
+// palette files.
+function validName(name) {
+    return /^\d+-\d+-\d+-\d+(_\d+)?(\.[a-z]+)?$/.test(String(name ?? ""));
+}
+
+// --- Variants (P5-014) -------------------------------------------------------
+
+// The Wallust variants of one image's palette, in the order shown: the same
+// image with another of Wallust's palette modes ("" is the user's own mode).
+// The names are translation keys ("palette.variant.<id>").
+const VARIANTS = [
+    { id: "normal", mode: "" },
+    { id: "complementary", mode: "darkcomp16" },
+    { id: "intense", mode: "harddark16" },
+    { id: "soft", mode: "softdark16" },
+    { id: "sober", mode: "saliencedarkbalanced16" },
+    { id: "light", mode: "light16" }
+];
+
+function validMode(mode) {
+    return typeof mode === "string" && /^[a-z0-9]+$/.test(mode);
+}
+
+function variantOf(id) {
+    return VARIANTS.find(v => v.id === id) ?? null;
+}
+
+// Lists the variants kept for one image: $1 the variants directory, $2 the
+// image's key. The variants of other images are deleted first (only the
+// current wallpaper's are kept, about 1 KB each). Prints "pal <key>.<id>
+// <palette JSON>" for each made, "nopal <key>.<id>" for each that failed.
+const VARIANT_READ_SCRIPT = 'dir=$1; key=$2; mkdir -p "${dir:?}" && cd "$dir" || exit 1; '
+    + 'for f in *; do [ -f "$f" ] || continue; case "$f" in "$key".*) ;; *) rm -f -- "$f";; esac; done; '
+    + 'for f in "$key".*.json; do [ -s "$f" ] || continue; printf "pal %s " "${f%.json}"; tr -d "\\n" < "$f"; echo; done; '
+    + 'for f in "$key".*.pbad; do [ -e "$f" ] && echo "nopal ${f%.pbad}"; done; true';
+
+// PALETTE_SCRIPT's arguments for the variants `ids` of `image`.
+function variantArgs(dir, userConfig, template, image, ids) {
+    const args = [dir, userConfig, template];
+    for (const id of ids) {
+        const v = variantOf(id);
+        if (v !== null)
+            args.push(image.path, `${image.key}.${v.id}`, v.mode);
+    }
+    return args;
+}
+
+// The variants of `key` in a palette batch (PALETTE_SCRIPT or
+// VARIANT_READ_SCRIPT): { ok: Map id -> palette, bad: [ids] }.
+function parseVariants(output, key) {
+    const batch = parsePaletteBatch(output);
+    const out = { ok: new Map(), bad: [] };
+    const idOf = name => name.startsWith(`${key}.`) ? name.slice(key.length + 1) : "";
+    for (const [name, palette] of batch.ok) {
+        const id = idOf(name);
+        if (variantOf(id) !== null)
+            out.ok.set(id, palette);
+    }
+    for (const name of batch.bad) {
+        const id = idOf(name);
+        if (variantOf(id) !== null && !out.ok.has(id))
+            out.bad.push(id);
+    }
+    return out;
 }
 
 // PALETTE_SCRIPT's output: { ok: Map key -> palette, bad: [keys] }.
@@ -382,7 +453,7 @@ function parsePaletteBatch(output) {
     for (const raw of String(output ?? "").split("\n")) {
         const line = raw.trim();
         const m = /^pal (\S+) (.*)$/.exec(line);
-        if (m && validKey(m[1])) {
+        if (m && validName(m[1])) {
             const palette = parsePalette(m[2]);
             if (palette !== null)
                 out.ok.set(m[1], palette);
@@ -391,7 +462,7 @@ function parsePaletteBatch(output) {
             continue;
         }
         const n = /^nopal (\S+)$/.exec(line);
-        if (n && validKey(n[1]))
+        if (n && validName(n[1]))
             out.bad.push(n[1]);
     }
     return out;

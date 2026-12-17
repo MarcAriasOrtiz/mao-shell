@@ -74,6 +74,8 @@ dir=$2
 for last; do :; done
 img=$(readlink "$last")
 printf '%s\n' "$XDG_CACHE_HOME" >>"$WALLUST_LOG"
+mode=""; prev=""; for a; do [ "$prev" = -p ] && mode=$a; prev=$a; done
+printf '%s\n' "${mode:-user}" >>"$WALLUST_LOG.modes"
 cp "$dir/wallust.toml" "$WALLUST_LOG.toml"
 case "$img" in *city* | *broken*) exit 1 ;; *Montaña*) a='#3060C0' ;; *) a='#D02020' ;; esac
 # Wallust's cache: a large backend file and the small final palette.
@@ -177,12 +179,36 @@ wait_for "idle again" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status 
 expect "random with no match" "$(ipc wallpaper random 'zzz')" "wallpaper.error.notFound"
 expect "random, any" "$(ipc wallpaper random '')" "ok"
 wait_for "another one than the current" bash -c "[[ \$(cat '$pathfile') != '$walls/nature/deep/Montaña 10.jpg' ]]"
+wait_for "idle once more" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+
+section "variants (P5-014)"
+pal() { ipc palettes status | jq -r "$1"; }
+variants="$thumbs/variants"
+expect "apply for variants" "$(ipc wallpaper apply "$target")" "ok"
+wait_for "variants made" bash -c "[[ \$(qs ipc --pid $qs_pid call palettes status | jq -r '.status + \" \" + ([.variants[] | select(. != null)] | length | tostring)') == 'ready 6' ]]"
+key="$(pal .key)"
+expect "the current wallpaper's" "$(ipc wallpaper palette "$target" | jq -r .color1)" "$(pal .variants.soft.color1)"
+expect "kept as files, only the current wallpaper's" "$(find "$variants" -maxdepth 1 -type f ! -name "$key.*" | wc -l) $(find "$variants" -name "$key.*.json" | wc -l) $(find "$variants" -name "$key.*.wallust" | wc -l)" "0 6 6"
+expect "variants private" "$(stat -c %a "$variants/$key.soft.json")" "600"
+check "each Wallust mode asked" bash -c "for m in user darkcomp16 harddark16 softdark16 saliencedarkbalanced16 light16; do grep -qx \$m '$tmp/wallust-log.modes' || exit 1; done"
+check "no configuration left in variants" bash -c "! ls -d '$variants'/.wallust-* 2>/dev/null"
+calls_before=$(wc -l <"$tmp/wallust-log")
+wait_for "idle before another" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+other="$walls/nature/deep/Montaña 10.jpg"
+expect "apply another" "$(ipc wallpaper apply "$other")" "ok"
+wait_for "its variants made" bash -c "[[ \$(qs ipc --pid $qs_pid call palettes status | jq -r '(.key != \"$key\" and .status == \"ready\" and ([.variants[] | select(. != null)] | length) == 6) | tostring') == true ]]"
+wait_for "the other wallpaper's variants deleted" bash -c "[[ \$(find '$variants' -name '$key.*' | wc -l) == 0 ]]"
+expect "six Wallust runs" "$(( $(wc -l <"$tmp/wallust-log") - calls_before ))" "6"
+wait_for "idle before the first" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "back to the first: made again" "$(ipc wallpaper apply "$target")" "ok"
+wait_for "first again" bash -c "[[ \$(qs ipc --pid $qs_pid call palettes status | jq -r '.key + \" \" + .status + \" \" + ([.variants[] | select(. != null)] | length | tostring)') == '$key ready 6' ]]"
+wait_for "idle after variants" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
 stop_shell
 
 section "failed palettes are tried again once per run"
 stop_shell
 # A palette that failed for a passing reason in an earlier run (say, a full disk).
-one="$(find "$thumbs" -name '*.wallust' -print -quit)"
+one="$(find "$thumbs" -maxdepth 1 -name '*.wallust' -print -quit)"
 one="${one%.wallust}"
 rm -f "$one.json" "$one.wallust"
 : >"$one.pbad"

@@ -557,7 +557,7 @@ User decisions (2026-12-15): one transparency for the bars and the panels that g
 
 ## P5-014 — Palettes: Wallust Variants and Custom Palettes
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** LOW
 - **Dependencies:** P5-013
 
@@ -571,7 +571,7 @@ User decision (2026-12-17, later): by default Wallust's own palette is applied (
 
 **Steps:**
 
-1. Variants: `services/theme/` asks Wallust for each variant of the current wallpaper (the palette script of §20.5 with a mode), kept next to the wallpaper palettes as `<key>.<mode>.json` and `.wallust`; unit tests of the arguments and file names; integration test with the fake Wallust.
+1. Variants: `services/wallpaper/PaletteService.qml` (next to WallpaperService, which already makes the Wallust palettes; `services/theme` cannot import it back) asks Wallust for each variant of the current wallpaper (the palette script of §20.5 with a mode), kept next to the wallpaper palettes as `<key>.<mode>.json` and `.wallust`; unit tests of the arguments and file names; integration test with the fake Wallust.
 2. Choice: `palette.style` (the variant applied automatically when the wallpaper changes, "" = the user's Wallust mode, default); applying a wallpaper uses it, and the wallpaper palettes made ahead of time follow it; choosing applies through `wallust cs`; preview without applying (ThemeService shows it, cancel returns).
 3. Custom palettes: `palette.custom` (id, name, background, foreground, color0-15), duplicate a variant, rename, delete, edit colours with a contrast check before saving (text on surfaces, accent); applied through `wallust cs` with a palette file written for it; "Automatic" returns to Wallust.
 4. Settings → Appearance → Colours: variant cards with swatches (the Wallust names above, the user's own names for theirs), preview on hover or focus, apply, the custom palette editor.
@@ -588,7 +588,9 @@ User decision (2026-12-17, later): by default Wallust's own palette is applied (
 
 - Unit and headless integration tests; nested captures; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Step 1 (2026-12-17): `PALETTE_SCRIPT` takes triples (image, name, Wallust mode); `VARIANTS`, `variantArgs`, `parseVariants`, `VARIANT_READ_SCRIPT` in `wallpaperLogic.js`; `PaletteService` makes the six variants of the current wallpaper at `nice 19` in `<wallpaper cache>/variants`, keeps only the current wallpaper's, retries a failed one once per run; IPC `palettes status`. Unit test `test_variants`; `wallpaper-service.sh` section "variants" (six modes asked, files private, other wallpaper's deleted, six runs per new wallpaper). Real Wallust 3.5.2 on one of the user's wallpapers (output in the scratchpad, user's config read only): six distinct palettes (e.g. color4 #92545A normal, #3B928A complementary; background #FFFFFE light). Full `check.sh` 81 passed.
 
 ## P5-015 — Typography, Density and Accessibility
 
