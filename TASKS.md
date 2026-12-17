@@ -555,7 +555,7 @@ User decisions (2026-12-15): one transparency for the bars and the panels that g
 
 - Steps 1-4 (2026-12-15): `appearanceLogic.js` (profiles, `effective`, `customize`, `choose`, migration 3 → 4) with `tst_appearanceLogic.qml` (profiles, custom kept, tokens: Glass 0.6, Minimal opaque without blur and reduced, Compact denser and quicker, high contrast and animations off win); `config-service.sh` section "migration 3 -> 4" (transparent background read as Custom, `.v3.bak`); ThemeService `profile`, `appearance`, `cards`; dashboard cards and its toolbar button go through the profile; Settings → Appearance (profile as segments, opacity slider, blur, cards, density, motion). Blur: the frame moves to `mao-shell-plain` and is made again (checked in a nested run: `hyprctl layers` shows `mao-shell-plain` with blur off and `mao-shell-frame` again with it on; a live namespace change alone did not apply). Nested captures of the dashboard with each profile (cards, density and thinner bars visible; the nested desktop has no wallpaper, so transparency is not visible there) and of Settings → Appearance. Fixed on the way: a segmented choice moved beside a field's name spilled out of its card (now two fixed copies). User check (2026-12-15): transparency and blur ok in the nested session with a wallpaper (the user's session still runs Waybar, so the nested one is where mao-shell runs).
 
-## P5-014 — Custom Palettes
+## P5-014 — Palettes: Wallust Variants and Custom Palettes
 
 - **Status:** PENDING
 - **Priority:** LOW
@@ -563,15 +563,30 @@ User decisions (2026-12-15): one transparency for the bars and the panels that g
 
 **Description:**
 
-Create, save, rename, duplicate, delete, preview and select palettes, and return to Wallust colours (§8.3).
+User decision (2026-12-17): Wallust keeps defining the colours. mao-shell asks Wallust for named variants of the current wallpaper's palette, and the user can also make palettes of their own (§8.3).
+
+Wallust variants (same image, Wallust's `--palette` mode, the user's other Wallust settings kept): Normal (the user's own mode, today `dark16`), Complementary (`darkcomp16`), Intense (`harddark16`), Soft (`softdark16`), Sober (`saliencedarkbalanced16`), Light (`light16`). Made in the background with the user's settings and without their templates, as the wallpaper palettes are (§20.5).
+
+Assumptions (the user left them open, 2026-12-17; to confirm at the check): the variant chosen is a default style for every wallpaper, and a wallpaper can keep a different one; a custom palette starts as a copy of a Wallust variant, and the user names it; choosing any palette applies it through `wallust cs`, so the user's Wallust templates (Hyprland, rofi, Waybar, SDDM) follow, as when the wallpaper changes; "Automatic" goes back to the user's Wallust settings as they are.
+
+**Steps:**
+
+1. Variants: `services/theme/` asks Wallust for each variant of the current wallpaper (the palette script of §20.5 with a mode), kept next to the wallpaper palettes as `<key>.<mode>.json` and `.wallust`; unit tests of the arguments and file names; integration test with the fake Wallust.
+2. Choice: `palette.style` (default variant, "" = the user's Wallust mode) and `palette.wallpapers` (wallpaper → variant); applying a wallpaper uses its variant; choosing applies through `wallust cs`; preview without applying (ThemeService shows it, cancel returns).
+3. Custom palettes: `palette.custom` (id, name, background, foreground, color0-15), duplicate a variant, rename, delete, edit colours with a contrast check before saving (text on surfaces, accent); applied through `wallust cs` with a palette file written for it; "Automatic" returns to Wallust.
+4. Settings → Appearance → Colours: variant cards with swatches (the Wallust names above, the user's own names for theirs), preview on hover or focus, apply, the custom palette editor.
+5. Docs (COMPONENT_SPECS §8.3, DESIGN_PATTERNS theme, CHANGELOG), nested check with private Wallust; user check.
 
 **Acceptance criteria:**
 
-- [ ] Palettes independent of wallpapers; contrast checked before saving; preview without applying.
+- [ ] The Wallust variants of the current wallpaper are listed by name and applied with Wallust.
+- [ ] Custom palettes can be created from a variant, renamed, duplicated, edited and deleted; contrast checked before saving.
+- [ ] Preview without applying; "Automatic" returns to Wallust's colours.
+- [ ] Development runs never touch the user's Wallust output (private Wallust, as in P4-018).
 
 **Validation:**
 
-- Unit and headless integration tests; user check.
+- Unit and headless integration tests; nested captures; user check.
 
 **Evidence:** —
 
