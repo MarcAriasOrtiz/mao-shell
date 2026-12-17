@@ -21,6 +21,13 @@ TestCase {
         compare(Logic.rows(families, "", "Gone Font"), ["", "Gone Font", "Inter", "JetBrains Mono", "Noto Sans", "noto serif"]);
     }
 
+    // Qt.fontFamilies() gives a Qt string list, not an Array.
+    function test_qtStringList() {
+        const rows = Logic.rows(Qt.fontFamilies(), "", "");
+        verify(rows.length > 1, "installed families listed");
+        compare(rows[0], "");
+    }
+
     function test_badInput() {
         compare(Logic.rows(null, null, null), [""]);
         compare(Logic.rows([3, "A"], 5, 7), ["", "A"]);

@@ -1187,8 +1187,6 @@
   "settings.field.fonts.numbers.label": "Fuente de los números",
   "settings.field.fonts.numbers.description": "Relojes, porcentajes y contadores. Mejor una monoespaciada, para que no bailen al cambiar.",
   "settings.font.default": "Predeterminada del sistema",
-  "settings.font.choose": "Cambiar",
-  "settings.font.close": "Cerrar",
   "settings.font.search": "Buscar fuentes instaladas",
   "settings.font.none": "Ninguna fuente coincide"
 }

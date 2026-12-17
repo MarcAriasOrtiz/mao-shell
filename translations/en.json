@@ -1187,8 +1187,6 @@
   "settings.field.fonts.numbers.label": "Numbers font",
   "settings.field.fonts.numbers.description": "Clocks, percentages and counters. A monospaced one keeps them from shifting as they change.",
   "settings.font.default": "System default",
-  "settings.font.choose": "Change",
-  "settings.font.close": "Close",
   "settings.font.search": "Search installed fonts",
   "settings.font.none": "No font matches"
 }
