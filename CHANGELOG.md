@@ -4,7 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
-- Fonts: Settings → Appearance → Fonts chooses the interface, headings and numbers fonts among the installed ones (a search, each name drawn in its own font; "System default" goes back). Titles have their own level: the Settings section and the dashboard greeting larger and semibold, panel and dialog titles semibold.
+- Fonts: Settings → Appearance → Fonts chooses the interface, headings and numbers fonts among the installed ones, each in a drop-down that floats over the window (a search, each name drawn in its own font; "System default" goes back). Titles have their own level: the Settings section and the dashboard greeting larger and semibold, panel and dialog titles semibold.
 - Bottom bar: the sound wave no longer stops for good after turning high contrast on or off, or after a profile change that turns the blur on or off.
 - Focus: a button, choice, slider or number clicked with the mouse no longer stays highlighted. The focus ring and the other focus highlights show only while you move with the keyboard (Tab, the arrow keys, a shortcut that opens a panel); text fields keep showing where you type.
 - Bars: windows keep a space from the bars, Settings → Bars → Windows → "Space to the windows" (11 px by default, on top of Hyprland's own gaps; it follows the interface scale). The nested development session now uses the gaps and border of your Hyprland instead of Hyprland's defaults.
