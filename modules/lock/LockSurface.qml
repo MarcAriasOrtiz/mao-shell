@@ -19,16 +19,33 @@ import qs.services.weather
 // blurred (the palette's surface without one), a large clock, the date, the
 // weather, the battery when there is one, and the password field (focused;
 // Enter tries it, Escape clears it). The typed text is cleared as soon as it
-// is handed to LockService. It fades in, the wallpaper once decoded, and the
-// clock and field rise a little (with full motion); after a right password
-// everything fades out before the session is unlocked (`leaving`).
+// is handed to LockService.
+//
+// With a capture of the monitor taken just before locking (`capture`, the
+// lock module), the screen starts as that capture, sharp, and blurs and
+// darkens into the lock screen (`veil` 0 -> 1) while the clock and field
+// fade in and rise a little; after the right password they fade out and the
+// capture comes back into focus before the session is unlocked
+// (`leaving`). Without one, the blurred wallpaper fades in and out.
 WlSessionLockSurface {
     id: root
 
     // Set by the lock module once PAM accepted: fade out, then unlock.
     property bool leaving: false
+    // File URL of this monitor's capture, or "".
+    property string capture: ""
     property bool shown: false
+    readonly property bool captured: root.capture !== ""
     readonly property string wallpaper: WallpaperService.current
+    // How far the background is blurred and darkened: 0 sharp, 1 locked.
+    property real veil: root.shown && !root.leaving ? 1 : 0
+
+    Behavior on veil {
+        NumberAnimation {
+            duration: ThemeService.moving ? 750 : 0
+            easing.type: Easing.InOutCubic
+        }
+    }
     // Longer than a panel's fade: the whole screen changes.
     readonly property int fade: ThemeService.fadeDuration === 0 ? 0 : Math.max(ThemeService.fadeDuration, ThemeService.durationSlow * 1.5)
 
@@ -45,7 +62,8 @@ WlSessionLockSurface {
 
         anchors.fill: parent
         focus: true
-        opacity: root.shown && !root.leaving ? 1 : 0
+        // With a capture the screen never fades: it blurs.
+        opacity: root.captured || root.shown && !root.leaving ? 1 : 0
 
         Behavior on opacity {
             NumberAnimation {
@@ -54,16 +72,17 @@ WlSessionLockSurface {
             }
         }
 
-        // The wallpaper, blurred and darkened.
+        // The capture (or the wallpaper), blurred and darkened by `veil`.
         Image {
             id: picture
 
             anchors.fill: parent
             visible: false
-            source: root.wallpaper === "" ? "" : `file://${root.wallpaper}`
-            sourceSize.width: 1280
+            source: root.captured ? root.capture : root.wallpaper === "" ? "" : `file://${root.wallpaper}`
+            sourceSize.width: root.captured ? 1920 : 1280
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            // The capture must be there at once: it is what the screen showed.
+            asynchronous: !root.captured
             cache: false
         }
 
@@ -79,19 +98,20 @@ WlSessionLockSurface {
             }
             source: picture
             blurEnabled: true
-            blur: 1
+            blur: root.captured ? root.veil : 1
             blurMax: 64
-            brightness: -0.18
+            brightness: -0.18 * (root.captured ? root.veil : 1)
         }
 
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha(ThemeService.surface, 0.35)
+            color: Qt.alpha(ThemeService.surface, 0.35 * (root.captured ? root.veil : 1))
         }
 
         Column {
             id: middle
 
+            opacity: root.captured ? root.veil : 1
             anchors.centerIn: parent
             anchors.verticalCenterOffset: root.shown && !root.leaving || !ThemeService.moving ? 0 : Math.round(ThemeService.textSize * 1.5)
 

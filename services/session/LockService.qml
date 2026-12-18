@@ -45,6 +45,9 @@ Singleton {
     readonly property string testPamDirectory: Quickshell.env("MAO_SHELL_PAM_DIR") || ""
 
     signal unlocked()
+    // Just before `locked` turns true (the lock module captures the
+    // monitors first).
+    signal aboutToLock()
 
     function registerHost() {
         d.hosts += 1;
@@ -64,6 +67,7 @@ Singleton {
         kept.failures = 0;
         d.message = "";
         d.pamMessage = "";
+        root.aboutToLock();
         kept.locked = true;
         d.lockedHere = true;
         console.info(log, "locked");
