@@ -57,6 +57,7 @@ cat >"$tmp/palette.sh" <<EOF
 #!/bin/sh
 sleep 3
 cat "$pathfile" >"$ran"
+echo run >>"$tmp/script-runs"
 mkdir -p "$(dirname "$palette")"
 jq -n '{source: "wallust", background: "#202830", foreground: "#E9E3D9",
     color0: "#464747", color1: "#4C473F", color2: "#524A44", color3: "#88475A",
@@ -70,14 +71,25 @@ EOF
 # mountains, red for the rest; fails for the city and the broken image.
 cat >"$bin/wallust" <<'EOF'
 #!/bin/sh
+# Applying (`cs <file>`, or `run -s [-p mode] <image>` without a kept file):
+# recorded, the colours left alone.
+# `cs` writes the kept palette through the mao-shell template, as Wallust does.
+case "$1" in
+cs | run) printf '%s\n' "$*" >>"$WALLUST_LOG.applied"
+    for last; do :; done
+    [ "$1" = cs ] && [ -s "${last%.wallust}.json" ] && cp "${last%.wallust}.json" "$XDG_CACHE_HOME/mao-shell/wallust.json"
+    exit 0 ;;
+esac
 dir=$2
 for last; do :; done
 img=$(readlink "$last")
 printf '%s\n' "$XDG_CACHE_HOME" >>"$WALLUST_LOG"
 mode=""; prev=""; for a; do [ "$prev" = -p ] && mode=$a; prev=$a; done
 printf '%s\n' "${mode:-user}" >>"$WALLUST_LOG.modes"
-cp "$dir/wallust.toml" "$WALLUST_LOG.toml"
+cp "$dir/wallust.toml" "$WALLUST_LOG.toml.$$" && mv -f "$WALLUST_LOG.toml.$$" "$WALLUST_LOG.toml"
 case "$img" in *city* | *broken*) exit 1 ;; *Montaña*) a='#3060C0' ;; *) a='#D02020' ;; esac
+# The soft variant in green, to tell it apart.
+[ "$mode" = softdark16 ] && a='#20A040'
 # Wallust's cache: a large backend file and the small final palette.
 mkdir -p "$XDG_CACHE_HOME/wallust/k_1.7"
 head -c 100000 /dev/zero >"$XDG_CACHE_HOME/wallust/k_1.7/Kmeans"
@@ -208,6 +220,44 @@ wait_for "the other's variants listed" bash -c "[[ \$(qs ipc --pid $qs_pid call 
 expect "the first one's kept" "$(find "$variants" -name "$key.*.json" | wc -l)" "5"
 expect "nothing made again" "$(( $(wc -l <"$tmp/wallust-log") - calls_before ))" "0"
 wait_for "idle after variants" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+
+section "palette style (P5-014)"
+key="$(pal .key)"
+tc() { ipc theme targetColor primary; }
+wait_for "theme on the wallpaper's palette" bash -c "[[ \$(qs ipc --pid $qs_pid call palettes status | jq -r .variants.soft.color12) == '#20A040' ]]"
+normal_primary="$(tc)"
+expect "default style" "$(pal .style)" ""
+expect "preview" "$(ipc palettes preview soft)" "ok"
+soft_primary="$(tc)"
+check "previewed colours differ" test "$soft_primary" != "$normal_primary"
+expect "previewing" "$(pal .previewing)" "true"
+expect "cancel" "$(ipc palettes cancel)" "ok"
+expect "back to the palette in use" "$(tc)" "$normal_primary"
+expect "a preview applied nothing" "$(cat "$tmp/wallust-log.applied" 2>/dev/null | wc -l)" "0"
+expect "unknown style" "$(ipc palettes choose bogus)" "palettes.error.unknown"
+runs_before=$(wc -l <"$tmp/script-runs")
+expect "choose soft" "$(ipc palettes choose soft)" "ok"
+expect "theme at once" "$(tc)" "$soft_primary"
+wait_for "applied with Wallust" bash -c "[[ \$(tail -n 1 '$tmp/wallust-log.applied' 2>/dev/null) == 'cs -f wallust -s -q $variants/$key.soft.wallust' ]]"
+wait_for "idle after choosing" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "the palette script not run to choose" "$(wc -l <"$tmp/script-runs")" "$runs_before"
+expect "saved" "$(st .style) $(pal .style)" "soft soft"
+wait_for "written to the configuration" bash -c "[[ \$(jq -r .palette.style '$cfg') == soft ]]"
+# A wallpaper change keeps the style: script first, then the variant.
+other="$target"
+expect "apply with a style" "$(ipc wallpaper apply "$other")" "ok"
+# The script writes the user's palette after 3 s; the variant stays on screen.
+sleep 4
+expect "variant kept on screen during the script" "$(tc)" "$soft_primary"
+wait_for "idle after applying with a style" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "script ran" "$(wc -l <"$tmp/script-runs")" "$((runs_before + 1))"
+check "then its soft variant" bash -c "tail -n 1 '$tmp/wallust-log.applied' | grep -q '^cs -f wallust -s -q $variants/.*\.soft\.wallust\$'"
+check "not the first wallpaper's" bash -c "! tail -n 1 '$tmp/wallust-log.applied' | grep -q '$key'"
+wait_for "theme on the other's soft variant" bash -c "[[ \$(qs ipc --pid $qs_pid call theme targetColor primary) == '$soft_primary' ]]"
+expect "choose normal" "$(ipc palettes choose normal)" "ok"
+wait_for "idle after normal" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "normal runs the user's script again" "$(wc -l <"$tmp/script-runs")" "$((runs_before + 2))"
+expect "normal saved as the default" "$(pal .style)" ""
 stop_shell
 
 section "failed palettes are tried again once per run"

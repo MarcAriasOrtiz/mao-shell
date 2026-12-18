@@ -232,6 +232,42 @@ Singleton {
         return true;
     }
 
+    // Shows `raw` instead of the palette in use, without applying it
+    // anywhere (P5-014, the palette chooser's preview); endPreview() returns
+    // to the palette in use, which goes on following Wallust meanwhile.
+    readonly property bool previewing: d.preview !== null
+
+    function previewPalette(raw: var): bool {
+        const r = Logic.validatePalette(raw);
+        if (!r.ok) {
+            console.warn(log, `previewPalette: ${r.error}`);
+            return false;
+        }
+        d.preview = r.palette;
+        return true;
+    }
+
+    function endPreview() {
+        d.preview = null;
+    }
+
+    // Keeps `raw` on screen while the palette file goes through other
+    // palettes (applying a wallpaper with a chosen variant after the user's
+    // palette script, P5-014); unpinPalette() returns to the file's palette.
+    function pinPalette(raw: var): bool {
+        const r = Logic.validatePalette(raw);
+        if (!r.ok) {
+            console.warn(log, `pinPalette: ${r.error}`);
+            return false;
+        }
+        d.pinned = r.palette;
+        return true;
+    }
+
+    function unpinPalette() {
+        d.pinned = null;
+    }
+
     QtObject {
         id: d
 
@@ -239,8 +275,10 @@ Singleton {
         property string paletteSource: "fallback"
         property string paletteError: ""
         property bool missingLogged: false
+        property var preview: null
+        property var pinned: null
 
-        readonly property var built: Logic.buildTokens(d.rawPalette, {
+        readonly property var built: Logic.buildTokens(d.preview ?? d.pinned ?? d.rawPalette, {
             reducedMotion: root.reducedMotion,
             animations: root.animations,
             highContrast: root.highContrast,

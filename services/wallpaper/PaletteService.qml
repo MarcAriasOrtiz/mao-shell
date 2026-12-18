@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.core
+import qs.services.config
+import qs.services.theme
 import qs.services.wallpaper
 import "wallpaperLogic.js" as Logic
 
@@ -18,9 +20,17 @@ import "wallpaperLogic.js" as Logic
 //     gallery's images), "making" (some still to be made) or "ready";
 //   - variants: [{ id, mode, palette }] in VARIANTS order, palette null
 //     while not made or when it failed;
-//   - variant(id): the palette of one variant, or null.
+//   - variant(id): the palette of one variant, or null;
+//   - style: palette.style, the variant applied whenever the wallpaper
+//     changes ("" = the user's own Wallust mode, shown as Normal);
+//     choose(id) saves it and applies it to the current wallpaper at once
+//     ("" or a translation key); the theme takes the variant's palette
+//     straight away when it is made;
+//   - preview(id) shows a variant without applying it, cancelPreview()
+//     returns; choosing also ends the preview.
 //
-// IPC: `qs ipc call palettes status`.
+// IPC: `qs ipc call palettes status`, `choose <id>`, `preview <id>`,
+// `cancel`.
 Singleton {
     id: root
 
@@ -39,8 +49,37 @@ Singleton {
         palette: v.id === "normal" ? root.normal : d.made.get(v.id) ?? null
     }))
 
+    readonly property string style: WallpaperService.style
+
     function variant(id: string): var {
         return root.variants.find(v => v.id === id)?.palette ?? null;
+    }
+
+    function choose(id: string): string {
+        if (Logic.variantOf(id) === null)
+            return "palettes.error.unknown";
+        const style = Logic.styleOf(id);
+        const e = ConfigService.set("palette.style", style);
+        if (e !== "") {
+            console.warn(log, `palette.style not saved: ${e}`);
+            return "palettes.error.notSaved";
+        }
+        ThemeService.endPreview();
+        if (!root.usable)
+            return "";
+        const palette = root.variant(id);
+        if (palette !== null)
+            ThemeService.adoptPalette(palette);
+        return WallpaperService.applyStyle(style);
+    }
+
+    function preview(id: string): bool {
+        const palette = root.variant(id);
+        return palette !== null && ThemeService.previewPalette(palette);
+    }
+
+    function cancelPreview() {
+        ThemeService.endPreview();
     }
 
     onKeyChanged: {
@@ -89,6 +128,12 @@ Singleton {
         }
     }
 
+    LoggingCategory {
+        id: log
+        name: "mao.services.palettes"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     IpcHandler {
         target: "palettes"
 
@@ -96,7 +141,22 @@ Singleton {
             const variants = {};
             for (const v of root.variants)
                 variants[v.id] = v.palette;
-            return JSON.stringify({ status: root.status, key: root.key, variants: variants });
+            return JSON.stringify({ status: root.status, key: root.key, style: root.style,
+                previewing: ThemeService.previewing, variants: variants });
+        }
+
+        function choose(id: string): string {
+            const e = root.choose(id);
+            return e === "" ? "ok" : e;
+        }
+
+        function preview(id: string): string {
+            return root.preview(id) ? "ok" : "palettes.error.notMade";
+        }
+
+        function cancel(): string {
+            root.cancelPreview();
+            return "ok";
         }
     }
 }

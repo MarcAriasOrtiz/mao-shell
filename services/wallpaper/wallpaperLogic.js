@@ -103,10 +103,13 @@ const APPLY_SCRIPT = 'command -v awww >/dev/null 2>&1 || exit 3; '
     + '(setsid awww-daemon >/dev/null 2>&1 &); i=0; until awww query >/dev/null 2>&1; do i=$((i+1)); [ $i -ge 50 ] && exit 4; sleep 0.1; done; fi; '
     + 'awww img --transition-type "$2" --transition-duration "$3" --transition-fps "$4" --transition-bezier "$5" "$1"';
 
-// The palette step without a palette script: Wallust's palette kept for the
-// image ($2, "<key>.wallust") through `wallust cs`, at once; without one,
-// `wallust run` on the image ($1).
-const WALLUST_APPLY_SCRIPT = 'if [ -s "$2" ]; then exec wallust cs -f wallust -s -q "$2"; fi; exec wallust run -s "$1"';
+// The palette step without a palette script, or the chosen variant after
+// it (P5-014): Wallust's palette kept for the image ($2, "<key>.wallust" or
+// "variants/<key>.<variant>.wallust") through `wallust cs`, at once; without
+// one, `wallust run` on the image ($1), in the variant's mode ($3) when one
+// is chosen.
+const WALLUST_APPLY_SCRIPT = 'if [ -s "$2" ]; then exec wallust cs -f wallust -s -q "$2"; fi; '
+    + 'if [ -n "$3" ]; then exec wallust run -s -p "$3" "$1"; fi; exec wallust run -s "$1"';
 
 // Writes $1 to the file $2 (the path the user's palette script reads),
 // replacing it at once.
@@ -428,6 +431,23 @@ function validMode(mode) {
 
 function variantOf(id) {
     return VARIANTS.find(v => v.id === id) ?? null;
+}
+
+// palette.style (P5-014): the variant applied whenever the wallpaper
+// changes. "" (the default, also "normal" and anything unknown) is the
+// user's own Wallust mode.
+function styleOf(value) {
+    const v = variantOf(value);
+    return v === null || v.id === "normal" ? "" : v.id;
+}
+
+// WALLUST_APPLY_SCRIPT's arguments for `image` ({ path, key }, or null) in
+// `style`: [path, kept Wallust file or "", Wallust mode or ""].
+function wallustApplyArgs(path, thumbDir, variantDir, image, style) {
+    const id = styleOf(style);
+    if (id === "")
+        return [path, image ? `${thumbDir}/${image.key}.wallust` : "", ""];
+    return [path, image ? `${variantDir}/${image.key}.${id}.wallust` : "", variantOf(id).mode];
 }
 
 // Reads the variants kept for one image: $1 the variants directory, $2 the

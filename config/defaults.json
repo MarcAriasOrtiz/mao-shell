@@ -63,6 +63,9 @@
     "hidden": [],
     "showPassive": false
   },
+  "palette": {
+    "style": ""
+  },
   "wallpaper": {
     "directory": "~/Pictures/Wallpapers",
     "paletteScript": "",

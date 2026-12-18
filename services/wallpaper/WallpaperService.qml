@@ -55,7 +55,14 @@ import "wallpaperLogic.js" as Logic
 //   - current: the image awww shows; apply(path) returns "" or a
 //     translation key; applying, applyError. When the image's palette is
 //     ready, the theme takes it as soon as awww shows the image
-//     (ThemeService.adoptPalette); the palette step then runs as before.
+//     (ThemeService.adoptPalette); the palette step then runs as before;
+//   - style (P5-014, palette.style): the Wallust variant applied whenever the
+//     wallpaper changes, "" for the user's own Wallust mode. With a variant,
+//     the theme takes the variant's kept palette and Wallust applies the
+//     kept "<key>.<variant>.wallust" (`wallust run -p <mode>` while it is not
+//     made); with a palette script, the script runs first, as always, and
+//     the variant is applied after it. applyStyle(style) applies a style to
+//     the current wallpaper without touching awww.
 //
 // Paths go to the scripts only as arguments. Tests and nested sessions set
 // MAO_SHELL_WALLPAPER_SCRIPT and MAO_SHELL_WALLPAPER_PATH_FILE (fakes that
@@ -82,6 +89,7 @@ Singleton {
     readonly property string wallustTemplate: Quickshell.shellPath("config/wallust/mao-shell.json")
     readonly property string variantDir: `${root.thumbDir}/variants`
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
+    readonly property string style: Logic.styleOf(ConfigService.values.palette?.style)
 
     readonly property string status: d.awww === null ? "initializing" : d.awww ? "ready" : "unavailable"
     readonly property string errorString: d.awww === false ? "awww is not installed" : ""
@@ -192,6 +200,24 @@ Singleton {
         return root.start(path, true);
     }
 
+    // Applies the palette of `style` (palette.style) to the current wallpaper,
+    // without awww: "" or a translation key. ThemeService is left to the
+    // caller (PaletteService has the variant's palette) and to Wallust's file.
+    function applyStyle(style: string): string {
+        if (root.status !== "ready")
+            return "wallpaper.error.unavailable";
+        const image = d.images.find(i => i.path === d.current);
+        if (image === undefined || d.bad.has(image.key))
+            return "wallpaper.error.notFound";
+        if (d.applyStep !== "")
+            return "wallpaper.error.busy";
+        d.applyError = "";
+        d.applying = d.current;
+        d.style = Logic.styleOf(style);
+        d.paletteStep(d.style !== "");
+        return d.applyStep === "" ? d.applyError : "";
+    }
+
     function start(path: string, instant: bool): string {
         if (root.status !== "ready")
             return "wallpaper.error.unavailable";
@@ -201,7 +227,15 @@ Singleton {
             return "wallpaper.error.busy";
         d.applyError = "";
         d.applying = path;
+        d.style = root.style;
+        d.peek = null;
         d.applyStep = "awww";
+        const key = d.images.find(i => i.path === path).key;
+        if (d.style !== "" && (d.variants.get(key)?.has(d.style) ?? false)) {
+            peeker.path = path;
+            peeker.command = ["cat", "--", `${root.variantDir}/${key}.${d.style}.json`];
+            peeker.run();
+        }
         applier.command = d.withCache(["sh", "-c", Logic.APPLY_SCRIPT, "sh"].concat(Logic.applyArgs(path, root.reducedMotion || instant)));
         if (!applier.run()) {
             d.end("wallpaper.error.failed");
@@ -248,6 +282,20 @@ Singleton {
         property string applying: ""
         property string applyStep: ""
         property string applyError: ""
+        // The style of the apply in progress, and its variant's palette once
+        // read ({ path, palette }).
+        property string style: ""
+        property var peek: null
+        // The variant's palette is pinned on screen while the palette script
+        // writes the user's own one (until the variant is applied over it).
+        property bool pinned: false
+
+        function adopt(palette: var) {
+            if (d.style !== "" && root.paletteScript !== "")
+                d.pinned = ThemeService.pinPalette(palette);
+            else
+                ThemeService.adoptPalette(palette);
+        }
 
         function setImages(list: var) {
             d.images = list;
@@ -260,6 +308,10 @@ Singleton {
 
         // The apply chain ends: "" when it went well, else a translation key.
         function end(key: string) {
+            if (d.pinned) {
+                d.pinned = false;
+                ThemeService.unpinPalette();
+            }
             d.applyError = key;
             d.applyStep = "";
             d.applying = "";
@@ -359,8 +411,15 @@ Singleton {
                 console.info(log, `thumbnails ready (${d.thumbs.size})`);
         }
 
-        function paletteStep() {
-            if (root.paletteScript !== "") {
+        // `variantOnly`: the chosen variant after the palette script (or
+        // instead of it, when only the style changes).
+        function paletteStep(variantOnly: bool) {
+            const image = d.images.find(i => i.path === d.applying);
+            if (variantOnly || root.paletteScript === "") {
+                d.applyStep = variantOnly && root.paletteScript !== "" ? "variant" : "palette";
+                palette.command = ["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh"]
+                    .concat(Logic.wallustApplyArgs(d.applying, root.thumbDir, root.variantDir, image ?? null, d.style));
+            } else {
                 if (root.pathFile !== "" && d.applyStep !== "palette") {
                     d.applyStep = "pathFile";
                     pathWriter.command = ["sh", "-c", Logic.PATH_FILE_SCRIPT, "sh", d.applying, root.pathFile];
@@ -370,11 +429,6 @@ Singleton {
                 }
                 d.applyStep = "palette";
                 palette.command = [root.paletteScript];
-            } else {
-                d.applyStep = "palette";
-                const image = d.images.find(i => i.path === d.applying);
-                palette.command = ["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh", d.applying,
-                    image ? `${root.thumbDir}/${image.key}.wallust` : ""];
             }
             if (!palette.run())
                 d.end("wallpaper.error.palette");
@@ -583,11 +637,12 @@ Singleton {
             }
             d.current = d.applying;
             const image = d.images.find(i => i.path === d.applying);
-            const palette = image ? d.palettes.get(image.key) : undefined;
+            const palette = d.style !== "" ? (d.peek?.path === d.applying ? d.peek.palette : undefined)
+                : image ? d.palettes.get(image.key) : undefined;
             if (palette !== undefined)
-                ThemeService.adoptPalette(palette);
+                d.adopt(palette);
             root.wallpaperSet(d.applying);
-            d.paletteStep();
+            d.paletteStep(false);
         }
     }
 
@@ -602,7 +657,33 @@ Singleton {
                 return;
             }
             d.applyStep = "palette";
-            d.paletteStep();
+            d.paletteStep(false);
+        }
+    }
+
+    // The chosen variant's kept palette, read while awww works, so the theme
+    // takes it as it would the wallpaper's own palette.
+    CommandRunner {
+        id: peeker
+
+        property string path: ""
+
+        label: "wallpaper variant palette"
+        timeoutMs: 5000
+        onFinished: result => {
+            if (result.outcome !== "ok" || peeker.path !== d.applying)
+                return;
+            let palette;
+            try {
+                palette = JSON.parse(result.stdout);
+            } catch (e) {
+                console.warn(log, `variant palette unreadable: ${e}`);
+                return;
+            }
+            d.peek = { path: peeker.path, palette: palette };
+            // awww was faster.
+            if (d.applyStep !== "awww" && d.applyStep !== "")
+                d.adopt(palette);
         }
     }
 
@@ -612,8 +693,13 @@ Singleton {
         label: "wallpaper palette"
         timeoutMs: 60000
         onFinished: result => {
+            // The palette script ran; now the chosen variant over it.
+            if (result.outcome === "ok" && d.applyStep === "palette" && root.paletteScript !== "" && d.style !== "") {
+                d.paletteStep(true);
+                return;
+            }
             d.end(result.outcome === "ok" ? "" : "wallpaper.error.palette");
-            console.info(log, `wallpaper applied, palette ${result.outcome}`);
+            console.info(log, `wallpaper applied, palette ${result.outcome}${d.style === "" ? "" : ` (${d.style})`}`);
         }
     }
 
@@ -637,7 +723,7 @@ Singleton {
                 palettes: d.palettes.size, palettesPending: root.palettesPending, palettesStatus: root.palettesStatus,
                 variants: Array.from(d.variants.values()).reduce((n, ids) => n + ids.size, 0), variantsPending: root.variantsPending,
                 tones: d.swatches.map(s => s.tone),
-                truncated: root.truncated, current: root.current, applying: root.applying, error: root.applyError
+                truncated: root.truncated, current: root.current, style: root.style, applying: root.applying, error: root.applyError
             });
         }
 

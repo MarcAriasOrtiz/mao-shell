@@ -229,4 +229,21 @@ TestCase {
         compare(Logic.staleFiles(sc.images, new Set(), new Set(), [], [], sc.variantFiles),
             ["variants/7-7-7-7.soft.json", "variants/7-7-7-7.soft.wallust"]);
     }
+
+    // palette.style (P5-014): the variant applied on every wallpaper change.
+    function test_style() {
+        compare(Logic.styleOf(""), "");
+        compare(Logic.styleOf("normal"), "");
+        compare(Logic.styleOf("soft"), "soft");
+        compare(Logic.styleOf("bogus"), "");
+        compare(Logic.styleOf(undefined), "");
+        compare(Logic.styleOf(3), "");
+
+        const image = { path: "/w/a.png", key: "1-2-3-4" };
+        compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", image, ""), ["/w/a.png", "/c/1-2-3-4.wallust", ""]);
+        compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", image, "normal"), ["/w/a.png", "/c/1-2-3-4.wallust", ""]);
+        compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", image, "light"), ["/w/a.png", "/c/variants/1-2-3-4.light.wallust", "light16"]);
+        compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", null, "light"), ["/w/a.png", "", "light16"]);
+        compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", image, "bogus"), ["/w/a.png", "/c/1-2-3-4.wallust", ""]);
+    }
 }
