@@ -954,11 +954,64 @@ User request (2026-12-15): after clicking a button, a segmented choice or a slid
 
 **Evidence:** 2eeec92: `FocusService` (`qs.services.focus`) and one `FocusWatch` per window; `FocusRing` and the other focus highlights follow `FocusService.keyboard`, text inputs keep theirs (`always`). Unit tests `tst_focusLogic`; `check.sh` 81/81; nested run without QML errors; user checked clicks and keyboard navigation in the nested session (2026-12-16).
 
+## P5-028 — Appearance Tiles for the Dashboard
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P5-013, P5-015, P5-024
+
+**Description:**
+
+User request (2026-12-18): settings of Settings → Appearance as dashboard tiles, chosen by the user: the visual profile (Minimal, Glass, Balanced, Compact, Custom shown when in use), the size (interface scale and text size, 75/100/120/140 %) and accessibility (high contrast, reduced motion, animations). They change the same settings as the Settings window, through SettingsService.
+
+**Steps:**
+
+1. Profile tile: the profiles as segments or cards (sizes 2×1, 4×1, 2×2), the current one marked.
+2. Size tile: the two scales as segments (2×1, 2×2).
+3. Accessibility tile: three toggles (1×1 one toggle chosen with the gear, 2×1, 2×2).
+4. dashboardLogic types, GeneralView, texts, unit test of the types; nested check; user check.
+
+**Acceptance criteria:**
+
+- [ ] The three tiles can be added to any page, change the settings at once and show their current values when changed elsewhere.
+
+**Validation:**
+
+- Unit tests; nested session; user check.
+
+## P5-029 — Keyboard Layouts: Choice With a Drawing
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P5-024
+
+**Description:**
+
+User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, English US/UK, French, German…), with a drawing of the keyboard of each one to see where each key is, then switch among them as today (bar widget, dashboard tile). User decision (2026-12-18): mao-shell applies them itself with `hyprctl keyword input:kb_layout` (and `kb_variant`) at start and on each change; the user's Hyprland files are not changed, and while mao-shell runs its choice wins over the `kb_layout` of hyprland.conf. Empty choice (default): mao-shell applies nothing and Hyprland's own layouts stay.
+
+**Steps:**
+
+1. Inspection: the layouts and variants Hyprland/xkb offer (`/usr/share/X11/xkb/rules/evdev.lst`, 100 layouts here), how `hyprctl keyword input:kb_layout` behaves with several layouts and with the user's devices, and how to return to Hyprland's own value.
+2. `keyboard.layouts` ([{ layout, variant }], ordered) in the configuration; KeyboardLayoutService applies it (argument list, no shell), keeps the current layout when possible, reports failures; nothing applied when empty.
+3. Drawing: a keyboard component (ISO and ANSI shapes) with the key labels of a built-in set of common layouts (es, us, gb, fr, de, it, pt, latam); layouts without a drawing show their name only.
+4. Settings → Keyboard (or Desktop → Keyboard): the chosen layouts in order (add from a searchable list, remove, move), the drawing of the one pointed at or selected; applied at once.
+5. Docs (COMPONENT_SPECS keyboard section, DESIGN_PATTERNS, CHANGELOG); nested check with Hyprland's own input in the nested session; user check.
+
+**Acceptance criteria:**
+
+- [ ] Layouts can be added, removed and ordered in Settings, each with its name and, for the common ones, a drawing.
+- [ ] The choice is applied at start and at once on change, without editing the user's Hyprland files; the bar widget and tile switch among them.
+- [ ] Development runs apply layouts only in the nested Hyprland.
+
+**Validation:**
+
+- Unit tests (layout list, arguments, drawing data); integration test with a fake hyprctl; nested session; user check.
+
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020, P5-022
+- **Dependencies:** P5-001 to P5-020, P5-022 to P5-029
 
 **Description:**
 
