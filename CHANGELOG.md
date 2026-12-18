@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Dashboard: tiles for the visual profile, the size (interface scale and text size) and accessibility (high contrast, reduce motion, animations), to change them without opening Settings.
 - Palettes: Wallust variants of the current wallpaper (Normal, Complementary, Intense, Soft, Sober, Light) as cards in Settings → Appearance → Colours, in a new palettes widget for the bar (a panel with the cards) and in a palettes dashboard tile. Pointing at a card shows the whole shell in that palette; a click chooses it, Wallust applies it (so your other Wallust templates follow) and it is applied again on every wallpaper change. The variants of every wallpaper are made once, in the background, and kept, so changing palette or wallpaper is instant.
 - Fonts: Settings → Appearance → Fonts chooses the interface, headings and numbers fonts among the installed ones, each in a drop-down that floats over the window (a search, each name drawn in its own font; "System default" goes back). Titles have their own level: the Settings section and the dashboard greeting larger and semibold, panel and dialog titles semibold.
 - Bottom bar: the sound wave no longer stops for good after turning high contrast on or off, or after a profile change that turns the blur on or off.

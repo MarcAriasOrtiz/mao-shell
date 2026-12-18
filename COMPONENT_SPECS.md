@@ -1410,6 +1410,7 @@ The first page (P5-024, user decisions 2026-12-10 and 2026-12-11) is a header ov
 ### Tiles
 - Packed in as many columns as the panel's width allows, scrolled when they do not fit; each tile is `w`×`h` cells within the sizes its type has something to show for, and draws from the room it has (lists show as many rows as fit, the main value grows).
 - Every bar widget that makes sense is a tile: clock, weather, calendar, performance, network, devices, quick actions, files, workspaces with their open applications, active window, launcher search, sound, music, Bluetooth, notifications, timer, updates, clipboard, favourite applications, keyboard layout, Do Not Disturb, keep awake, screenshot, power and system tray. A click opens its detail as a subpanel where it has one.
+- Appearance tiles (P5-028, user request 2026-12-18): the visual profile, the size (interface scale and text size) and accessibility (high contrast, reduced motion, animations), changing the same settings as Settings → Appearance; and the palettes tile (§8.3).
 - Live visuals: rings and short history graphs for CPU, memory and GPU; the music tile's cover and the sound wave (from the shared visualizer, no second capture).
 - Organic shapes: cards with soft, irregular curved edges that move slowly while the panel is shown at the full motion level, and stay still otherwise.
 - Filled or transparent cards, for the whole panel or per tile.

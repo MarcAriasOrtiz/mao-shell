@@ -956,7 +956,7 @@ User request (2026-12-15): after clicking a button, a segmented choice or a slid
 
 ## P5-028 — Appearance Tiles for the Dashboard
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-013, P5-015, P5-024
 
@@ -973,7 +973,7 @@ User request (2026-12-18): settings of Settings → Appearance as dashboard tile
 
 **Acceptance criteria:**
 
-- [ ] The three tiles can be added to any page, change the settings at once and show their current values when changed elsewhere.
+- [x] The three tiles can be added to any page, change the settings at once and show their current values when changed elsewhere.
 
 **Validation:**
 
@@ -981,11 +981,11 @@ User request (2026-12-18): settings of Settings → Appearance as dashboard tile
 
 **Evidence:**
 
-- Steps 1-4 (2026-12-18): `TileChoice.qml` (exclusive choice as chips filling the tile, selected filled with a dot and bold, keyboard and accessible names); `ProfileTile.qml` (`profile`: 2×1, 4×1, 2×2; Custom offered only while in use), `ScaleTile.qml` (`scale`: 2×2, 4×1; both scales at 75/100/120/140 %), `AccessibilityTile.qml` (`accessibility`: 2×1 icons, 2×2 with names, 1×1 the switch chosen with the gear); all through `SettingsService.value`/`apply`, as Settings. `dashboardLogic` types and option, GeneralView, texts in English and Spanish, `tst_dashboardLogic` updated. Full `check.sh` 81 passed; nested session with the tiles on the General page, no QML errors. Waiting for the user's check.
+- Steps 1-4 (2026-12-18): `TileChoice.qml` (exclusive choice as chips filling the tile, selected filled with a dot and bold, keyboard and accessible names); `ProfileTile.qml` (`profile`: 2×1, 4×1, 2×2; Custom offered only while in use), `ScaleTile.qml` (`scale`: 2×2, 4×1; both scales at 75/100/120/140 %), `AccessibilityTile.qml` (`accessibility`: 2×1 icons, 2×2 with names, 1×1 the switch chosen with the gear); all through `SettingsService.value`/`apply`, as Settings. `dashboardLogic` types and option, GeneralView, texts in English and Spanish, `tst_dashboardLogic` updated. Full `check.sh` 81 passed; nested session with the tiles on the General page, no QML errors. User check in the nested session (2026-12-18: "está todo genial"); COMPONENT_SPECS §21.4 and CHANGELOG updated. P5-028 COMPLETED.
 
 ## P5-029 — Keyboard Layouts: Choice With a Drawing
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-024
 
