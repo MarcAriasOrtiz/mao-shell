@@ -12,6 +12,13 @@ Scope {
     id: root
 
     readonly property bool wayland: (Quickshell.env("WAYLAND_DISPLAY") || "") !== ""
+    // After a reload of the shell while locked, the new lock is asked for
+    // while the old one still holds the session, and the compositor refuses
+    // it: it is asked again a moment later, a few times (Hyprland takes it
+    // over only with misc:allow_session_lock_restore; without it, Hyprland
+    // keeps the session locked behind its own notice).
+    property bool waiting: false
+    property int retries: 0
 
     Component.onCompleted: {
         if (root.wayland)
@@ -25,16 +32,41 @@ Scope {
     WlSessionLock {
         id: sessionLock
 
-        locked: root.wayland && LockService.locked
+        locked: root.wayland && LockService.locked && !root.waiting
+
+        // Quickshell drops `locked` when the compositor refuses the lock;
+        // LockService is told, so it does not claim a lock that is not
+        // there. `secure` (every surface drawn) is not waited for: a monitor
+        // that is off draws nothing, and the session is locked all the same.
+        onLockStateChanged: {
+            console.info(log, `lock state: locked ${sessionLock.locked}`);
+            if (sessionLock.locked || root.waiting || !root.wayland || !LockService.locked)
+                return;
+            if (!LockService.restored) {
+                LockService.lockFailed();
+            } else if (root.retries < 5) {
+                root.retries += 1;
+                root.waiting = true;
+                retry.restart();
+            } else {
+                console.warn(log, "the lock from before the reload could not be taken over");
+            }
+        }
+        onSecureStateChanged: console.info(log, `every lock surface drawn: ${sessionLock.secure}`)
 
         LockSurface {}
     }
 
-    // The compositor confirms the lock (`secure`) at once; without it the
-    // session is not locked and LockService is told so.
     Timer {
-        interval: 3000
-        running: root.wayland && LockService.locked && !sessionLock.secure
-        onTriggered: LockService.lockFailed()
+        id: retry
+
+        interval: 1000
+        onTriggered: root.waiting = false
+    }
+
+    LoggingCategory {
+        id: log
+        name: "mao.modules.lock"
+        defaultLogLevel: LoggingCategory.Info
     }
 }

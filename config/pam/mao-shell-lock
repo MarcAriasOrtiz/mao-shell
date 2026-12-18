@@ -1,5 +1,0 @@
-# PAM configuration of mao-shell's lock screen (P5-017), read from here
-# through PamContext.configDirectory; /etc/pam.d is not changed. The same
-# as hyprlock's: the system's 'login' authentication.
-
-auth        include     login

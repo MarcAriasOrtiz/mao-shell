@@ -11,10 +11,11 @@ import qs.services.hyprland
 // monitor while `locked`; it registers itself (registerHost), and without it
 // nothing can be locked (`available` false).
 //
-// Authentication goes through the system PAM stack (PamContext) with
-// mao-shell's own configuration (config/pam/mao-shell-lock: the system's
-// `login`, as hyprlock), read through `configDirectory`, so /etc/pam.d is not
-// changed (MAO_SHELL_PAM_DIR replaces the directory in tests). A password is
+// Authentication goes through the system PAM stack (PamContext) with the
+// system's `login` service in /etc/pam.d, the same stack as hyprlock's,
+// only read (a configuration directory of mao-shell's own does not work:
+// PAM looks for every included name inside it). Tests set
+// MAO_SHELL_PAM_DIR, a directory with a `mao-shell-lock` file of their own. A password is
 // only handed to PAM when it asks for it and dropped at once: never logged,
 // kept or sent anywhere else. The session is unlocked only when PAM answers
 // Success.
@@ -25,18 +26,23 @@ import qs.services.hyprland
 //   lock(): bool; submit(password): bool (false while busy, unlocked or
 //   empty).
 //
+// The lock state survives a reload of the shell (PersistentProperties):
+// reloading never unlocks.
+//
 // IPC: `qs ipc call lock lock`, `status`. There is no way to unlock or to
 // send a password through IPC.
 Singleton {
     id: root
 
     readonly property bool available: d.hosts > 0
-    readonly property bool locked: d.locked
+    readonly property bool locked: kept.locked
     readonly property bool busy: pam.active
-    readonly property int failures: d.failures
+    readonly property int failures: kept.failures
     readonly property string message: d.message
+    // Locked from before a reload of the shell (not by a call in this run).
+    readonly property bool restored: kept.locked && !d.lockedHere
     readonly property string pamMessage: d.pamMessage
-    readonly property string pamDirectory: Quickshell.env("MAO_SHELL_PAM_DIR") || Quickshell.shellPath("config/pam")
+    readonly property string testPamDirectory: Quickshell.env("MAO_SHELL_PAM_DIR") || ""
 
     signal unlocked()
 
@@ -53,29 +59,37 @@ Singleton {
             console.warn(log, "cannot lock: no lock screen module");
             return false;
         }
-        if (d.locked)
+        if (kept.locked)
             return true;
-        d.failures = 0;
+        kept.failures = 0;
         d.message = "";
         d.pamMessage = "";
-        d.locked = true;
+        kept.locked = true;
+        d.lockedHere = true;
         console.info(log, "locked");
         return true;
     }
 
-    // The lock module: the compositor did not lock the session.
+    // The lock module: the compositor did not lock the session. Only for a
+    // lock asked in this run: after a reload of the shell the compositor may
+    // still hold the session locked from before (it keeps a session locked
+    // when its lock goes away), so it stays locked here too.
     function lockFailed() {
-        if (!d.locked)
+        if (!kept.locked)
             return;
+        if (!d.lockedHere) {
+            console.warn(log, "the lock from before the reload was not taken over; the compositor keeps the session locked");
+            return;
+        }
         console.warn(log, "the compositor did not lock the session");
         pam.abort();
         d.pending = "";
-        d.locked = false;
+        kept.locked = false;
         d.message = "lock.error.compositor";
     }
 
     function submit(password: string): bool {
-        if (!d.locked || pam.active || typeof password !== "string" || password === "")
+        if (!kept.locked || pam.active || typeof password !== "string" || password === "")
             return false;
         d.pending = password;
         d.message = "";
@@ -88,14 +102,23 @@ Singleton {
         return true;
     }
 
+    PersistentProperties {
+        id: kept
+
+        reloadableId: "maoShellLockState"
+
+        property bool locked: false
+        property int failures: 0
+    }
+
     QtObject {
         id: d
 
         property int hosts: 0
-        property bool locked: false
-        property int failures: 0
         property string message: ""
         property string pamMessage: ""
+        // Locked by a call in this run (not kept from before a reload).
+        property bool lockedHere: false
         // The password typed, only until PAM asks for it.
         property string pending: ""
     }
@@ -103,8 +126,8 @@ Singleton {
     PamContext {
         id: pam
 
-        configDirectory: root.pamDirectory
-        config: "mao-shell-lock"
+        configDirectory: root.testPamDirectory === "" ? "/etc/pam.d" : root.testPamDirectory
+        config: root.testPamDirectory === "" ? "login" : "mao-shell-lock"
 
         onResponseRequiredChanged: {
             if (!pam.responseRequired)
@@ -128,16 +151,16 @@ Singleton {
             d.pending = "";
             if (result === PamResult.Success) {
                 console.info(log, "unlocked");
-                d.failures = 0;
+                kept.failures = 0;
                 d.message = "";
                 d.pamMessage = "";
-                d.locked = false;
+                kept.locked = false;
                 root.unlocked();
                 return;
             }
-            d.failures += 1;
+            kept.failures += 1;
             d.message = result === PamResult.MaxTries ? "lock.error.maxTries" : result === PamResult.Failed ? "lock.error.wrong" : "lock.error.pam";
-            console.info(log, `authentication failed (${PamResult.toString(result)}), ${d.failures} so far`);
+            console.info(log, `authentication failed (${PamResult.toString(result)}), ${kept.failures} so far`);
         }
 
         onError: error => {
