@@ -30,7 +30,7 @@ import "keyboardLogic.js" as Logic
 //   catalog: [{ layout, variant, name }] (every layout and variant);
 //   nameOf(layout, variant); applyError: "" or what failed.
 //
-// IPC: `qs ipc call keyboard status` (JSON), `next`, `refresh`.
+// IPC: `qs ipc call keyboard status` (JSON), `next`, `refresh`, `select <n>`.
 Singleton {
     id: root
 
@@ -66,6 +66,22 @@ Singleton {
         if (!root.multiple)
             return false;
         if (!switcher.run()) {
+            console.warn(log, "could not switch the keyboard layout");
+            return false;
+        }
+        return true;
+    }
+
+    // Switches every keyboard to the layout at `index` (the widget's panel,
+    // P5-029). Returns false when there is no such layout or hyprctl cannot
+    // run.
+    function select(index: int): bool {
+        if (index < 0 || index >= root.layouts.length)
+            return false;
+        if (index === root.index)
+            return true;
+        selector.command = Logic.switchToCommand(index);
+        if (!selector.run()) {
             console.warn(log, "could not switch the keyboard layout");
             return false;
         }
@@ -260,6 +276,14 @@ Singleton {
     }
 
     CommandRunner {
+        id: selector
+
+        label: "keyboard layout select"
+        timeoutMs: 5000
+        onFinished: root.refresh()
+    }
+
+    CommandRunner {
         id: switcher
 
         label: "keyboard layout switch"
@@ -304,6 +328,10 @@ Singleton {
 
         function refresh(): string {
             return root.refresh() ? "ok" : "unavailable";
+        }
+
+        function select(index: int): string {
+            return root.select(index) ? "ok" : "no such layout";
         }
     }
 }

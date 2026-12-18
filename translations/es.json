@@ -6,6 +6,8 @@
   "window.active": "Ventana activa: {title}",
   "dialog.cancel": "Cancelar",
   "panel.back": "Volver",
+  "keyboard.title": "Teclado",
+  "keyboard.settings": "Ajustes del teclado",
   "launcher.mode.apps": "Aplicaciones",
   "launcher.mode.windows": "Ventanas",
   "launcher.mode.calc": "Calculadora",

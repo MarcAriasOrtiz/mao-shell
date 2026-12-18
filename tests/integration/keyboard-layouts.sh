@@ -65,6 +65,14 @@ expect "Hyprland's own kept" "$(jq -s -c 'map(.str)' "$state")" '["es",""]'
 expect "kept privately" "$(stat -c %a "$state")" "600"
 expect "names from xkb" "$(kb .applyError)" '""'
 
+section "select"
+expect "select fr" "$(ipc keyboard select 2)" "ok"
+wait_for "fr active" kb_is .index 2
+expect "switched to index 2" "$(grep '^switchxkblayout' "$tmp/hyprctl.log" | tail -n 1)" "switchxkblayout all 2"
+expect "no such layout" "$(ipc keyboard select 7)" "no such layout"
+expect "select es" "$(ipc keyboard select 0)" "ok"
+wait_for "es active" kb_is .index 0
+
 section "the active layout stays"
 echo 2 >"$tmp/index"; ipc keyboard refresh >/dev/null
 wait_for "French active" kb_is .index 2

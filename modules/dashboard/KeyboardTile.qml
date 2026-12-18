@@ -8,7 +8,8 @@ import qs.services.theme
 
 // Dashboard tile (P5-024): the keyboard layout, large and centred; 2×1 adds
 // its full name and every layout, the current one marked. A click switches
-// to the next layout when there are several.
+// to the next layout when there are several; a click on a layout's chip
+// switches to that one.
 DashboardBlock {
     id: root
 
@@ -75,6 +76,13 @@ DashboardBlock {
                         font.bold: chip.current
                         color: chip.current ? ThemeService.surface : ThemeService.text
                         text: chip.modelData.label
+                    }
+
+                    // A click switches to this layout (P5-029).
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: KeyboardLayoutService.select(chip.index)
                     }
                 }
             }

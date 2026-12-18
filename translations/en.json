@@ -6,6 +6,8 @@
   "window.active": "Active window: {title}",
   "dialog.cancel": "Cancel",
   "panel.back": "Back",
+  "keyboard.title": "Keyboard",
+  "keyboard.settings": "Keyboard settings",
   "launcher.mode.apps": "Applications",
   "launcher.mode.windows": "Windows",
   "launcher.mode.calc": "Calculator",
