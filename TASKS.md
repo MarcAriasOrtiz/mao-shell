@@ -1011,6 +1011,11 @@ User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, Eng
 
 - Unit tests (layout list, arguments, drawing data); integration test with a fake hyprctl; nested session; user check.
 
+**Evidence:**
+
+- Step 1 (2026-12-18): Hyprland 0.57.2 with the user's Lua configuration (`configs/input.lua`, `kb_layout = "es"`): `hyprctl keyword` answers "unknown request"; `hyprctl eval 'hl.config({ input = { kb_layout = "es,us,fr", kb_variant = ",," } })'` works (nested Hyprland only), the active layout goes back to the first, an unknown code falls back to `us` silently (so codes are checked against xkb's list), `getoption -j` gives the values to keep; evdev.lst has 100 layouts and 503 variants; xkb keeps four groups.
+- Steps 2-4 (2026-12-18, ffd4c22): `keyboard.layouts` (default []); KeyboardLayoutService applies the valid, known ones (first four) with `hyprctl eval` (`keyword` fallback), keeps Hyprland's own values once per instance in `$XDG_RUNTIME_DIR/mao-shell/keyboard-<instance>.json` (0600) and puts them back for an empty list, keeps the active layout when still chosen; loaded at start by shell.qml so the choice applies without the widget. Settings → Keyboard: `KeyboardPicker.qml` (order, remove, search of the 601 layouts and variants, up to four) and `KeyboardDrawing.qml` with `keyboardDrawings.js` (ISO/ANSI, es, us, gb, fr, de, it, pt, latam). Tests: `tst_keyboardLogic` (catalog, search, checks, commands), `tst_keyboardDrawings` (every row 15 widths), `keyboard-layouts.sh` (fake hyprctl). Full `check.sh` 83 passed. Nested: es,us,fr applied to the nested Hyprland, the user's own `kb_layout` still `es`, `input.lua` untouched. Waiting for step 5 docs and the user's check.
+
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
