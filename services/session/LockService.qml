@@ -62,6 +62,17 @@ Singleton {
         return true;
     }
 
+    // The lock module: the compositor did not lock the session.
+    function lockFailed() {
+        if (!d.locked)
+            return;
+        console.warn(log, "the compositor did not lock the session");
+        pam.abort();
+        d.pending = "";
+        d.locked = false;
+        d.message = "lock.error.compositor";
+    }
+
     function submit(password: string): bool {
         if (!d.locked || pam.active || typeof password !== "string" || password === "")
             return false;
