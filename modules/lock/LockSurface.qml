@@ -23,7 +23,8 @@ import qs.services.weather
 //
 // With a capture of the monitor taken just before locking (`capture`, the
 // lock module), the screen starts as that capture, sharp, and blurs and
-// darkens into the lock screen (`veil` 0 -> 1) while the clock and field
+// darkens into the lock screen (`veil` 0 -> 1: a blurred copy, made once,
+// fades in over it) while the clock and field
 // fade in and rise a little; after the right password they fade out and the
 // capture comes back into focus before the session is unlocked
 // (`leaving`). Without one, the blurred wallpaper fades in and out.
@@ -79,18 +80,36 @@ WlSessionLockSurface {
             anchors.fill: parent
             visible: false
             source: root.captured ? root.capture : root.wallpaper === "" ? "" : `file://${root.wallpaper}`
-            sourceSize.width: root.captured ? 1920 : 1280
+            // Blurred: a smaller picture costs less and looks the same.
+            sourceSize.width: 960
             fillMode: Image.PreserveAspectCrop
             // The capture must be there at once: it is what the screen showed.
             asynchronous: !root.captured
             cache: false
         }
 
+        // The capture as it was, sharp, under the blurred one.
+        Image {
+            anchors.fill: parent
+            visible: root.captured
+            source: root.captured ? root.capture : ""
+            sourceSize.width: 1920
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: false
+            cache: false
+        }
+
+        // Blurred once (the source does not change); the way in and out
+        // only fades it over the sharp capture, which keeps it smooth: a
+        // blur radius changing every frame would blur the whole screen
+        // again each time.
         MultiEffect {
             anchors.fill: parent
-            opacity: picture.status === Image.Ready ? 1 : 0
+            opacity: picture.status !== Image.Ready ? 0 : root.captured ? root.veil : 1
 
             Behavior on opacity {
+                enabled: !root.captured
+
                 NumberAnimation {
                     duration: root.fade
                     easing.type: Easing.InOutQuad
@@ -98,9 +117,9 @@ WlSessionLockSurface {
             }
             source: picture
             blurEnabled: true
-            blur: root.captured ? root.veil : 1
+            blur: 1
             blurMax: 64
-            brightness: -0.18 * (root.captured ? root.veil : 1)
+            brightness: -0.18
         }
 
         Rectangle {

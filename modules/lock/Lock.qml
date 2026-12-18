@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import qs.core
+import qs.services.panels
 import qs.services.session
 import qs.services.theme
 
@@ -26,6 +27,7 @@ Scope {
 
     readonly property bool wayland: (Quickshell.env("WAYLAND_DISPLAY") || "") !== ""
     readonly property string captureDir: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/lock`
+    // Counted from the capture's start (after a closing panel).
     readonly property int captureLimitMs: 800
     // After a reload of the shell while locked, the new lock is asked for
     // while the old one still holds the session, and the compositor refuses
@@ -42,6 +44,10 @@ Scope {
     // (LockSurface), then the session is unlocked.
     property bool leaving: false
     readonly property int leaveMs: ThemeService.moving ? 900 : ThemeService.fadeDuration
+    // When the last panel or menu was closed (ms): a capture waits for its
+    // closing animation, so locking from the power menu does not catch it
+    // half closed.
+    property real panelClosedAt: 0
 
     function startCapture() {
         root.captures = {};
@@ -50,8 +56,10 @@ Scope {
         root.capturing = true;
         // The bars leave first, so they are not in the capture.
         ThemeService.revealPalette();
+        // Hyprland also fades the closed panel's blurred backdrop out.
+        const closing = Math.max(0, ThemeService.panelCloseDuration + 250 - (Date.now() - root.panelClosedAt));
+        captureDelay.interval = Math.max(150, closing);
         captureDelay.restart();
-        captureLimit.restart();
     }
 
     function endCapture(files: var) {
@@ -121,11 +129,20 @@ Scope {
         }
     }
 
-    // A frame for the bars to be gone, then the capture.
+    Connections {
+        target: PanelService
+
+        function onActiveNameChanged() {
+            if (PanelService.activeName === "")
+                root.panelClosedAt = Date.now();
+        }
+    }
+
+    // A moment for the bars (and a closing panel) to be gone, then the
+    // capture.
     Timer {
         id: captureDelay
 
-        interval: 150
         onTriggered: {
             const args = [];
             for (const s of Quickshell.screens) {
@@ -133,6 +150,7 @@ Scope {
                     args.push(s.name, `${root.captureDir}/${s.name}.ppm`);
             }
             capturer.command = ["sh", "-c", root.captureScript, "sh", root.captureDir].concat(args);
+            captureLimit.restart();
             if (!capturer.run())
                 root.endCapture({});
         }
