@@ -557,7 +557,7 @@ User decisions (2026-12-15): one transparency for the bars and the panels that g
 
 ## P5-014 — Palettes: Wallust Variants and Custom Palettes
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P5-013
 
@@ -579,11 +579,11 @@ User decision (2026-12-17, later): by default Wallust's own palette is applied (
 
 **Acceptance criteria:**
 
-- [ ] The Wallust variants of the current wallpaper are listed by name and applied with Wallust.
-- [ ] ~~Custom palettes~~ (removed by the user, 2026-12-18).
-- [ ] The palettes widget in the bar (with its panel) and on the dashboard.
-- [ ] Preview without applying; "Automatic" returns to Wallust's colours.
-- [ ] Development runs never touch the user's Wallust output (private Wallust, as in P4-018).
+- [x] The Wallust variants of the current wallpaper are listed by name and applied with Wallust.
+- ~~Custom palettes~~ (removed by the user, 2026-12-18).
+- [x] The palettes widget in the bar (with its panel) and on the dashboard.
+- [x] Preview without applying; Normal returns to Wallust's own colours.
+- [x] Development runs never touch the user's Wallust output (private Wallust, as in P4-018; `MAO_SHELL_WALLUST_DIR`).
 
 **Validation:**
 
@@ -598,6 +598,7 @@ User decision (2026-12-17, later): by default Wallust's own palette is applied (
 - Nested check (2026-12-18, real Wallust 3.5.2, six of the user's wallpapers): nested sessions apply palettes with their own Wallust configuration (`MAO_SHELL_WALLUST_DIR`, `withWallustDir`; before, `wallust cs` would have used the user's templates). Fixed on the way: images whose palette was being made when the queue was built never got variants (10 of 30 made); a style chosen while a wallpaper was still being applied was saved but not applied (now applied when it ends). Checked: Complementary applied (theme and the private palette file agree), a wallpaper change keeps it without showing the normal palette, a custom palette created, edited and applied (`custom/custom-1.json` private); the user's Wallust outputs (mao-shell palette, Hyprland, rofi, Waybar, SDDM) unchanged. Full `check.sh` 81 passed. Waiting for the user's check by IPC (the Settings page is step 4).
 - Step 4 (2026-12-18, user: the palettes belong in Settings): Settings → Appearance → block "Colours", field kind "palettes" (`palette.style`, read only for SettingsService; PaletteService saves) shown by `modules/settings/PalettePicker.qml`: cards with each palette's background, eight of its colours and its name in its text colour (Wallust variants of the current wallpaper, then the user's own), the chosen one outlined; pointing at a card or focusing it previews it, click/Enter/Space chooses it; "Save as my own" with a name; for the user's own, rename, delete and a colour editor (18 fields #RRGGBB with swatches, contrast problems explained). Texts in English and Spanish. qmllint, unit, settings and translation tests passed; full `check.sh` 81 passed. Loaded in the nested session without errors (no capture: the nested window was not on screen). Waiting for the user's check.
 - 2026-12-18 (user check: "es perfecto"; custom palettes not useful, wanted as a widget too): custom palettes removed (`paletteLogic.js`, `palette.custom`, PaletteService create/rename/remove/edit and their IPC, editor, tests, texts). The cards are `modules/bar/widgets/PaletteCards.qml` (columns, card height, names), used by `modules/settings/PalettePicker.qml`, the bar widget `palettes` (`Palettes.qml`, new icon `palette`, panel `PalettesCard.qml`) and the dashboard tile `palettes` (`PalettesTile.qml`, 2×1 without names, 4×1, 2×2). Full `check.sh` 81 passed; nested session with the widget in the top bar and the tile on the General page, no errors in the log. Waiting for the user's check.
+- Step 5 and close (2026-12-18): user check in the nested session ("está increíble lo de las paletas"). Docs: COMPONENT_SPECS §8.3 (variants, cards in three places, custom palettes removed), §34.7 and acceptance item 31; DESIGN_PATTERNS wallpaper entry (variants, style, preview, pin, `MAO_SHELL_WALLUST_DIR`); CHANGELOG. P5-014 COMPLETED.
 
 ## P5-015 — Typography, Density and Accessibility
 
