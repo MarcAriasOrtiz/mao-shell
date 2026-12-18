@@ -74,7 +74,7 @@ Scope {
             root.fromMenu = true;
             root.quickStart = true;
             LockService.setEntering(true);
-            captureDelay.interval = 220;
+            captureDelay.interval = 320;
         } else {
             // The bars leave first, so they are not in the capture; Hyprland
             // also fades a just closed panel's blurred backdrop out.

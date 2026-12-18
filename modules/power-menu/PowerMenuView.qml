@@ -23,13 +23,13 @@ FocusScope {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 200
+            duration: 300
             easing.type: Easing.InQuad
         }
     }
     Behavior on scale {
         NumberAnimation {
-            duration: 200
+            duration: 300
             easing.type: Easing.InQuad
         }
     }

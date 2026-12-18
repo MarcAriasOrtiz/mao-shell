@@ -54,7 +54,7 @@ WlSessionLockSurface {
 
     Behavior on veil {
         NumberAnimation {
-            duration: ThemeService.moving ? 1300 : 0
+            duration: ThemeService.moving ? 2000 : 0
             easing.type: root.quickStart ? Easing.OutCubic : Easing.InOutCubic
         }
     }
