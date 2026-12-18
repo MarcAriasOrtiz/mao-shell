@@ -4,6 +4,7 @@ import QtQuick
 import qs.services.config
 import qs.services.notifications
 import qs.services.screenshot
+import qs.services.session
 import qs.services.theme
 import "dashboardLogic.js" as Logic
 
@@ -12,7 +13,7 @@ import "dashboardLogic.js" as Logic
 DashboardBlock {
     id: root
 
-    readonly property var actions: Logic.quickActions({ screenshot: ScreenshotService.available, screenshotFolder: ScreenshotService.available, doNotDisturb: NotificationService.available, editBars: true, settings: true })
+    readonly property var actions: Logic.quickActions({ lock: LockService.available, screenshot: ScreenshotService.available, screenshotFolder: ScreenshotService.available, doNotDisturb: NotificationService.available, editBars: true, settings: true })
 
     clickable: false
     icon: "dashboard"

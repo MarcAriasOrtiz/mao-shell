@@ -27,6 +27,7 @@
   "launcher.error.missing": "This application is no longer installed",
   "launcher.error.terminal": "No terminal was found to open this application",
   "launcher.error.command": "This application has no valid command",
+  "session.lock": "Lock",
   "session.suspend": "Suspend",
   "session.logout": "Log out",
   "session.reboot": "Restart",

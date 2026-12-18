@@ -6,6 +6,7 @@ import qs.components.icons
 import qs.components.panels
 import qs.components.text
 import qs.services.config
+import qs.services.panels
 import qs.services.session
 import qs.services.theme
 
@@ -75,7 +76,8 @@ FocusScope {
                 Repeater {
                     id: buttons
 
-                    model: SessionService.actions.filter(a => a.available)
+                    // Lock first, when the lock screen is there (P5-017).
+                    model: (LockService.available ? [{ name: "lock", icon: "lock", available: true }] : []).concat(SessionService.actions.filter(a => a.available))
 
                     delegate: IconButton {
                         id: button
@@ -96,7 +98,14 @@ FocusScope {
                         hoverStyle: false
                         // Pointer and arrows share the selection.
                         onPointed: button.forceActiveFocus()
-                        onClicked: SessionService.request(modelData.name)
+                        onClicked: {
+                            if (modelData.name === "lock") {
+                                PanelService.close("power-menu");
+                                LockService.lock();
+                            } else {
+                                SessionService.request(modelData.name);
+                            }
+                        }
                         Keys.onLeftPressed: event => root.move(index, -1, event)
                         Keys.onRightPressed: event => root.move(index, 1, event)
                     }

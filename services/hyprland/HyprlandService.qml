@@ -150,6 +150,10 @@ Singleton {
         return visible ? (window.title ?? "") : "";
     }
 
+    // The shortcut `mao-shell:lock`; LockService locks (qs.services.session
+    // imports this module, not the other way round).
+    signal lockRequested()
+
     function run(entry) {
         console.debug(log, `shortcut ${Shortcuts.qualifiedName(entry)} on "${root.focusedScreen}"`);
         if (entry.action === "togglePanel")
@@ -162,6 +166,8 @@ Singleton {
             ScreenshotService.take("region", 0);
         else if (entry.action === "openScreenshots")
             ScreenshotService.openFolder();
+        else if (entry.action === "lock")
+            root.lockRequested();
     }
 
     QtObject {

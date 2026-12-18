@@ -8,6 +8,7 @@ import qs.services.layout
 import qs.services.notifications
 import qs.services.panels
 import qs.services.screenshot
+import qs.services.session
 import qs.services.theme
 
 // One quick action of the General Dashboard (COMPONENT_SPECS.md §21.4). Only
@@ -28,7 +29,10 @@ Item {
     readonly property string text: TranslationService.tr(`dashboard.action.${root.name}`)
 
     function trigger() {
-        if (root.name === "settings") {
+        if (root.name === "lock") {
+            PanelService.close("dashboard");
+            LockService.lock();
+        } else if (root.name === "settings") {
             SettingsService.openSection("", "");
             PanelService.close("dashboard");
         } else if (root.name === "screenshot") {

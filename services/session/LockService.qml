@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
 import QtQuick
+import qs.services.hyprland
 
 // The lock screen's state and authentication (COMPONENT_SPECS.md §30,
 // P5-017). The lock module (modules/lock) shows one WlSessionLock surface per
@@ -143,6 +144,14 @@ Singleton {
             d.pending = "";
             d.message = "lock.error.pam";
             console.warn(log, `PAM error: ${PamError.toString(error)}`);
+        }
+    }
+
+    Connections {
+        target: HyprlandService
+
+        function onLockRequested() {
+            root.lock();
         }
     }
 

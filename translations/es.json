@@ -27,6 +27,7 @@
   "launcher.error.missing": "Esta aplicación ya no está instalada",
   "launcher.error.terminal": "No se ha encontrado ningún terminal para abrir esta aplicación",
   "launcher.error.command": "Esta aplicación no indica un comando válido",
+  "session.lock": "Bloquear",
   "session.suspend": "Suspender",
   "session.logout": "Cerrar sesión",
   "session.reboot": "Reiniciar",
