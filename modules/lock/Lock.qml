@@ -19,9 +19,9 @@ import qs.services.wallpaper
 //   - in: every monitor is captured (grim, into a private runtime folder)
 //     and then locked; the lock surfaces start as the capture and blur it
 //     slowly. From the desktop the bars leave first (and a panel that was
-//     just closed is waited for); from the power menu it is captured at once,
-//     as it is, so the blur carries on from it, and the menu is closed
-//     behind the lock. Locking waits for the captures at most
+//     just closed is waited for); from the power menu its buttons go quickly
+//     and its blurred backdrop is captured, the blur carrying on from it at
+//     speed, and the menu is closed behind the lock. Locking waits for the captures at most
 //     captureLimitMs. Once locked, a curtain (an overlay layer above
 //     everything, with the same blurred picture) comes up behind the lock;
 //   - out: after the right password the clock and field fade, the lock is
@@ -48,6 +48,9 @@ Scope {
     property bool capturing: false
     // Locking from the power menu, which is closed once locked.
     property bool fromMenu: false
+    // The lock's blur starts already moving (it carries on from the menu's
+    // buttons leaving) instead of easing in.
+    property bool quickStart: false
     // Screen name -> file URL of its capture.
     property var captures: ({})
     // After a right password: the clock and field fade (LockSurface), then
@@ -61,14 +64,17 @@ Scope {
     function startCapture() {
         root.captures = {};
         root.fromMenu = false;
+        root.quickStart = false;
         if (!ThemeService.moving || !root.wayland || Quickshell.screens.length === 0)
             return;
         root.capturing = true;
         if (PanelService.activeName === "power-menu") {
-            // Captured as it is, buttons and blurred backdrop: the lock blurs
-            // the whole menu away in one motion.
+            // Its buttons go quickly; its blurred backdrop is captured the
+            // moment they are gone, and the lock blurs on from it.
             root.fromMenu = true;
-            captureDelay.interval = 1;
+            root.quickStart = true;
+            LockService.setEntering(true);
+            captureDelay.interval = 220;
         } else {
             // The bars leave first, so they are not in the capture; Hyprland
             // also fades a just closed panel's blurred backdrop out.
@@ -117,6 +123,7 @@ Scope {
                 if (root.fromMenu) {
                     root.fromMenu = false;
                     PanelService.close("power-menu");
+                    LockService.setEntering(false);
                 }
                 // The curtain comes up now, hidden behind the lock: Hyprland
                 // animates a new layer in, which is long over by the unlock.
@@ -129,6 +136,11 @@ Scope {
             // A lock that ends otherwise (refused) takes its curtain along.
             if (!root.leaving && !curtainFade.running)
                 root.curtain = false;
+            // And the power menu gets its buttons back.
+            if (root.fromMenu && !root.capturing) {
+                root.fromMenu = false;
+                LockService.setEntering(false);
+            }
             if (root.waiting || root.capturing || root.leaving || !root.wayland || !LockService.locked)
                 return;
             if (!LockService.restored) {
@@ -145,9 +157,12 @@ Scope {
 
         LockSurface {
             leaving: root.leaving
+            quickStart: root.quickStart
+            // Known before the surface knows its screen.
+            expected: Object.keys(root.captures).length > 0
             // The surface's screen has a name at run time; its type
             // information does not list it.
-            capture: root.captures[screen.name ?? ""] ?? "" // qmllint disable missing-property
+            capture: root.captures[screen ? screen.name : ""] ?? "" // qmllint disable missing-property
         }
     }
 

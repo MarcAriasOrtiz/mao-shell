@@ -35,6 +35,11 @@ WlSessionLockSurface {
     property bool leaving: false
     // File URL of this monitor's capture, or "".
     property string capture: ""
+    // Captures were taken (set from the start: the surface learns its
+    // monitor, and so its capture, a moment after it is made). The screen
+    // then starts as the capture and only blurs; a monitor whose capture
+    // failed starts from the palette's surface.
+    property bool expected: false
     property bool shown: false
     // A capture that could be read (a monitor that did not draw in time has
     // none).
@@ -43,11 +48,14 @@ WlSessionLockSurface {
     // How far the background is blurred and darkened: 0 as captured, 1
     // locked.
     property real veil: root.shown ? 1 : 0
+    // Set by the lock module when the blur carries on from a motion already
+    // under way (the power menu's buttons leaving): it starts at speed.
+    property bool quickStart: false
 
     Behavior on veil {
         NumberAnimation {
             duration: ThemeService.moving ? 1300 : 0
-            easing.type: Easing.InOutCubic
+            easing.type: root.quickStart ? Easing.OutCubic : Easing.InOutCubic
         }
     }
     // The clock and field: 1 shown, 0 gone (on the way out).
@@ -75,11 +83,11 @@ WlSessionLockSurface {
 
         anchors.fill: parent
         focus: true
-        // With a capture the screen is there at once: it only blurs.
-        opacity: root.captured || root.shown ? 1 : 0
+        // With captures the screen is there at once: it only blurs.
+        opacity: root.expected || root.shown ? 1 : 0
 
         Behavior on opacity {
-            enabled: !root.captured
+            enabled: !root.expected
 
             NumberAnimation {
                 duration: root.fade
@@ -106,11 +114,11 @@ WlSessionLockSurface {
             anchors.fill: parent
             source: root.captured ? root.capture : root.wallpaper === "" ? "" : `file://${root.wallpaper}`
             fallback: root.wallpaper === "" ? "" : `file://${root.wallpaper}`
-            sync: root.captured
-            opacity: root.captured ? root.veil : backdrop.ready ? 1 : 0
+            sync: root.expected
+            opacity: root.expected ? root.veil : backdrop.ready ? 1 : 0
 
             Behavior on opacity {
-                enabled: !root.captured
+                enabled: !root.expected
 
                 NumberAnimation {
                     duration: root.fade
@@ -122,7 +130,7 @@ WlSessionLockSurface {
         Column {
             id: middle
 
-            opacity: root.content * (root.captured ? root.veil : 1)
+            opacity: root.content * (root.expected ? root.veil : 1)
             anchors.centerIn: parent
             anchors.verticalCenterOffset: root.shown && !root.leaving || !ThemeService.moving ? 0 : Math.round(ThemeService.textSize * 1.5)
 

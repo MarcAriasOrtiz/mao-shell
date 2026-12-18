@@ -15,6 +15,25 @@ import qs.services.theme
 FocusScope {
     id: root
 
+    // Locking from here (P5-017): the buttons shrink and fade away quickly
+    // over the blurred backdrop, which the lock captures and carries on
+    // blurring; the menu is closed behind the lock.
+    opacity: LockService.entering ? 0 : 1
+    scale: LockService.entering && ThemeService.moving ? 0.94 : 1
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: 200
+            easing.type: Easing.InQuad
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: 200
+            easing.type: Easing.InQuad
+        }
+    }
+
     // One step per key press: a held key would run around the menu.
     function move(from: int, step: int, event: var) {
         console.debug(log, `arrow at ${from}, step ${step}, repeat ${event.isAutoRepeat}`);
