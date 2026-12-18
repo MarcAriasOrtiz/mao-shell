@@ -275,6 +275,19 @@ FocusScope {
             }
         }
 
+        // The palettes (P5-014): managed by PaletteService, not saved here.
+        Loader {
+            id: palettePicker
+
+            active: root.field?.kind === "palettes"
+            visible: palettePicker.active
+            width: parent.width
+
+            sourceComponent: PalettePicker {
+                width: palettePicker.width
+            }
+        }
+
         Loader {
             id: layoutEditor
 

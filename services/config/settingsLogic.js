@@ -22,6 +22,8 @@
 //   kind "icons":  icon names that keep the base icon (the icon editor);
 //   kind "widgets": the widget list of the bar `edge` (barSettingsLogic.js,
 //                  edited by the widget editor);
+//   kind "palettes": the palette chooser (P5-014); palette.style and
+//                  palette.custom change through PaletteService only;
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
 //                  (BindService); `path` is not a setting and nothing is saved.
 // Its texts are the translation keys settings.field.<path>.label and
@@ -37,6 +39,8 @@ const SECTIONS = [
     // object (appearanceLogic.js); changing a detail switches to Custom.
     { id: "appearance", icon: "brightness", group: "general", fields: [
         { path: "appearance.profile", block: "profile", kind: "choice", options: ["minimal", "glass", "balanced", "compact", "custom"] },
+        // Colours (P5-014): Wallust's variants and the user's own palettes.
+        { path: "palette.style", block: "colours", kind: "palettes" },
         { path: "appearance.opacity", block: "details", kind: "number", min: 50, max: 100, step: 2, unit: "%", slider: true },
         { path: "appearance.blur", block: "details", kind: "toggle" },
         { path: "appearance.cards", block: "details", kind: "choice", options: ["filled", "transparent"] },
@@ -324,7 +328,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);
