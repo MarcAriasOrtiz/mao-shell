@@ -47,20 +47,20 @@ Item {
 
                         required property var modelData
 
-                        width: Math.round(key.modelData.w * root.unit - root.gap)
+                        width: Math.round((key.modelData?.w ?? 1) * root.unit - root.gap)
                         height: Math.round(root.unit * 0.92 - root.gap)
                         radius: Math.max(3, Math.round(root.unit / 8))
-                        color: key.modelData.mod ? ThemeService.surface : ThemeService.surfaceHovered
+                        color: (key.modelData?.mod ?? false) ? ThemeService.surface : ThemeService.surfaceHovered
                         border.width: 1
                         border.color: ThemeService.border
 
                         TextLabel {
                             anchors.centerIn: parent
                             size: "sm"
-                            tone: key.modelData.mod ? "muted" : "normal"
-                            font.bold: !key.modelData.mod
-                            font.pixelSize: Math.max(8, Math.round(root.unit * (key.modelData.mod ? 0.28 : 0.42)))
-                            text: key.modelData.label
+                            tone: (key.modelData?.mod ?? false) ? "muted" : "normal"
+                            font.bold: !(key.modelData?.mod ?? false)
+                            font.pixelSize: Math.max(8, Math.round(root.unit * ((key.modelData?.mod ?? false) ? 0.28 : 0.42)))
+                            text: key.modelData?.label ?? ""
                         }
                     }
                 }
