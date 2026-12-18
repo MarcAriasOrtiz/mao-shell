@@ -7,6 +7,7 @@ import qs.core
 import qs.services.panels
 import qs.services.session
 import qs.services.theme
+import qs.services.wallpaper
 
 // Lock screen (COMPONENT_SPECS.md §30, P5-017): a "global" module that locks
 // the session with the ext-session-lock protocol while LockService.locked,
@@ -14,14 +15,21 @@ import qs.services.theme
 // the shell stops while locked. Registers itself with LockService in a
 // Wayland session, so nothing can be locked without it.
 //
-// The way in and out (user request 2026-12-18), at the full motion level:
-// the bars go away, every monitor is captured (grim, into a private runtime
-// folder) and then locked; the lock surfaces blur the capture in, so the
-// desktop seems to blur into the lock screen. After the right password the
-// capture comes back into focus, the session is unlocked and the bars slide
-// back in; the captures are deleted. Locking waits for the captures at most
-// CAPTURE_LIMIT_MS; without grim or below the full motion level it locks at
-// once over the wallpaper.
+// The way in and out (user requests 2026-12-18), at the full motion level:
+//   - in: every monitor is captured (grim, into a private runtime folder)
+//     and then locked; the lock surfaces start as the capture and blur it
+//     slowly. From the desktop the bars leave first (and a panel that was
+//     just closed is waited for); from the power menu its buttons fade and
+//     its blurred backdrop is captured, so the blur carries on from it, and
+//     the menu is closed behind the lock. Locking waits for the captures at
+//     most CAPTURE_LIMIT_MS;
+//   - out: after the right password the clock and field fade, a curtain
+//     (an overlay layer above everything, with the same blurred picture)
+//     comes up behind the lock, the lock is released under it, and the
+//     curtain fades away over the live desktop while the bars slide back in;
+//     the captures are deleted.
+// Without grim, or below the full motion level, it locks at once over the
+// wallpaper and unlocks with a short fade.
 Scope {
     id: root
 
@@ -29,6 +37,7 @@ Scope {
     readonly property string captureDir: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/lock`
     // Counted from the capture's start (after a closing panel).
     readonly property int captureLimitMs: 800
+    readonly property int curtainMs: 1500
     // After a reload of the shell while locked, the new lock is asked for
     // while the old one still holds the session, and the compositor refuses
     // it: it is asked again a moment later, a few times (Hyprland takes it
@@ -38,27 +47,36 @@ Scope {
     property int retries: 0
     // Capturing the monitors before locking.
     property bool capturing: false
+    // Locking from the power menu, which is closed once locked.
+    property bool fromMenu: false
     // Screen name -> file URL of its capture.
     property var captures: ({})
-    // After a right password the surfaces bring the capture back first
-    // (LockSurface), then the session is unlocked.
+    // After a right password: the clock and field fade (LockSurface), then
+    // the curtain comes up and the lock is released.
     property bool leaving: false
-    readonly property int leaveMs: ThemeService.moving ? 900 : ThemeService.fadeDuration
-    // When the last panel or menu was closed (ms): a capture waits for its
-    // closing animation, so locking from the power menu does not catch it
-    // half closed.
+    property bool curtain: false
+    property real curtainOpacity: 1
+    // When the last panel or menu was closed (ms).
     property real panelClosedAt: 0
 
     function startCapture() {
         root.captures = {};
+        root.fromMenu = false;
         if (!ThemeService.moving || !root.wayland || Quickshell.screens.length === 0)
             return;
         root.capturing = true;
-        // The bars leave first, so they are not in the capture.
-        ThemeService.revealPalette();
-        // Hyprland also fades the closed panel's blurred backdrop out.
-        const closing = Math.max(0, ThemeService.panelCloseDuration + 250 - (Date.now() - root.panelClosedAt));
-        captureDelay.interval = Math.max(150, closing);
+        if (PanelService.activeName === "power-menu") {
+            // Its buttons fade; its blurred backdrop stays in the capture.
+            root.fromMenu = true;
+            LockService.setEntering(true);
+            captureDelay.interval = 260;
+        } else {
+            // The bars leave first, so they are not in the capture; Hyprland
+            // also fades a just closed panel's blurred backdrop out.
+            ThemeService.revealPalette();
+            const closing = Math.max(0, ThemeService.panelCloseDuration + 250 - (Date.now() - root.panelClosedAt));
+            captureDelay.interval = Math.max(150, closing);
+        }
         captureDelay.restart();
     }
 
@@ -67,6 +85,12 @@ Scope {
         captureDelay.stop();
         root.captures = files;
         root.capturing = false;
+    }
+
+    readonly property string wallpaperUrl: WallpaperService.current === "" ? "" : `file://${WallpaperService.current}`
+
+    function pictureOf(name: string): string {
+        return root.captures[name] ?? root.wallpaperUrl;
     }
 
     Component.onCompleted: {
@@ -89,7 +113,16 @@ Scope {
         // that is off draws nothing, and the session is locked all the same.
         onLockStateChanged: {
             console.info(log, `lock state: locked ${sessionLock.locked}`);
-            if (sessionLock.locked || root.waiting || root.capturing || root.leaving || !root.wayland || !LockService.locked)
+            if (sessionLock.locked) {
+                // The power menu goes, behind the lock.
+                if (root.fromMenu) {
+                    root.fromMenu = false;
+                    PanelService.close("power-menu");
+                    LockService.setEntering(false);
+                }
+                return;
+            }
+            if (root.waiting || root.capturing || root.leaving || !root.wayland || !LockService.locked)
                 return;
             if (!LockService.restored) {
                 LockService.lockFailed();
@@ -111,6 +144,44 @@ Scope {
         }
     }
 
+    // The curtain the session is unlocked under: one overlay per monitor,
+    // click-through, above the bars.
+    Variants {
+        model: root.curtain ? Quickshell.screens : []
+
+        // Quickshell creates PanelWindow at runtime; the linter wrongly
+        // reports it as uncreatable.
+        // qmllint disable uncreatable-type
+        PanelWindow {
+            // qmllint enable uncreatable-type
+            id: curtainWindow
+
+            required property var modelData
+
+            screen: curtainWindow.modelData
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.namespace: "mao-shell-curtain"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            LockBackdrop {
+                anchors.fill: parent
+                opacity: root.curtainOpacity
+                source: root.pictureOf(curtainWindow.modelData.name)
+                fallback: root.wallpaperUrl
+                sync: true
+            }
+        }
+    }
+
     Connections {
         target: LockService
 
@@ -120,12 +191,14 @@ Scope {
             root.startCapture();
         }
 
-        function onUnlocked() {
+        // Before `locked` turns false, so the lock is held for the way out.
+        function onAboutToUnlock() {
             root.leaving = true;
             // The bars go away behind the lock, to come back once it is gone.
             if (ThemeService.moving)
                 ThemeService.revealPalette();
-            leave.restart();
+            leaveContent.interval = ThemeService.moving ? 500 : ThemeService.fadeDuration;
+            leaveContent.restart();
         }
     }
 
@@ -138,8 +211,8 @@ Scope {
         }
     }
 
-    // A moment for the bars (and a closing panel) to be gone, then the
-    // capture.
+    // A moment for the bars (or the menu's buttons, or a closing panel) to
+    // be gone, then the capture.
     Timer {
         id: captureDelay
 
@@ -161,17 +234,24 @@ Scope {
         id: captureLimit
 
         interval: root.captureLimitMs
+        // Each monitor whose capture is complete uses it (LockSurface falls
+        // back to the wallpaper for a missing file).
         onTriggered: {
-            console.info(log, "captures too slow, locking without them");
+            console.info(log, "some captures too slow, locking with those done");
+            const files = {};
+            for (const s of Quickshell.screens)
+                files[s.name] = `file://${root.captureDir}/${s.name}.ppm`;
             capturer.cancel();
-            root.endCapture({});
+            root.endCapture(files);
         }
     }
 
-    // $1 the folder, then pairs of output name and file: each output with
-    // grim (no compression), privately; the names of those captured.
+    // $1 the folder, then pairs of output name and file: every output at
+    // once with grim (no compression), privately, each into a temporary file
+    // moved into place when complete (grim waits for a frame, which a
+    // monitor that is off never draws); the names of those captured.
     readonly property string captureScript: 'dir=$1; shift; umask 077; mkdir -p "$dir" || exit 1; '
-        + 'while [ $# -ge 2 ]; do grim -t ppm -o "$1" "$2" 2>/dev/null && echo "$1"; shift 2; done; true'
+        + 'while [ $# -ge 2 ]; do (grim -t ppm -o "$1" "$2.tmp" 2>/dev/null && mv -f "$2.tmp" "$2" && echo "$1") & shift 2; done; wait; true'
 
     CommandRunner {
         id: capturer
@@ -188,18 +268,52 @@ Scope {
         }
     }
 
-    // As long as the surfaces' way out.
+    // The clock and field are gone: the curtain comes up behind the lock.
     Timer {
-        id: leave
+        id: leaveContent
 
-        interval: root.leaveMs
+        onTriggered: {
+            if (!ThemeService.moving) {
+                root.finishLeaving();
+                return;
+            }
+            root.curtainOpacity = 1;
+            root.curtain = true;
+            // A moment for the curtain to be drawn, then the lock goes.
+            release.restart();
+        }
+    }
+
+    Timer {
+        id: release
+
+        interval: 350
         onTriggered: {
             root.leaving = false;
-            root.captures = {};
-            cleaner.run();
-            // The bars slide back in over the desktop.
+            // The bars slide back in under the fading curtain.
             ThemeService.releaseColors();
+            curtainFade.restart();
         }
+    }
+
+    NumberAnimation {
+        id: curtainFade
+
+        target: root
+        property: "curtainOpacity"
+        from: 1
+        to: 0
+        duration: root.curtainMs
+        easing.type: Easing.InOutCubic
+        onFinished: root.finishLeaving()
+    }
+
+    function finishLeaving() {
+        root.leaving = false;
+        root.curtain = false;
+        root.captures = {};
+        cleaner.run();
+        ThemeService.releaseColors();
     }
 
     CommandRunner {

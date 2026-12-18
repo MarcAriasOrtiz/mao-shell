@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Effects
 import qs.components.icons
 import qs.components.inputs
 import qs.components.text
@@ -22,29 +21,42 @@ import qs.services.weather
 // is handed to LockService.
 //
 // With a capture of the monitor taken just before locking (`capture`, the
-// lock module), the screen starts as that capture, sharp, and blurs and
-// darkens into the lock screen (`veil` 0 -> 1: a blurred copy, made once,
-// fades in over it) while the clock and field
-// fade in and rise a little; after the right password they fade out and the
-// capture comes back into focus before the session is unlocked
-// (`leaving`). Without one, the blurred wallpaper fades in and out.
+// lock module), the screen starts as that capture, sharp (with the power
+// menu, its blurred backdrop), and blurs and darkens slowly into the lock
+// screen (`veil` 0 -> 1: LockBackdrop, blurred once, fades in over it)
+// while the clock and field come in. After the right password the clock and
+// field fade out (`leaving`); the lock module then unlocks under a curtain
+// with the same picture, which fades away over the desktop. Without a
+// capture the blurred wallpaper fades in.
 WlSessionLockSurface {
     id: root
 
-    // Set by the lock module once PAM accepted: fade out, then unlock.
+    // Set by the lock module once PAM accepted: the clock and field go.
     property bool leaving: false
     // File URL of this monitor's capture, or "".
     property string capture: ""
     property bool shown: false
-    readonly property bool captured: root.capture !== ""
+    // A capture that could be read (a monitor that did not draw in time has
+    // none).
+    readonly property bool captured: root.capture !== "" && sharp.status === Image.Ready
     readonly property string wallpaper: WallpaperService.current
-    // How far the background is blurred and darkened: 0 sharp, 1 locked.
-    property real veil: root.shown && !root.leaving ? 1 : 0
+    // How far the background is blurred and darkened: 0 as captured, 1
+    // locked.
+    property real veil: root.shown ? 1 : 0
 
     Behavior on veil {
         NumberAnimation {
-            duration: ThemeService.moving ? 750 : 0
+            duration: ThemeService.moving ? 1300 : 0
             easing.type: Easing.InOutCubic
+        }
+    }
+    // The clock and field: 1 shown, 0 gone (on the way out).
+    property real content: root.leaving ? 0 : 1
+
+    Behavior on content {
+        NumberAnimation {
+            duration: ThemeService.moving ? 450 : ThemeService.fadeDuration
+            easing.type: Easing.InOutQuad
         }
     }
     // Longer than a panel's fade: the whole screen changes.
@@ -63,49 +75,39 @@ WlSessionLockSurface {
 
         anchors.fill: parent
         focus: true
-        // With a capture the screen never fades: it blurs.
-        opacity: root.captured || root.shown && !root.leaving ? 1 : 0
+        // With a capture the screen is there at once: it only blurs.
+        opacity: root.captured || root.shown ? 1 : 0
 
         Behavior on opacity {
+            enabled: !root.captured
+
             NumberAnimation {
                 duration: root.fade
                 easing.type: Easing.InOutQuad
             }
         }
 
-        // The capture (or the wallpaper), blurred and darkened by `veil`.
+        // The capture as it was.
         Image {
-            id: picture
+            id: sharp
 
-            anchors.fill: parent
-            visible: false
-            source: root.captured ? root.capture : root.wallpaper === "" ? "" : `file://${root.wallpaper}`
-            // Blurred: a smaller picture costs less and looks the same.
-            sourceSize.width: 960
-            fillMode: Image.PreserveAspectCrop
-            // The capture must be there at once: it is what the screen showed.
-            asynchronous: !root.captured
-            cache: false
-        }
-
-        // The capture as it was, sharp, under the blurred one.
-        Image {
             anchors.fill: parent
             visible: root.captured
-            source: root.captured ? root.capture : ""
+            source: root.capture
             sourceSize.width: 1920
             fillMode: Image.PreserveAspectCrop
             asynchronous: false
             cache: false
         }
 
-        // Blurred once (the source does not change); the way in and out
-        // only fades it over the sharp capture, which keeps it smooth: a
-        // blur radius changing every frame would blur the whole screen
-        // again each time.
-        MultiEffect {
+        LockBackdrop {
+            id: backdrop
+
             anchors.fill: parent
-            opacity: picture.status !== Image.Ready ? 0 : root.captured ? root.veil : 1
+            source: root.captured ? root.capture : root.wallpaper === "" ? "" : `file://${root.wallpaper}`
+            fallback: root.wallpaper === "" ? "" : `file://${root.wallpaper}`
+            sync: root.captured
+            opacity: root.captured ? root.veil : backdrop.ready ? 1 : 0
 
             Behavior on opacity {
                 enabled: !root.captured
@@ -115,22 +117,12 @@ WlSessionLockSurface {
                     easing.type: Easing.InOutQuad
                 }
             }
-            source: picture
-            blurEnabled: true
-            blur: 1
-            blurMax: 64
-            brightness: -0.18
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.alpha(ThemeService.surface, 0.35 * (root.captured ? root.veil : 1))
         }
 
         Column {
             id: middle
 
-            opacity: root.captured ? root.veil : 1
+            opacity: root.content * (root.captured ? root.veil : 1)
             anchors.centerIn: parent
             anchors.verticalCenterOffset: root.shown && !root.leaving || !ThemeService.moving ? 0 : Math.round(ThemeService.textSize * 1.5)
 

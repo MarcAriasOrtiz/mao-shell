@@ -6,7 +6,6 @@ import qs.components.icons
 import qs.components.panels
 import qs.components.text
 import qs.services.config
-import qs.services.panels
 import qs.services.session
 import qs.services.theme
 
@@ -15,6 +14,18 @@ import qs.services.theme
 // focus. Left and Right move the focus and wrap around.
 FocusScope {
     id: root
+
+    // Locking from here (P5-017): the buttons fade away and the blurred
+    // backdrop stays, so the lock screen starts from it; the menu is closed
+    // behind the lock.
+    opacity: LockService.entering ? 0 : 1
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: 200
+            easing.type: Easing.OutQuad
+        }
+    }
 
     // One step per key press: a held key would run around the menu.
     function move(from: int, step: int, event: var) {
@@ -100,7 +111,6 @@ FocusScope {
                         onPointed: button.forceActiveFocus()
                         onClicked: {
                             if (modelData.name === "lock") {
-                                PanelService.close("power-menu");
                                 LockService.lock();
                             } else {
                                 SessionService.request(modelData.name);
