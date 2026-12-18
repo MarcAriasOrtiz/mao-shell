@@ -1,7 +1,10 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import qs.services.session
+import qs.services.theme
 
 // Lock screen (COMPONENT_SPECS.md §30, P5-017): a "global" module that locks
 // the session with the ext-session-lock protocol while LockService.locked,
@@ -19,6 +22,9 @@ Scope {
     // keeps the session locked behind its own notice).
     property bool waiting: false
     property int retries: 0
+    // After a right password the surfaces fade out first (LockSurface), then
+    // the session is unlocked.
+    property bool leaving: false
 
     Component.onCompleted: {
         if (root.wayland)
@@ -32,7 +38,7 @@ Scope {
     WlSessionLock {
         id: sessionLock
 
-        locked: root.wayland && LockService.locked && !root.waiting
+        locked: root.wayland && (LockService.locked || root.leaving) && !root.waiting
 
         // Quickshell drops `locked` when the compositor refuses the lock;
         // LockService is told, so it does not claim a lock that is not
@@ -54,7 +60,26 @@ Scope {
         }
         onSecureStateChanged: console.info(log, `every lock surface drawn: ${sessionLock.secure}`)
 
-        LockSurface {}
+        LockSurface {
+            leaving: root.leaving
+        }
+    }
+
+    Connections {
+        target: LockService
+
+        function onUnlocked() {
+            root.leaving = true;
+            leave.restart();
+        }
+    }
+
+    // As long as the surfaces' fade.
+    Timer {
+        id: leave
+
+        interval: ThemeService.fadeDuration === 0 ? 0 : Math.max(ThemeService.fadeDuration, ThemeService.durationSlow * 1.5)
+        onTriggered: root.leaving = false
     }
 
     Timer {

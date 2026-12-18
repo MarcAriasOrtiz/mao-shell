@@ -19,11 +19,18 @@ import qs.services.weather
 // blurred (the palette's surface without one), a large clock, the date, the
 // weather, the battery when there is one, and the password field (focused;
 // Enter tries it, Escape clears it). The typed text is cleared as soon as it
-// is handed to LockService. Nothing moves.
+// is handed to LockService. It fades in, the wallpaper once decoded, and the
+// clock and field rise a little (with full motion); after a right password
+// everything fades out before the session is unlocked (`leaving`).
 WlSessionLockSurface {
     id: root
 
+    // Set by the lock module once PAM accepted: fade out, then unlock.
+    property bool leaving: false
+    property bool shown: false
     readonly property string wallpaper: WallpaperService.current
+    // Longer than a panel's fade: the whole screen changes.
+    readonly property int fade: ThemeService.fadeDuration === 0 ? 0 : Math.max(ThemeService.fadeDuration, ThemeService.durationSlow * 1.5)
 
     color: ThemeService.surface
 
@@ -38,6 +45,14 @@ WlSessionLockSurface {
 
         anchors.fill: parent
         focus: true
+        opacity: root.shown && !root.leaving ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.fade
+                easing.type: Easing.InOutQuad
+            }
+        }
 
         // The wallpaper, blurred and darkened.
         Image {
@@ -54,7 +69,14 @@ WlSessionLockSurface {
 
         MultiEffect {
             anchors.fill: parent
-            visible: picture.status === Image.Ready
+            opacity: picture.status === Image.Ready ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.fade
+                    easing.type: Easing.InOutQuad
+                }
+            }
             source: picture
             blurEnabled: true
             blur: 1
@@ -71,6 +93,14 @@ WlSessionLockSurface {
             id: middle
 
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: root.shown && !root.leaving || !ThemeService.moving ? 0 : Math.round(ThemeService.textSize * 1.5)
+
+            Behavior on anchors.verticalCenterOffset {
+                NumberAnimation {
+                    duration: root.fade
+                    easing.type: Easing.OutCubic
+                }
+            }
             width: Math.min(parent.width - 2 * ThemeService.spacingXl, Math.round(ThemeService.textSize * 30))
             spacing: ThemeService.spacingLg
 
@@ -199,5 +229,8 @@ WlSessionLockSurface {
         }
     }
 
-    Component.onCompleted: password.forceActiveFocus()
+    Component.onCompleted: {
+        root.shown = true;
+        password.forceActiveFocus();
+    }
 }
