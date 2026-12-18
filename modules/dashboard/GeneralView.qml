@@ -225,6 +225,9 @@ Flickable {
         power: powerTile,
         tray: trayTile,
         palettes: palettesTile,
+        profile: profileTile,
+        scale: scaleTile,
+        accessibility: accessibilityTile,
         toggles: togglesTile,
         wifi: wifiTile,
         bluetoothPower: bluetoothPowerTile,
@@ -884,6 +887,24 @@ Flickable {
         id: dndTile
 
         DoNotDisturbTile {}
+    }
+
+    Component {
+        id: profileTile
+
+        ProfileTile {}
+    }
+
+    Component {
+        id: scaleTile
+
+        ScaleTile {}
+    }
+
+    Component {
+        id: accessibilityTile
+
+        AccessibilityTile {}
     }
 
     Component {

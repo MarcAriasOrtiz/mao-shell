@@ -85,6 +85,10 @@ const TILE_TYPES = {
     tray: [[2, 1], [1, 1], [4, 1]],
     // Wallust variants of the wallpaper (P5-014).
     palettes: [[2, 1], [4, 1], [2, 2]],
+    // Appearance (P5-028).
+    profile: [[2, 1], [4, 1], [2, 2]],
+    scale: [[2, 2], [4, 1]],
+    accessibility: [[2, 1], [1, 1], [2, 2]],
     // Control tiles (P5-026).
     toggles: [[4, 1], [2, 2], [2, 1]],
     wifi: [[1, 1], [2, 1]],
@@ -118,7 +122,9 @@ const TILE_OPTIONS = {
     bluetooth: { show: ["connected", "paired"] },
     // Every notification of the history, or only the unread ones.
     notifications: { show: ["all", "unread"] },
-    timer: { mode: ["timer", "stopwatch"] }
+    timer: { mode: ["timer", "stopwatch"] },
+    // The switch a 1×1 accessibility tile shows.
+    accessibility: { toggle: ["highContrast", "reducedMotion", "animations"] }
 };
 
 // Options every tile type offers, after its own. `card`: the tile's
