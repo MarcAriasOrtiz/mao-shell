@@ -90,6 +90,8 @@ ShellRoot {
     readonly property string screenshotStatus: ScreenshotService.status
     // Applies the chosen keyboard layouts at start (P5-029).
     readonly property string keyboardStatus: KeyboardLayoutService.status
+    // So `qs ipc call lock` answers even without the lock module (P5-017).
+    readonly property bool lockAvailable: LockService.available
     readonly property bool editMode: EditModeService.active
     readonly property string layoutError: LayoutService.error
 

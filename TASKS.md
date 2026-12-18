@@ -658,13 +658,23 @@ Blur and transparency per application through Hyprland rules (§8.5).
 
 ## P5-017 — Lock Screen
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P5-004
 
 **Description:**
 
 A mao-shell lock screen with `WlSessionLock` and PAM (§30), offered beside the user's hyprlock until they choose.
+
+Inspection (2026-12-18): Quickshell 0.3.2 has `WlSessionLock`/`WlSessionLockSurface` (`Quickshell.Wayland`) and `PamContext` (`Quickshell.Services.Pam`: `config`, `configDirectory`, `user`, `start()`, `respond()`, `completed(result)`, `error`). `PamContext.configDirectory` lets mao-shell ship its own PAM file (`config/pam/mao-shell-lock`, `auth include login`, the same as `/etc/pam.d/hyprlock`) without touching `/etc/pam.d`; tests point it at a directory with `pam_permit`/`pam_deny`. Today nothing in mao-shell locks: the dashboard's lock quick action is hidden until a lock exists; hyprlock is the user's locker.
+
+**Steps:**
+
+1. `services/session/LockService.qml`: `lock()`, `locked`, `available` (Wayland), `submit(password)` through `PamContext` (the password only handed to `respond()` and cleared at once, never logged or kept), `busy`, `message`, `failures`; unlocks only on `PamResult.Success`. PAM directory overridable for tests (`MAO_SHELL_PAM_DIR`). Headless test of the authentication with a probe module (permit, deny, wrong then right).
+2. `modules/lock/`: one `WlSessionLockSurface` per monitor: the current wallpaper blurred (or the palette), large clock, date, weather, battery when there is one, password field (focused, Enter submits, Escape clears), failures shown; follows reduced motion.
+3. Ways to lock: IPC `lock lock`, global shortcut `mao-shell:lock` (no bind added: the user's own binds and hypridle keep hyprlock until they choose), the dashboard's lock quick action, the power menu.
+4. Nested checks: every monitor covered (with a second virtual output), wrong and right password with the real PAM stack typed by the user, killing the shell while locked leaves the nested session locked.
+5. Docs (COMPONENT_SPECS §30, DESIGN_PATTERNS, CHANGELOG); user check.
 
 **Acceptance criteria:**
 
