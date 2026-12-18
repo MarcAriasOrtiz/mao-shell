@@ -19,15 +19,14 @@ import qs.services.wallpaper
 //   - in: every monitor is captured (grim, into a private runtime folder)
 //     and then locked; the lock surfaces start as the capture and blur it
 //     slowly. From the desktop the bars leave first (and a panel that was
-//     just closed is waited for); from the power menu its buttons fade and
-//     its blurred backdrop is captured, so the blur carries on from it, and
-//     the menu is closed behind the lock. Locking waits for the captures at
-//     most CAPTURE_LIMIT_MS;
-//   - out: after the right password the clock and field fade, a curtain
-//     (an overlay layer above everything, with the same blurred picture)
-//     comes up behind the lock, the lock is released under it, and the
-//     curtain fades away over the live desktop while the bars slide back in;
-//     the captures are deleted.
+//     just closed is waited for); from the power menu it is captured at once,
+//     as it is, so the blur carries on from it, and the menu is closed
+//     behind the lock. Locking waits for the captures at most
+//     captureLimitMs. Once locked, a curtain (an overlay layer above
+//     everything, with the same blurred picture) comes up behind the lock;
+//   - out: after the right password the clock and field fade, the lock is
+//     released over the curtain, and the curtain fades away over the live
+//     desktop while the bars slide back in; the captures are deleted.
 // Without grim, or below the full motion level, it locks at once over the
 // wallpaper and unlocks with a short fade.
 Scope {
@@ -52,7 +51,7 @@ Scope {
     // Screen name -> file URL of its capture.
     property var captures: ({})
     // After a right password: the clock and field fade (LockSurface), then
-    // the curtain comes up and the lock is released.
+    // the lock is released over the curtain.
     property bool leaving: false
     property bool curtain: false
     property real curtainOpacity: 1
@@ -66,10 +65,10 @@ Scope {
             return;
         root.capturing = true;
         if (PanelService.activeName === "power-menu") {
-            // Its buttons fade; its blurred backdrop stays in the capture.
+            // Captured as it is, buttons and blurred backdrop: the lock blurs
+            // the whole menu away in one motion.
             root.fromMenu = true;
-            LockService.setEntering(true);
-            captureDelay.interval = 260;
+            captureDelay.interval = 1;
         } else {
             // The bars leave first, so they are not in the capture; Hyprland
             // also fades a just closed panel's blurred backdrop out.
@@ -118,10 +117,18 @@ Scope {
                 if (root.fromMenu) {
                     root.fromMenu = false;
                     PanelService.close("power-menu");
-                    LockService.setEntering(false);
+                }
+                // The curtain comes up now, hidden behind the lock: Hyprland
+                // animates a new layer in, which is long over by the unlock.
+                if (ThemeService.moving) {
+                    root.curtainOpacity = 1;
+                    root.curtain = true;
                 }
                 return;
             }
+            // A lock that ends otherwise (refused) takes its curtain along.
+            if (!root.leaving && !curtainFade.running)
+                root.curtain = false;
             if (root.waiting || root.capturing || root.leaving || !root.wayland || !LockService.locked)
                 return;
             if (!LockService.restored) {
@@ -268,7 +275,7 @@ Scope {
         }
     }
 
-    // The clock and field are gone: the curtain comes up behind the lock.
+    // The clock and field are gone: the lock goes, over the curtain.
     Timer {
         id: leaveContent
 
@@ -277,9 +284,11 @@ Scope {
                 root.finishLeaving();
                 return;
             }
+            // The curtain is normally up since the lock; otherwise (after a
+            // reload) it gets a moment for Hyprland to bring it in.
+            release.interval = root.curtain ? 60 : 700;
             root.curtainOpacity = 1;
             root.curtain = true;
-            // A moment for the curtain to be drawn, then the lock goes.
             release.restart();
         }
     }
@@ -287,12 +296,12 @@ Scope {
     Timer {
         id: release
 
-        interval: 350
         onTriggered: {
-            root.leaving = false;
+            // Fading before the lock goes, so the lock's end keeps it.
+            curtainFade.restart();
             // The bars slide back in under the fading curtain.
             ThemeService.releaseColors();
-            curtainFade.restart();
+            root.leaving = false;
         }
     }
 

@@ -52,15 +52,6 @@ Singleton {
     // module keeps the session locked for its way out first.
     signal aboutToUnlock()
 
-    // While the lock module captures the screen with the power menu open:
-    // the menu hides its buttons and keeps its blurred backdrop, so the lock
-    // screen starts from it (P5-017).
-    readonly property bool entering: d.entering
-
-    function setEntering(value: bool) {
-        d.entering = value;
-    }
-
     function registerHost() {
         d.hosts += 1;
     }
@@ -131,7 +122,6 @@ Singleton {
         id: d
 
         property int hosts: 0
-        property bool entering: false
         property string message: ""
         property string pamMessage: ""
         // Locked by a call in this run (not kept from before a reload).
