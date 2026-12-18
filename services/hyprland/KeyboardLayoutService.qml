@@ -120,7 +120,7 @@ Singleton {
             if (wanted.length === 0) {
                 // Hyprland's own again, when mao-shell changed them.
                 d.step = "restore";
-                runner.command = ["cat", "--", root.stateFile];
+                runner.command = ["sh", "-c", Logic.READ_ORIGINAL_SCRIPT, "sh", root.stateFile];
             } else {
                 if (d.parsed && Logic.sameLayouts(wanted, d.parsed.layouts))
                     return;
@@ -238,7 +238,7 @@ Singleton {
                 if (result.outcome === "ok" && d.lua && !Logic.evalWorked(result.stdout)) {
                     d.lua = false;
                     d.step = "restore";
-                    runner.command = ["cat", "--", root.stateFile];
+                    runner.command = ["sh", "-c", Logic.READ_ORIGINAL_SCRIPT, "sh", root.stateFile];
                     runner.run();
                     return;
                 }

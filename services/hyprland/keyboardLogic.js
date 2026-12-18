@@ -225,3 +225,6 @@ function chosenFrom(value) {
     }
     return out.slice(0, MAX_LAYOUTS);
 }
+
+// Prints the kept values ($1), nothing when none were kept (not an error).
+const READ_ORIGINAL_SCRIPT = 'cat -- "$1" 2>/dev/null; true';
