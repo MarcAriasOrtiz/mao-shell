@@ -224,6 +224,7 @@ Flickable {
         screenshot: screenshotTile,
         power: powerTile,
         tray: trayTile,
+        palettes: palettesTile,
         toggles: togglesTile,
         wifi: wifiTile,
         bluetoothPower: bluetoothPowerTile,
@@ -883,6 +884,12 @@ Flickable {
         id: dndTile
 
         DoNotDisturbTile {}
+    }
+
+    Component {
+        id: palettesTile
+
+        PalettesTile {}
     }
 
     Component {

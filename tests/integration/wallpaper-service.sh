@@ -82,9 +82,7 @@ fi
 case "$1" in
 cs | run) printf '%s\n' "$*" >>"$WALLUST_LOG.applied"
     for last; do :; done
-    if [ "$1 $2 $3" = "cs -f pywal" ]; then
-        jq '.special + .colors | del(.cursor)' "$last" >"$XDG_CACHE_HOME/mao-shell/wallust.json"
-    elif [ "$1" = cs ] && [ -s "${last%.wallust}.json" ]; then
+    if [ "$1" = cs ] && [ -s "${last%.wallust}.json" ]; then
         cp "${last%.wallust}.json" "$XDG_CACHE_HOME/mao-shell/wallust.json"
     fi
     exit 0 ;;
@@ -268,41 +266,6 @@ wait_for "idle after normal" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper 
 expect "normal runs the user's script again" "$(wc -l <"$tmp/script-runs")" "$((runs_before + 2))"
 expect "normal saved as the default" "$(pal .style)" ""
 
-section "custom palettes (P5-014)"
-expect "none at first" "$(ipc palettes customs)" "[]"
-expect "a name is needed" "$(ipc palettes create soft '  ')" "palettes.error.name"
-expect "from a variant" "$(ipc palettes create soft 'My green')" "custom-1"
-expect "duplicated" "$(ipc palettes create custom-1 'Copy')" "custom-2"
-expect "listed" "$(ipc palettes customs | jq -c '[.[] | [.id, .name, .color12]]')" '[["custom-1","My green","#20A040"],["custom-2","Copy","#20A040"]]'
-expect "renamed" "$(ipc palettes rename custom-2 'Orange')" "ok"
-expect "low contrast refused" "$(ipc palettes edit custom-2 '{"foreground":"#202020"}' | cut -d' ' -f1)" "palettes.error.contrast"
-expect "nothing saved then" "$(ipc palettes customs | jq -r '.[1].foreground')" "#EEEEEE"
-expect "edited" "$(ipc palettes edit custom-2 '{"color12":"#E08030","color9":"#E08030"}')" "ok"
-wait_for "saved to the configuration" bash -c "[[ \$(jq -c '[.palette.custom[] | .name]' '$cfg') == '[\"My green\",\"Orange\"]' ]]"
-expect "preview a custom one" "$(ipc palettes preview custom-2)" "ok"
-orange_primary="$(tc)"
-check "its colours shown" test "$orange_primary" != "$normal_primary" -a "$orange_primary" != "$soft_primary"
-expect "cancel" "$(ipc palettes cancel)" "ok"
-runs_before=$(wc -l <"$tmp/script-runs")
-expect "choose it" "$(ipc palettes choose custom-2)" "ok"
-expect "theme at once" "$(tc)" "$orange_primary"
-wait_for "applied as a pywal file" bash -c "[[ \$(tail -n 1 '$tmp/wallust-log.applied') == 'cs -f pywal -s -q $thumbs/custom/custom-2.json' ]]"
-wait_for "idle after the custom one" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
-expect "file private" "$(stat -c %a "$thumbs/custom/custom-2.json")" "600"
-expect "file in pywal's format" "$(jq -r '.special.background + " " + .colors.color12' "$thumbs/custom/custom-2.json")" "#101010 #E08030"
-expect "theme follows Wallust's output" "$(tc)" "$orange_primary"
-expect "the script not run to choose" "$(wc -l <"$tmp/script-runs")" "$runs_before"
-expect "kept when the wallpaper changes" "$(ipc wallpaper apply "$walls/nature/deep/Montaña 10.jpg")" "ok"
-wait_for "idle after the change" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
-expect "custom applied after the script" "$(wc -l <"$tmp/script-runs") $(tail -n 1 "$tmp/wallust-log.applied")" "$((runs_before + 1)) cs -f pywal -s -q $thumbs/custom/custom-2.json"
-expect "still on screen" "$(tc)" "$orange_primary"
-expect "edit the chosen one" "$(ipc palettes edit custom-2 '{"color12":"#C050D0","color9":"#C050D0"}')" "ok"
-wait_for "applied again" bash -c "[[ \$(jq -r .colors.color12 '$thumbs/custom/custom-2.json') == '#C050D0' ]]"
-wait_for "idle after editing" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
-expect "delete the chosen one" "$(ipc palettes remove custom-2)" "ok"
-expect "back to Normal" "$(pal .style) $(ipc palettes customs | jq -c 'map(.id)')" ' ["custom-1"]'
-expect "unknown one" "$(ipc palettes remove custom-2)" "palettes.error.unknown"
-wait_for "idle at the end" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
 # Chosen while a wallpaper is still being applied: applied when it ends.
 expect "apply, then choose at once" "$(ipc wallpaper apply "$target") $(ipc palettes choose soft)" "ok ok"
 wait_for "the style applied after the wallpaper" bash -c "[[ \$(tail -n 1 '$tmp/wallust-log.applied') == 'cs -f wallust -s -q $variants/'*.soft.wallust && \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"

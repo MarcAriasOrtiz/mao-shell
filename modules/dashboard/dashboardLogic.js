@@ -83,6 +83,8 @@ const TILE_TYPES = {
     screenshot: [[2, 1], [1, 1]],
     power: [[2, 1], [1, 1], [4, 1]],
     tray: [[2, 1], [1, 1], [4, 1]],
+    // Wallust variants of the wallpaper (P5-014).
+    palettes: [[2, 1], [4, 1], [2, 2]],
     // Control tiles (P5-026).
     toggles: [[4, 1], [2, 2], [2, 1]],
     wifi: [[1, 1], [2, 1]],
