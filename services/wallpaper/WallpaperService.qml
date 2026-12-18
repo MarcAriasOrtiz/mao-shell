@@ -9,6 +9,7 @@ import qs.core
 import qs.services.config
 import qs.services.theme
 import "wallpaperLogic.js" as Logic
+import "paletteLogic.js" as PaletteLogic
 
 // Wallpapers (COMPONENT_SPECS.md §20): the images below one configurable
 // root, their thumbnails and applying one to every monitor.
@@ -62,7 +63,10 @@ import "wallpaperLogic.js" as Logic
 //     kept "<key>.<variant>.wallust" (`wallust run -p <mode>` while it is not
 //     made); with a palette script, the script runs first, as always, and
 //     the variant is applied after it. applyStyle(style) applies a style to
-//     the current wallpaper without touching awww.
+//     the current wallpaper without touching awww. A custom palette
+//     (palette.custom, paletteLogic) is a style too: the theme takes it and
+//     `wallust cs -f pywal` applies a file written for it in <thumbDir>/custom;
+//     it does not change with the wallpaper. customs: the valid ones.
 //
 // Paths go to the scripts only as arguments. Tests and nested sessions set
 // MAO_SHELL_WALLPAPER_SCRIPT and MAO_SHELL_WALLPAPER_PATH_FILE (fakes that
@@ -89,7 +93,9 @@ Singleton {
     readonly property string wallustTemplate: Quickshell.shellPath("config/wallust/mao-shell.json")
     readonly property string variantDir: `${root.thumbDir}/variants`
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
-    readonly property string style: Logic.styleOf(ConfigService.values.palette?.style)
+    readonly property var customs: PaletteLogic.customList(ConfigService.values.palette?.custom).palettes
+    readonly property string style: PaletteLogic.styleOf(ConfigService.values.palette?.style, root.customs)
+    readonly property string customDir: `${root.thumbDir}/custom`
 
     readonly property string status: d.awww === null ? "initializing" : d.awww ? "ready" : "unavailable"
     readonly property string errorString: d.awww === false ? "awww is not installed" : ""
@@ -213,7 +219,7 @@ Singleton {
             return "wallpaper.error.busy";
         d.applyError = "";
         d.applying = d.current;
-        d.style = Logic.styleOf(style);
+        d.style = PaletteLogic.styleOf(style, root.customs);
         d.paletteStep(d.style !== "");
         return d.applyStep === "" ? d.applyError : "";
     }
@@ -231,7 +237,10 @@ Singleton {
         d.peek = null;
         d.applyStep = "awww";
         const key = d.images.find(i => i.path === path).key;
-        if (d.style !== "" && (d.variants.get(key)?.has(d.style) ?? false)) {
+        const custom = PaletteLogic.findCustom(root.customs, d.style);
+        if (custom !== null)
+            d.peek = { path: path, palette: PaletteLogic.colours(custom) };
+        else if (d.style !== "" && (d.variants.get(key)?.has(d.style) ?? false)) {
             peeker.path = path;
             peeker.command = ["cat", "--", `${root.variantDir}/${key}.${d.style}.json`];
             peeker.run();
@@ -415,10 +424,13 @@ Singleton {
         // instead of it, when only the style changes).
         function paletteStep(variantOnly: bool) {
             const image = d.images.find(i => i.path === d.applying);
+            const custom = PaletteLogic.findCustom(root.customs, d.style);
             if (variantOnly || root.paletteScript === "") {
                 d.applyStep = variantOnly && root.paletteScript !== "" ? "variant" : "palette";
-                palette.command = ["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh"]
-                    .concat(Logic.wallustApplyArgs(d.applying, root.thumbDir, root.variantDir, image ?? null, d.style));
+                palette.command = custom !== null
+                    ? ["sh", "-c", PaletteLogic.CUSTOM_APPLY_SCRIPT, "sh", `${root.customDir}/${custom.id}.json`, PaletteLogic.pywalJson(custom)]
+                    : ["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh"]
+                        .concat(Logic.wallustApplyArgs(d.applying, root.thumbDir, root.variantDir, image ?? null, d.style));
             } else {
                 if (root.pathFile !== "" && d.applyStep !== "palette") {
                     d.applyStep = "pathFile";

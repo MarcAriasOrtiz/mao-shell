@@ -9,6 +9,7 @@ import qs.services.config
 import qs.services.theme
 import qs.services.wallpaper
 import "wallpaperLogic.js" as Logic
+import "paletteLogic.js" as PaletteLogic
 
 // Palettes (COMPONENT_SPECS.md §8.3, P5-014): the Wallust variants of the
 // current wallpaper's palette. WallpaperService makes the variants of every
@@ -27,10 +28,17 @@ import "wallpaperLogic.js" as Logic
 //     ("" or a translation key); the theme takes the variant's palette
 //     straight away when it is made;
 //   - preview(id) shows a variant without applying it, cancelPreview()
-//     returns; choosing also ends the preview.
+//     returns; choosing also ends the preview;
+//   - customs: the user's own palettes (palette.custom, paletteLogic), which
+//     choose and preview take as they take variants. create(source, name)
+//     copies a variant or a custom palette and names it; rename(id, name),
+//     remove(id) (the chosen one goes back to Normal), edit(id, colours)
+//     checks the contrast before saving. They return { error, ... }, error
+//     "" or a translation key.
 //
 // IPC: `qs ipc call palettes status`, `choose <id>`, `preview <id>`,
-// `cancel`.
+// `cancel`, `customs`, `create <source> <name>`, `rename <id> <name>`,
+// `remove <id>`, `edit <id> <colours JSON>`.
 Singleton {
     id: root
 
@@ -50,15 +58,20 @@ Singleton {
     }))
 
     readonly property string style: WallpaperService.style
+    readonly property var customs: WallpaperService.customs
 
+    // A variant's or a custom palette's colours, or null.
     function variant(id: string): var {
+        const custom = PaletteLogic.findCustom(root.customs, id);
+        if (custom !== null)
+            return PaletteLogic.colours(custom);
         return root.variants.find(v => v.id === id)?.palette ?? null;
     }
 
     function choose(id: string): string {
-        if (Logic.variantOf(id) === null)
+        if (Logic.variantOf(id) === null && PaletteLogic.findCustom(root.customs, id) === null)
             return "palettes.error.unknown";
-        const style = Logic.styleOf(id);
+        const style = PaletteLogic.styleOf(id, root.customs);
         const e = ConfigService.set("palette.style", style);
         if (e !== "") {
             console.warn(log, `palette.style not saved: ${e}`);
@@ -71,6 +84,46 @@ Singleton {
         if (palette !== null)
             ThemeService.adoptPalette(palette);
         return WallpaperService.applyStyle(style);
+    }
+
+    function create(source: string, name: string): var {
+        const r = PaletteLogic.create(root.customs, root.variant(source), name);
+        if (!r.ok)
+            return { error: `palettes.error.${r.error}`, id: "" };
+        const e = d.save(r.list);
+        return { error: e, id: e === "" ? r.id : "" };
+    }
+
+    function rename(id: string, name: string): var {
+        const r = PaletteLogic.rename(root.customs, id, name);
+        return { error: r.ok ? d.save(r.list) : `palettes.error.${r.error}` };
+    }
+
+    function remove(id: string): var {
+        const r = PaletteLogic.remove(root.customs, id);
+        if (!r.ok)
+            return { error: `palettes.error.${r.error}` };
+        // The chosen one goes back to Wallust's own.
+        if (root.style === id) {
+            const e = root.choose("normal");
+            if (e !== "" && e !== "wallpaper.error.notFound")
+                return { error: e };
+        }
+        return { error: d.save(r.list) };
+    }
+
+    // `colours`: some or all of background, foreground, color0..color15.
+    function edit(id: string, colours: var): var {
+        const r = PaletteLogic.edit(root.customs, id, colours);
+        if (!r.ok)
+            return { error: `palettes.error.${r.error}`, problems: r.problems };
+        const e = d.save(r.list);
+        // The chosen one is applied again with its new colours.
+        if (e === "" && root.style === id && root.usable) {
+            ThemeService.adoptPalette(root.variant(id));
+            WallpaperService.applyStyle(id);
+        }
+        return { error: e, problems: [] };
     }
 
     function preview(id: string): bool {
@@ -95,6 +148,13 @@ Singleton {
         id: d
 
         property var made: new Map()
+
+        function save(list: var): string {
+            const e = ConfigService.set("palette.custom", list);
+            if (e !== "")
+                console.warn(log, `palette.custom not saved: ${e}`);
+            return e === "" ? "" : "palettes.error.notSaved";
+        }
         // The key and number of variants read last.
         property string loadedKey: ""
         property int loadedCount: 0
@@ -157,6 +217,36 @@ Singleton {
         function cancel(): string {
             root.cancelPreview();
             return "ok";
+        }
+
+        function customs(): string {
+            return JSON.stringify(root.customs);
+        }
+
+        function create(source: string, name: string): string {
+            const r = root.create(source, name);
+            return r.error === "" ? r.id : r.error;
+        }
+
+        function rename(id: string, name: string): string {
+            const r = root.rename(id, name);
+            return r.error === "" ? "ok" : r.error;
+        }
+
+        function remove(id: string): string {
+            const r = root.remove(id);
+            return r.error === "" ? "ok" : r.error;
+        }
+
+        function edit(id: string, colours: string): string {
+            let raw;
+            try {
+                raw = JSON.parse(colours);
+            } catch (e) {
+                return "palettes.error.palette";
+            }
+            const r = root.edit(id, raw);
+            return r.error === "" ? "ok" : `${r.error} ${JSON.stringify(r.problems)}`;
         }
     }
 }

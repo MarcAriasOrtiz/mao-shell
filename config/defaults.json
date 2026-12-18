@@ -64,7 +64,8 @@
     "showPassive": false
   },
   "palette": {
-    "style": ""
+    "style": "",
+    "custom": []
   },
   "wallpaper": {
     "directory": "~/Pictures/Wallpapers",
