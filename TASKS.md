@@ -638,9 +638,9 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 
 ## P5-016 — Window Effects
 
-- **Status:** PENDING
+- **Status:** BLOCKED
 - **Priority:** LOW
-- **Dependencies:** P5-013
+- **Dependencies:** P5-013; mao-shell used in the user's real session (user decision, 2026-12-18: per-application effects are hard to judge from the nested window)
 
 **Description:**
 
