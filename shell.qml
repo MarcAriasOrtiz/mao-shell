@@ -88,6 +88,8 @@ ShellRoot {
     readonly property string wallpaperStatus: WallpaperService.status
     readonly property string palettesStatus: PaletteService.status
     readonly property string screenshotStatus: ScreenshotService.status
+    // Applies the chosen keyboard layouts at start (P5-029).
+    readonly property string keyboardStatus: KeyboardLayoutService.status
     readonly property bool editMode: EditModeService.active
     readonly property string layoutError: LayoutService.error
 

@@ -275,6 +275,22 @@ FocusScope {
             }
         }
 
+        // Keyboard layouts (P5-029).
+        Loader {
+            id: keyboardPicker
+
+            active: root.field?.kind === "keyboards"
+            visible: keyboardPicker.active
+            width: parent.width
+
+            sourceComponent: KeyboardPicker {
+                width: keyboardPicker.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
         // The palettes (P5-014): managed by PaletteService, not saved here.
         Loader {
             id: palettePicker

@@ -133,7 +133,8 @@
     "delay": 0
   },
   "keyboard": {
-    "icon": true
+    "icon": true,
+    "layouts": []
   },
   "openApps": {
     "thisMonitor": true,

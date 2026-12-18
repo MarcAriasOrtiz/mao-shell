@@ -3,6 +3,7 @@
 .import "../notifications/dndLogic.js" as Dnd
 .import "../notifications/notificationLogic.js" as Notifications
 .import "barSettingsLogic.js" as BarSettings
+.import "../hyprland/keyboardLogic.js" as Keyboard
 
 // Settings catalogue of the settings window (COMPONENT_SPECS.md §34.2): its
 // sections, their fields and how each value is checked before ConfigService
@@ -24,6 +25,8 @@
 //                  edited by the widget editor);
 //   kind "palettes": the palette chooser (P5-014); palette.style and
 //                  palette.custom change through PaletteService only;
+//   kind "keyboards": the keyboard layouts mao-shell applies (P5-029),
+//                  [{ layout, variant }] (keyboardLogic.checkLayouts);
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
 //                  (BindService); `path` is not a setting and nothing is saved.
 // Its texts are the translation keys settings.field.<path>.label and
@@ -190,7 +193,8 @@ const SECTIONS = [
         { path: "bluetooth.count", kind: "toggle" }
     ] },
     { id: "keyboard", icon: "keyboard", group: "widgets", fields: [
-        { path: "keyboard.icon", kind: "toggle" }
+        { path: "keyboard.layouts", block: "layouts", kind: "keyboards" },
+        { path: "keyboard.icon", block: "widget", kind: "toggle" }
     ] }
 ];
 
@@ -330,6 +334,8 @@ function validate(path, value, values) {
     // Layout profiles change through LayoutService only (P4-021).
     if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes")
         return { value: value, error: "settings.error.readOnly" };
+    if (f.kind === "keyboards")
+        return Keyboard.checkLayouts(value);
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);
     if (f.kind === "rules") {
