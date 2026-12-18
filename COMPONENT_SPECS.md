@@ -594,6 +594,7 @@ Available for any bar, placed by the user (Desktop Edit Mode):
 - Power menu button (top left in the default layout).
 - Weather: current conditions icon and temperature; hovering opens the weather card.
 - Quick utilities: screenshot, clipboard history, Do Not Disturb, keep the screen on (idle inhibition) and keyboard layout.
+- Keyboard layouts (P5-029, user requests 2026-12-18): Settings → Keyboard chooses up to four layouts in order among the layouts and variants xkb offers (a search), with a drawing of the keyboard of the one pointed at (Spanish, English US and UK, French, German, Italian, Portuguese and Latin American; the others by name). mao-shell applies them to Hyprland at start and on every change without editing the user's files (`hyprctl eval`, or `keyword` with hyprland.conf); Hyprland's own layouts are kept and come back when the list is emptied, and the active layout stays when it is still chosen. The keyboard widget's click switches to the next one; hovering it opens a panel with one button per layout (a right click pins it); the dashboard tile's layout chips switch too.
 - Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows the application's logo, large, with its name and its windows. Icon size is a share of the bar's thickness, set in Settings → Open applications (70 % by default).
 - Quick application menu: a button with the user's favourite applications.
 

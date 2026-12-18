@@ -985,7 +985,7 @@ User request (2026-12-18): settings of Settings → Appearance as dashboard tile
 
 ## P5-029 — Keyboard Layouts: Choice With a Drawing
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-024
 
@@ -1003,9 +1003,9 @@ User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, Eng
 
 **Acceptance criteria:**
 
-- [ ] Layouts can be added, removed and ordered in Settings, each with its name and, for the common ones, a drawing.
-- [ ] The choice is applied at start and at once on change, without editing the user's Hyprland files; the bar widget and tile switch among them.
-- [ ] Development runs apply layouts only in the nested Hyprland.
+- [x] Layouts can be added, removed and ordered in Settings, each with its name and, for the common ones, a drawing.
+- [x] The choice is applied at start and at once on change, without editing the user's Hyprland files; the bar widget and tile switch among them.
+- [x] Development runs apply layouts only in the nested Hyprland.
 
 **Validation:**
 
@@ -1015,6 +1015,7 @@ User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, Eng
 
 - Step 1 (2026-12-18): Hyprland 0.57.2 with the user's Lua configuration (`configs/input.lua`, `kb_layout = "es"`): `hyprctl keyword` answers "unknown request"; `hyprctl eval 'hl.config({ input = { kb_layout = "es,us,fr", kb_variant = ",," } })'` works (nested Hyprland only), the active layout goes back to the first, an unknown code falls back to `us` silently (so codes are checked against xkb's list), `getoption -j` gives the values to keep; evdev.lst has 100 layouts and 503 variants; xkb keeps four groups.
 - Steps 2-4 (2026-12-18, ffd4c22): `keyboard.layouts` (default []); KeyboardLayoutService applies the valid, known ones (first four) with `hyprctl eval` (`keyword` fallback), keeps Hyprland's own values once per instance in `$XDG_RUNTIME_DIR/mao-shell/keyboard-<instance>.json` (0600) and puts them back for an empty list, keeps the active layout when still chosen; loaded at start by shell.qml so the choice applies without the widget. Settings → Keyboard: `KeyboardPicker.qml` (order, remove, search of the 601 layouts and variants, up to four) and `KeyboardDrawing.qml` with `keyboardDrawings.js` (ISO/ANSI, es, us, gb, fr, de, it, pt, latam). Tests: `tst_keyboardLogic` (catalog, search, checks, commands), `tst_keyboardDrawings` (every row 15 widths), `keyboard-layouts.sh` (fake hyprctl). Full `check.sh` 83 passed. Nested: es,us,fr applied to the nested Hyprland, the user's own `kb_layout` still `es`, `input.lua` untouched. Waiting for step 5 docs and the user's check.
+- User request (2026-12-18): the keyboard widget opens a panel with one button per layout (`KeyboardCard.qml`, `KeyboardLayoutService.select(n)`, IPC `keyboard select`), right click pins it; the dashboard tile's chips switch too (5cb7beb, 9c59741). `keyboard-layouts.sh` section "select". User check in the nested session (2026-12-18: "perfecto todo bien"). Step 5: COMPONENT_SPECS §9.3 additional widgets, DESIGN_PATTERNS keyboard entry, CHANGELOG. P5-029 COMPLETED.
 
 ## P5-021 — Phase 5 Review and Completion
 
