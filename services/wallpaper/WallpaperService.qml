@@ -212,14 +212,18 @@ Singleton {
     // Applies the palette of `style` (palette.style) to the current wallpaper,
     // without awww: "" or a translation key. ThemeService is left to the
     // caller (PaletteService has the variant's palette) and to Wallust's file.
+    // While a wallpaper is being applied, the style chosen last is applied
+    // when it ends.
     function applyStyle(style: string): string {
         if (root.status !== "ready")
             return "wallpaper.error.unavailable";
         const image = d.images.find(i => i.path === d.current);
         if (image === undefined || d.bad.has(image.key))
             return "wallpaper.error.notFound";
-        if (d.applyStep !== "")
-            return "wallpaper.error.busy";
+        if (d.applyStep !== "") {
+            d.pendingStyle = style;
+            return "";
+        }
         d.applyError = "";
         d.applying = d.current;
         d.style = PaletteLogic.styleOf(style, root.customs);
@@ -301,6 +305,8 @@ Singleton {
         // The variant's palette is pinned on screen while the palette script
         // writes the user's own one (until the variant is applied over it).
         property bool pinned: false
+        // A style chosen while busy (null: none).
+        property var pendingStyle: null
 
         function adopt(palette: var) {
             if (d.style !== "" && root.paletteScript !== "")
@@ -327,6 +333,11 @@ Singleton {
             d.applyError = key;
             d.applyStep = "";
             d.applying = "";
+            if (d.pendingStyle !== null) {
+                const style = d.pendingStyle;
+                d.pendingStyle = null;
+                Qt.callLater(() => root.applyStyle(style));
+            }
         }
 
         function nextBatch(worker: var) {
@@ -357,8 +368,10 @@ Singleton {
             const current = d.images.find(i => i.path === d.current)?.key ?? "";
             d.paletteQueue = root.palettesStatus !== "ready" ? []
                 : d.images.filter(i => !d.palettes.has(i.key) && !d.paletteBad.has(i.key) && !d.bad.has(i.key) && !busy.has(i.key));
+            // Images whose palette is being made now are queued too: their
+            // variants come after it (nextPalettes skips any still without one).
             d.variantQueue = root.palettesStatus !== "ready" ? []
-                : d.images.filter(i => !d.bad.has(i.key) && !d.paletteBad.has(i.key) && !busy.has(i.key) && d.missingVariants(i.key).length > 0);
+                : d.images.filter(i => !d.bad.has(i.key) && !d.paletteBad.has(i.key) && !(paletter.variants && busy.has(i.key)) && d.missingVariants(i.key).length > 0);
             if (current !== "")
                 root.prioritize(current);
             d.nextPalettes();

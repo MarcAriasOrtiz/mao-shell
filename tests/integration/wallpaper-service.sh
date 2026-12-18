@@ -303,6 +303,11 @@ expect "delete the chosen one" "$(ipc palettes remove custom-2)" "ok"
 expect "back to Normal" "$(pal .style) $(ipc palettes customs | jq -c 'map(.id)')" ' ["custom-1"]'
 expect "unknown one" "$(ipc palettes remove custom-2)" "palettes.error.unknown"
 wait_for "idle at the end" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+# Chosen while a wallpaper is still being applied: applied when it ends.
+expect "apply, then choose at once" "$(ipc wallpaper apply "$target") $(ipc palettes choose soft)" "ok ok"
+wait_for "the style applied after the wallpaper" bash -c "[[ \$(tail -n 1 '$tmp/wallust-log.applied') == 'cs -f wallust -s -q $variants/'*.soft.wallust && \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "back to normal once more" "$(ipc palettes choose normal)" "ok"
+wait_for "idle once more" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
 check "the user's Wallust configuration by default" test ! -e "$tmp/wallust-log.dirs"
 stop_shell
 
