@@ -245,5 +245,7 @@ TestCase {
         compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", image, "light"), ["/w/a.png", "/c/variants/1-2-3-4.light.wallust", "light16"]);
         compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", null, "light"), ["/w/a.png", "", "light16"]);
         compare(Logic.wallustApplyArgs("/w/a.png", "/c", "/c/variants", image, "bogus"), ["/w/a.png", "/c/1-2-3-4.wallust", ""]);
+        compare(Logic.withWallustDir(["sh", "-c", "x"], ""), ["sh", "-c", "x"]);
+        compare(Logic.withWallustDir(["sh", "-c", "x"], "/n/w"), ["env", "MAO_WALLUST_DIR=/n/w", "XDG_CACHE_HOME=/n/w/cache", "sh", "-c", "x"]);
     }
 }

@@ -70,7 +70,9 @@ import "paletteLogic.js" as PaletteLogic
 //
 // Paths go to the scripts only as arguments. Tests and nested sessions set
 // MAO_SHELL_WALLPAPER_SCRIPT and MAO_SHELL_WALLPAPER_PATH_FILE (fakes that
-// override the settings) and MAO_SHELL_AWWW_CACHE (awww's cache directory).
+// override the settings), MAO_SHELL_AWWW_CACHE (awww's cache directory) and
+// MAO_SHELL_WALLUST_DIR (a Wallust configuration directory of their own, for
+// applying palettes without touching the user's templates).
 //
 // IPC: `qs ipc call wallpaper refresh`, `status`, `images <query>`,
 // `apply <path>`.
@@ -96,6 +98,7 @@ Singleton {
     readonly property var customs: PaletteLogic.customList(ConfigService.values.palette?.custom).palettes
     readonly property string style: PaletteLogic.styleOf(ConfigService.values.palette?.style, root.customs)
     readonly property string customDir: `${root.thumbDir}/custom`
+    readonly property string wallustDir: Quickshell.env("MAO_SHELL_WALLUST_DIR") || ""
 
     readonly property string status: d.awww === null ? "initializing" : d.awww ? "ready" : "unavailable"
     readonly property string errorString: d.awww === false ? "awww is not installed" : ""
@@ -427,10 +430,10 @@ Singleton {
             const custom = PaletteLogic.findCustom(root.customs, d.style);
             if (variantOnly || root.paletteScript === "") {
                 d.applyStep = variantOnly && root.paletteScript !== "" ? "variant" : "palette";
-                palette.command = custom !== null
+                palette.command = Logic.withWallustDir(custom !== null
                     ? ["sh", "-c", PaletteLogic.CUSTOM_APPLY_SCRIPT, "sh", `${root.customDir}/${custom.id}.json`, PaletteLogic.pywalJson(custom)]
                     : ["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh"]
-                        .concat(Logic.wallustApplyArgs(d.applying, root.thumbDir, root.variantDir, image ?? null, d.style));
+                        .concat(Logic.wallustApplyArgs(d.applying, root.thumbDir, root.variantDir, image ?? null, d.style)), root.wallustDir);
             } else {
                 if (root.pathFile !== "" && d.applyStep !== "palette") {
                     d.applyStep = "pathFile";

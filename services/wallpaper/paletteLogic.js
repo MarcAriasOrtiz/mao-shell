@@ -21,7 +21,7 @@ const MIN_ACCENT = Theme.MIN_INDICATOR_CONTRAST;
 
 // $1 the palette file, $2 its pywal JSON: written privately and at once,
 // then applied.
-const CUSTOM_APPLY_SCRIPT = 'umask 077; mkdir -p "${1%/*}" && printf "%s" "$2" > "$1.tmp" && mv -f "$1.tmp" "$1" && exec wallust cs -f pywal -s -q "$1"';
+const CUSTOM_APPLY_SCRIPT = 'umask 077; mkdir -p "${1%/*}" && printf "%s" "$2" > "$1.tmp" && mv -f "$1.tmp" "$1" && exec wallust ${MAO_WALLUST_DIR:+-d "$MAO_WALLUST_DIR"} cs -f pywal -s -q "$1"';
 
 function isCustomId(id) {
     return typeof id === "string" && new RegExp(`^${CUSTOM_PREFIX}[1-9][0-9]{0,5}$`).test(id);

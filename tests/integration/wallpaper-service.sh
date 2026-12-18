@@ -74,6 +74,11 @@ cat >"$bin/wallust" <<'EOF'
 # Applying (`cs <file>`, or `run -s [-p mode] <image>` without a kept file):
 # recorded, the colours left alone.
 # `cs` writes the kept palette through the mao-shell template, as Wallust does.
+# A configuration directory given for applying (nested sessions) is recorded.
+if [ "$1" = -d ] && [ "$3" = cs ]; then
+    printf '%s\n' "$2" >>"$WALLUST_LOG.dirs"
+    shift 2
+fi
 case "$1" in
 cs | run) printf '%s\n' "$*" >>"$WALLUST_LOG.applied"
     for last; do :; done
@@ -298,6 +303,19 @@ expect "delete the chosen one" "$(ipc palettes remove custom-2)" "ok"
 expect "back to Normal" "$(pal .style) $(ipc palettes customs | jq -c 'map(.id)')" ' ["custom-1"]'
 expect "unknown one" "$(ipc palettes remove custom-2)" "palettes.error.unknown"
 wait_for "idle at the end" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+check "the user's Wallust configuration by default" test ! -e "$tmp/wallust-log.dirs"
+stop_shell
+
+section "a Wallust of their own for nested sessions"
+start_shell PATH="$bin:$PATH" MAO_SHELL_WALLPAPER_SCRIPT="$tmp/palette.sh" MAO_SHELL_WALLPAPER_PATH_FILE="$pathfile" \
+    WALLUST_LOG="$tmp/wallust-log" MAO_SHELL_WALLUST_DIR="$tmp/private-wallust"
+ipc wallpaper refresh >/dev/null 2>&1 || true
+wait_for "palettes of the current wallpaper" bash -c "[[ \$(qs ipc --pid $qs_pid call palettes status 2>/dev/null | jq -r .status) == ready ]]"
+expect "choose soft" "$(ipc palettes choose soft)" "ok"
+wait_for "applied with that configuration" bash -c "[[ \$(tail -n 1 '$tmp/wallust-log.dirs' 2>/dev/null) == '$tmp/private-wallust' ]]"
+wait_for "idle with it" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
+expect "back to normal" "$(ipc palettes choose normal)" "ok"
+wait_for "idle again with it" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .applying) == false ]]"
 stop_shell
 
 section "failed palettes are tried again once per run"

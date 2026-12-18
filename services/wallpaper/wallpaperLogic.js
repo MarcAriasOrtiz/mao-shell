@@ -108,8 +108,17 @@ const APPLY_SCRIPT = 'command -v awww >/dev/null 2>&1 || exit 3; '
 // "variants/<key>.<variant>.wallust") through `wallust cs`, at once; without
 // one, `wallust run` on the image ($1), in the variant's mode ($3) when one
 // is chosen.
-const WALLUST_APPLY_SCRIPT = 'if [ -s "$2" ]; then exec wallust cs -f wallust -s -q "$2"; fi; '
-    + 'if [ -n "$3" ]; then exec wallust run -s -p "$3" "$1"; fi; exec wallust run -s "$1"';
+// MAO_WALLUST_DIR, when set (nested sessions), is Wallust's configuration
+// directory instead of the user's.
+const WALLUST_APPLY_SCRIPT = 'if [ -s "$2" ]; then exec wallust ${MAO_WALLUST_DIR:+-d "$MAO_WALLUST_DIR"} cs -f wallust -s -q "$2"; fi; '
+    + 'if [ -n "$3" ]; then exec wallust ${MAO_WALLUST_DIR:+-d "$MAO_WALLUST_DIR"} run -s -p "$3" "$1"; fi; '
+    + 'exec wallust ${MAO_WALLUST_DIR:+-d "$MAO_WALLUST_DIR"} run -s "$1"';
+
+// A Wallust apply command run with Wallust's configuration in `dir` and its
+// cache below it, or unchanged for "" (the user's own Wallust).
+function withWallustDir(command, dir) {
+    return dir === "" ? command : ["env", `MAO_WALLUST_DIR=${dir}`, `XDG_CACHE_HOME=${dir}/cache`].concat(command);
+}
 
 // Writes $1 to the file $2 (the path the user's palette script reads),
 // replacing it at once.

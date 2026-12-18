@@ -524,7 +524,7 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
     MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
     MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
-    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml"
+    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml" MAO_SHELL_WALLUST_DIR="$wallust_dir"
     MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
     MAO_SHELL_TRASH_DIR="$sample/Trash" MAO_SHELL_RECENT_FILE="$sample/recently-used.xbel"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
