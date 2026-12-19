@@ -91,7 +91,7 @@ TestCase {
 
     function test_blocks() {
         // Consecutive fields with the same block share a card; no block is split.
-        compare(Logic.blocks(Logic.section("launcher")).map(b => [b.id, b.fields.length]), [["place", 2], ["size", 2], ["backdrop", 2]]);
+        compare(Logic.blocks(Logic.section("launcher")).map(b => [b.id, b.fields.length]), [["place", 2], ["size", 2], ["backdrop", 2], ["actions", 1]]);
         compare(Logic.blocks(Logic.section("clipboard")).map(b => [b.id, b.fields.length]), [["", 2]]);
         compare(Logic.blocks(null), []);
         for (const s of Logic.SECTIONS) {

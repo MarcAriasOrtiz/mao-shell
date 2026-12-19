@@ -291,6 +291,22 @@ FocusScope {
             }
         }
 
+        // The user's launcher actions (P5-019).
+        Loader {
+            id: actionEditor
+
+            active: root.field?.kind === "actions"
+            visible: actionEditor.active
+            width: parent.width
+
+            sourceComponent: ActionEditor {
+                width: actionEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
         // The palettes (P5-014): managed by PaletteService, not saved here.
         Loader {
             id: palettePicker

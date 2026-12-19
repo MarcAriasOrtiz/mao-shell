@@ -25,7 +25,8 @@
 //   { type: "open", target: <absolute path, ~/path or http(s) address> }
 // Invalid steps are dropped; an action with no valid step, an invalid name
 // or keyword, or a keyword already taken is dropped. Each drop is reported in
-// `errors`, so the service can log it.
+// `errors`, so the service can log it (an action without steps, still being
+// made, is left out quietly).
 
 const MAX_ACTIONS = 50;
 const MAX_STEPS = 12;
@@ -160,8 +161,11 @@ function normalize(list) {
             else
                 steps.push(checked.step);
         }
+        // An action being made in the settings has no steps yet: left out
+        // without a word.
         if (steps.length === 0) {
-            errors.push(`action ${label}: no valid step`);
+            if (rawSteps.length > 0)
+                errors.push(`action ${label}: no valid step`);
             continue;
         }
         taken.add(a.keyword);
@@ -244,4 +248,65 @@ function keywordFor(name, taken) {
     while ((taken ?? []).includes(keyword))
         keyword = `${base}-${n++}`;
     return keyword;
+}
+
+// The settings' check of a whole `launcher.actions` list (kind "actions"):
+// { value, error }. Stricter than normalize: nothing is dropped, the list is
+// refused instead. Actions without steps are allowed (still being made).
+function check(list) {
+    if (!Array.isArray(list) || list.length > MAX_ACTIONS)
+        return { value: list, error: "settings.error.type" };
+    const taken = new Set(), out = [];
+    for (const raw of list) {
+        const a = raw !== null && typeof raw === "object" ? raw : null;
+        if (a === null || typeof a.name !== "string" || a.name.trim() === "" || a.name.length > MAX_NAME)
+            return { value: list, error: "settings.error.actionName" };
+        if (typeof a.keyword !== "string" || !KEYWORD.test(a.keyword))
+            return { value: list, error: "settings.error.actionKeyword" };
+        if (taken.has(a.keyword))
+            return { value: list, error: "settings.error.actionKeywordTaken" };
+        taken.add(a.keyword);
+        const steps = Array.isArray(a.steps) ? a.steps : [];
+        if (steps.length > MAX_STEPS)
+            return { value: list, error: "settings.error.tooMany" };
+        const checked = steps.map(checkStep);
+        if (checked.some(c => c.step === null))
+            return { value: list, error: "settings.error.actionStep" };
+        out.push({
+            name: a.name.trim(),
+            keyword: a.keyword,
+            description: text(a.description, MAX_DESCRIPTION),
+            icon: typeof a.icon === "string" && Icons.NAMES.includes(a.icon) ? a.icon : DEFAULT_ICON,
+            confirm: a.confirm !== false,
+            shortcut: a.shortcut === true,
+            steps: checked.map(c => c.step)
+        });
+    }
+    return { value: out, error: "" };
+}
+
+// How a mao-shell action is named: { key, params, paramKeys }. The name is
+// the translation of `key` with `params`, and with each of `paramKeys`
+// translated first (a profile's or palette's own name).
+const LABELS = {
+    "dnd:on": "dndOn", "dnd:off": "dndOff", "wifi:on": "wifiOn", "wifi:off": "wifiOff",
+    "bluetooth:on": "bluetoothOn", "bluetooth:off": "bluetoothOff",
+    "open:dashboard": "dashboard", "open:control": "control", "open:power-menu": "powerMenu",
+    "open:wallpapers": "wallpapers", "open:settings": "settings", "open:launcher": "launcher",
+    "clipboard:pause": "clipboardPause", "clipboard:resume": "clipboardResume", "lock": "lock",
+    "session:suspend": "suspend", "session:logout": "logout", "session:reboot": "reboot", "session:shutdown": "shutdown"
+};
+
+function label(id) {
+    if (Object.prototype.hasOwnProperty.call(LABELS, id))
+        return { key: `launcher.action.${LABELS[id]}`, params: {}, paramKeys: {} };
+    const a = parseAction(id);
+    if (a.kind === "profile")
+        return { key: "launcher.action.profile", params: {}, paramKeys: { name: `settings.option.appearance.profile.${a.target}` } };
+    if (a.kind === "palette")
+        return { key: "launcher.action.palette", params: {}, paramKeys: { name: `settings.palettes.variant.${a.target}` } };
+    const device = { sink: "sink", source: "source", "bt-connect": "btConnect", "bt-disconnect": "btDisconnect" }[a.kind];
+    if (device !== undefined)
+        return { key: `launcher.action.${device}`, params: { device: a.target }, paramKeys: {} };
+    return { key: "", params: { id: id }, paramKeys: {} };
 }

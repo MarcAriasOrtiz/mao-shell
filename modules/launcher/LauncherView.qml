@@ -119,6 +119,11 @@ FocusScope {
         keywords: TranslationService.tr(`launcher.action.${a.key}.keywords`),
         description: TranslationService.tr("launcher.action")
     })), field.text, 4)
+    // The user's own actions (P5-019): first, the exact keyword before the rest.
+    readonly property var customActions: root.mode !== "apps" ? [] : ActionService.search(field.text, 3).map(a => ({
+        kind: "custom", id: `custom:${a.keyword}`, keyword: a.keyword, icon: a.icon, name: a.name,
+        description: a.description !== "" ? a.description : TranslationService.tr("launcher.customAction", { keyword: a.keyword })
+    }))
     readonly property var clips: root.mode !== "clip" ? [] : ClipboardService.filter(root.clipQuery, [TranslationService.tr("launcher.clip.image")]).map(c => ({
         kind: "clip", id: c.id, icon: c.image ? "image" : "clipboard", image: c.image !== null,
         name: c.image ? TranslationService.tr("launcher.clip.imageName", { format: c.image.format.toUpperCase(), width: c.image.width, height: c.image.height })
@@ -139,7 +144,7 @@ FocusScope {
     readonly property var quickApps: root.mode !== "apps" || field.text !== "" ? []
         : Logic.quickApps(ApplicationService.apps, ConfigService.values.favorites?.apps ?? [], ApplicationService.recent, 10)
     readonly property var results: root.mode === "windows" ? root.windowResults : root.mode === "clip" ? root.clips : root.mode === "files" ? root.files : root.mode === "calc" || root.mode === "cmd" ? []
-        : root.apps.slice(0, 3).concat(root.actions, root.settings, root.apps.slice(3))
+        : root.customActions.concat(root.apps.slice(0, 3), root.actions, root.settings, root.apps.slice(3))
     readonly property string emptyText: root.mode === "clip" ? TranslationService.tr(ClipboardService.status === "unavailable" ? "launcher.clip.unavailable"
             : ClipboardService.items.length === 0 ? "launcher.clip.empty" : "launcher.clip.none")
         : root.mode !== "files" ? TranslationService.tr("launcher.empty")
@@ -219,6 +224,13 @@ FocusScope {
                 PanelService.close("launcher");
             else
                 field.error = TranslationService.tr(error);
+            return;
+        }
+        if (app.kind === "custom") {
+            PanelService.close("launcher");
+            const error = ActionService.run(app.keyword);
+            if (error !== "")
+                console.warn(log, `action "${app.keyword}" not run: ${error}`);
             return;
         }
         if (app.kind === "action") {

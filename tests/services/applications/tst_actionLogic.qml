@@ -47,7 +47,7 @@ TestCase {
             null
         ]);
         compare(r.actions.map(a => a.keyword), ["gaming"]);
-        compare(r.errors.length, 8);
+        compare(r.errors.length, 7);
     }
 
     function test_steps() {
@@ -136,5 +136,28 @@ TestCase {
         compare(Logic.keywordFor("Modo juego", ["modo-juego"]), "modo-juego-2");
         compare(Logic.keywordFor("¡¡", []), "action");
         compare(Logic.shortcutName("gaming"), "action-gaming");
+    }
+
+    function test_check() {
+        compare(Logic.check([action({ steps: [] })]).error, "");
+        compare(Logic.check([action({ name: " " })]).error, "settings.error.actionName");
+        compare(Logic.check([action({ keyword: "A" })]).error, "settings.error.actionKeyword");
+        compare(Logic.check([action(), action()]).error, "settings.error.actionKeywordTaken");
+        compare(Logic.check([action({ steps: [{ type: "open", target: "x" }] })]).error, "settings.error.actionStep");
+        compare(Logic.check("x").error, "settings.error.type");
+        const v = Logic.check([action({ name: " A ", confirm: false })]).value[0];
+        compare(v.name, "A");
+        compare(v.confirm, false);
+        compare(v.icon, "sparkles");
+    }
+
+    function test_label() {
+        compare(Logic.label("dnd:on").key, "launcher.action.dndOn");
+        compare(Logic.label("lock").key, "launcher.action.lock");
+        compare(Logic.label("profile:glass").paramKeys.name, "settings.option.appearance.profile.glass");
+        compare(Logic.label("palette:soft").key, "launcher.action.palette");
+        compare(Logic.label("sink:x").params.device, "x");
+        compare(Logic.label("nope").key, "");
+        verify(Logic.ACTIONS.every(id => Logic.label(id).key !== ""));
     }
 }

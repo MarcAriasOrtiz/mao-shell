@@ -4,6 +4,7 @@
 .import "../notifications/notificationLogic.js" as Notifications
 .import "barSettingsLogic.js" as BarSettings
 .import "../hyprland/keyboardLogic.js" as Keyboard
+.import "../applications/actionLogic.js" as Actions
 
 // Settings catalogue of the settings window (COMPONENT_SPECS.md §34.2): its
 // sections, their fields and how each value is checked before ConfigService
@@ -23,10 +24,12 @@
 //   kind "icons":  icon names that keep the base icon (the icon editor);
 //   kind "widgets": the widget list of the bar `edge` (barSettingsLogic.js,
 //                  edited by the widget editor);
-//   kind "palettes": the palette chooser (P5-014); palette.style and
-//                  palette.custom change through PaletteService only;
+//   kind "palettes": the palette chooser (P5-014); palette.style changes
+//                  through PaletteService only;
 //   kind "keyboards": the keyboard layouts mao-shell applies (P5-029),
 //                  [{ layout, variant }] (keyboardLogic.checkLayouts);
+//   kind "actions": the user's launcher actions (P5-019), checked whole by
+//                  actionLogic.check;
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
 //                  (BindService); `path` is not a setting and nothing is saved.
 // Its texts are the translation keys settings.field.<path>.label and
@@ -102,7 +105,8 @@ const SECTIONS = [
         { path: "launcher.textScale", block: "size", kind: "number", min: 70, max: 200, step: 5, unit: "%", slider: true },
         { path: "launcher.iconScale", block: "size", kind: "number", min: 70, max: 250, step: 5, unit: "%", slider: true },
         { path: "launcher.blur", block: "backdrop", kind: "toggle" },
-        { path: "launcher.dim", block: "backdrop", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true }
+        { path: "launcher.dim", block: "backdrop", kind: "number", min: 0, max: 95, step: 5, unit: "%", slider: true },
+        { path: "launcher.actions", block: "actions", kind: "actions" }
     ] },
     { id: "powerMenu", icon: "power", group: "desktop", fields: [
         { path: "powerMenu.size", block: "size", kind: "number", min: 60, max: 220, step: 5, unit: "%", slider: true },
@@ -336,6 +340,8 @@ function validate(path, value, values) {
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);
+    if (f.kind === "actions")
+        return Actions.check(value);
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);
     if (f.kind === "rules") {
