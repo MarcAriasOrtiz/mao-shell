@@ -777,17 +777,21 @@ Local usage statistics (§33).
 
 Scope agreed with the user (2026-12-19): how many times applications are launched, actions are run and panels are opened, seen in Settings with the periods 7 days, 30 days and all. Counts only, no time of use. Kept only on this computer, never sent anywhere; collection can be turned off and the history cleared. The launcher keeps ordering applications by its own counts (`usage.json`, ApplicationService), turned off and cleared with the same switch and button.
 
+Scope extended by the user (2026-12-20): screen time too. The time of the current session (since login, logind's session `Timestamp`) and the time each application was in use, for the current session, 7 days, 30 days and all; the counts get the "session" period as well. An application is in use while its window has the focus and the user is not idle (Quickshell `IdleMonitor`, 5 minutes, respecting idle inhibitors such as a playing video).
+
 Planned (to confirm on screen with the user): a panel is counted when it is opened by a click, a shortcut or IPC, not when hovering a bar only peeks at it; actions are the user's custom actions and the launcher's quick actions.
 
 **Steps:**
 
 1. `services/usage/usageLogic.js` (pure: record a use in a day, totals for a period, keep the last 30 days per day plus running totals for "all", bounded, parse and serialize with a version) and `UsageService.qml`: `record(kind, id)` for `app`, `action` and `panel`, written to `$XDG_STATE_HOME/mao-shell/statistics.json` (few writes, batched), nothing recorded while `usage.enabled` is off, `clear()`; the new directory added to `DESIGN_PATTERNS.md` §20. Callers: ApplicationService.launch, ActionService (custom and quick actions), PanelService.open (not `hover`). IPC `usage status|top <kind> <period>|clear`. Unit tests and a headless integration test.
 2. Settings → Statistics (or a block of an existing section): the switch, the period (7 days, 30 days, all), the most used applications, actions and panels with their counts, and "Clear history" with a confirmation.
-3. Docs (COMPONENT_SPECS §33, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
+3. Screen time: usageLogic `addTime` (seconds per application per day, in the session and in the totals), the session bucket keyed by logind's session timestamp (reset by a new session), periods "session", "7", "30", "all"; UsageService follows the focused window and IdleMonitor (each stretch capped so a suspend is not counted), writes at most every few minutes for time alone; Settings → Statistics shows the session's length and active time and the applications by time. Unit and integration tests.
+4. Docs (COMPONENT_SPECS §33, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
 
 **Acceptance criteria:**
 
 - [ ] Applications, actions and panels counted locally; periods 7 days, 30 days and all shown in Settings.
+- [ ] Screen time: the current session's length and the time per application for the session, 7 days, 30 days and all; idle time not counted.
 - [ ] Collection can be turned off (nothing recorded while off) and the history cleared, the launcher's counts included.
 
 **Validation:**

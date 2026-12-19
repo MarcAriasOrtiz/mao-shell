@@ -3,24 +3,39 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
+import qs.core
 import qs.services.config
 import "usageLogic.js" as Logic
 
 // Usage statistics (COMPONENT_SPECS.md §33, P5-020): how many times each
-// application was launched, each action run and each panel opened, kept only
-// on this computer in $XDG_STATE_HOME/mao-shell/statistics.json
-// (usageLogic.js). Nothing is ever sent anywhere.
+// application was launched, each action run and each panel opened, and how
+// long each application was in use, kept only on this computer in
+// $XDG_STATE_HOME/mao-shell/statistics.json (usageLogic.js). Nothing is ever
+// sent anywhere.
+//
+// Screen time: an application is in use while its window has the focus
+// (ToplevelManager.activeToplevel) and the user is not idle (IdleMonitor,
+// IDLE_SECONDS, idle inhibitors respected, so a playing video counts). The
+// time is added when the focus or idleness changes and every minute, each
+// stretch capped (usageLogic.MAX_STRETCH) so a suspend is not counted. The
+// session is logind's (its Timestamp, read once with busctl); without logind,
+// the shell's own start.
 //
 //   - record(kind, id): one use, kind "app", "action" or "panel"; nothing is
 //     recorded while `usage.enabled` is off. Called by ApplicationService,
 //     ActionService and PanelService (this service imports none of them).
-//   - top(kind, period, max): [{ id, count }] for "7", "30" or "all".
+//   - top(kind, period, max): [{ id, count }] for "session", "7", "30" or
+//     "all"; kind "time" gives seconds. sum(kind, period) adds them up.
+//   - sessionStart: when the session began (ms), 0 while unknown.
 //   - clear(): forgets everything and emits cleared(), so ApplicationService
 //     forgets the launcher's own counts too.
 //
-// Writes are batched (a few seconds after the last use, and when the shell
-// stops). IPC: `qs ipc call usage status`, `top <kind> <period>`, `clear`.
+// Writes are batched: a few seconds after a count, a few minutes after time
+// alone, and when the shell stops. IPC: `qs ipc call usage status`,
+// `top <kind> <period>`, `clear`; with MAO_SHELL_TEST_USAGE=1, `testFocus
+// <appId>` stands in for the focused window ("" for none).
 Singleton {
     id: root
 
@@ -29,6 +44,12 @@ Singleton {
     readonly property string status: d.read ? "ready" : "initializing"
     // Changes on every record and clear, for bindings that show the counts.
     readonly property int revision: d.revision
+    readonly property real sessionStart: d.data.session.start
+    readonly property int idleSeconds: 300
+    // The application in use now, "" when none (no focus, idle, or off).
+    readonly property string inUse: root.enabled && d.read && !idle.isIdle ? (d.testApp ?? (ToplevelManager.activeToplevel?.appId ?? "")) : ""
+
+    onInUseChanged: d.flushTime()
 
     signal cleared()
 
@@ -40,6 +61,7 @@ Singleton {
             return;
         d.data = next;
         d.revision++;
+        saveTimer.interval = 5000;
         saveTimer.restart();
     }
 
@@ -47,8 +69,13 @@ Singleton {
         return Logic.top(d.data, kind, period, Logic.dayKey(new Date()), max);
     }
 
+    function sum(kind: string, period: string): int {
+        return Logic.sum(d.data, kind, period, Logic.dayKey(new Date()));
+    }
+
     function clear() {
-        d.data = Logic.empty();
+        const session = d.data.session;
+        d.data = Logic.startSession(Logic.empty(), session.key, session.start);
         d.revision++;
         saveTimer.stop();
         d.save();
@@ -62,20 +89,93 @@ Singleton {
         property var data: Logic.empty()
         property bool read: false
         property int revision: 0
+        property var testApp: null
+        // The application whose time is running, and since when (ms).
+        property string timing: ""
+        property real since: 0
+        // The session to start once the file is read: { key, start }.
+        property var session: null
 
         function save() {
             file.setText(Logic.serialize(d.data));
         }
+
+        // Adds the time of the stretch that ends now, and starts the next.
+        function flushTime() {
+            const now = Date.now();
+            const seconds = Math.round((now - d.since) / 1000);
+            if (d.timing !== "" && seconds >= 1) {
+                const next = Logic.addTime(d.data, d.timing, Math.min(seconds, Logic.MAX_STRETCH), Logic.dayKey(new Date()));
+                if (next !== d.data) {
+                    d.data = next;
+                    d.revision++;
+                    if (!saveTimer.running)
+                        saveTimer.start();
+                }
+            }
+            d.timing = root.inUse;
+            d.since = now;
+        }
+
+        function startSession() {
+            if (d.session === null || !d.read)
+                return;
+            d.data = Logic.startSession(d.data, d.session.key, d.session.start);
+            d.revision++;
+        }
     }
 
+    IdleMonitor {
+        id: idle
+
+        enabled: (Quickshell.env("WAYLAND_DISPLAY") || "") !== ""
+        timeout: root.idleSeconds
+        respectInhibitors: true
+    }
+
+    // The time of a long stretch is added every minute.
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.inUse !== ""
+        onTriggered: d.flushTime()
+    }
+
+    // When the session began: logind's session Timestamp (microseconds).
+    CommandRunner {
+        id: sessionRunner
+
+        label: "session start"
+        timeoutMs: 5000
+        command: ["busctl", "--system", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session", "Timestamp"]
+        onFinished: result => {
+            const m = result.outcome === "ok" ? /^t (\d{1,20})\s*$/.exec(result.stdout) : null;
+            if (m !== null) {
+                d.session = { key: m[1], start: Math.floor(Number(m[1]) / 1000) };
+            } else {
+                console.info(log, "no logind session start; the session is the shell's own");
+                d.session = { key: `shell-${Date.now()}`, start: Date.now() };
+            }
+            d.startSession();
+        }
+    }
+
+    Component.onCompleted: sessionRunner.run()
+
+    // Counts are written a few seconds after the last one; time alone, a few
+    // minutes after it started running (record() restarts it shorter).
     Timer {
         id: saveTimer
 
-        interval: 5000
-        onTriggered: d.save()
+        interval: 180000
+        onTriggered: {
+            saveTimer.interval = 180000;
+            d.save();
+        }
     }
 
     Component.onDestruction: {
+        d.flushTime();
         if (saveTimer.running)
             d.save();
     }
@@ -95,11 +195,13 @@ Singleton {
             d.data = parsed.data;
             d.read = true;
             d.revision++;
+            d.startSession();
         }
         onLoadFailed: err => {
             if (err !== FileViewError.FileNotFound)
                 console.warn(log, `cannot read ${root.path}: ${FileViewError.toString(err)}`);
             d.read = true;
+            d.startSession();
         }
         onSaveFailed: err => console.warn(log, `cannot write ${root.path}: ${FileViewError.toString(err)}`)
     }
@@ -108,7 +210,8 @@ Singleton {
         target: "usage"
 
         function status(): string {
-            return JSON.stringify({ enabled: root.enabled, status: root.status, days: Object.keys(d.data.days).length });
+            return JSON.stringify({ enabled: root.enabled, status: root.status, days: Object.keys(d.data.days).length,
+                session: d.data.session.key !== "", sessionStart: root.sessionStart, inUse: root.inUse });
         }
 
         function top(kind: string, period: string): string {
@@ -120,10 +223,18 @@ Singleton {
             return "ok";
         }
 
-        // Writes now (tests).
+        // Adds the running time and writes now (tests).
         function flush(): string {
+            d.flushTime();
             saveTimer.stop();
             d.save();
+            return "ok";
+        }
+
+        function testFocus(appId: string): string {
+            if ((Quickshell.env("MAO_SHELL_TEST_USAGE") || "") !== "1")
+                return "refused";
+            d.testApp = appId;
             return "ok";
         }
     }

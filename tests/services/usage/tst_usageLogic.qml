@@ -81,7 +81,50 @@ TestCase {
             total: { app: { good: 2, "": 3 }, action: "x" } }), "2026-12-19");
         verify(dirty.ok);
         compare(Object.keys(dirty.data.days), ["2026-12-19"]);
-        compare(dirty.data.days["2026-12-19"], { app: { good: 2 }, action: {}, panel: {} });
-        compare(dirty.data.total, { app: { good: 2 }, action: {}, panel: {} });
+        compare(dirty.data.days["2026-12-19"], { app: { good: 2 }, action: {}, panel: {}, time: {} });
+        compare(dirty.data.total, { app: { good: 2 }, action: {}, panel: {}, time: {} });
+        compare(dirty.data.session, { key: "", start: 0, bucket: { app: {}, action: {}, panel: {}, time: {} } });
+        const s = Logic.parse(JSON.stringify({ version: 1, days: {}, total: {}, session: { key: "k1", start: 5, bucket: { time: { code: 60, bad: "x" } } } }), "2026-12-19");
+        compare(s.data.session, { key: "k1", start: 5, bucket: { app: {}, action: {}, panel: {}, time: { code: 60 } } });
+    }
+
+    // Screen time (user request 2026-12-20).
+    function test_time() {
+        let d = Logic.addTime(Logic.empty(), "code", 60, "2026-12-19");
+        d = Logic.addTime(d, "code", 30, "2026-12-19");
+        d = Logic.addTime(d, "brave-browser", 120, "2026-12-18");
+        compare(d.total.time, { code: 90, "brave-browser": 120 });
+        compare(Logic.top(d, "time", "7", "2026-12-19", 5), [{ id: "brave-browser", count: 120 }, { id: "code", count: 90 }]);
+        compare(Logic.sum(d, "time", "all", "2026-12-19"), 210);
+        // Stretches that are not whole seconds, too long or for no application change nothing.
+        compare(Logic.addTime(d, "code", Logic.MAX_STRETCH + 1, "2026-12-19"), d);
+        compare(Logic.addTime(d, "code", 0, "2026-12-19"), d);
+        compare(Logic.addTime(d, "code", 1.5, "2026-12-19"), d);
+        compare(Logic.addTime(d, "", 10, "2026-12-19"), d);
+    }
+
+    function test_session() {
+        let d = Logic.addTime(Logic.empty(), "code", 60, "2026-12-19");
+        // Before a session is known, nothing goes to it.
+        compare(Logic.top(d, "time", "session", "2026-12-19", 5), []);
+        d = Logic.startSession(d, "1797715799715622", 1797715799715);
+        compare(d.session.start, 1797715799715);
+        d = Logic.addTime(d, "code", 30, "2026-12-19");
+        d = Logic.record(d, "app", "code", "2026-12-19");
+        compare(Logic.top(d, "time", "session", "2026-12-19", 5), [{ id: "code", count: 30 }]);
+        compare(Logic.top(d, "app", "session", "2026-12-19", 5), [{ id: "code", count: 1 }]);
+        // The same session keeps its counts; a new one starts empty.
+        compare(Logic.startSession(d, "1797715799715622", 1), d);
+        const next = Logic.startSession(d, "1797800000000000", 1797800000000);
+        compare(Logic.top(next, "time", "session", "2026-12-19", 5), []);
+        compare(next.total.time.code, 90);
+        compare(Logic.startSession(d, "", 1), d);
+    }
+
+    function test_duration() {
+        compare(Logic.duration(0), { hours: 0, minutes: 0 });
+        compare(Logic.duration(59), { hours: 0, minutes: 0 });
+        compare(Logic.duration(3600 * 2 + 5 * 60 + 30), { hours: 2, minutes: 5 });
+        compare(Logic.duration("x"), { hours: 0, minutes: 0 });
     }
 }

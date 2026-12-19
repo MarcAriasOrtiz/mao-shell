@@ -9,30 +9,51 @@ import qs.services.theme
 import qs.services.usage
 import "../../core/widgetRegistry.js" as Registry
 import "../../services/applications/actionLogic.js" as Actions
+import "../../services/usage/usageLogic.js" as Usage
 
 // The usage statistics in Settings (P5-020, COMPONENT_SPECS.md §33, settings
-// field kind "statistics"): the period (7 days, 30 days, all) and the most
-// used applications, actions and panels with their counts, each with a bar
-// as long as its share of the first. "Clear history" asks once more in place
+// field kind "statistics"): the period (this session, 7 days, 30 days, all),
+// the screen time (the session's length and the time in use, then each
+// application's time) and the most used applications, actions and panels
+// with their counts, each with a bar as long as its share of the first. "Clear history" asks once more in place
 // before UsageService.clear() (which also clears the launcher's counts).
 // Read only otherwise; collection is turned off by the usage.enabled switch.
 Column {
     id: root
 
-    property string period: "7"
+    property string period: "session"
     property bool confirming: false
     readonly property int maxRows: 8
+    // Now, every minute while shown, for the session's length.
+    property real now: Date.now()
     // UsageService.revision makes these follow new counts.
-    readonly property var sections: UsageService.revision >= 0 ? ["app", "action", "panel"].map(kind => ({
+    readonly property int usedSeconds: UsageService.revision >= 0 ? UsageService.sum("time", root.period) : 0
+    readonly property var sections: UsageService.revision >= 0 ? ["time", "app", "action", "panel"].map(kind => ({
             kind: kind,
             rows: UsageService.top(kind, root.period, root.maxRows)
         })) : []
 
     spacing: ThemeService.spacingLg
 
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.visible
+        triggeredOnStart: true
+        onTriggered: root.now = Date.now()
+    }
+
+    // "2 h 5 min", "12 min" or "less than a minute".
+    function durationText(seconds: real): string {
+        const d = Usage.duration(seconds);
+        if (d.hours > 0)
+            return TranslationService.tr("settings.usage.hoursMinutes", { hours: d.hours, minutes: d.minutes });
+        return d.minutes > 0 ? TranslationService.tr("settings.usage.minutes", { minutes: d.minutes }) : TranslationService.tr("settings.usage.underMinute");
+    }
+
     // A row's name in the user's language.
     function nameOf(kind: string, id: string): string {
-        if (kind === "app")
+        if (kind === "app" || kind === "time")
             return ApplicationService.applicationName(id) || id;
         if (kind === "action") {
             if (id.startsWith("custom:"))
@@ -52,7 +73,7 @@ Column {
 
     SegmentedChoice {
         label: TranslationService.tr("settings.usage.period")
-        options: ["7", "30", "all"].map(p => ({ value: p, text: TranslationService.tr(`settings.usage.period.${p}`) }))
+        options: ["session", "7", "30", "all"].map(p => ({ value: p, text: TranslationService.tr(`settings.usage.period.${p}`) }))
         selected: root.period
         onChosen: value => root.period = value
     }
@@ -64,6 +85,18 @@ Column {
         size: "sm"
         tone: "muted"
         text: TranslationService.tr("settings.usage.off")
+    }
+
+    // The screen time of the period: the session's length (session only)
+    // and the time in use.
+    TextLabel {
+        width: parent.width
+        wrapMode: Text.Wrap
+        size: "lg"
+        font.weight: Font.DemiBold
+        text: root.period === "session" && UsageService.sessionStart > 0
+            ? TranslationService.tr("settings.usage.sessionLine", { length: root.durationText((root.now - UsageService.sessionStart) / 1000), used: root.durationText(root.usedSeconds) })
+            : TranslationService.tr("settings.usage.usedLine", { used: root.durationText(root.usedSeconds) })
     }
 
     Repeater {
@@ -130,7 +163,8 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         mono: true
                         font.weight: Font.DemiBold
-                        text: TranslationService.tr("settings.usage.times", { count: row.modelData.count })
+                        text: section.modelData.kind === "time" ? root.durationText(row.modelData.count)
+                            : TranslationService.tr("settings.usage.times", { count: row.modelData.count })
                     }
                 }
             }
