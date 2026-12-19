@@ -658,7 +658,7 @@ Blur and transparency per application through Hyprland rules (§8.5).
 
 ## P5-017 — Lock Screen
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P5-004
 
@@ -678,14 +678,20 @@ Inspection (2026-12-18): Quickshell 0.3.2 has `WlSessionLock`/`WlSessionLockSurf
 
 **Acceptance criteria:**
 
-- [ ] Locks every monitor; unlocks only after PAM success; a crash leaves the session locked (compositor behaviour verified).
-- [ ] Password never logged or kept; failed attempts shown; lock quick action and shortcut.
+- [x] Locks every monitor; unlocks only after PAM success; a crash leaves the session locked (compositor behaviour verified).
+- [x] Password never logged or kept; failed attempts shown; lock quick action and shortcut.
 
 **Validation:**
 
 - Nested run only (never the real session without authorization); PAM tested with a test service; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Commits `cc6527d`, `1e9ae8a`, `31668f6` (steps 1-3), `fe5b722`, `44b1ab9`, `7110844`, `40cb2dd`, `9308032`, `18899c4`, `8e26726`, `1b891a2` (fixes and the transitions the user asked for). The PAM file of mao-shell's own (`config/pam/`) was dropped: with a custom `configDirectory` PAM looks for `include login` inside that directory and refuses (PAM_PERM_DENIED); the system service `login` in `/etc/pam.d` is used instead.
+- Unit and integration: `tests/integration/lock-service.sh` (pam_deny refuses and counts, pam_permit unlocks, no password in the log, no unlock or password through IPC); full `scripts/check.sh` 85 passed.
+- Nested (2026-12-18/19): a second virtual output (`LOCKTEST`) is locked as well; the user unlocked with their real password through the system PAM stack after wrong attempts were shown; `kill -9` of the shell while locked leaves Hyprland's "lockscreen app died" screen (session still locked); a reload while locked shows the same notice (limitation, §30.3). Lock and unlock transitions recorded frame by frame with grim on the virtual output (no flat frame, no desktop flash, continuous brightness).
+- User check: "vale la podemos dar por valida" (2026-12-19), after the entry from the power menu and the unlock were tuned at their request.
+- Not done: nothing binds `mao-shell:lock` or hypridle (hyprlock stays the user's locker until they choose); the wallpaper blur is fixed, not configurable; `misc:allow_session_lock_restore` and a `noanim` layer rule for `mao-shell-curtain` are not applied (Hyprland configuration).
 
 ## P5-018 — Activity Profiles and Automations
 

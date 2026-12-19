@@ -1982,6 +1982,12 @@ Minimalist appearance:
 
 No advanced layout customization in the initial version.
 
+Implemented (P5-017, `modules/lock/`, `services/session/LockService.qml`):
+
+- Every monitor is locked, each with the blurred, darkened background, the clock, the date, the weather, the battery when there is one, the password field (focused; Enter tries it, Escape clears it), the failures and PAM's own messages, and the keyboard layout when there are several. The blur is fixed (not yet configurable).
+- Ways to lock: the power menu (first action), the dashboard's lock quick action, the global shortcut `mao-shell:lock` and IPC `lock lock`. Nothing binds the shortcut or hypridle to it: hyprlock remains the user's locker until they choose.
+- Transitions (user requests, 2026-12-18), at the full motion level: each monitor is captured just before locking; the lock starts as that picture and blurs and darkens it slowly (2 s). From the desktop the bars leave first; from the power menu its buttons shrink and fade (300 ms) and the lock carries on from its blurred backdrop. After the right password the clock and field fade, the lock is released over a curtain with the same picture (raised behind the lock as soon as it locks, so it is fully drawn), and the curtain fades away over the desktop (1.5 s) while the bars slide back in. A monitor that cannot be captured within 800 ms starts from the blurred wallpaper. Below the full motion level it locks at once over the blurred wallpaper and unlocks with a short fade.
+
 ## 30.3 Security
 
 The locking mechanism must securely prevent interaction with the desktop.
@@ -1989,6 +1995,8 @@ The locking mechanism must securely prevent interaction with the desktop.
 Reuse the system authentication mechanism.
 
 The shell must never expose the desktop while authentication is pending.
+
+Implemented: PAM uses the system `login` service in `/etc/pam.d` (its includes, and so the user's `faillock`: three failures lock the account for ten minutes). The password is handed only to PAM and cleared at once; it is never logged or kept, and there is no IPC to unlock or to type it. The session is unlocked only on PAM success. If the shell dies while locked, Hyprland keeps the session locked behind its own notice (verified with `kill -9` in a nested session); after a reload while locked, the new lock is refused while the old one still holds, so the same notice shows unless Hyprland's `misc:allow_session_lock_restore` is on (a Hyprland configuration change, not applied).
 
 ## 30.4 SDDM
 
