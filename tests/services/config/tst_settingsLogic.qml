@@ -7,6 +7,25 @@ TestCase {
 
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
+    // An editor's list arrives through a signal's `var` parameter as a
+    // V4Sequence, not an Array (P5-018 bug: every activity edit was refused).
+    property var received: null
+    signal requested(var list)
+    onRequested: list => received = list
+
+    function test_sequenceFromSignal() {
+        requested([{ name: "Trabajo", icon: "terminal", dnd: "off" }]);
+        verify(!Array.isArray(received));
+        const r = Logic.validate("activity.profiles", received, {});
+        compare(r.error, "");
+        verify(Array.isArray(r.value));
+        compare(r.value[0].name, "Trabajo");
+        requested([{ app: "code", profile: "Trabajo", restore: true, enabled: false }]);
+        compare(Logic.validate("activity.rules", received, {}).value, [{ app: "code", profile: "Trabajo", restore: true, enabled: false }]);
+        requested([{ name: "Juego", keyword: "juego", steps: [{ type: "app", id: "steam" }] }]);
+        compare(Logic.validate("launcher.actions", received, {}).error, "");
+    }
+
     function test_catalogue() {
         compare(Logic.sectionIds(), ["language", "appearance", "activity", "accessibility", "animations", "icons", "shortcuts", "system",
             "bars", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",

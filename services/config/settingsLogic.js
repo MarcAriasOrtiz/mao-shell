@@ -271,6 +271,11 @@ function validate(path, value, values) {
     const f = field(path);
     if (f === null)
         return { value: value, error: "settings.error.unknown" };
+    // A list passed through a QML signal's `var` parameter arrives as a
+    // V4Sequence (not an Array, nor are the lists inside it): a JSON copy
+    // gives plain arrays and objects to the checks below.
+    if (value !== null && typeof value === "object" && !Array.isArray(value) && typeof value.length === "number")
+        value = JSON.parse(JSON.stringify(value));
     if (f.kind === "toggle")
         return typeof value === "boolean" ? { value: value, error: "" } : { value: value, error: "settings.error.type" };
     if (f.kind === "choice")

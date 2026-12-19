@@ -331,6 +331,21 @@ Column {
                 onChosen: value => root.update({ action: value })
             }
 
+            // The actions are made in Settings → Launcher → Actions; one can
+            // open several applications.
+            TextLabel {
+                width: parent.width
+                wrapMode: Text.Wrap
+                size: "sm"
+                tone: "muted"
+                text: TranslationService.tr(ActionService.actions.length === 0 ? "settings.activity.noActions" : "settings.activity.actionHint")
+            }
+
+            ActionButton {
+                text: TranslationService.tr("settings.activity.editActions")
+                onClicked: SettingsService.openSection("launcher", "launcher.actions")
+            }
+
             TextLabel {
                 text: TranslationService.tr("settings.actions.icon")
                 font.weight: Font.DemiBold
