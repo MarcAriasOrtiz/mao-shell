@@ -715,7 +715,7 @@ Activity profiles and application-based automations (§28).
 
 ## P5-019 — Custom Launcher Actions
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-004
 
@@ -734,15 +734,20 @@ Scope agreed with the user (2026-12-19): an action has a name, a keyword, a desc
 
 **Acceptance criteria:**
 
-- [ ] Defined in the settings, run without a shell, confirmed when marked dangerous.
-- [ ] Steps run in order through the services; invalid actions or steps are ignored with a log line, never run.
-- [ ] Found in the launcher by name or keyword; optional global shortcut.
+- [x] Defined in the settings, run without a shell, confirmed when marked dangerous.
+- [x] Steps run in order through the services; invalid actions or steps are ignored with a log line, never run.
+- [x] Found in the launcher by name or keyword; optional global shortcut.
 
 **Validation:**
 
 - Unit and headless integration tests; nested check; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Commits `91ddbb0` (step 1: ActionService, actionLogic, the launcher's quick actions run through it, shortcuts through HyprlandService) and `333524d` (steps 2-3: launcher search, Settings editor).
+- Unit: `tst_actionLogic.qml` (normalize, steps, check, labels, search, command lines, keywords); `tst_settingsLogic.qml` updated. Integration: `tests/integration/action-service.sh` (invalid actions logged and never run, steps in order after a failing one, confirmation cancelled and accepted, xdg-open with the target, unknown keyword refused). Full `scripts/check.sh` 87 passed.
+- Nested (2026-12-19): Settings → Launcher → Actions lists the actions; "ga" in the launcher shows the custom action first; running it shows "¿Ejecutar «Modo juego»?"; `hyprctl globalshortcuts` lists `mao-shell:action-gaming`. User check of the editor and runs: "funciona como describes :D".
+- Not done: nothing is bound in Hyprland (the user binds `mao-shell:action-<keyword>`); there is no wait step; a command's output is not shown (it runs detached).
 
 ## P5-020 — Usage Statistics
 

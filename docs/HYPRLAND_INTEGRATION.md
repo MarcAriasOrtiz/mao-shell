@@ -19,6 +19,8 @@ mao-shell registers these global shortcuts with Hyprland under the appid `mao-sh
 | `mao-shell:screenshot-folder` | Open the screenshot folder (P4-022). No bind is proposed yet. |
 | `mao-shell:wallpapers` | Toggle the wallpaper selector on the focused monitor (P4-018). No bind is proposed yet: `SUPER + D` runs the user's own Rofi selector, and `SUPER + W` (§29.3) is to be checked at the production switch. The nested test config uses F4. |
 | `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
+| `mao-shell:lock` | Lock the session with mao-shell's lock screen (P5-017). No bind is proposed: hyprlock stays the user's locker until they choose. |
+| `mao-shell:action-<keyword>` | Run one of the user's launcher actions (P5-019). Registered only for the actions with "Global keyboard shortcut" on (Settings → Launcher → Actions); the user binds them. |
 
 Proposed binds, added to `configs/keybindings.lua`:
 

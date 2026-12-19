@@ -1278,6 +1278,15 @@ Use restricted permissions by default.
 
 Sensitive actions require authorization.
 
+Implemented (P5-019, scope agreed with the user 2026-12-19): actions are made in Settings → Launcher → Actions (`launcher.actions`), up to 50, each with a name, a keyword (lower case, digits and hyphens), an optional description, one of mao-shell's icons, "Ask before running it" (on by default), an optional global shortcut `mao-shell:action-<keyword>` (registered, never bound by mao-shell) and up to 12 steps run in order:
+
+- an installed application;
+- a mao-shell action: Do Not Disturb, Wi-Fi, Bluetooth, an audio output or input, connecting or disconnecting a paired Bluetooth device, a visual profile, a palette, opening the dashboard, Control, power menu, wallpapers, settings or launcher, pausing or resuming the clipboard history, locking, and the session actions (which keep their own confirmation);
+- a command of the user's own: a program and its arguments, run without a shell (no pipes, redirections or variables), detached, from the home folder;
+- opening a file, folder (absolute or `~/` path) or `http(s)://` address with the default application (xdg-open).
+
+The launcher finds them by name, keyword or description, above the other results (the exact keyword first). A failing step is logged and the next ones run; an action or step that is not valid is never run, and one without steps (still being made) is not offered.
+
 ## 19.10 Search Behaviour
 
 The Launcher must prioritize local results and remain fast.
