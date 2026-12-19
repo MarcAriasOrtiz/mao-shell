@@ -64,6 +64,7 @@
   "settings.usage.kind.time": "Time in use",
   "settings.usage.sessionLine": "Session started {length} ago · {used} in use",
   "settings.usage.usedLine": "{used} in use",
+  "usage.restLine": "Break (screen locked): {rest}",
   "usage.hoursMinutes": "{hours} h {minutes} min",
   "usage.minutes": "{minutes} min",
   "usage.underMinute": "less than a minute",

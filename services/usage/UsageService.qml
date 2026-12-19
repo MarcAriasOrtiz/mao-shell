@@ -21,7 +21,9 @@ import "usageLogic.js" as Logic
 // time is added when the focus or idleness changes and every minute, each
 // stretch capped (usageLogic.MAX_STRETCH) so a suspend is not counted. The
 // session is logind's (its Timestamp, read once with busctl); without logind,
-// the shell's own start.
+// the shell's own start. Break time: while `resting` (set by LockService
+// while mao-shell's lock screen is up), the time goes to rest instead of an
+// application, with the same stretches and cap.
 //
 //   - record(kind, id): one use, kind "app", "action" or "panel"; nothing is
 //     recorded while `usage.enabled` is off. Called by ApplicationService,
@@ -47,10 +49,14 @@ Singleton {
     readonly property int revision: d.revision
     readonly property real sessionStart: d.data.session.start
     readonly property int idleSeconds: 300
-    // The application in use now, "" when none (no focus, idle, or off).
-    readonly property string inUse: root.enabled && d.read && !idle.isIdle ? (d.testApp ?? (ToplevelManager.activeToplevel?.appId ?? "")) : ""
+    // The screen is locked: a break (LockService sets it).
+    property bool resting: false
+    // The application in use now, "" when none (no focus, idle, locked, or off).
+    readonly property string inUse: root.enabled && d.read && !root.resting && !idle.isIdle ? (d.testApp ?? (ToplevelManager.activeToplevel?.appId ?? "")) : ""
+    readonly property bool onBreak: root.enabled && d.read && root.resting
 
     onInUseChanged: d.flushTime()
+    onOnBreakChanged: d.flushTime()
 
     signal cleared()
 
@@ -103,8 +109,9 @@ Singleton {
         property bool read: false
         property int revision: 0
         property var testApp: null
-        // The application whose time is running, and since when (ms).
+        // The application whose time is running (or a break), and since when (ms).
         property string timing: ""
+        property bool breakRunning: false
         property real since: 0
         // The session to start once the file is read: { key, start }.
         property var session: null
@@ -117,8 +124,9 @@ Singleton {
         function flushTime() {
             const now = Date.now();
             const seconds = Math.round((now - d.since) / 1000);
-            if (d.timing !== "" && seconds >= 1) {
-                const next = Logic.addTime(d.data, d.timing, Math.min(seconds, Logic.MAX_STRETCH), Logic.dayKey(new Date()));
+            if ((d.timing !== "" || d.breakRunning) && seconds >= 1) {
+                const capped = Math.min(seconds, Logic.MAX_STRETCH), today = Logic.dayKey(new Date());
+                const next = d.breakRunning ? Logic.addRest(d.data, capped, today) : Logic.addTime(d.data, d.timing, capped, today);
                 if (next !== d.data) {
                     d.data = next;
                     d.revision++;
@@ -127,6 +135,7 @@ Singleton {
                 }
             }
             d.timing = root.inUse;
+            d.breakRunning = root.onBreak;
             d.since = now;
         }
 
@@ -150,7 +159,7 @@ Singleton {
     Timer {
         interval: 60000
         repeat: true
-        running: root.inUse !== ""
+        running: root.inUse !== "" || root.onBreak
         onTriggered: d.flushTime()
     }
 
@@ -224,7 +233,7 @@ Singleton {
 
         function status(): string {
             return JSON.stringify({ enabled: root.enabled, status: root.status, days: Object.keys(d.data.days).length,
-                session: d.data.session.key !== "", sessionStart: root.sessionStart, inUse: root.inUse });
+                session: d.data.session.key !== "", sessionStart: root.sessionStart, inUse: root.inUse, onBreak: root.onBreak });
         }
 
         function top(kind: string, period: string): string {
@@ -241,6 +250,13 @@ Singleton {
             d.flushTime();
             saveTimer.stop();
             d.save();
+            return "ok";
+        }
+
+        function testRest(on: bool): string {
+            if ((Quickshell.env("MAO_SHELL_TEST_USAGE") || "") !== "1")
+                return "refused";
+            root.resting = on;
             return "ok";
         }
 

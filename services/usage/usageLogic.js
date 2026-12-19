@@ -2,8 +2,9 @@
 
 // Usage statistics (COMPONENT_SPECS.md §33, P5-020). Pure, so it can be unit
 // tested. How many times each application was launched, each action run and
-// each panel opened, and for how many seconds each application was in use
-// (its window focused, the user not idle): per day for the last DAYS days,
+// each panel opened, for how many seconds each application was in use (its
+// window focused, the user not idle) and the break time (the screen locked,
+// counted as rest.lock): per day for the last DAYS days,
 // for the current session, and running totals for "all".
 //
 // Data: {
@@ -12,13 +13,14 @@
 //   total:   bucket,
 //   session: { key, start, bucket }   (key "" before a session is known)
 // }
-// bucket: { app: { id: n }, action: {...}, panel: {...}, time: { appId: seconds } }
+// bucket: { app: { id: n }, action: {...}, panel: {...}, time: { appId: seconds },
+//           rest: { lock: seconds } }
 // Day keys are local dates. Every function returns new data and never
 // changes what it is given.
 
 const VERSION = 1;
 const COUNTS = ["app", "action", "panel"];
-const KINDS = COUNTS.concat(["time"]);
+const KINDS = COUNTS.concat(["time", "rest"]);
 const PERIODS = ["session", "today", "7", "30", "all"];
 const DAYS = 30;
 const MAX_IDS = 300;
@@ -29,7 +31,7 @@ const MAX_STRETCH = 600;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function emptyBucket() {
-    return { app: {}, action: {}, panel: {}, time: {} };
+    return { app: {}, action: {}, panel: {}, time: {}, rest: {} };
 }
 
 function empty() {
@@ -116,6 +118,14 @@ function addTime(data, appId, seconds, today) {
     if (!validId(appId) || !Number.isInteger(seconds) || seconds < 1 || seconds > MAX_STRETCH || !DAY.test(String(today)))
         return data;
     return add(data, "time", appId, seconds, today);
+}
+
+// `seconds` of break on `today`: the screen was locked (the same limits as
+// addTime).
+function addRest(data, seconds, today) {
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_STRETCH || !DAY.test(String(today)))
+        return data;
+    return add(data, "rest", "lock", seconds, today);
 }
 
 // Starts counting for the session `key` (logind's session timestamp) that

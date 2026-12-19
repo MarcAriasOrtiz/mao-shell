@@ -64,6 +64,7 @@
   "settings.usage.kind.time": "Tiempo de uso",
   "settings.usage.sessionLine": "Sesión iniciada hace {length} · {used} de uso",
   "settings.usage.usedLine": "{used} de uso",
+  "usage.restLine": "Descanso (pantalla bloqueada): {rest}",
   "usage.hoursMinutes": "{hours} h {minutes} min",
   "usage.minutes": "{minutes} min",
   "usage.underMinute": "menos de un minuto",

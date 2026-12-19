@@ -13,8 +13,8 @@ import "../../services/usage/usageLogic.js" as Usage
 
 // The usage statistics in Settings (P5-020, COMPONENT_SPECS.md §33, settings
 // field kind "statistics"): the period (this session, 7 days, 30 days, all),
-// the screen time (the session's length and the time in use, then each
-// application's time) and the most used applications, actions and panels
+// the screen time (the session's length and the time in use, the break time
+// with the screen locked, then each application's time) and the most used applications, actions and panels
 // with their counts, each with a bar as long as its share of the first. "Clear history" asks once more in place
 // before UsageService.clear() (which also clears the launcher's counts).
 // Read only otherwise; collection is turned off by the usage.enabled switch.
@@ -28,6 +28,7 @@ Column {
     property real now: Date.now()
     // UsageService.revision makes these follow new counts.
     readonly property int usedSeconds: UsageService.revision >= 0 ? UsageService.sum("time", root.period) : 0
+    readonly property int restSeconds: UsageService.revision >= 0 ? UsageService.sum("rest", root.period) : 0
     readonly property var sections: UsageService.revision >= 0 ? ["time", "app", "action", "panel"].map(kind => ({
             kind: kind,
             rows: UsageService.top(kind, root.period, root.maxRows)
@@ -93,6 +94,14 @@ Column {
         text: root.period === "session" && UsageService.sessionStart > 0
             ? TranslationService.tr("settings.usage.sessionLine", { length: root.durationText((root.now - UsageService.sessionStart) / 1000), used: root.durationText(root.usedSeconds) })
             : TranslationService.tr("settings.usage.usedLine", { used: root.durationText(root.usedSeconds) })
+    }
+
+    // Break time: the screen locked.
+    TextLabel {
+        width: parent.width
+        wrapMode: Text.Wrap
+        tone: "muted"
+        text: TranslationService.tr("usage.restLine", { rest: root.durationText(root.restSeconds) })
     }
 
     Repeater {

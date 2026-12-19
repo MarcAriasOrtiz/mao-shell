@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Services.Pam
 import QtQuick
 import qs.services.hyprland
+import qs.services.usage
 
 // The lock screen's state and authentication (COMPONENT_SPECS.md §30,
 // P5-017). The lock module (modules/lock) shows one WlSessionLock surface per
@@ -200,6 +201,13 @@ Singleton {
         id: log
         name: "mao.services.lock"
         defaultLogLevel: LoggingCategory.Info
+    }
+
+    // The time locked counts as a break in the usage statistics (P5-020).
+    Binding {
+        target: UsageService
+        property: "resting"
+        value: root.locked
     }
 
     IpcHandler {

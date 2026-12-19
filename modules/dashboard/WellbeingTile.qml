@@ -9,8 +9,9 @@ import qs.services.usage
 import "../bar/widgets" as Bar
 
 // Dashboard tile (P5-020): digital wellbeing. Today's time in use, large;
-// with room, the applications used most today (UsageBars) and, at 2×2, how
-// long ago the session started. 1×1: the time alone; 2×1: the time and two
+// with room, the applications used most today (UsageBars), today's break
+// time (screen locked; 2×2 and 4×1) and, at 2×2, how long ago the session
+// started. 1×1: the time alone; 2×1: the time and two
 // applications; 4×1: the time beside four; 2×2: five and the session.
 // A click opens Settings → Statistics.
 DashboardBlock {
@@ -21,6 +22,7 @@ DashboardBlock {
     readonly property int rowCount: root.cells.width >= 4 ? 4 : root.cells.height >= 2 ? 5 : root.cells.width >= 2 ? 2 : 0
     readonly property var rows: UsageService.revision >= 0 && root.rowCount > 0 ? UsageService.top("time", "today", root.rowCount) : []
     readonly property bool wide: root.cells.width >= 4
+    readonly property int restSeconds: UsageService.revision >= 0 ? UsageService.sum("rest", "today") : 0
 
     icon: "timer"
     title: TranslationService.tr("dashboard.tile.wellbeing")
@@ -67,6 +69,15 @@ DashboardBlock {
             tone: "muted"
             wrapMode: Text.Wrap
             text: TranslationService.tr("wellbeing.session", { length: UsageService.durationText((root.now - UsageService.sessionStart) / 1000, false) })
+        }
+
+        TextLabel {
+            visible: root.cells.height >= 2 || root.wide
+            width: parent.width
+            size: "sm"
+            tone: "muted"
+            wrapMode: Text.Wrap
+            text: TranslationService.tr("usage.restLine", { rest: UsageService.durationText(root.restSeconds, false) })
         }
     }
 

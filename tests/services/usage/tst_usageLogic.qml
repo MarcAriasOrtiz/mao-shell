@@ -81,11 +81,11 @@ TestCase {
             total: { app: { good: 2, "": 3 }, action: "x" } }), "2026-12-19");
         verify(dirty.ok);
         compare(Object.keys(dirty.data.days), ["2026-12-19"]);
-        compare(dirty.data.days["2026-12-19"], { app: { good: 2 }, action: {}, panel: {}, time: {} });
-        compare(dirty.data.total, { app: { good: 2 }, action: {}, panel: {}, time: {} });
-        compare(dirty.data.session, { key: "", start: 0, bucket: { app: {}, action: {}, panel: {}, time: {} } });
+        compare(dirty.data.days["2026-12-19"], { app: { good: 2 }, action: {}, panel: {}, time: {}, rest: {} });
+        compare(dirty.data.total, { app: { good: 2 }, action: {}, panel: {}, time: {}, rest: {} });
+        compare(dirty.data.session, { key: "", start: 0, bucket: { app: {}, action: {}, panel: {}, time: {}, rest: {} } });
         const s = Logic.parse(JSON.stringify({ version: 1, days: {}, total: {}, session: { key: "k1", start: 5, bucket: { time: { code: 60, bad: "x" } } } }), "2026-12-19");
-        compare(s.data.session, { key: "k1", start: 5, bucket: { app: {}, action: {}, panel: {}, time: { code: 60 } } });
+        compare(s.data.session, { key: "k1", start: 5, bucket: { app: {}, action: {}, panel: {}, time: { code: 60 }, rest: {} } });
     }
 
     // Screen time (user request 2026-12-20).
@@ -121,6 +121,19 @@ TestCase {
         compare(Logic.top(next, "time", "session", "2026-12-19", 5), []);
         compare(next.total.time.code, 90);
         compare(Logic.startSession(d, "", 1), d);
+    }
+
+    // Break time: the screen locked (user request 2026-12-20).
+    function test_rest() {
+        let d = Logic.startSession(Logic.empty(), "k", 1);
+        d = Logic.addRest(d, 120, "2026-12-19");
+        d = Logic.addRest(d, 60, "2026-12-19");
+        compare(Logic.sum(d, "rest", "today", "2026-12-19"), 180);
+        compare(Logic.sum(d, "rest", "session", "2026-12-19"), 180);
+        compare(Logic.sum(d, "rest", "all", "2026-12-19"), 180);
+        compare(Logic.sum(d, "time", "all", "2026-12-19"), 0);
+        compare(Logic.addRest(d, Logic.MAX_STRETCH + 1, "2026-12-19"), d);
+        compare(Logic.addRest(d, 0, "2026-12-19"), d);
     }
 
     function test_duration() {

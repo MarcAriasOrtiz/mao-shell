@@ -9,7 +9,7 @@ import qs.services.theme
 import qs.services.usage
 
 // Panel of the digital wellbeing widget (P5-020): today's time in use, how
-// long ago the session started, the applications used most today and a way
+// long ago the session started, today's break time (screen locked), the applications used most today and a way
 // to Settings → Statistics.
 Column {
     id: root
@@ -18,6 +18,7 @@ Column {
     property real now: Date.now()
     readonly property int todaySeconds: UsageService.revision >= 0 ? UsageService.sum("time", "today") : 0
     readonly property var rows: UsageService.revision >= 0 ? UsageService.top("time", "today", 5) : []
+    readonly property int restSeconds: UsageService.revision >= 0 ? UsageService.sum("rest", "today") : 0
 
     width: Math.round(ThemeService.textSize * 22)
     spacing: ThemeService.spacing
@@ -50,6 +51,13 @@ Column {
         size: "sm"
         tone: "muted"
         text: TranslationService.tr("wellbeing.session", { length: UsageService.durationText((root.now - UsageService.sessionStart) / 1000, false) })
+    }
+
+    TextLabel {
+        width: parent.width
+        size: "sm"
+        tone: "muted"
+        text: TranslationService.tr("usage.restLine", { rest: UsageService.durationText(root.restSeconds, false) })
     }
 
     TextLabel {

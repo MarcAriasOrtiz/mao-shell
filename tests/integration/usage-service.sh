@@ -6,6 +6,8 @@
 # - the focused application's time is added (a stand-in focus through the
 #   test hook), for the session (the shell's own without logind) and the
 #   totals, and stops with no focus;
+# - while locked (the test hook stands in for LockService) the time is a
+#   break, not application time;
 # - nothing is counted while usage.enabled is off;
 # - clear empties the statistics and the launcher's own counts (usage.json).
 
@@ -60,6 +62,17 @@ expect "time added" "$(ipc usage top time all | jq -c 'map(.id) == ["code"] and 
 expect "in the session too" "$(ipc usage top time session | jq -c 'map(.id)')" '["code"]'
 expect "app counts also for the session" "$(top app | jq -c 'length')" "1"
 expect "session period of counts" "$(ipc usage top app session | jq -c 'map(.count)')" '[2]'
+
+section "break"
+ipc usage testFocus code >/dev/null
+expect "locked" "$(ipc usage testRest true)" "ok"
+expect "no application in use while locked" "$(ipc usage status | jq -c '[.inUse, .onBreak]')" '["",true]'
+code_before=$(ipc usage top time all | jq '.[0].count')
+sleep 2.2
+expect "unlocked" "$(ipc usage testRest false)" "ok"
+ipc usage testFocus "" >/dev/null
+expect "break time added" "$(ipc usage top rest today | jq -c 'map(.id) == ["lock"] and .[0].count >= 2 and .[0].count <= 4')" "true"
+expect "not as application time" "$(ipc usage top time all | jq '.[0].count')" "$code_before"
 
 section "kept"
 expect "written" "$(ipc usage flush)" "ok"
