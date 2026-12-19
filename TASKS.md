@@ -769,19 +769,30 @@ Scope agreed with the user (2026-12-19): an action has a name, a keyword, a desc
 
 - **Status:** PENDING
 - **Priority:** LOW
-- **Dependencies:** P4-004
+- **Dependencies:** P4-004, P5-019
 
 **Description:**
 
 Local usage statistics (§33).
 
+Scope agreed with the user (2026-12-19): how many times applications are launched, actions are run and panels are opened, seen in Settings with the periods 7 days, 30 days and all. Counts only, no time of use. Kept only on this computer, never sent anywhere; collection can be turned off and the history cleared. The launcher keeps ordering applications by its own counts (`usage.json`, ApplicationService), turned off and cleared with the same switch and button.
+
+Planned (to confirm on screen with the user): a panel is counted when it is opened by a click, a shortcut or IPC, not when hovering a bar only peeks at it; actions are the user's custom actions and the launcher's quick actions.
+
+**Steps:**
+
+1. `services/usage/usageLogic.js` (pure: record a use in a day, totals for a period, keep the last 30 days per day plus running totals for "all", bounded, parse and serialize with a version) and `UsageService.qml`: `record(kind, id)` for `app`, `action` and `panel`, written to `$XDG_STATE_HOME/mao-shell/statistics.json` (few writes, batched), nothing recorded while `usage.enabled` is off, `clear()`; the new directory added to `DESIGN_PATTERNS.md` §20. Callers: ApplicationService.launch, ActionService (custom and quick actions), PanelService.open (not `hover`). IPC `usage status|top <kind> <period>|clear`. Unit tests and a headless integration test.
+2. Settings → Statistics (or a block of an existing section): the switch, the period (7 days, 30 days, all), the most used applications, actions and panels with their counts, and "Clear history" with a confirmation.
+3. Docs (COMPONENT_SPECS §33, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
+
 **Acceptance criteria:**
 
-- [ ] Kept only locally, can be turned off and cleared; scope agreed with the user.
+- [ ] Applications, actions and panels counted locally; periods 7 days, 30 days and all shown in Settings.
+- [ ] Collection can be turned off (nothing recorded while off) and the history cleared, the launcher's counts included.
 
 **Validation:**
 
-- Defined with the scope.
+- Unit and headless integration tests; nested check; user check.
 
 **Evidence:** —
 
