@@ -154,44 +154,14 @@ FocusScope {
         field.text = `c ${result}`;
     }
 
-    // A quick action, through its service. Returns "" or a translation key.
+    // A quick action, through ActionService. Returns "" or a translation key.
     function runAction(id: string): string {
-        const a = Actions.parse(id);
         if (id === "clipboard:open") {
             field.text = "v ";
             return "";
         }
         PanelService.close("launcher");
-        if (a.kind === "clipboard")
-            return a.target === "clear" ? ClipboardService.requestClear() : SettingsService.apply("clipboard.recording", a.target === "resume");
-        if (a.kind === "session")
-            return SessionService.request(a.target) ? "" : "launcher.action.failed";
-        if (a.kind === "dnd") {
-            if (a.target === "on")
-                DoNotDisturbService.turnOn();
-            else
-                DoNotDisturbService.turnOff();
-            return "";
-        }
-        if (a.kind === "bluetooth")
-            return BluetoothService.setEnabled(a.target === "on") ? "" : "launcher.action.failed";
-        if (a.kind === "bt-connect")
-            return BluetoothService.connectDevice(a.target) ? "" : "launcher.action.failed";
-        if (a.kind === "bt-disconnect")
-            return BluetoothService.disconnectDevice(a.target) ? "" : "launcher.action.failed";
-        if (a.kind === "wifi")
-            return NetworkService.setWifiEnabled(a.target === "on");
-        if (a.kind === "sink" || a.kind === "source")
-            return AudioService.setDefault(a.kind, a.target) ? "" : "launcher.action.failed";
-        if (a.target === "settings") {
-            SettingsService.openSection("", "");
-        } else if (a.target === "control") {
-            PanelService.open("dashboard", "", "pinned");
-            PanelService.showView("control");
-        } else if (a.kind === "open") {
-            PanelService.open(a.target, "", "pinned");
-        }
-        return "";
+        return ActionService.runBuiltin(id);
     }
 
     // Up/Down in command mode: the commands run before.

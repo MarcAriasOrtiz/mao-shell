@@ -28,7 +28,8 @@ const SHORTCUTS = [
     { name: "lock", description: "Lock the session with mao-shell's lock screen", action: "lock", panel: "" }
 ];
 
-const ACTIONS = ["togglePanel", "closePanel", "openSettings", "screenshot", "openScreenshots", "lock"];
+// "action": a custom launcher action (P5-019), entry.keyword.
+const ACTIONS = ["togglePanel", "closePanel", "openSettings", "screenshot", "openScreenshots", "lock", "action"];
 
 // "" when the entry is valid, otherwise the reason.
 function validate(entry) {

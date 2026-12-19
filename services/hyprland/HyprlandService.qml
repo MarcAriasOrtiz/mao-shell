@@ -40,8 +40,15 @@ Singleton {
         value: root.focusedScreen
     }
 
+    // The custom launcher actions that want a global shortcut (P5-019), set
+    // by ActionService: [{ keyword, name }]. Pressing one emits
+    // actionShortcut(keyword).
+    property var actionShortcuts: []
+
     // Valid shortcuts; invalid entries are logged and skipped.
-    readonly property var shortcuts: Shortcuts.SHORTCUTS.filter(entry => {
+    readonly property var shortcuts: Shortcuts.SHORTCUTS.concat(root.actionShortcuts.map(a => ({
+        name: `action-${a.keyword}`, description: `Run the action "${a.name}"`, action: "action", panel: "", keyword: a.keyword
+    }))).filter(entry => {
         const error = Shortcuts.validate(entry);
         if (error !== "")
             console.warn(log, error);
@@ -153,6 +160,7 @@ Singleton {
     // The shortcut `mao-shell:lock`; LockService locks (qs.services.session
     // imports this module, not the other way round).
     signal lockRequested()
+    signal actionShortcut(keyword: string)
 
     function run(entry) {
         console.debug(log, `shortcut ${Shortcuts.qualifiedName(entry)} on "${root.focusedScreen}"`);
@@ -168,6 +176,8 @@ Singleton {
             ScreenshotService.openFolder();
         else if (entry.action === "lock")
             root.lockRequested();
+        else if (entry.action === "action")
+            root.actionShortcut(entry.keyword);
     }
 
     QtObject {

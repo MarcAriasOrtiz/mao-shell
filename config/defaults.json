@@ -204,7 +204,8 @@
     "textScale": 115,
     "iconScale": 125,
     "blur": false,
-    "dim": 60
+    "dim": 60,
+    "actions": []
   },
   "powerMenu": {
     "size": 100,

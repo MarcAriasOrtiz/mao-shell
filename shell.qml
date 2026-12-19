@@ -92,6 +92,8 @@ ShellRoot {
     readonly property string keyboardStatus: KeyboardLayoutService.status
     // So `qs ipc call lock` answers even without the lock module (P5-017).
     readonly property bool lockAvailable: LockService.available
+    // Registers the custom actions' shortcuts at start (P5-019).
+    readonly property string actionsStatus: ActionService.status
     readonly property bool editMode: EditModeService.active
     readonly property string layoutError: LayoutService.error
 
