@@ -767,7 +767,7 @@ Scope agreed with the user (2026-12-19): an action has a name, a keyword, a desc
 
 ## P5-020 — Usage Statistics
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** LOW
 - **Dependencies:** P4-004, P5-019
 

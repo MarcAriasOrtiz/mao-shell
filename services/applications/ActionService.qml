@@ -13,6 +13,7 @@ import qs.services.network
 import qs.services.notifications
 import qs.services.panels
 import qs.services.session
+import qs.services.usage
 import qs.services.wallpaper
 import "../../core/commandLogic.js" as Commands
 import "actionLogic.js" as Logic
@@ -24,7 +25,8 @@ import "applicationLogic.js" as AppLogic
 //
 //   - runBuiltin(id): one mao-shell action ("dnd:on", "session:reboot",
 //     "profile:glass", "palette:intense", "lock"...), through its service.
-//     Returns "" or a translation key.
+//     Returns "" or a translation key. runQuick(id) is the same for a quick
+//     action the user chose, counted in UsageService.
 //   - actions: the valid custom actions; invalid ones are logged when the
 //     configuration changes and never run.
 //   - run(keyword): runs a custom action, after a confirmation when it asks
@@ -77,6 +79,16 @@ Singleton {
             return "actions.error.busy";
         d.pending[id] = action.keyword;
         return "";
+    }
+
+    // A quick action chosen by the user (the launcher): counted in the usage
+    // statistics, then run. Steps of custom actions use runBuiltin and are
+    // not counted on their own.
+    function runQuick(id: string): string {
+        const error = root.runBuiltin(id);
+        if (error === "")
+            UsageService.record("action", id);
+        return error;
     }
 
     function runBuiltin(id: string): string {
@@ -142,6 +154,7 @@ Singleton {
 
         function runSteps(action) {
             console.info(log, `running "${action.keyword}", ${action.steps.length} step(s)`);
+            UsageService.record("action", `custom:${action.keyword}`);
             action.steps.forEach((step, i) => {
                 const error = d.runStep(step);
                 if (error !== "")

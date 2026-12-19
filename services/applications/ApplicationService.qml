@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick
 import qs.core
 import qs.services.config
+import qs.services.usage
 import "../../core/commandLogic.js" as Commands
 import "applicationLogic.js" as Logic
 
@@ -28,7 +29,8 @@ import "applicationLogic.js" as Logic
 // terminal found.
 //
 // Usage counts are local, in $XDG_STATE_HOME/mao-shell/usage.json; the setting
-// `usage.enabled` stops collecting them. clearUsage() forgets them.
+// `usage.enabled` stops collecting them. clearUsage() forgets them, and so
+// does UsageService.clear(). Each launch is also counted in UsageService.
 //
 // IPC: `qs ipc call applications search <query>` (JSON ids), `launch <id>`,
 // `clearUsage`, `status`.
@@ -101,6 +103,7 @@ Singleton {
             d.usage = Logic.recordUse(d.usage, id, Date.now());
             d.save();
         }
+        UsageService.record("app", id.replace(/\.desktop$/, ""));
         return "";
     }
 
@@ -121,6 +124,15 @@ Singleton {
     function clearUsage() {
         d.usage = ({});
         d.save();
+    }
+
+    // Clearing the usage statistics clears the launcher's counts too.
+    Connections {
+        target: UsageService
+
+        function onCleared() {
+            root.clearUsage();
+        }
     }
 
     QtObject {

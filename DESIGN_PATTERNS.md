@@ -1148,6 +1148,7 @@ mao-shell/
 │   ├── tray/
 │   ├── session/
 │   ├── activity/
+│   ├── usage/
 │   ├── system/
 │   └── assistant/
 ├── config/

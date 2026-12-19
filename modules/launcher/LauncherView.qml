@@ -169,7 +169,7 @@ FocusScope {
             return "";
         }
         PanelService.close("launcher");
-        return ActionService.runBuiltin(id);
+        return ActionService.runQuick(id);
     }
 
     // Up/Down in command mode: the commands run before.

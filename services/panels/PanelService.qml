@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.services.usage
 import "panelLogic.js" as Logic
 
 // Shared panel state (DESIGN_PATTERNS.md §20): which panel is open, on which
@@ -240,6 +241,10 @@ Singleton {
             // Before the change, so the dialog is not shown again elsewhere.
             if (!Logic.samePanel(next, d.state) && d.dialog !== null)
                 root.answer(d.dialog.id, false);
+            // A panel opened on purpose (pinned), not one a hover peeks at,
+            // counts in the usage statistics (P5-020).
+            if (next.mode === "pinned" && next.name !== "" && !(d.state.name === next.name && d.state.mode === "pinned"))
+                UsageService.record("panel", next.name);
             d.state = next;
             const extra = [next.view].concat(next.subpanels).filter(n => n !== "").join(", ");
             console.debug(log, `${reason}: ${next.name === "" ? "closed" : `${next.name} on "${next.screen}" (${next.mode})`}${extra === "" ? "" : ` [${extra}]`}`);

@@ -33,6 +33,7 @@ import qs.services.theme
 import qs.services.timer
 import qs.services.tray
 import qs.services.updates
+import qs.services.usage
 import qs.services.wallpaper
 import qs.services.weather
 import "core/moduleRegistry.js" as Registry
@@ -97,6 +98,7 @@ ShellRoot {
     readonly property string actionsStatus: ActionService.status
     // Follows the activity rules from the start (P5-018).
     readonly property string activityStatus: ActivityService.status
+    readonly property string usageStatus: UsageService.status
     readonly property bool editMode: EditModeService.active
     readonly property string layoutError: LayoutService.error
 
