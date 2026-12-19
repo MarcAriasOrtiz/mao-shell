@@ -89,6 +89,8 @@ const TILE_TYPES = {
     profile: [[2, 1], [4, 1], [2, 2]],
     scale: [[2, 2], [4, 1]],
     accessibility: [[2, 1], [1, 1], [2, 2]],
+    // Activity profiles (P5-018).
+    activity: [[2, 1], [4, 1], [2, 2]],
     // Control tiles (P5-026).
     toggles: [[4, 1], [2, 2], [2, 1]],
     wifi: [[1, 1], [2, 1]],
@@ -532,6 +534,18 @@ function addTile(tiles, type) {
         return list;
     list.push(Object.assign({ type: type }, sizesOf(type)[0]));
     return list;
+}
+
+// The activity tile's choices (P5-018): "None" ("") first, then the
+// profiles' names in their order, at most `max` in all; the active one is
+// always among them, in place of the last that would fit.
+function activityChoices(names, active, max) {
+    const all = [""].concat((names ?? []).filter(n => typeof n === "string" && n !== ""));
+    const room = Math.max(1, max);
+    const out = all.slice(0, room);
+    if (active !== "" && all.includes(active) && !out.includes(active))
+        out[room - 1] = active;
+    return out;
 }
 
 // ---- Panel geometry (P5-024 step 2) ------------------------------------------

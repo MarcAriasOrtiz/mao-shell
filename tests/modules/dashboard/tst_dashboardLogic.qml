@@ -106,7 +106,7 @@ TestCase {
         compare(Logic.resizeTile(t, 0, 3, 2)[0], { type: "clock", w: 2, h: 2 });
         compare(Logic.resizeTile(t, 2, 1, 7)[2], { type: "files", w: 2, h: 2 });
         compare(Logic.removeTile(t, 1).map(x => x.type), ["clock", "files"]);
-        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio", "media", "bluetooth", "notifications", "timer", "updates", "clipboard", "favorites", "window", "launcher", "dnd", "keepAwake", "keyboard", "screenshot", "power", "tray", "palettes", "profile", "scale", "accessibility",
+        compare(Logic.missingTypes(t), ["calendar", "performance", "network", "devices", "actions", "workspaces", "audio", "media", "bluetooth", "notifications", "timer", "updates", "clipboard", "favorites", "window", "launcher", "dnd", "keepAwake", "keyboard", "screenshot", "power", "tray", "palettes", "profile", "scale", "accessibility", "activity",
             "toggles", "wifi", "bluetoothPower", "micMute", "gameMode", "brightness", "battery", "settings", "settingsApps"]);
         compare(Logic.addTile(t, "calendar")[3], { type: "calendar", w: 2, h: 2 });
         compare(Logic.addTile(t, "clock").length, 3);
@@ -257,5 +257,14 @@ TestCase {
             many = Logic.addPage(many, "", "").pages;
         compare(many.length, 12);
         compare(Logic.addPage(many, "", "").id, "");
+    }
+
+    function test_activityChoices() {
+        compare(Logic.activityChoices([], "", 4), [""]);
+        compare(Logic.activityChoices(["A", "B", "", 3], "", 4), ["", "A", "B"]);
+        compare(Logic.activityChoices(["A", "B", "C", "D", "E"], "", 4), ["", "A", "B", "C"]);
+        compare(Logic.activityChoices(["A", "B", "C", "D", "E"], "E", 4), ["", "A", "B", "E"]);
+        compare(Logic.activityChoices(["A", "B"], "Z", 4), ["", "A", "B"]);
+        compare(Logic.activityChoices(null, "", 0), [""]);
     }
 }

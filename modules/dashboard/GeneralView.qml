@@ -228,6 +228,7 @@ Flickable {
         profile: profileTile,
         scale: scaleTile,
         accessibility: accessibilityTile,
+        activity: activityTile,
         toggles: togglesTile,
         wifi: wifiTile,
         bluetoothPower: bluetoothPowerTile,
@@ -887,6 +888,12 @@ Flickable {
         id: dndTile
 
         DoNotDisturbTile {}
+    }
+
+    Component {
+        id: activityTile
+
+        ActivityTile {}
     }
 
     Component {

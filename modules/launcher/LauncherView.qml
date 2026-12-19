@@ -8,6 +8,7 @@ import qs.components.layouts
 import qs.components.motion
 import qs.components.panels
 import qs.components.text
+import qs.services.activity
 import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
@@ -40,7 +41,8 @@ import "launcherActions.js" as Actions
 //
 // Quick actions and shell features (§19.6, §19.8; launcherActions.js) are
 // searched with the applications and settings: session actions, Do Not
-// Disturb, Bluetooth, Wi-Fi, audio devices, paired devices and the panels.
+// Disturb, Bluetooth, Wi-Fi, audio devices, paired devices, activity
+// profiles (P5-018) and the panels.
 // Each runs through its service; log out, reboot and shutdown ask for
 // confirmation in SessionService. No web results.
 //
@@ -112,7 +114,8 @@ FocusScope {
         wifi: { present: NetworkService.wifi !== null, enabled: NetworkService.wifi?.enabled ?? false },
         sinks: AudioService.sinks,
         sources: AudioService.sources,
-        clipboard: { available: ClipboardService.available, recorder: ClipboardService.recorder }
+        clipboard: { available: ClipboardService.available, recorder: ClipboardService.recorder },
+        activity: { profiles: ActivityService.profiles, active: ActivityService.active }
     }).map(a => ({
         kind: "action", id: a.id, icon: a.icon,
         name: TranslationService.tr(`launcher.action.${a.key}`, a.params),
