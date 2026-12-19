@@ -462,7 +462,7 @@ The roadmap must be used together with:
 
 Features from `COMPONENT_SPECS.md` that are not yet assigned to a phase. Each item is assigned to a phase when that phase is planned.
 
-- Global shortcut manager: editing shortcuts (Phase 4 only lists them).
+- Global shortcut manager: editing shortcuts (Phase 4 only lists them). User decision 2026-12-19: planned once mao-shell runs in the user's real session, as a file of mao-shell's own included by their Hyprland configuration only with authorization.
 - First-run setup assistant.
 - rEFInd and SDDM background editing from the settings (needs root; requested 2026-12-02).
 - Several bar panels open at once, for example audio and media pinned together (suggested by the user 2026-12-02, to decide after daily use; today only one panel is open at a time).

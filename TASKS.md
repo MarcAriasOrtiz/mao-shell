@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -1065,11 +1065,41 @@ User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, Eng
 - Steps 2-4 (2026-12-18, ffd4c22): `keyboard.layouts` (default []); KeyboardLayoutService applies the valid, known ones (first four) with `hyprctl eval` (`keyword` fallback), keeps Hyprland's own values once per instance in `$XDG_RUNTIME_DIR/mao-shell/keyboard-<instance>.json` (0600) and puts them back for an empty list, keeps the active layout when still chosen; loaded at start by shell.qml so the choice applies without the widget. Settings → Keyboard: `KeyboardPicker.qml` (order, remove, search of the 601 layouts and variants, up to four) and `KeyboardDrawing.qml` with `keyboardDrawings.js` (ISO/ANSI, es, us, gb, fr, de, it, pt, latam). Tests: `tst_keyboardLogic` (catalog, search, checks, commands), `tst_keyboardDrawings` (every row 15 widths), `keyboard-layouts.sh` (fake hyprctl). Full `check.sh` 83 passed. Nested: es,us,fr applied to the nested Hyprland, the user's own `kb_layout` still `es`, `input.lua` untouched. Waiting for step 5 docs and the user's check.
 - User request (2026-12-18): the keyboard widget opens a panel with one button per layout (`KeyboardCard.qml`, `KeyboardLayoutService.select(n)`, IPC `keyboard select`), right click pins it; the dashboard tile's chips switch too (5cb7beb, 9c59741). `keyboard-layouts.sh` section "select". User check in the nested session (2026-12-18: "perfecto todo bien"). Step 5: COMPONENT_SPECS §9.3 additional widgets, DESIGN_PATTERNS keyboard entry, CHANGELOG. P5-029 COMPLETED.
 
+## P5-030 — Hyprland Look From Settings
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P5-029 (the same way of applying), P5-014
+
+**Description:**
+
+User request (2026-12-19): change from Settings the gaps between windows, the border size and the rounding of Hyprland, and check that the window borders follow the palette chosen in mao-shell. Agreed approach (2026-12-19), the same as the keyboard layouts (P5-029): mao-shell applies them live with `hyprctl eval` at start and on each change, without editing the user's Hyprland files; Hyprland's own values are kept and come back when a setting is left empty (default: empty, mao-shell applies nothing).
+
+Known (read-only inspection, 2026-12-19): the user's `~/.config/hypr/theme/theme.lua` reads `~/.config/hypr/wallust/wallust-hyprland.conf` (their own Wallust `hypr` template) with `io.open`: active border `color3`, inactive `color0`; `gaps_in = 2`, `gaps_out = 4`, `border_size = 1`. mao-shell applies palettes with `wallust cs`, which rewrites that file, so the borders should follow; whether Hyprland picks it up without a reload is not verified. Editing shortcuts is not part of this task (it needs the user's configuration: Unphased Backlog).
+
+**Steps:**
+
+1. Inspection in the nested Hyprland: `getoption` and `hl.config({ general = { gaps_in, gaps_out, border_size }, decoration = { rounding } })` through `hyprctl eval`; whether the borders change after `wallust cs` without a reload, and if not, the least intrusive way to refresh them (to be agreed before touching anything of the user's).
+2. Configuration (`hyprland.gapsIn`, `gapsOut`, `borderSize`, `rounding`, empty = Hyprland's own) and a service that applies them, keeps Hyprland's values once per instance and puts them back; development runs only touch the nested Hyprland. Unit tests and an integration test with a fake hyprctl.
+3. Settings → a Hyprland or Windows section with the values (and "Hyprland's own").
+4. Docs (COMPONENT_SPECS, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
+
+**Acceptance criteria:**
+
+- [ ] Gaps, border size and rounding changed from Settings and applied live, without editing the user's Hyprland files; empty puts Hyprland's own back.
+- [ ] Borders follow the palette chosen in mao-shell (verified), or the limitation and its fix are agreed with the user.
+
+**Validation:**
+
+- Unit and integration tests (fake hyprctl); nested session; user check.
+
+**Evidence:** —
+
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020, P5-022 to P5-029
+- **Dependencies:** P5-001 to P5-020, P5-022 to P5-030
 
 **Description:**
 
