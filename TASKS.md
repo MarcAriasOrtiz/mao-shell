@@ -695,21 +695,31 @@ Inspection (2026-12-18): Quickshell 0.3.2 has `WlSessionLock`/`WlSessionLockSurf
 
 ## P5-018 — Activity Profiles and Automations
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** LOW
-- **Dependencies:** P5-013
+- **Dependencies:** P5-013, P5-019
 
 **Description:**
 
 Activity profiles and application-based automations (§28).
 
+Scope agreed with the user (2026-12-19): an activity profile (Gaming, Work, Study…) is a combination, each part optional ("leave as it is"): a visual profile, a bar layout profile, a palette, Do Not Disturb on or off, and one of the user's launcher actions (P5-019) run when it is switched on. Profiles are created, renamed, duplicated, deleted and switched in Settings; "None" puts back what was there before the first profile was switched on. Automatic switching by rules, each off until the user turns it on: the application that triggers it, the profile, whether to go back to the previous profile when the application closes, and a priority (the list's order). A manual switch while a rule is in charge ends that rule's going back.
+
+**Steps:**
+
+1. `services/session/activityLogic.js` (pure: check profiles and rules, which rule is in charge for the open applications, what to switch to) and `ActivityService.qml`: `switchTo(name)` applies the parts through their services (SettingsService for the visual profile, LayoutService, PaletteService, DoNotDisturbService, ActionService), keeps the state before the first profile to go back to with "None", follows WindowService's open applications for the rules (automatic switches never ask about an unsaved bar layout: the layout part is skipped and logged). Config `activity.{active, profiles, rules}`. IPC `activity list|switch|status`. Unit tests and a headless integration test.
+2. Settings → Activities: the profiles (add, rename, duplicate, delete, switch, each part chosen) and the rules (application, profile, go back, on/off, order).
+3. Ways to switch: launcher quick actions ("Activity: Gaming"), an action step `activity:<name>` for the custom actions, a dashboard tile.
+4. Docs (COMPONENT_SPECS §28.3-28.4, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
+
 **Acceptance criteria:**
 
-- [ ] Scope agreed with the user before implementation; actions only through services.
+- [ ] Profiles created, renamed, duplicated, deleted and switched; parts applied only through their services; "None" goes back.
+- [ ] Rules off by default, each turned on by the user; priority by order; going back on close when asked; a manual switch wins.
 
 **Validation:**
 
-- Defined with the scope.
+- Unit and headless integration tests (fake windows through the service's test hook); nested check; user check.
 
 **Evidence:** —
 
