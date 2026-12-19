@@ -695,7 +695,7 @@ Inspection (2026-12-18): Quickshell 0.3.2 has `WlSessionLock`/`WlSessionLockSurf
 
 ## P5-018 — Activity Profiles and Automations
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P5-013, P5-019
 
@@ -714,8 +714,8 @@ Scope agreed with the user (2026-12-19): an activity profile (Gaming, Work, Stud
 
 **Acceptance criteria:**
 
-- [ ] Profiles created, renamed, duplicated, deleted and switched; parts applied only through their services; "None" goes back.
-- [ ] Rules off by default, each turned on by the user; priority by order; going back on close when asked; a manual switch wins.
+- [x] Profiles created, renamed, duplicated, deleted and switched; parts applied only through their services; "None" goes back.
+- [x] Rules off by default, each turned on by the user; priority by order; going back on close when asked; a manual switch wins.
 
 **Validation:**
 
@@ -723,10 +723,10 @@ Scope agreed with the user (2026-12-19): an activity profile (Gaming, Work, Stud
 
 **Evidence:**
 
-- Commits `4352edf` (step 1: ActivityService, activityLogic, IPC), `baf8ba3` (step 2: Settings → Activities) and `25a9e84` (step 3: launcher quick actions, activity dashboard tile); docs in the step 4 commit.
-- Unit: `tst_activityLogic.qml`, `tst_launcherActions.qml` (activity entries), `tst_dashboardLogic.qml` (`activityChoices`). Integration: `tests/integration/activity-service.sh` (parts applied and the action run, "None" puts back, rules off do nothing, open application switches and closing goes back, a manual switch wins, unknown profile refused). Full `scripts/check.sh` 89 passed (2026-12-19).
+- Commits `4352edf` (step 1: ActivityService, activityLogic, IPC), `baf8ba3` (step 2: Settings → Activities) and `25a9e84` (step 3: launcher quick actions, activity dashboard tile); docs `f154141`. Fixes after the user's check: `3e75a53` (editors' lists arrived as a V4Sequence and were refused as the wrong type; hint and link to the launcher actions) and `3c642f5` (an action's app step does not open an application that already has a window, user request).
+- Unit: `tst_activityLogic.qml`, `tst_launcherActions.qml` (activity entries), `tst_dashboardLogic.qml` (`activityChoices`). Integration: `tests/integration/activity-service.sh` (parts applied and the action run, "None" puts back, rules off do nothing, open application switches and closing goes back, a manual switch wins, unknown profile refused). Full `scripts/check.sh` 89 passed (2026-12-19, after the fixes); `tst_settingsLogic.qml` covers a list from a signal, `tst_applicationLogic.qml` `isOpen`.
 - Nested (2026-12-19): "activ" in the launcher lists "Actividad: Juego / Trabajo / Estudio"; the 2×1 tile shows "Ninguno" and the profiles with the active one marked. User: "lo veo bastante bien".
-- Pending: user check of the Settings → Activities editors, the tile at 4×1 and 2×2, and a rule with a real application.
+- User check in nested after the fixes (2026-12-19): editors, rules and the profile action (an application already open not opened again): "funciona bien, perfecto, me gusta".
 - Not done: switching a profile off does not close what its action opened; known since P5-019, "activ" also finds "Desactivar Bluetooth" (word inside a word).
 
 ## P5-019 — Custom Launcher Actions
