@@ -1893,7 +1893,17 @@ Example profiles:
 
 Profiles are user-defined configurations.
 
-Switching profiles is initially manual.
+Implemented (P5-018, scope agreed with the user 2026-12-19): an activity profile has a name and an icon and combines, each part optional ("leave as it is"):
+
+- A visual profile (§28.1).
+- A bar layout profile (§28.1).
+- A palette (a Wallust variant, §20.5).
+- Do Not Disturb on or off.
+- One of the user's launcher actions (§19.9), run when the profile is switched on. Its steps can open several applications, run commands or open files and addresses. Switching the profile off does not close what the action opened.
+
+Profiles are created, renamed, duplicated, deleted and switched in Settings → Activities (up to 20). "None" puts back the visual profile, bar layout, palette and Do Not Disturb that were there before the first profile was switched on. Each part is applied through its own service, so a profile never edits those settings by itself.
+
+Ways to switch: Settings → Activities, the launcher's quick actions ("Activity: Gaming" for each profile that is not on, "Activity: none" while one is), a step `activity:<name>` in a custom launcher action, the activity dashboard tile ("None" and the profiles as chips; 2×1, 4×1, 2×2; with no profile yet a click opens Settings → Activities) and IPC.
 
 ## 28.4 Application-based Automation
 
@@ -1913,6 +1923,8 @@ Users configure:
 - Enabled/disabled state.
 
 Automatic switching must be disabled by default.
+
+Implemented (P5-018): rules are edited in Settings → Activities → Rules (up to 30). A rule names the application (its id, matched without case and without `.desktop`; `com.valvesoftware.Steam` also matches `steam`), the profile and whether to go back when the application closes. Each rule is off until the user turns it on. While an application of an enabled rule is open, its profile is switched on; when several are open, the first rule in the list wins. With "go back", the profile from before comes back when the application closes. A manual switch while a rule is in charge wins: that rule no longer goes back when its application closes. An automatic switch never asks: a bar layout that is not saved is not replaced (logged), and the other parts are still applied.
 
 The user must explicitly configure and enable each rule.
 

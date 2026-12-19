@@ -695,7 +695,7 @@ Inspection (2026-12-18): Quickshell 0.3.2 has `WlSessionLock`/`WlSessionLockSurf
 
 ## P5-018 — Activity Profiles and Automations
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P5-013, P5-019
 
@@ -721,7 +721,13 @@ Scope agreed with the user (2026-12-19): an activity profile (Gaming, Work, Stud
 
 - Unit and headless integration tests (fake windows through the service's test hook); nested check; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Commits `4352edf` (step 1: ActivityService, activityLogic, IPC), `baf8ba3` (step 2: Settings → Activities) and `25a9e84` (step 3: launcher quick actions, activity dashboard tile); docs in the step 4 commit.
+- Unit: `tst_activityLogic.qml`, `tst_launcherActions.qml` (activity entries), `tst_dashboardLogic.qml` (`activityChoices`). Integration: `tests/integration/activity-service.sh` (parts applied and the action run, "None" puts back, rules off do nothing, open application switches and closing goes back, a manual switch wins, unknown profile refused). Full `scripts/check.sh` 89 passed (2026-12-19).
+- Nested (2026-12-19): "activ" in the launcher lists "Actividad: Juego / Trabajo / Estudio"; the 2×1 tile shows "Ninguno" and the profiles with the active one marked. User: "lo veo bastante bien".
+- Pending: user check of the Settings → Activities editors, the tile at 4×1 and 2×2, and a rule with a real application.
+- Not done: switching a profile off does not close what its action opened; known since P5-019, "activ" also finds "Desactivar Bluetooth" (word inside a word).
 
 ## P5-019 — Custom Launcher Actions
 
