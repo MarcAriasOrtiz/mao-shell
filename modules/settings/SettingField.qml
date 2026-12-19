@@ -275,6 +275,19 @@ FocusScope {
             }
         }
 
+        // Usage statistics (P5-020).
+        Loader {
+            id: usageStatistics
+
+            active: root.field?.kind === "statistics"
+            visible: usageStatistics.active
+            width: parent.width
+
+            sourceComponent: UsageStatistics {
+                width: usageStatistics.width
+            }
+        }
+
         // Keyboard layouts (P5-029).
         Loader {
             id: keyboardPicker

@@ -34,6 +34,8 @@
 //                  actionLogic.check;
 //   kind "activities", "activityRules": the activity profiles and their
 //                  rules (P5-018, activityLogic.checkProfiles/checkRules);
+//   kind "statistics": read only, the usage statistics (P5-020,
+//                  UsageService); `path` is not a setting;
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
 //                  (BindService); `path` is not a setting and nothing is saved.
 // Its texts are the translation keys settings.field.<path>.label and
@@ -96,6 +98,12 @@ const SECTIONS = [
         { path: "power.alerts", block: "battery", kind: "toggle" },
         { path: "power.lowPercent", block: "battery", kind: "number", min: 5, max: 50 },
         { path: "power.criticalPercent", block: "battery", kind: "number", min: 1, max: 30 }
+    ] },
+    // Usage statistics (P5-020): the switch, and a read-only view of the
+    // counts (`usage.statistics` is not a setting; nothing is saved).
+    { id: "usage", icon: "chart", group: "general", fields: [
+        { path: "usage.enabled", block: "collect", kind: "toggle" },
+        { path: "usage.statistics", block: "statistics", kind: "statistics" }
     ] },
     { id: "bars", icon: "layout", group: "desktop", fields: [{ path: "layouts.profiles", block: "layouts", kind: "layouts" },
         { path: "bars.windowGap", block: "windows", kind: "number", min: 0, max: 60, step: 1, unit: "px", slider: true }].concat(BarSettings.flatMap(BarSettings.EDGES, edge => [
@@ -349,7 +357,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);
