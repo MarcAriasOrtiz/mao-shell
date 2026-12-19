@@ -715,7 +715,7 @@ Activity profiles and application-based automations (§28).
 
 ## P5-019 — Custom Launcher Actions
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** LOW
 - **Dependencies:** P4-004
 
@@ -723,13 +723,24 @@ Activity profiles and application-based automations (§28).
 
 User-defined commands and actions in the launcher (§19.9).
 
+Scope agreed with the user (2026-12-19): an action has a name, a keyword, a description, an icon, a "ask before running" switch, an optional global shortcut and an ordered list of steps. Step types: open an installed application, a mao-shell action (the launcher's quick actions: Do Not Disturb, Wi-Fi, Bluetooth, audio device, panels, session; plus visual profile and palette), a command of the user's own (a program and its arguments, run without a shell), and opening a file, folder or web address (xdg-open). Edited in Settings → Launcher. The shortcut is a global shortcut `mao-shell:action-<keyword>` the user binds in Hyprland (nothing is bound automatically).
+
+**Steps:**
+
+1. `services/applications/actionLogic.js` (pure: validate and normalize `launcher.actions`, step types, the built-in action ids, search) and `ActionService.qml`: the launcher's quick-action runner moves here from `LauncherView` (shared by the launcher and the custom actions); `run(keyword)` asks first when the action says so (`PanelService.confirm`), then runs the steps in order through the services (commands with `Quickshell.execDetached`, argument list, checked with `commandLogic.validateCommand`); global shortcuts through `HyprlandService` (no import cycle); IPC `actions list|run`. Unit tests and a headless integration test (a command step that leaves a file, confirmation accepted and cancelled, invalid entries dropped).
+2. Launcher: the custom actions in the search (name, keyword, description; the exact keyword first), run with Enter.
+3. Settings → Launcher → Actions: an editor (add, delete, move; name, keyword, description, icon, confirmation, shortcut; steps added, ordered and removed, each with its type and value: an application picker, a choice of mao-shell actions, a command line, a path or address).
+4. Docs (COMPONENT_SPECS §19.9, DESIGN_PATTERNS, CHANGELOG); user check.
+
 **Acceptance criteria:**
 
 - [ ] Defined in the settings, run without a shell, confirmed when marked dangerous.
+- [ ] Steps run in order through the services; invalid actions or steps are ignored with a log line, never run.
+- [ ] Found in the launcher by name or keyword; optional global shortcut.
 
 **Validation:**
 
-- Unit and headless integration tests; user check.
+- Unit and headless integration tests; nested check; user check.
 
 **Evidence:** —
 
