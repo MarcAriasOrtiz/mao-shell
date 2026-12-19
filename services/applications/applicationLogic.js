@@ -18,6 +18,24 @@ function isId(id) {
     return typeof id === "string" && ID_PATTERN.test(id);
 }
 
+// Lower case, without ".desktop" nor a reverse-domain prefix
+// ("org.mozilla.firefox.desktop" -> "firefox").
+function appKey(id) {
+    const key = String(id ?? "").trim().toLowerCase().replace(/\.desktop$/, "");
+    return key.slice(key.lastIndexOf(".") + 1);
+}
+
+// Whether the application of desktop entry `id` has a window open. `windows`:
+// [{ appId, entryId }], entryId being the desktop entry found for the
+// window's appId ("" without one). The same entry, or the same appKey.
+function isOpen(id, windows) {
+    const wanted = String(id ?? "").replace(/\.desktop$/, "");
+    if (wanted === "")
+        return false;
+    return (windows ?? []).some(w => (w?.entryId ?? "") !== "" && String(w.entryId).replace(/\.desktop$/, "") === wanted
+        || appKey(w?.appId) !== "" && appKey(w?.appId) === appKey(wanted));
+}
+
 // Lower case without accents, for comparison.
 function normalize(text) {
     return String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

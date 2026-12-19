@@ -16,6 +16,7 @@ import qs.services.session
 import qs.services.wallpaper
 import "../../core/commandLogic.js" as Commands
 import "actionLogic.js" as Logic
+import "applicationLogic.js" as AppLogic
 
 // Actions (COMPONENT_SPECS.md §19.8, §19.9): runs mao-shell's own actions
 // (the launcher's quick actions, P5-019 moved them here) and the user's
@@ -28,7 +29,8 @@ import "actionLogic.js" as Logic
 //     configuration changes and never run.
 //   - run(keyword): runs a custom action, after a confirmation when it asks
 //     for one. Its steps run in order: an application (ApplicationService),
-//     a mao-shell action (runBuiltin), a command (an argument list, detached,
+//     not opened again while it has a window (WindowService), a mao-shell
+//     action (runBuiltin), a command (an argument list, detached,
 //     no shell, from the home folder) or a file, folder or address
 //     (xdg-open). A failing step is logged and the next one runs.
 //   - search(query, max): the actions for a launcher query.
@@ -148,8 +150,15 @@ Singleton {
         }
 
         function runStep(step): string {
-            if (step.type === "app")
+            // An application that already has a window is not opened again.
+            if (step.type === "app") {
+                const windows = WindowService.windows.map(w => ({ appId: w.appId, entryId: ApplicationService.entryId(w.appId) }));
+                if (AppLogic.isOpen(step.id, windows)) {
+                    console.info(log, `"${step.id}" already open, not launched again`);
+                    return "";
+                }
                 return ApplicationService.launch(step.id);
+            }
             if (step.type === "action")
                 return root.runBuiltin(step.id);
             if (step.type === "command") {

@@ -73,6 +73,13 @@ Singleton {
         return DesktopEntries.heuristicLookup(name)?.name ?? "";
     }
 
+    // The id of the desktop entry of a window's appId, "" without one.
+    function entryId(appId: string): string {
+        if (appId === "" || d.entries.length === 0)
+            return "";
+        return DesktopEntries.heuristicLookup(appId)?.id ?? "";
+    }
+
     function launch(id: string): string {
         const entry = d.entries.find(e => e.id === id) ?? null;
         if (entry === null)
