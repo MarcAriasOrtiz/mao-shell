@@ -96,6 +96,8 @@ TestCase {
         compare(d.total.time, { code: 90, "brave-browser": 120 });
         compare(Logic.top(d, "time", "7", "2026-12-19", 5), [{ id: "brave-browser", count: 120 }, { id: "code", count: 90 }]);
         compare(Logic.sum(d, "time", "all", "2026-12-19"), 210);
+        compare(Logic.top(d, "time", "today", "2026-12-19", 5), [{ id: "code", count: 90 }]);
+        compare(Logic.sum(d, "time", "today", "2026-12-18"), 120);
         // Stretches that are not whole seconds, too long or for no application change nothing.
         compare(Logic.addTime(d, "code", Logic.MAX_STRETCH + 1, "2026-12-19"), d);
         compare(Logic.addTime(d, "code", 0, "2026-12-19"), d);

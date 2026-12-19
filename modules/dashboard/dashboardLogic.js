@@ -91,6 +91,8 @@ const TILE_TYPES = {
     accessibility: [[2, 1], [1, 1], [2, 2]],
     // Activity profiles (P5-018).
     activity: [[2, 1], [4, 1], [2, 2]],
+    // Digital wellbeing (P5-020).
+    wellbeing: [[2, 1], [1, 1], [2, 2], [4, 1]],
     // Control tiles (P5-026).
     toggles: [[4, 1], [2, 2], [2, 1]],
     wifi: [[1, 1], [2, 1]],

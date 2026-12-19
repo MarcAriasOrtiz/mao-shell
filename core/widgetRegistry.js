@@ -52,6 +52,7 @@ const WIDGETS = [
     { type: "bluetooth", path: "modules/bar/widgets/Bluetooth.qml", orientations: ["horizontal", "vertical"], defaults: {}, shared: "bluetooth" },
     { type: "weather", path: "modules/bar/widgets/Weather.qml", orientations: ["horizontal", "vertical"], defaults: {}, shared: "weatherWidget" },
     { type: "palettes", path: "modules/bar/widgets/Palettes.qml", orientations: ["horizontal", "vertical"], defaults: {} },
+    { type: "wellbeing", path: "modules/bar/widgets/Wellbeing.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "timer", path: "modules/bar/widgets/Timer.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "media", path: "modules/bar/widgets/Media.qml", orientations: ["horizontal", "vertical"], defaults: { maxWidth: 260 }, limits: { maxWidth: [60, 1200] }, size: "maxWidth" }
 ];

@@ -19,7 +19,7 @@
 const VERSION = 1;
 const COUNTS = ["app", "action", "panel"];
 const KINDS = COUNTS.concat(["time"]);
-const PERIODS = ["session", "7", "30", "all"];
+const PERIODS = ["session", "today", "7", "30", "all"];
 const DAYS = 30;
 const MAX_IDS = 300;
 const MAX_COUNT = 100000000;
@@ -128,7 +128,7 @@ function startSession(data, key, start) {
     return Object.assign({}, base, { session: { key: key, start: Number.isFinite(start) && start > 0 ? start : 0, bucket: emptyBucket() } });
 }
 
-// [{ id, count }] of `kind` in `period` ("session", "7", "30" or "all") up
+// [{ id, count }] of `kind` in `period` ("session", "today", "7", "30" or "all") up
 // to `today`, most first (ties by id), at most `max`. For "time", count is
 // seconds.
 function top(data, kind, period, today, max) {
@@ -140,7 +140,7 @@ function top(data, kind, period, today, max) {
     } else if (period === "session") {
         counts = data.session?.bucket?.[kind] ?? {};
     } else {
-        const first = daysBefore(today, Number(period) - 1);
+        const first = period === "today" ? today : daysBefore(today, Number(period) - 1);
         for (const day of Object.keys(data.days ?? {})) {
             if (day < first || day > today)
                 continue;

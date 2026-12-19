@@ -29,6 +29,7 @@ import "usageLogic.js" as Logic
 //   - top(kind, period, max): [{ id, count }] for "session", "7", "30" or
 //     "all"; kind "time" gives seconds. sum(kind, period) adds them up.
 //   - sessionStart: when the session began (ms), 0 while unknown.
+//   - durationText(seconds, short): a duration in the user's language.
 //   - clear(): forgets everything and emits cleared(), so ApplicationService
 //     forgets the launcher's own counts too.
 //
@@ -71,6 +72,18 @@ Singleton {
 
     function sum(kind: string, period: string): int {
         return Logic.sum(d.data, kind, period, Logic.dayKey(new Date()));
+    }
+
+    // "2 h 5 min", "12 min" or "less than a minute"; `short` for the bar:
+    // "2 h 5 m", "12 m", "0 m".
+    function durationText(seconds: real, short: bool): string {
+        const t = Logic.duration(seconds);
+        const kind = short ? "short." : "";
+        if (t.hours > 0)
+            return TranslationService.tr(`usage.${kind}hoursMinutes`, { hours: t.hours, minutes: t.minutes });
+        if (t.minutes > 0 || short)
+            return TranslationService.tr(`usage.${kind}minutes`, { minutes: t.minutes });
+        return TranslationService.tr("usage.underMinute");
     }
 
     function clear() {

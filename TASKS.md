@@ -786,12 +786,14 @@ Planned (to confirm on screen with the user): a panel is counted when it is open
 1. `services/usage/usageLogic.js` (pure: record a use in a day, totals for a period, keep the last 30 days per day plus running totals for "all", bounded, parse and serialize with a version) and `UsageService.qml`: `record(kind, id)` for `app`, `action` and `panel`, written to `$XDG_STATE_HOME/mao-shell/statistics.json` (few writes, batched), nothing recorded while `usage.enabled` is off, `clear()`; the new directory added to `DESIGN_PATTERNS.md` §20. Callers: ApplicationService.launch, ActionService (custom and quick actions), PanelService.open (not `hover`). IPC `usage status|top <kind> <period>|clear`. Unit tests and a headless integration test.
 2. Settings → Statistics (or a block of an existing section): the switch, the period (7 days, 30 days, all), the most used applications, actions and panels with their counts, and "Clear history" with a confirmation.
 3. Screen time: usageLogic `addTime` (seconds per application per day, in the session and in the totals), the session bucket keyed by logind's session timestamp (reset by a new session), periods "session", "7", "30", "all"; UsageService follows the focused window and IdleMonitor (each stretch capped so a suspend is not counted), writes at most every few minutes for time alone; Settings → Statistics shows the session's length and active time and the applications by time. Unit and integration tests.
-4. Docs (COMPONENT_SPECS §33, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
+4. Digital wellbeing (user request 2026-12-20): a bar widget `wellbeing` (today's time in use beside the icon; its panel `WellbeingCard` with today's time, the session's length, the applications used most today and a way to Settings → Statistics) and a dashboard tile (1×1, 2×1, 2×2, 4×1); the period "today"; `UsageBars` shared by both.
+5. Docs (COMPONENT_SPECS §33, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
 
 **Acceptance criteria:**
 
 - [ ] Applications, actions and panels counted locally; periods 7 days, 30 days and all shown in Settings.
 - [ ] Screen time: the current session's length and the time per application for the session, 7 days, 30 days and all; idle time not counted.
+- [ ] Digital wellbeing bar widget with its panel and dashboard tile.
 - [ ] Collection can be turned off (nothing recorded while off) and the history cleared, the launcher's counts included.
 
 **Validation:**

@@ -43,12 +43,8 @@ Column {
         onTriggered: root.now = Date.now()
     }
 
-    // "2 h 5 min", "12 min" or "less than a minute".
     function durationText(seconds: real): string {
-        const d = Usage.duration(seconds);
-        if (d.hours > 0)
-            return TranslationService.tr("settings.usage.hoursMinutes", { hours: d.hours, minutes: d.minutes });
-        return d.minutes > 0 ? TranslationService.tr("settings.usage.minutes", { minutes: d.minutes }) : TranslationService.tr("settings.usage.underMinute");
+        return UsageService.durationText(seconds, false);
     }
 
     // A row's name in the user's language.
