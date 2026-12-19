@@ -41,7 +41,8 @@ const APP_ID = /^[^\u0000-\u001f\/]{1,256}$/;
 // mao-shell actions a step can run, in the order they are offered. Device
 // actions (an audio device, a Bluetooth device) are written with their
 // target: "sink:<node>", "source:<node>", "bt-connect:<address>",
-// "bt-disconnect:<address>".
+// "bt-disconnect:<address>"; so are activity profiles, "activity:<name>"
+// ("activity:" for none).
 const ACTIONS = [
     "dnd:on", "dnd:off",
     "wifi:on", "wifi:off",
@@ -69,6 +70,9 @@ function validAction(id) {
         return NODE.test(target);
     if (kind === "bt-connect" || kind === "bt-disconnect")
         return ADDRESS.test(target);
+    // An activity profile (P5-018) by name; "activity:" alone is "None".
+    if (kind === "activity")
+        return target.length <= 40 && !/[\u0000-\u001f]/.test(target);
     return false;
 }
 
@@ -305,6 +309,9 @@ function label(id) {
         return { key: "launcher.action.profile", params: {}, paramKeys: { name: `settings.option.appearance.profile.${a.target}` } };
     if (a.kind === "palette")
         return { key: "launcher.action.palette", params: {}, paramKeys: { name: `settings.palettes.variant.${a.target}` } };
+    if (a.kind === "activity")
+        return a.target === "" ? { key: "launcher.action.activityNone", params: {}, paramKeys: {} }
+            : { key: "launcher.action.activity", params: { name: a.target }, paramKeys: {} };
     const device = { sink: "sink", source: "source", "bt-connect": "btConnect", "bt-disconnect": "btDisconnect" }[a.kind];
     if (device !== undefined)
         return { key: `launcher.action.${device}`, params: { device: a.target }, paramKeys: {} };

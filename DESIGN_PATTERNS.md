@@ -1146,6 +1146,7 @@ mao-shell/
 │   ├── updates/
 │   ├── tray/
 │   ├── session/
+│   ├── activity/
 │   ├── system/
 │   └── assistant/
 ├── config/

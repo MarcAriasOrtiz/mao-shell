@@ -311,5 +311,17 @@
   "layouts": {
     "active": "",
     "profiles": []
+  },
+  "activity": {
+    "active": "",
+    "profiles": [],
+    "rules": [],
+    "before": {
+      "saved": false,
+      "visual": "",
+      "layout": "",
+      "palette": "",
+      "dnd": ""
+    }
   }
 }

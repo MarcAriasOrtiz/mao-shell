@@ -39,6 +39,10 @@ Singleton {
     id: root
 
     readonly property var actions: d.parsed.actions
+
+    // "activity:<name>": ActivityService switches (it imports this service,
+    // not the other way round).
+    signal activityRequested(name: string)
     readonly property string status: "ready"
     readonly property string home: Quickshell.env("HOME") || "/"
 
@@ -107,6 +111,10 @@ Singleton {
             return SettingsService.apply("appearance.profile", a.target);
         if (a.kind === "palette")
             return PaletteService.choose(a.target);
+        if (a.kind === "activity") {
+            root.activityRequested(a.target);
+            return "";
+        }
         if (a.target === "settings") {
             SettingsService.openSection("", "");
         } else if (a.target === "control") {

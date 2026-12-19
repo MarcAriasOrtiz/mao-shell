@@ -13,6 +13,7 @@ import qs.components.motion
 import qs.components.panels
 import qs.components.text
 import qs.core
+import qs.services.activity
 import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
@@ -94,6 +95,8 @@ ShellRoot {
     readonly property bool lockAvailable: LockService.available
     // Registers the custom actions' shortcuts at start (P5-019).
     readonly property string actionsStatus: ActionService.status
+    // Follows the activity rules from the start (P5-018).
+    readonly property string activityStatus: ActivityService.status
     readonly property bool editMode: EditModeService.active
     readonly property string layoutError: LayoutService.error
 
