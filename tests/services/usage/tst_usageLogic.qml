@@ -136,6 +136,29 @@ TestCase {
         compare(Logic.addRest(d, 0, "2026-12-19"), d);
     }
 
+    function test_sessionShares() {
+        const apps = [{ id: "code", count: 1800 }, { id: "brave", count: 900 }, { id: "kitty", count: 300 }, { id: "steam", count: 300 }];
+        const p = Logic.sessionShares(apps, 600, 7200, 2);
+        compare(p.map(x => [x.kind, x.id, x.seconds]), [["app", "code", 1800], ["app", "brave", 900], ["others", "", 600], ["rest", "", 600], ["idle", "", 3300]]);
+        compare(p.reduce((n, x) => n + x.share, 0), 1);
+        compare(p[0].share, 0.25);
+        // Empty parts left out; no session yet: shares of the counted time.
+        compare(Logic.sessionShares([{ id: "code", count: 60 }], 0, 0, 3).map(x => [x.kind, x.share]), [["app", 1]]);
+        // A clock change: more counted than the session.
+        compare(Logic.sessionShares([{ id: "code", count: 300 }], 100, 200, 3).map(x => x.share), [0.75, 0.25]);
+        compare(Logic.sessionShares([], 0, 0, 3), []);
+        compare(Logic.sessionShares(null, 0, 100, 3), [{ kind: "idle", id: "", seconds: 100, share: 1 }]);
+    }
+
+    function test_partColor() {
+        compare(Logic.partColor({ kind: "app" }, 0), "primary");
+        compare(Logic.partColor({ kind: "app" }, 1), "secondary");
+        compare(Logic.partColor({ kind: "others" }, 2), "accent");
+        compare(Logic.partColor({ kind: "rest" }, 3), "info");
+        compare(Logic.partColor({ kind: "idle" }, 4), "textDisabled");
+        compare(Logic.partColor(null, 0), "textDisabled");
+    }
+
     function test_duration() {
         compare(Logic.duration(0), { hours: 0, minutes: 0 });
         compare(Logic.duration(59), { hours: 0, minutes: 0 });

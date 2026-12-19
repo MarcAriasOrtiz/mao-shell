@@ -20,7 +20,7 @@ UtilityButton {
     readonly property bool panelOnClick: false
     property string widgetId: ""
 
-    icon: "timer"
+    icon: "wellbeing"
     text: root.vertical || !UsageService.enabled ? "" : UsageService.revision >= 0 ? UsageService.durationText(UsageService.sum("time", "today"), true) : ""
     label: TranslationService.tr("wellbeing.title")
 

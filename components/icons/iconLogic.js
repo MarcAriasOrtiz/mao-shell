@@ -17,7 +17,7 @@ const NAMES = [
     "suspend", "temperature", "terminal", "timer", "trash", "unknown", "updates", "updates-available",
     "updates-failed", "visibility", "volume", "volume-low", "volume-muted", "vpn", "warning",
     "weather-clear", "weather-clear-night", "weather-cloudy", "weather-drizzle", "weather-fog",
-    "weather-partly", "weather-partly-night", "weather-rain", "weather-snow", "weather-storm", "wifi",
+    "weather-partly", "weather-partly-night", "weather-rain", "weather-snow", "weather-storm", "wellbeing", "wifi",
     "wifi-off", "wind"
 ];
 

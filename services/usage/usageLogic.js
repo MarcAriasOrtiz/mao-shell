@@ -169,6 +169,38 @@ function sum(data, kind, period, today) {
     return top(data, kind, period, today, MAX_IDS).reduce((n, e) => n + e.count, 0);
 }
 
+// How a session splits (the wellbeing chart): the `maxApps` applications
+// used most (`apps`: [{ id, count }] most first, seconds), the other
+// applications together, the break and the rest of the session without
+// activity (idle, or nothing focused). Returns [{ kind, id, seconds, share }]
+// with kind "app", "others", "rest" or "idle", empty parts left out, shares
+// adding up to 1. When the counted time is longer than `sessionSeconds` (a
+// clock change), the shares are of the counted time.
+function sessionShares(apps, restSeconds, sessionSeconds, maxApps) {
+    const list = (apps ?? []).filter(a => validId(a?.id) && Number.isFinite(a?.count) && a.count > 0);
+    const shown = list.slice(0, Math.max(0, maxApps));
+    const others = list.slice(shown.length).reduce((n, a) => n + a.count, 0);
+    const rest = Number.isFinite(restSeconds) && restSeconds > 0 ? restSeconds : 0;
+    const counted = list.reduce((n, a) => n + a.count, 0) + rest;
+    const session = Number.isFinite(sessionSeconds) && sessionSeconds > 0 ? sessionSeconds : 0;
+    const total = Math.max(counted, session);
+    if (total <= 0)
+        return [];
+    const parts = shown.map(a => ({ kind: "app", id: a.id, seconds: a.count }))
+        .concat([{ kind: "others", id: "", seconds: others }, { kind: "rest", id: "", seconds: rest }, { kind: "idle", id: "", seconds: total - counted }]);
+    return parts.filter(p => p.seconds > 0).map(p => Object.assign(p, { share: p.seconds / total }));
+}
+
+// The theme colour of a part of sessionShares, by its place among the
+// applications (fixed order, never by size): the first application
+// "primary", the second "secondary", the other applications "accent", the
+// break "info", no activity the neutral "textDisabled".
+function partColor(part, index) {
+    if (part?.kind === "app")
+        return ["primary", "secondary"][index] ?? "primary";
+    return { others: "accent", rest: "info" }[part?.kind] ?? "textDisabled";
+}
+
 // { hours, minutes } of a number of seconds (minutes rounded down).
 function duration(seconds) {
     const total = Math.max(0, Math.floor(Number(seconds) / 60) || 0);
