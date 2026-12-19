@@ -5,6 +5,8 @@
 .import "barSettingsLogic.js" as BarSettings
 .import "../hyprland/keyboardLogic.js" as Keyboard
 .import "../applications/actionLogic.js" as Actions
+.import "../activity/activityLogic.js" as Activity
+.import "../../components/icons/iconLogic.js" as Icons
 
 // Settings catalogue of the settings window (COMPONENT_SPECS.md §34.2): its
 // sections, their fields and how each value is checked before ConfigService
@@ -30,6 +32,8 @@
 //                  [{ layout, variant }] (keyboardLogic.checkLayouts);
 //   kind "actions": the user's launcher actions (P5-019), checked whole by
 //                  actionLogic.check;
+//   kind "activities", "activityRules": the activity profiles and their
+//                  rules (P5-018, activityLogic.checkProfiles/checkRules);
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
 //                  (BindService); `path` is not a setting and nothing is saved.
 // Its texts are the translation keys settings.field.<path>.label and
@@ -61,6 +65,10 @@ const SECTIONS = [
         { path: "fonts.interface", block: "fonts", kind: "font", max: 128 },
         { path: "fonts.headings", block: "fonts", kind: "font", max: 128 },
         { path: "fonts.numbers", block: "fonts", kind: "font", max: 128 }
+    ] },
+    { id: "activity", icon: "gamepad", group: "general", fields: [
+        { path: "activity.profiles", block: "profiles", kind: "activities" },
+        { path: "activity.rules", block: "rules", kind: "activityRules" }
     ] },
     { id: "accessibility", icon: "visibility", group: "general", fields: [
         { path: "accessibility.reducedMotion", kind: "toggle" },
@@ -342,6 +350,10 @@ function validate(path, value, values) {
         return Keyboard.checkLayouts(value);
     if (f.kind === "actions")
         return Actions.check(value);
+    if (f.kind === "activities")
+        return Activity.checkProfiles(value, Icons.NAMES);
+    if (f.kind === "activityRules")
+        return Activity.checkRules(value);
     if (f.kind === "widgets")
         return BarSettings.check(values?.bars, f.edge, value);
     if (f.kind === "rules") {

@@ -194,3 +194,28 @@ function restoreParts(before, now) {
     }
     return out;
 }
+
+// A name not used by another profile: `base`, else "base 2", "base 3"...
+function freeName(profiles, base) {
+    const start = text(base, MAX_NAME) || "Profile";
+    let name = start, n = 2;
+    while ((profiles ?? []).some(p => sameName(p.name, name)))
+        name = `${start.slice(0, MAX_NAME - 4)} ${n++}`;
+    return name;
+}
+
+// Renames a profile everywhere it is named: { profiles, rules, active,
+// error }.
+function rename(profiles, rules, active, from, to) {
+    const name = text(to, MAX_NAME + 1);
+    if (name === "" || name.length > MAX_NAME)
+        return { error: "activity.error.name" };
+    if ((profiles ?? []).some(p => !sameName(p.name, from) && sameName(p.name, name)))
+        return { error: "activity.error.taken" };
+    return {
+        error: "",
+        profiles: (profiles ?? []).map(p => sameName(p.name, from) ? Object.assign({}, p, { name: name }) : p),
+        rules: (Array.isArray(rules) ? rules : []).map(r => sameName(r?.profile, from) ? Object.assign({}, r, { profile: name }) : r),
+        active: sameName(active, from) ? name : active
+    };
+}

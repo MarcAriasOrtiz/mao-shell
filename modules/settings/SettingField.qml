@@ -291,6 +291,37 @@ FocusScope {
             }
         }
 
+        // The activity profiles and their rules (P5-018).
+        Loader {
+            id: activityEditor
+
+            active: root.field?.kind === "activities"
+            visible: activityEditor.active
+            width: parent.width
+
+            sourceComponent: ActivityEditor {
+                width: activityEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        Loader {
+            id: ruleEditor
+
+            active: root.field?.kind === "activityRules"
+            visible: ruleEditor.active
+            width: parent.width
+
+            sourceComponent: ActivityRuleEditor {
+                width: ruleEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
         // The user's launcher actions (P5-019).
         Loader {
             id: actionEditor

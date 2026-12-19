@@ -47,6 +47,19 @@ Singleton {
         return d.apply(name, false);
     }
 
+    // Renames a profile, and its name in the rules and as the active one.
+    function rename(from: string, to: string): string {
+        const r = Logic.rename(ConfigService.values.activity?.profiles ?? [], ConfigService.values.activity?.rules ?? [], ConfigService.values.activity?.active ?? "", from, to);
+        if (r.error !== "")
+            return r.error;
+        const e = ConfigService.setAll([
+            { path: "activity.profiles", value: r.profiles },
+            { path: "activity.rules", value: r.rules },
+            { path: "activity.active", value: r.active }
+        ]);
+        return e === "" ? "" : "activity.error.save";
+    }
+
     function find(name: string): var {
         return root.profiles.find(p => Logic.sameName(p.name, name)) ?? null;
     }

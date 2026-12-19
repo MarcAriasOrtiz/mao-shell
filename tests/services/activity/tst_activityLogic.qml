@@ -108,4 +108,21 @@ TestCase {
             { visual: "glass", dnd: "off" });
         compare(Logic.restoreParts(null, {}), {});
     }
+
+    function test_freeName() {
+        compare(Logic.freeName([{ name: "Juego" }], "Trabajo"), "Trabajo");
+        compare(Logic.freeName([{ name: "Juego" }, { name: "juego 2" }], "Juego"), "Juego 3");
+        compare(Logic.freeName([], ""), "Profile");
+    }
+
+    function test_rename() {
+        const r = Logic.rename([{ name: "Juego" }, { name: "Trabajo" }], [{ app: "steam", profile: "juego" }, { app: "code", profile: "Trabajo" }], "Juego", "Juego", " Gaming ");
+        compare(r.error, "");
+        compare(r.profiles.map(p => p.name), ["Gaming", "Trabajo"]);
+        compare(r.rules.map(x => x.profile), ["Gaming", "Trabajo"]);
+        compare(r.active, "Gaming");
+        compare(Logic.rename([{ name: "A" }, { name: "B" }], [], "", "A", "b").error, "activity.error.taken");
+        compare(Logic.rename([{ name: "A" }], [], "", "A", "a").error, "");
+        compare(Logic.rename([{ name: "A" }], [], "", "A", " ").error, "activity.error.name");
+    }
 }
