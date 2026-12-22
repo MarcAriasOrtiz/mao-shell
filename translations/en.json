@@ -1378,5 +1378,22 @@
   "settings.field.fonts.numbers.description": "Clocks, percentages and counters. A monospaced one keeps them from shifting as they change.",
   "settings.font.default": "System default",
   "settings.font.search": "Search installed fonts",
-  "settings.font.none": "No font matches"
+  "settings.font.none": "No font matches",
+  "settings.section.windows": "Windows",
+  "settings.section.windows.description": "The gaps between windows, the size, rounding and colours of their borders. mao-shell applies them to Hyprland at once without changing your files; “Hyprland” keeps your configuration's value.",
+  "settings.block.windows.gaps": "Gaps",
+  "settings.block.windows.border": "Borders",
+  "settings.field.windows.gapsIn.label": "Between windows",
+  "settings.field.windows.gapsIn.description": "The gap between two windows, in pixels (gaps_in).",
+  "settings.field.windows.gapsOut.label": "To the screen edge",
+  "settings.field.windows.gapsOut.description": "The gap between the windows and the screen edge or the bars, in pixels (gaps_out).",
+  "settings.field.windows.borderSize.label": "Border size",
+  "settings.field.windows.borderSize.description": "In pixels; 0 removes the border (border_size).",
+  "settings.field.windows.rounding.label": "Rounding",
+  "settings.field.windows.rounding.description": "The radius of the windows' corners, in pixels; 0 keeps them square (rounding).",
+  "settings.field.windows.paletteBorders.label": "Borders in the palette's colours",
+  "settings.field.windows.paletteBorders.description": "The active window in the palette's colour 3 and the others in colour 0, like your Hyprland theme, but at once on every palette change. Off: Hyprland's colours.",
+  "settings.own": "Hyprland",
+  "settings.ownValue": "Hyprland: {value}",
+  "settings.ownActive": "Hyprland's value in use"
 }

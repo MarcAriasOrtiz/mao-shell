@@ -1378,5 +1378,22 @@
   "settings.field.fonts.numbers.description": "Relojes, porcentajes y contadores. Mejor una monoespaciada, para que no bailen al cambiar.",
   "settings.font.default": "Predeterminada del sistema",
   "settings.font.search": "Buscar fuentes instaladas",
-  "settings.font.none": "Ninguna fuente coincide"
+  "settings.font.none": "Ninguna fuente coincide",
+  "settings.section.windows": "Ventanas",
+  "settings.section.windows.description": "Los huecos entre ventanas, el grosor y el redondeo de sus bordes y sus colores. mao-shell los aplica a Hyprland al momento sin cambiar tus archivos; «Hyprland» deja el valor de tu configuración.",
+  "settings.block.windows.gaps": "Huecos",
+  "settings.block.windows.border": "Bordes",
+  "settings.field.windows.gapsIn.label": "Entre ventanas",
+  "settings.field.windows.gapsIn.description": "El hueco entre dos ventanas, en píxeles (gaps_in).",
+  "settings.field.windows.gapsOut.label": "Al borde de la pantalla",
+  "settings.field.windows.gapsOut.description": "El hueco entre las ventanas y el borde de la pantalla o las barras, en píxeles (gaps_out).",
+  "settings.field.windows.borderSize.label": "Grosor del borde",
+  "settings.field.windows.borderSize.description": "En píxeles; 0 quita el borde (border_size).",
+  "settings.field.windows.rounding.label": "Redondeo",
+  "settings.field.windows.rounding.description": "El radio de las esquinas de las ventanas, en píxeles; 0 las deja rectas (rounding).",
+  "settings.field.windows.paletteBorders.label": "Bordes con los colores de la paleta",
+  "settings.field.windows.paletteBorders.description": "La ventana activa con el color 3 de la paleta y las demás con el color 0, como tu tema de Hyprland, pero al momento en cada cambio de paleta. Apagado: los colores de Hyprland.",
+  "settings.own": "Hyprland",
+  "settings.ownValue": "Hyprland: {value}",
+  "settings.ownActive": "Se usa el valor de Hyprland"
 }

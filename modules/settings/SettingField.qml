@@ -9,6 +9,7 @@ import qs.services.config
 import qs.services.notifications
 import qs.services.theme
 import qs.services.focus
+import qs.services.hyprland
 
 // One setting (a field of settingsLogic.js): its name, description and the
 // control for its kind. Every change goes to SettingsService.apply at once;
@@ -40,6 +41,14 @@ FocusScope {
         root.forceActiveFocus();
         (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : inlineSegments.visible ? inlineSegments : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : fontPicker.active ? fontPicker : favorites.active ? favorites : appList).forceActiveFocus();
     }
+
+    // A number with `own` (P5-030): -1 is Hyprland's own value, shown muted
+    // in the field; minus and plus start from it.
+    readonly property bool ownKind: root.kind === "number" && root.field?.own === true
+    readonly property bool ownActive: root.ownKind && root.current === -1
+    readonly property string ownValue: root.ownKind ? (WindowLookService.own[root.path.split(".").pop()] ?? "") : ""
+    // The number minus and plus start from.
+    readonly property int base: root.ownActive ? (parseInt(root.ownValue, 10) || 0) : typeof root.current === "number" ? root.current : 0
 
     // Short controls sit on the right of the name; the rest go below it.
     readonly property string kind: root.field?.kind ?? ""
@@ -203,8 +212,8 @@ FocusScope {
                 icon: "minus"
                 iconSize: "normal"
                 label: TranslationService.tr("settings.decrease")
-                enabled: typeof root.current === "number" && root.current > (root.field?.min ?? 0)
-                onClicked: root.apply(root.current - 1)
+                enabled: typeof root.current === "number" && root.base > Math.max(0, root.field?.min ?? 0)
+                onClicked: root.apply(root.base - 1)
             }
 
             TextField {
@@ -214,16 +223,19 @@ FocusScope {
                 width: Math.round(ThemeService.textSize * 5)
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 maximumLength: 4
+                // Hyprland's own value: an empty field showing it.
+                placeholder: root.ownActive ? root.ownValue : ""
+                readonly property string shown: root.ownActive ? "" : String(root.current ?? "")
                 onAccepted: numberField.commit()
                 onActiveFocusChanged: if (!numberField.activeFocus) numberField.commit()
 
                 function commit() {
-                    if (numberField.text !== String(root.current ?? ""))
+                    if (numberField.text !== numberField.shown && numberField.text.trim() !== "")
                         root.apply(numberField.text);
-                    numberField.text = Qt.binding(() => String(root.current ?? ""));
+                    numberField.text = Qt.binding(() => numberField.shown);
                 }
 
-                Component.onCompleted: numberField.text = Qt.binding(() => String(root.current ?? ""))
+                Component.onCompleted: numberField.text = Qt.binding(() => numberField.shown)
             }
 
             IconButton {
@@ -231,8 +243,30 @@ FocusScope {
                 icon: "plus"
                 iconSize: "normal"
                 label: TranslationService.tr("settings.increase")
-                enabled: typeof root.current === "number" && root.current < (root.field?.max ?? 0)
-                onClicked: root.apply(root.current + 1)
+                enabled: typeof root.current === "number" && root.base < (root.field?.max ?? 0)
+                onClicked: root.apply(root.base + 1)
+            }
+
+            // Measures the button's label in bold (never shown: a Row skips it).
+            TextLabel {
+                id: ownBold
+
+                visible: false
+                font.bold: true
+                text: TranslationService.tr("settings.own")
+            }
+
+            // Back to Hyprland's own value; marked while it is in use.
+            ActionButton {
+                visible: root.ownKind
+                anchors.verticalCenter: parent.verticalCenter
+                // As wide marked (bold) or not, so the rows line up.
+                width: ownBold.implicitWidth + 2 * ThemeService.spacingMd
+                emphasized: root.ownActive
+                text: TranslationService.tr("settings.own")
+                Accessible.description: root.ownActive ? TranslationService.tr("settings.ownActive")
+                    : root.ownValue !== "" ? TranslationService.tr("settings.ownValue", { value: root.ownValue }) : ""
+                onClicked: if (!root.ownActive) root.apply(-1)
             }
         }
 

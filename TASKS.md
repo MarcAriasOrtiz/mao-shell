@@ -1090,7 +1090,7 @@ User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, Eng
 
 ## P5-030 — Hyprland Look From Settings
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-029 (the same way of applying), P5-014
 
@@ -1100,10 +1100,12 @@ User request (2026-12-19): change from Settings the gaps between windows, the bo
 
 Known (read-only inspection, 2026-12-19): the user's `~/.config/hypr/theme/theme.lua` reads `~/.config/hypr/wallust/wallust-hyprland.conf` (their own Wallust `hypr` template) with `io.open`: active border `color3`, inactive `color0`; `gaps_in = 2`, `gaps_out = 4`, `border_size = 1`. mao-shell applies palettes with `wallust cs`, which rewrites that file, so the borders should follow; whether Hyprland picks it up without a reload is not verified. Editing shortcuts is not part of this task (it needs the user's configuration: Unphased Backlog).
 
+User decisions (2026-12-22): mao-shell paints the borders itself with `hyprctl eval` on each palette change, behind a setting "Borders in the palette's colours" (off by default), with the colours the user's `theme.lua` uses today (active `color3`, inactive `color0` of the Wallust palette); off puts Hyprland's own back. The values are numbers in pixels, each with "Hyprland's own" (empty), showing Hyprland's current value. A new Settings section "Windows" in the Desktop group.
+
 **Steps:**
 
 1. Inspection in the nested Hyprland: `getoption` and `hl.config({ general = { gaps_in, gaps_out, border_size }, decoration = { rounding } })` through `hyprctl eval`; whether the borders change after `wallust cs` without a reload, and if not, the least intrusive way to refresh them (to be agreed before touching anything of the user's).
-2. Configuration (`hyprland.gapsIn`, `gapsOut`, `borderSize`, `rounding`, empty = Hyprland's own) and a service that applies them, keeps Hyprland's values once per instance and puts them back; development runs only touch the nested Hyprland. Unit tests and an integration test with a fake hyprctl.
+2. Configuration (`windows.gapsIn`, `gapsOut`, `borderSize`, `rounding`, -1 = Hyprland's own; `windows.paletteBorders`) and a service that applies them, keeps Hyprland's values once per instance and puts them back; development runs only touch the nested Hyprland. Unit tests and an integration test with a fake hyprctl.
 3. Settings → a Hyprland or Windows section with the values (and "Hyprland's own").
 4. Docs (COMPONENT_SPECS, DESIGN_PATTERNS, CHANGELOG); nested check; user check.
 
@@ -1116,7 +1118,10 @@ Known (read-only inspection, 2026-12-19): the user's `~/.config/hypr/theme/theme
 
 - Unit and integration tests (fake hyprctl); nested session; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Step 1 (2026-12-22): in the nested Hyprland, `hyprctl -j getoption general:gaps_in|gaps_out|border_size|decoration:rounding` reads them (gaps as CSS `"4 4 4 4"`, the others as `int`) and `hyprctl eval 'hl.config({ general = { gaps_in, gaps_out, border_size }, decoration = { rounding } })'` changes them at once (checked with getoption, then put back). Borders, read only in the user's session: `theme.lua` reads `wallust-hyprland.conf` with `io.open` only when the configuration loads; Wallust's `hypr` template and mao-shell's own palette are written together (same time stamp), so the file follows the palette, but Hyprland only takes it at its next configuration reload. A `hyprctl reload` would also undo what mao-shell applies live (keyboard layouts, these values), so it is not the fix.
+- Steps 2-3 (2026-12-22): `services/hyprland/WindowLookService.qml` and `windowLookLogic.js` (only `hyprctl eval`: a hyprland.conf configuration is reported as `lua`, not handled); `ThemeService.appliedPalette`; Settings → Windows (Desktop group, new `windows` icon) with number fields marked `own` (an empty field showing Hyprland's value and a "Hyprland" button). Unit `tst_windowLookLogic.qml`; integration `window-look.sh` (fake hyprctl). Nested Hyprland: values and palette borders applied, a palette file change repainted the borders at once, `hyprctl reload` applied them again; the user's session unchanged (gaps 2, rounding 8). Full `scripts/check.sh`: 93 passed, 0 failed.
 
 ## P5-021 — Phase 5 Review and Completion
 

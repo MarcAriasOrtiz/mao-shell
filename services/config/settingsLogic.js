@@ -16,7 +16,8 @@
 //   kind "toggle": a boolean;
 //   kind "choice": one of `options` (strings);
 //   kind "number": an integer between `min` and `max`; with `presets`
-//                  (values) it is chosen among them as segments;
+//                  (values) it is chosen among them as segments; with
+//                  `own`, -1 (`min`) is "Hyprland's own" (P5-030);
 //   kind "text":   a string of at most `max` characters, checked by `check`
 //                  ("coordinates", "path": absolute or "~/...", or none);
 //   kind "time":   "HH:mm";
@@ -110,6 +111,14 @@ const SECTIONS = [
         { path: `bars.${edge}.visibility`, block: edge, kind: "choice", options: BarSettings.VISIBILITY },
         { path: `bars.${edge}.widgets`, block: edge, kind: "widgets", edge: edge }
     ])) },
+    // Window look of Hyprland (P5-030, WindowLookService): -1 is Hyprland's own.
+    { id: "windows", icon: "windows", group: "desktop", fields: [
+        { path: "windows.gapsIn", block: "gaps", kind: "number", min: -1, max: 60, unit: "px", own: true },
+        { path: "windows.gapsOut", block: "gaps", kind: "number", min: -1, max: 60, unit: "px", own: true },
+        { path: "windows.borderSize", block: "border", kind: "number", min: -1, max: 20, unit: "px", own: true },
+        { path: "windows.rounding", block: "border", kind: "number", min: -1, max: 40, unit: "px", own: true },
+        { path: "windows.paletteBorders", block: "border", kind: "toggle" }
+    ] },
     { id: "wallpaper", icon: "image", group: "desktop", fields: [
         { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
         { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
