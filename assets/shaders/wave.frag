@@ -71,6 +71,13 @@ layout(std140, binding = 0) uniform buf {
     float wipe;
     float originX;
     float screenWidth;
+    // The gradient's middle colours (the palette's primary, then secondary,
+    // premultiplied), between the frame's at the border and the accent at
+    // the top; and the old ones of a new wallpaper's sweep.
+    vec4 low;
+    vec4 mid;
+    vec4 oldLow;
+    vec4 oldMid;
 };
 
 float pick(vec4 q, float j) {
@@ -175,6 +182,14 @@ float barsIn(vec4 r, float x, float yb) {
     return body * side;
 }
 
+// The fill at height t 0..1 of the rise; `gradient` 0 keeps the frame's colour.
+vec4 ramp(float t, vec4 base, vec4 c1, vec4 c2, vec4 c3) {
+    vec4 g = t < 0.25 ? mix(base, c1, smoothstep(0.0, 0.25, t))
+        : t < 0.6 ? mix(c1, c2, smoothstep(0.25, 0.6, t))
+        : mix(c2, c3, smoothstep(0.6, 1.0, t));
+    return mix(base, g, gradient);
+}
+
 void main() {
     vec2 px = qt_TexCoord0 * size;
     // Px above the border (negative below it).
@@ -192,12 +207,12 @@ void main() {
         float lift = inRegion(first, px.x) ? curveIn(first, px.x) : curveIn(second, px.x);
         cover = clamp(lift - y + 0.5, 0.0, 1.0);
     }
-    // From the frame's colour at the border to the accent at the highest
-    // point, gradually.
-    float top = gradient * smoothstep(0.0, 1.0, clamp(y / max(rise, 1.0), 0.0, 1.0));
-    vec4 fill = mix(color, accent, top);
+    // From the frame's colour at the wave's lowest point (`dip` below the
+    // border), through the palette's primary (soon above it, so low waves
+    // have colour too) and secondary, to the accent at the highest point.
+    float t = clamp((y + dip) / max(rise + dip, 1.0), 0.0, 1.0);
     float gx = originX + px.x;
-    if (min(gx, screenWidth - gx) > wipe * screenWidth * 0.5)
-        fill = mix(oldColor, oldAccent, top);
-    fragColor = fill * cover * qt_Opacity;
+    bool old = min(gx, screenWidth - gx) > wipe * screenWidth * 0.5;
+    fragColor = ramp(t, old ? oldColor : color, old ? oldLow : low, old ? oldMid : mid, old ? oldAccent : accent)
+        * cover * qt_Opacity;
 }

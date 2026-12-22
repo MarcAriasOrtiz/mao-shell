@@ -306,6 +306,8 @@ PanelWindow {
             readonly property var values: VisualizerService.values
             readonly property color surfaceColor: Qt.rgba(ThemeService.surface.r, ThemeService.surface.g, ThemeService.surface.b, ThemeService.surfaceOpacity)
             readonly property color accentColor: ThemeService.accent
+            readonly property color primaryColor: ThemeService.primary
+            readonly property color secondaryColor: ThemeService.secondary
 
             function region(i: int): vector4d {
                 const r = wave.regions[i];
@@ -337,12 +339,18 @@ PanelWindow {
                 surfaceColor.b * surfaceColor.a, surfaceColor.a)
             // The palette's accent at the top, nearly opaque, premultiplied.
             property vector4d accent: Qt.vector4d(accentColor.r * 0.9, accentColor.g * 0.9, accentColor.b * 0.9, 0.9)
+            // The palette's primary and secondary between them (low to high),
+            // more see-through low down.
+            property vector4d low: Qt.vector4d(primaryColor.r * 0.55, primaryColor.g * 0.55, primaryColor.b * 0.55, 0.55)
+            property vector4d mid: Qt.vector4d(secondaryColor.r * 0.75, secondaryColor.g * 0.75, secondaryColor.b * 0.75, 0.75)
             property real gradient: (wave.settings.gradient ?? true) ? 1 : 0
             // A new wallpaper: the wave keeps the old colours until the
             // frame's sweep (reveal) reaches it. The old ones are taken while
             // the frames take their picture of them ("swapping").
             property vector4d oldColor
             property vector4d oldAccent
+            property vector4d oldLow
+            property vector4d oldMid
             property real wipe: reveal.stage === "sweeping" ? reveal.wipe : 1
             property real originX: x
             property real screenWidth: waveWindow.width
@@ -374,6 +382,8 @@ PanelWindow {
                         return;
                     waveEffect.oldColor = waveEffect.color;
                     waveEffect.oldAccent = waveEffect.accent;
+                    waveEffect.oldLow = waveEffect.low;
+                    waveEffect.oldMid = waveEffect.mid;
                 }
             }
             fragmentShader: `file://${Quickshell.shellPath("assets/shaders/wave.frag.qsb")}`
