@@ -495,9 +495,9 @@ mao-shell provides a UI for managing these rules (user decision 2026-12-22, repl
 
 - General rules for every window and rules for specific applications, like a hand-written Hyprland rules file.
 - Effects and behaviour per rule: opacity (active and inactive), blur, shadow, border size and colour, rounding, dim, animations, opaque, xray; float, fullscreen, maximize, pin, centre, size, workspace, monitor and idle inhibition.
-- The user's own rules are shown, read only, beside mao-shell's; changing one in mao-shell makes a mao-shell rule with the same name that overrides it. The user's files are never edited.
+- The user's own rules can be imported into mao-shell from their Lua files, which are only read; once imported they are mao-shell's rules. The user's files are never edited.
 - Rules are applied live to Hyprland when they change, at start and after a configuration reload.
-- A "Save to Hyprland" action writes mao-shell's rules to a file of its own, included by one line added to the user's configuration, after showing the change and with backups, so they also hold without mao-shell.
+- Whether mao-shell's rules are also written to a Hyprland configuration file is decided with the installation (Phase 8); until then they hold while mao-shell runs.
 
 The shell should detect running applications and allow adding them to custom rules.
 
