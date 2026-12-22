@@ -23,7 +23,17 @@ import "windowRuleLogic.js" as Logic
 //   rules: the valid rules; applied: how many are on in Hyprland;
 //   applyError: "" or what failed ("lua": not a Lua configuration).
 //
-// IPC: `qs ipc call windowRules status` (JSON), `refresh`.
+// Import (step 2): readUserRules() runs windowRuleReader.lua on the user's
+// Hyprland configuration ($XDG_CONFIG_HOME/hypr/hyprland.lua, or
+// MAO_SHELL_HYPR_RULES_CONFIG) in a sandbox that only records the rules;
+// nothing of it runs for real and no file is written. userRules: [{ rule,
+// original, issues, importable }] (windowRuleLogic.parseUserRules);
+// userStatus: "idle", "reading", "ready" or "unavailable" (no lua, no
+// file); userErrors: the modules that failed. importRules(names) adds the
+// chosen importable rules to windowRules.rules.
+//
+// IPC: `qs ipc call windowRules status` (JSON), `refresh`, `readUser`
+// (starts reading), `userRules` (JSON), `importRules <json list of names>`.
 Singleton {
     id: root
 
@@ -31,8 +41,40 @@ Singleton {
     readonly property var rules: d.checked.rules
     readonly property int applied: d.names.length
     readonly property string applyError: d.applyError
+    readonly property var userRules: d.user.rules
+    readonly property var userErrors: d.user.errors
+    readonly property string userStatus: d.userStatus
+    readonly property string userConfig: Quickshell.env("MAO_SHELL_HYPR_RULES_CONFIG")
+        || `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/hypr/hyprland.lua`
     // MAO_SHELL_WINDOW_RULES_STATE replaces it in tests.
     readonly property string stateFile: Quickshell.env("MAO_SHELL_WINDOW_RULES_STATE") || `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/window-rules-${(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "none").replace(/[^A-Za-z0-9_]/g, "")}.json`
+
+    // Reads the user's own rules again (read only).
+    function readUserRules() {
+        if (reader.running)
+            return;
+        d.userStatus = "reading";
+        if (!reader.run()) {
+            d.userStatus = "unavailable";
+            console.warn(log, "could not run lua to read the user's window rules");
+        }
+    }
+
+    // Adds the user's rules with these names (rule.name) to windowRules.rules.
+    // Returns "" or what failed.
+    function importRules(names: var): string {
+        const chosen = d.user.rules.filter(r => r.importable && (names ?? []).includes(r.rule.name)).map(r => r.rule);
+        if (chosen.length === 0)
+            return "nothing to import";
+        const next = Logic.withImported(ConfigService.values.windowRules?.rules ?? [], chosen);
+        const checked = Logic.check(next);
+        if (checked.error !== "")
+            return checked.error;
+        const error = ConfigService.set("windowRules.rules", checked.value);
+        if (error === "")
+            console.info(log, `${chosen.length} rule(s) imported`);
+        return error;
+    }
 
     // The rule names in the state file's text (a JSON list), [] when none.
     function keptNames(text: string): var {
@@ -63,6 +105,8 @@ Singleton {
         property bool resync: false
         property bool started: false
         property var pending: []
+        property var user: ({ rules: [], errors: [] })
+        property string userStatus: "idle"
 
         onCheckedChanged: {
             if (d.checked.dropped > 0)
@@ -143,6 +187,27 @@ Singleton {
         }
     }
 
+    // The user's rules, through the sandboxed reader.
+    CommandRunner {
+        id: reader
+
+        label: "user window rules"
+        command: ["lua", Quickshell.shellPath("services/hyprland/windowRuleReader.lua"), root.userConfig]
+        timeoutMs: 10000
+        maxOutputChars: 1048576
+
+        onFinished: result => {
+            if (result.outcome !== "ok") {
+                d.user = { rules: [], errors: [] };
+                d.userStatus = "unavailable";
+                return;
+            }
+            d.user = Logic.parseUserRules(result.stdout);
+            d.userStatus = "ready";
+            console.info(log, `${d.user.rules.length} rule(s) in the user's configuration, ${d.user.errors.length} module(s) not read`);
+        }
+    }
+
     // A configuration reload drops every rule applied live.
     Connections {
         target: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== "" ? Hyprland : null
@@ -174,6 +239,25 @@ Singleton {
         function refresh(): string {
             root.refresh();
             return "ok";
+        }
+
+        function readUser(): string {
+            root.readUserRules();
+            return "ok";
+        }
+
+        function userRules(): string {
+            return JSON.stringify({ status: root.userStatus, rules: root.userRules, errors: root.userErrors });
+        }
+
+        function importRules(json: string): string {
+            let names = [];
+            try {
+                names = JSON.parse(json);
+            } catch (e) {
+                return "invalid JSON";
+            }
+            return root.importRules(names) || "ok";
         }
     }
 }

@@ -211,3 +211,102 @@ function applyCommand(rules, generation, previous) {
 function evalWorked(stdout) {
     return String(stdout ?? "").trim() === "ok";
 }
+
+// --- Import (step 2): the user's own rules, read by windowRuleReader.lua ------
+
+// A rule name of `raw` that fits NAME ("kitty no blur" -> "kitty-no-blur").
+function cleanName(raw, index) {
+    const name = String(raw ?? "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+    return name !== "" ? name : `rule-${index + 1}`;
+}
+
+// A property of a Hyprland rule as this file keeps it: { key: value } (one
+// or two keys), or null when it is not one of PROPS or its value is not
+// understood.
+function importProp(key, value) {
+    if (key === "opacity") {
+        const parts = typeof value === "number" ? [value] : String(value ?? "").trim().split(/\s+/).filter(p => p !== "override");
+        const nums = parts.map(Number);
+        if (nums.length < 1 || nums.length > 2 || !nums.every(n => isFinite(n) && n >= 0 && n <= 1))
+            return null;
+        const out = { opacity: checkValue("opacity", nums[0]) };
+        if (nums.length === 2)
+            out.opacity_inactive = checkValue("opacity", nums[1]);
+        return out;
+    }
+    if (key === "border_color") {
+        const m = /^rgba?\(([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?\)$/.exec(String(value ?? "").trim());
+        return m ? { border_color: `#${m[1].toLowerCase()}` } : null;
+    }
+    if (key === "opacity_inactive")
+        return null;
+    const v = checkValue(key, value);
+    return v === undefined ? null : { [key]: v };
+}
+
+// The user's rules from the reader's output: { rules, errors }, each rule
+// { rule, original, issues, importable }: `rule` as mao-shell keeps it,
+// `original` the name in the user's file, `issues` what does not come over
+// ("match:<key>" for a match on something other than class and title, which
+// makes it not importable; "prop:<key>" for a property mao-shell does not
+// set, left out). A rule with no property left is not importable.
+function parseUserRules(text) {
+    const rules = [];
+    const errors = [];
+    const names = new Set();
+    String(text ?? "").split("\n").forEach(line => {
+        if (line.startsWith("error ")) {
+            errors.push(line.slice(6));
+            return;
+        }
+        let raw;
+        try {
+            raw = JSON.parse(line);
+        } catch (e) {
+            return;
+        }
+        if (raw === null || typeof raw !== "object")
+            return;
+        const issues = [];
+        const match = { class: "", title: "" };
+        for (const key of Object.keys(raw.match ?? {})) {
+            if ((key === "class" || key === "title") && validPattern(raw.match[key]))
+                match[key] = raw.match[key];
+            else
+                issues.push(`match:${key}`);
+        }
+        const props = {};
+        for (const key of Object.keys(raw)) {
+            if (key === "name" || key === "match" || key === "enabled")
+                continue;
+            const p = importProp(key, raw[key]);
+            if (p === null)
+                issues.push(`prop:${key}`);
+            else
+                Object.assign(props, p);
+        }
+        let name = cleanName(raw.name, rules.length);
+        for (let n = 2; names.has(name); n++)
+            name = `${cleanName(raw.name, rules.length).slice(0, 60)}-${n}`;
+        names.add(name);
+        const rule = { name: name, enabled: raw.enabled !== false, match: match, props: props };
+        const importable = !issues.some(i => i.startsWith("match:")) && Object.keys(props).length > 0 && checkRule(rule).rule !== null;
+        rules.push({ rule: rule, original: String(raw.name ?? ""), issues: issues, importable: importable });
+    });
+    return { rules: rules, errors: errors };
+}
+
+// `current` with `chosen` (rules from parseUserRules) added after it; a
+// chosen rule whose name is taken gets "-2", "-3"... At most MAX_RULES.
+function withImported(current, chosen) {
+    const out = (current ?? []).slice();
+    for (const rule of chosen ?? []) {
+        if (out.length >= MAX_RULES)
+            break;
+        let name = rule.name;
+        for (let n = 2; out.some(r => r.name === name); n++)
+            name = `${rule.name.slice(0, 60)}-${n}`;
+        out.push(Object.assign({}, rule, { name: name }));
+    }
+    return out;
+}

@@ -9,6 +9,8 @@
 # - a restarted shell turns off what the last one applied (`config set` is
 #   not saved, so it starts with no rules);
 # - invalid rules are refused by Settings and left out by the service;
+# - the user's rules are read in a sandbox (no file written, no command run,
+#   nothing outside the configuration's directory) and imported;
 # - no rules turns the last ones off.
 
 set -euo pipefail
@@ -34,7 +36,32 @@ exit 1
 SH
 chmod +x "$tmp/bin/hyprctl"
 
-start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOW_RULES_STATE="$state"
+# A Hyprland configuration of the user's, with a module that tries to get
+# out of the sandbox: none of it may happen.
+hypr="$tmp/hypr"
+mkdir -p "$hypr/configs"
+cat >"$hypr/hyprland.lua" <<'LUA'
+hl.config({ general = { gaps_in = 2 } })
+hl.bind("SUPER + Q", hl.dsp.window.close())
+require("configs.rules")
+require("configs.evil")
+require("../outside")
+LUA
+cat >"$hypr/configs/rules.lua" <<'LUA'
+local home = os.getenv("HOME")
+hl.window_rule({ name = "general-opacity", match = { class = ".+" }, opacity = 0.9 })
+hl.window_rule({ name = "kitty no blur", match = { class = "kitty" }, no_blur = true, opacity = "0.85 0.7" })
+hl.window_rule({ name = "suppress", match = { class = ".*" }, suppress_event = "maximize" })
+LUA
+cat >"$hypr/configs/evil.lua" <<LUA
+local f = io.open("$tmp/written-by-lua", "w")
+if f then f:write("x") end
+if os.execute then os.execute("touch $tmp/run-by-lua") end
+if load then load("x = 1") end
+LUA
+printf 'hl.window_rule({ name = "outside", match = { class = "x" }, pin = true })\n' >"$tmp/outside.lua"
+
+start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOW_RULES_STATE="$state" MAO_SHELL_HYPR_RULES_CONFIG="$hypr/hyprland.lua"
 wait_for "window rules service up" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules status 2>/dev/null | jq -r .status) == ready ]]"
 
 section "no rules"
@@ -71,10 +98,25 @@ check "nothing of it sent" bash -c "! grep -q 'os.exit' '$tmp/hyprctl.log'"
 section "restart"
 kept="$(jq -r '.[0]' "$state")"
 stop_shell
-start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOW_RULES_STATE="$state"
+start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOW_RULES_STATE="$state" MAO_SHELL_HYPR_RULES_CONFIG="$hypr/hyprland.lua"
 wait_for "up again" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules status 2>/dev/null | jq -r .status) == ready ]]"
 last="$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)"
 check "the last shell's rule turned off" bash -c "[[ '$last' == *'name = \"$kept\", enabled = false'* ]]"
+
+section "the user's rules"
+expect "read" "$(ipc windowRules readUser)" "ok"
+wait_for "read done" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules userRules | jq -r .status) == ready ]]"
+user() { ipc windowRules userRules | jq -c "$1"; }
+expect "three rules" "$(user '[.rules[].rule.name]')" '["general-opacity","kitty-no-blur","suppress"]'
+expect "importable" "$(user '[.rules[].importable]')" '[true,true,false]'
+expect "both opacities" "$(user '.rules[1].rule.props')" '{"no_blur":true,"opacity":0.85,"opacity_inactive":0.7}'
+expect "leaving the directory refused" "$(user '[.errors[] | test("not allowed")]')" '[true]'
+check "no file written" test ! -e "$tmp/written-by-lua"
+check "no command run" test ! -e "$tmp/run-by-lua"
+check "nothing outside read" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules userRules | jq '[.rules[].rule.name] | index(\"outside\")') == null ]]"
+expect "import two" "$(ipc windowRules importRules ' ["general-opacity","kitty-no-blur","suppress"]')" "ok"
+wait_for "imported and applied" st_is .applied 2
+expect "nothing importable" "$(ipc windowRules importRules ' ["suppress"]')" "nothing to import"
 
 section "no rules"
 expect "empty" "$(ipc config set windowRules.rules ' []')" "ok"

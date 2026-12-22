@@ -72,4 +72,46 @@ TestCase {
         verify(Logic.isGeneral(rules[1]));
         verify(!Logic.isGeneral(rules[0]));
     }
+
+    // What windowRuleReader.lua prints for the user's configuration (2026-12-22).
+    readonly property string userOutput: [
+        '{"name":"general-opacity","opacity":0.9,"match":{"class":".+"}}',
+        '{"name":"kitty-no-blur","no_blur":true,"match":{"class":"kitty"},"opacity":0.85}',
+        '{"name":"kenshi-fullscreen","match":{"class":"^steam_app_233860$"},"fullscreen":true}',
+        '{"name":"dim inactive","match":{"class":"foot"},"opacity":"0.9 0.6 override","border_color":"rgba(88475aee)"}',
+        '{"name":"suppress-maximize-events","match":{"class":".*"},"suppress_event":"maximize"}',
+        '{"name":"fix-xwayland-drags","match":{"xwayland":true,"class":"^$","title":"^$"},"no_focus":true}',
+        '{"name":"kitty-no-blur","match":{"class":"kitty"},"rounding":4}',
+        'error configs.keybindings: something failed',
+        'not json'
+    ].join("\n")
+
+    function test_parseUserRules() {
+        const r = Logic.parseUserRules(userOutput);
+        compare(r.errors, ["configs.keybindings: something failed"]);
+        compare(r.rules.length, 7);
+        compare(r.rules[0].rule, { name: "general-opacity", enabled: true, match: { class: ".+", title: "" }, props: { opacity: 0.9 } });
+        verify(r.rules[0].importable);
+        compare(r.rules[1].rule.props, { no_blur: true, opacity: 0.85 });
+        compare(r.rules[2].rule.props, { fullscreen: true });
+        compare(r.rules[3].rule.name, "dim-inactive");
+        compare(r.rules[3].original, "dim inactive");
+        compare(r.rules[3].rule.props, { opacity: 0.9, opacity_inactive: 0.6, border_color: "#88475a" });
+        // Only properties mao-shell does not set: not importable.
+        compare(r.rules[4].issues, ["prop:suppress_event"]);
+        verify(!r.rules[4].importable);
+        // A match on more than class and title: not importable.
+        verify(r.rules[5].issues.includes("match:xwayland"));
+        verify(!r.rules[5].importable);
+        // The same name twice.
+        compare(r.rules[6].rule.name, "kitty-no-blur-2");
+    }
+
+    function test_withImported() {
+        const current = [rule("kitty-no-blur", "kitty", { rounding: 0 })];
+        const chosen = Logic.parseUserRules(userOutput).rules.filter(r => r.importable).map(r => r.rule);
+        const out = Logic.withImported(current, chosen);
+        compare(out.map(r => r.name), ["kitty-no-blur", "general-opacity", "kitty-no-blur-2", "kenshi-fullscreen", "dim-inactive", "kitty-no-blur-2-2"]);
+        compare(Logic.check(out).error, "");
+    }
 }

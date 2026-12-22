@@ -455,6 +455,9 @@ log "starting quickshell from $repo_root"
 # Development mode: debug output for every mao-shell log category (mao.*).
 [[ -n "$dev_module" ]] && log "development module: $dev_module ($dev_module_kind)"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+# The user's Hyprland configuration, only read (window rules import, P5-016),
+# also with --temp-config.
+user_hypr_config="$config_home/hypr/hyprland.lua"
 if [[ $temp_config -eq 1 ]]; then
     config_home="$work_dir/config"
     mkdir -p "$config_home"
@@ -528,6 +531,7 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
     MAO_SHELL_TRASH_DIR="$sample/Trash" MAO_SHELL_RECENT_FILE="$sample/recently-used.xbel"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
+    MAO_SHELL_HYPR_RULES_CONFIG="$user_hypr_config"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then
     start_pipewire
