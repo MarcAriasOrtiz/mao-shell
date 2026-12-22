@@ -385,6 +385,19 @@ FocusScope {
             }
         }
 
+        // The monitors (P5-031): changed through MonitorService, not saved here.
+        Loader {
+            id: displayEditor
+
+            active: root.field?.kind === "displays"
+            visible: displayEditor.active
+            width: parent.width
+
+            sourceComponent: DisplayEditor {
+                width: displayEditor.width
+            }
+        }
+
         // The user's launcher actions (P5-019).
         Loader {
             id: actionEditor

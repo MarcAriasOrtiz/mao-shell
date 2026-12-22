@@ -8,14 +8,14 @@ TestCase {
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
     // An editor's list arrives through a signal's `var` parameter as a
-    // V4Sequence, not an Array (P5-018 bug: every activity edit was refused).
+    // V4Sequence, not an Array (P5-018 bug: every activity edit was refused);
+    // since Qt 6.12.1 as an Array. Either must be taken.
     property var received: null
     signal requested(var list)
     onRequested: list => received = list
 
     function test_sequenceFromSignal() {
         requested([{ name: "Trabajo", icon: "terminal", dnd: "off" }]);
-        verify(!Array.isArray(received));
         const r = Logic.validate("activity.profiles", received, {});
         compare(r.error, "");
         verify(Array.isArray(r.value));
@@ -28,7 +28,7 @@ TestCase {
 
     function test_catalogue() {
         compare(Logic.sectionIds(), ["language", "appearance", "activity", "accessibility", "animations", "icons", "shortcuts", "system", "usage",
-            "bars", "windows", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
+            "bars", "windows", "displays", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
             "clock", "weather", "timer", "workspaces", "openApps", "favorites", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard"]);
         // Sections of a group are together, and every section has a distinct icon.
         const groups = Logic.SECTIONS.map(s => s.group);

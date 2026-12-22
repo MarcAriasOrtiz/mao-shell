@@ -38,6 +38,8 @@
 //                  actionLogic.check;
 //   kind "activities", "activityRules": the activity profiles and their
 //                  rules (P5-018, activityLogic.checkProfiles/checkRules);
+//   kind "displays": the monitors (P5-031), changed through MonitorService
+//                  only, never saved here;
 //   kind "statistics": read only, the usage statistics (P5-020,
 //                  UsageService); `path` is not a setting;
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
@@ -122,6 +124,10 @@ const SECTIONS = [
         { path: "windows.rounding", block: "border", kind: "number", min: -1, max: 40, unit: "px", own: true },
         { path: "windows.paletteBorders", block: "border", kind: "toggle" },
         { path: "windowRules.rules", block: "rules", kind: "windowRules" }
+    ] },
+    // The monitors (P5-031, MonitorService).
+    { id: "displays", icon: "monitor", group: "desktop", fields: [
+        { path: "displays.monitors", kind: "displays" }
     ] },
     { id: "wallpaper", icon: "image", group: "desktop", fields: [
         { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
@@ -370,7 +376,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);

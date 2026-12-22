@@ -65,6 +65,11 @@ wait_for "what it had is noted" test -s "$state"
 expect "privately" "$(stat -c %a "$state")" "600"
 expect "nothing applied" "$(sent)" "0"
 
+section "the settings section"
+expect "opens" "$(ipc settings open displays)" "ok"
+sleep 0.5
+check "without QML errors" bash -c "! grep -E 'Display(Editor|Prompt).*(Error|Unable|Cannot|undefined)' '$log'"
+
 section "refused before Hyprland"
 expect "a mode not offered" "$(ipc displays tryChange "$key" '{"mode":"99999x1@60"}')" "mode"
 expect "a bad position" "$(ipc displays tryChange "$key" '{"x":"0\" })"}')" "value"
@@ -125,6 +130,8 @@ before="$(sent)"
 ipc displays refresh >/dev/null
 sleep 0.7
 expect "not applied again" "$(sent)" "$before"
+
+check "still without QML errors" bash -c "! grep -E 'Display(Editor|Prompt).*(Error|Unable|Cannot|undefined)' '$log'"
 
 section "forget"
 wait_for "forget" bash -c "[[ \$(qs ipc --pid $qs_pid call displays forget '$key') == ok ]]"

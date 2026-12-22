@@ -47,6 +47,14 @@ TestCase {
         compare(r[2].rates[0].mode, "1920x1080@60.00");
     }
 
+    function test_modeForSize() {
+        const modes = monitor().modes;
+        compare(Logic.modeForSize(modes, "1920x1080", 60), "1920x1080@60.00");
+        compare(Logic.modeForSize(modes, "1920x1080", 50), "1920x1080@59.94");
+        compare(Logic.modeForSize(modes, "800x600", 60), "");
+        compare(Logic.modeLabel("3440x1440@59.94"), "3440 × 1440, 59.94 Hz");
+    }
+
     function test_scales() {
         const s = Logic.scalesFor("3440x1440@60.00");
         verify(s.includes(1) && s.includes(1.25) && s.includes(2));

@@ -118,6 +118,19 @@ function resolutions(modes) {
     return out.sort((a, b) => b.width * b.height - a.width * a.height || b.width - a.width);
 }
 
+// The mode of `size` ("1920x1080") whose rate is nearest to `refresh`; ""
+// when it is not offered.
+function modeForSize(modes, size, refresh) {
+    const m = parseMode(`${size}@1`);
+    return m === null ? "" : currentMode(modes ?? [], m.width, m.height, refresh)?.mode ?? "";
+}
+
+// "3440 × 1440, 60 Hz" of a mode.
+function modeLabel(text) {
+    const m = parseMode(text);
+    return m === null ? "" : `${m.width} × ${m.height}, ${m.refresh} Hz`;
+}
+
 // The scales that divide a mode into whole pixels and leave enough room.
 function scalesFor(modeText) {
     const m = parseMode(modeText);

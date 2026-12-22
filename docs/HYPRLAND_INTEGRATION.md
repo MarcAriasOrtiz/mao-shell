@@ -41,6 +41,8 @@ hl.bind(mainMod .. " + ALT + D", hl.dsp.global("mao-shell:dashboard"))
 
 ## Layer blur for the frame (P2-002)
 
+Since 2026-12-22 mao-shell applies these rules itself, live, at start and after a configuration reload (`services/hyprland/LayerBlurService.qml`), so nothing has to be added. They are kept here for a configuration that wants them anyway.
+
 The frame's blur needs a layer rule. It is added next to the existing ones in `configs/windowrules.lua`, using the local `layerrule` helper already defined there:
 
 ```lua

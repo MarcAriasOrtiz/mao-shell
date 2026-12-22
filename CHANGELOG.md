@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Settings → Displays: the resolutions and refresh rates each connected monitor offers, its scale, rotation and, with several monitors, position. After applying a change, a question on that monitor waits 15 seconds for you to keep it; otherwise it goes back by itself, also if mao-shell stops meanwhile. What you keep is applied again at start and when the monitor connects, without changing your Hyprland files.
+- Blur: the desktop behind the bars and panels is blurred again when Settings → Appearance → Blur is on. mao-shell now asks Hyprland for it itself; before, it only worked with rules added to your Hyprland files. The less opaque the bars, the more it shows.
 - Launcher: placed on a bar, it is ready to type into as soon as it opens (with a shortcut too); before, the search field needed a click.
 - Bottom bar: the sound wave has more of your palette's colour, blended into the bar's colour little by little from just above its foot and more the higher it rises (primary, secondary, then accent at the tips), with the bar's own opacity, and fading out toward the wave's ends so no colour starts suddenly; before, only the tips took the accent.
 - Settings → Windows → Window rules: rules for every window and for specific applications (transparency, blur, shadow, border, rounding, dim, animations, floating, full screen, size, workspace, monitor and more), applied to the open windows at once without changing your Hyprland files. A rule can be started from an open application, and "Import" reads the rules of a Lua file you choose, replacing those of the same name. mao-shell comes with a set of default rules. Needs a Lua Hyprland configuration.

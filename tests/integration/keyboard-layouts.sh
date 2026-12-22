@@ -93,7 +93,7 @@ expect "settings refuse five" "$(ipc settings set keyboard.layouts ' [{"layout":
 expect "settings refuse a bad code" "$(ipc settings set keyboard.layouts ' [{"layout":"es\"; os.exit()","variant":""}]')" "settings.error.keyboardLayout"
 expect "unknown left out" "$(ipc config set keyboard.layouts ' [{"layout":"zz","variant":""},{"layout":"de","variant":""}]')" "ok"
 wait_for "only de" kb_is .layouts '["DE"]'
-check "no zz sent" bash -c "! grep -q zz '$tmp/hyprctl.log'"
+check "no zz sent" bash -c "! grep -q 'kb_layout.*zz' '$tmp/hyprctl.log'"
 
 section "back to Hyprland's own"
 expect "empty" "$(ipc config set keyboard.layouts ' []')" "ok"

@@ -94,6 +94,8 @@ ShellRoot {
     readonly property string keyboardStatus: KeyboardLayoutService.status
     readonly property string windowLookStatus: WindowLookService.status
     readonly property string windowRulesStatus: WindowRuleService.status
+    // Asks Hyprland to blur behind mao-shell's surfaces.
+    readonly property string layerBlurStatus: LayerBlurService.status
     // Applies the kept display settings at start (P5-031).
     readonly property string displaysStatus: MonitorService.status
     // So `qs ipc call lock` answers even without the lock module (P5-017).

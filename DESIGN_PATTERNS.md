@@ -602,7 +602,7 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - Transitions use `durationNormal` and `easing`, and are instant with reduced motion.
   - The frame and its input region follow the thickness each bar shows, and widgets slide with their bar.
   - An inner corner's radius scales with the less shown of its two bars, so it is square where a bar is missing.
-- Blur needs a Hyprland layer rule for the `mao-shell-frame` namespace (`blur = true, ignore_alpha = 0`).
+- Blur needs a Hyprland layer rule for the `mao-shell-frame` namespace (`blur = true, ignore_alpha = 0`). `services/hyprland/LayerBlurService.qml` applies it, and those of `mao-shell-overlay`, `mao-shell-panel` and `mao-shell-scrim`, live with `hyprctl eval` at start and after `configreloaded`; a new blurred namespace is added to its `rules`. How strong the blur is comes from Hyprland's `decoration:blur`. Test: `layer-blur.sh`.
   - `run-nested.sh` adds it to the nested config.
   - Adding it to the user's configuration is part of the authorized production switch.
 - Without Wayland (headless tests) there is no `PanelWindow` backend. The bar module fails there, and the failure is isolated.

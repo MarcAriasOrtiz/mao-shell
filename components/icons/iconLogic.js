@@ -11,7 +11,7 @@ const NAMES = [
     "chevron-down", "chevron-left", "chevron-right", "chevron-up", "clipboard", "close", "coffee",
     "coffee-off", "command", "cpu", "dashboard", "device", "edit", "error", "ethernet", "fan", "file",
     "folder", "gamepad", "gauge", "gpu", "headphones", "humidity", "image", "info", "keyboard",
-    "language", "layout", "lock", "logout", "memory", "mic", "mic-muted", "minus", "mouse", "music",
+    "language", "layout", "lock", "logout", "memory", "mic", "mic-muted", "minus", "monitor", "mouse", "music",
     "network-off", "next", "palette", "pause", "phone", "play", "plus", "power", "previous", "reboot", "refresh",
     "search", "settings", "shapes", "shuffle", "sparkles", "speaker", "star", "sunrise", "sunset",
     "suspend", "temperature", "terminal", "timer", "trash", "unknown", "updates", "updates-available",

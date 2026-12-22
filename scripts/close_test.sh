@@ -36,7 +36,7 @@ if [ -f "$state/qs.pid" ] && kill -0 "$(cat "$state/qs.pid")" 2>/dev/null; then
     run kill "$(cat "$state/qs.pid")"
 fi
 for pid in $(pgrep -f "^qs -p $project\$"); do
-    if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; then
+    if grep -qzx "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}" "/proc/$pid/environ" 2>/dev/null; then
         run kill "$pid"
     fi
 done

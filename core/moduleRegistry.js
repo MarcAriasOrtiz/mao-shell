@@ -15,6 +15,7 @@ const MODULES = [
     { name: "bar", path: "modules/bar/Bar.qml", kind: "screen" },
     { name: "dashboard", path: "modules/dashboard/Dashboard.qml", kind: "global" },
     { name: "dialogs", path: "modules/dialogs/Dialogs.qml", kind: "global" },
+    { name: "displays", path: "modules/displays/DisplayPrompt.qml", kind: "global" },
     { name: "launcher", path: "modules/launcher/Launcher.qml", kind: "global" },
     { name: "lock", path: "modules/lock/Lock.qml", kind: "global" },
     { name: "power-menu", path: "modules/power-menu/PowerMenu.qml", kind: "global" },

@@ -172,6 +172,23 @@ build_qs_imports() {
         -o -mindepth 1 -type d -print0)
 }
 
+# Quickshell.Hyprland only re-exports its submodules (`import` lines in its
+# qmldir), which qmllint 6.12.1 no longer follows ("Failed to import"). For the
+# linter only, the same module with the submodules' type files listed directly.
+build_hyprland_import() {
+    local out="$1/Quickshell/Hyprland" module file
+    module="$("${QMAKE:-/usr/lib/qt6/bin/qmake}" -query QT_INSTALL_QML 2>/dev/null || true)"
+    module="${module:-/usr/lib/qt6/qml}/Quickshell/Hyprland"
+    compgen -G "$module/_*/*.qmltypes" >/dev/null || return 0
+    mkdir -p "$out"
+    printf 'module Quickshell.Hyprland\n' >"$out/qmldir"
+    for file in "$module"/_*/*.qmltypes; do
+        ln -s "$file" "$out/$(basename "$file")"
+        printf 'typeinfo %s\n' "$(basename "$file")" >>"$out/qmldir"
+    done
+    printf 'depends QtQml\ndepends QtQuick\ndepends Quickshell\n' >>"$out/qmldir"
+}
+
 # --- QML and JavaScript ---------------------------------------------------------
 
 if ! selected qmllint; then
@@ -186,6 +203,7 @@ else
         import_dir="$(mktemp -d "${TMPDIR:-/tmp}/mao-shell-lint.XXXXXX")"
         trap 'rm -rf "$import_dir"' EXIT
         build_qs_imports "$import_dir"
+        build_hyprland_import "$import_dir"
     fi
     # Files in importable directories are linted through the generated tree, so
     # qmllint sees the qmldir (and its singleton declarations) for their own

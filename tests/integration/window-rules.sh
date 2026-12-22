@@ -69,13 +69,13 @@ wait_for "window rules service up" bash -c "[[ \$(qs ipc --pid $qs_pid call wind
 section "the default rules"
 # mao-shell's own rules by default (the user's, 2026-12-22): seven.
 wait_for "defaults applied" st_is .applied 7
-check "general first" bash -c "grep '^eval' '$tmp/hyprctl.log' | head -n 1 | grep -q 'mao-[a-z0-9]*-general-opacity\", match = { class = \".+\" }, opacity = \"0.9\"'"
+check "general first" bash -c "grep '^eval.*window_rule' '$tmp/hyprctl.log' | head -n 1 | grep -q 'mao-[a-z0-9]*-general-opacity\", match = { class = \".+\" }, opacity = \"0.9\"'"
 
 section "rules"
 rules=' [{"name":"kitty","enabled":true,"match":{"class":"kitty","title":""},"props":{"no_blur":true,"opacity":0.85}},{"name":"general","enabled":true,"match":{"class":".+","title":""},"props":{"opacity":0.9,"opacity_inactive":0.6}}]'
 expect "two rules" "$(ipc config set windowRules.rules "$rules")" "ok"
 wait_for "applied" st_is .applied 2
-last="$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)"
+last="$(grep '^eval.*window_rule' "$tmp/hyprctl.log" | tail -n 1)"
 check "general first" bash -c "[[ '$last' =~ mao-[a-z0-9]+-general.*mao-[a-z0-9]+-kitty ]]"
 check "inactive opacity" grep -q 'opacity = "0.9 0.6"' "$tmp/hyprctl.log"
 expect "names kept" "$(jq -c 'map(sub("mao-[a-z0-9]+-"; ""))' "$state")" '["general","kitty"]'
@@ -85,7 +85,7 @@ first_names="$(jq -r '.[]' "$state")"
 section "a change"
 expect "kitty only" "$(ipc config set windowRules.rules ' [{"name":"kitty","enabled":true,"match":{"class":"kitty","title":""},"props":{"rounding":0}}]')" "ok"
 wait_for "one applied" st_is .applied 1
-last="$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)"
+last="$(grep '^eval.*window_rule' "$tmp/hyprctl.log" | tail -n 1)"
 for name in $first_names; do
     check "old $name turned off" bash -c "[[ '$last' == *'name = \"$name\", enabled = false'* ]]"
 done
@@ -103,7 +103,7 @@ kept="$(jq -r '.[0]' "$state")"
 stop_shell
 start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOW_RULES_STATE="$state" MAO_SHELL_HYPR_RULES_CONFIG="$hypr/hyprland.lua"
 wait_for "up again" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules status 2>/dev/null | jq -r .status) == ready ]]"
-last="$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)"
+last="$(grep '^eval.*window_rule' "$tmp/hyprctl.log" | tail -n 1)"
 check "the last shell's rule turned off" bash -c "[[ '$last' == *'name = \"$kept\", enabled = false'* ]]"
 
 section "the user's rules"
