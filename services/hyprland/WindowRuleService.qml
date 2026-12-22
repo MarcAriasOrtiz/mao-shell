@@ -33,7 +33,8 @@ import "windowRuleLogic.js" as Logic
 // chosen importable rules to windowRules.rules.
 //
 // IPC: `qs ipc call windowRules status` (JSON), `refresh`, `readUser`
-// (starts reading), `userRules` (JSON), `importRules <json list of names>`.
+// (starts reading), `userRules` (JSON), `importRules <json list of names>`,
+// `readOpen` (starts reading), `openEffects` (JSON).
 Singleton {
     id: root
 
@@ -41,6 +42,9 @@ Singleton {
     readonly property var rules: d.checked.rules
     readonly property int applied: d.names.length
     readonly property string applyError: d.applyError
+    // The open applications' effects: [{ class, opacity, blur }] (one window
+    // of each class), read by readOpenEffects().
+    readonly property var openEffects: d.openEffects
     readonly property var userRules: d.user.rules
     readonly property var userErrors: d.user.errors
     readonly property string userStatus: d.userStatus
@@ -58,6 +62,12 @@ Singleton {
             d.userStatus = "unavailable";
             console.warn(log, "could not run lua to read the user's window rules");
         }
+    }
+
+    // Reads the opacity and blur of one window of each open application.
+    function readOpenEffects() {
+        if (!clients.running && !effects.running)
+            clients.run();
     }
 
     // Adds the user's rules with these names (rule.name) to windowRules.rules.
@@ -105,6 +115,8 @@ Singleton {
         property bool resync: false
         property bool started: false
         property var pending: []
+        property var openEffects: []
+        property var clientList: []
         property var user: ({ rules: [], errors: [] })
         property string userStatus: "idle"
 
@@ -208,6 +220,34 @@ Singleton {
         }
     }
 
+    // Open windows, then their effects.
+    CommandRunner {
+        id: clients
+
+        label: "window rules clients"
+        command: ["hyprctl", "-j", "clients"]
+        timeoutMs: 5000
+
+        onFinished: result => {
+            d.clientList = (result.outcome === "ok" ? Logic.clientsOf(result.stdout, 40) : null) ?? [];
+            if (d.clientList.length === 0) {
+                d.openEffects = [];
+                return;
+            }
+            effects.command = ["sh", "-c", Logic.EFFECTS_SCRIPT, "sh"].concat(d.clientList.map(c => c.address));
+            effects.run();
+        }
+    }
+
+    CommandRunner {
+        id: effects
+
+        label: "window rules effects"
+        timeoutMs: 10000
+
+        onFinished: result => d.openEffects = result.outcome === "ok" ? Logic.effectsOf(result.stdout, d.clientList) : []
+    }
+
     // A configuration reload drops every rule applied live.
     Connections {
         target: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== "" ? Hyprland : null
@@ -244,6 +284,15 @@ Singleton {
         function readUser(): string {
             root.readUserRules();
             return "ok";
+        }
+
+        function readOpen(): string {
+            root.readOpenEffects();
+            return "ok";
+        }
+
+        function openEffects(): string {
+            return JSON.stringify(root.openEffects);
         }
 
         function userRules(): string {

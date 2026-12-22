@@ -120,7 +120,8 @@ const SECTIONS = [
         { path: "windows.gapsOut", block: "gaps", kind: "number", min: -1, max: 60, unit: "px", own: true },
         { path: "windows.borderSize", block: "border", kind: "number", min: -1, max: 20, unit: "px", own: true },
         { path: "windows.rounding", block: "border", kind: "number", min: -1, max: 40, unit: "px", own: true },
-        { path: "windows.paletteBorders", block: "border", kind: "toggle" }
+        { path: "windows.paletteBorders", block: "border", kind: "toggle" },
+        { path: "windowRules.rules", block: "rules", kind: "windowRules" }
     ] },
     { id: "wallpaper", icon: "image", group: "desktop", fields: [
         { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },

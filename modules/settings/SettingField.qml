@@ -369,6 +369,22 @@ FocusScope {
             }
         }
 
+        // Hyprland window rules (P5-016).
+        Loader {
+            id: windowRuleEditor
+
+            active: root.field?.kind === "windowRules"
+            visible: windowRuleEditor.active
+            width: parent.width
+
+            sourceComponent: WindowRuleEditor {
+                width: windowRuleEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
         // The user's launcher actions (P5-019).
         Loader {
             id: actionEditor

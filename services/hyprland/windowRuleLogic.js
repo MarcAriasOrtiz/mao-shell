@@ -310,3 +310,77 @@ function withImported(current, chosen) {
     }
     return out;
 }
+
+// --- Open windows' effects (step 3) --------------------------------------------
+
+// The first window of each class from `hyprctl -j clients`: [{ class,
+// address }], at most `max`, or null when the text is not that list.
+function clientsOf(text, max) {
+    let list;
+    try {
+        list = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!Array.isArray(list))
+        return null;
+    const out = [];
+    for (const c of list) {
+        if (typeof c?.class !== "string" || c.class === "" || !/^0x[0-9a-fA-F]{1,16}$/.test(String(c.address ?? "")))
+            continue;
+        if (!out.some(o => o.class === c.class))
+            out.push({ class: c.class, address: c.address });
+        if (out.length >= max)
+            break;
+    }
+    return out;
+}
+
+// Reads opacity and no_blur of each address given ("$@"): one line each,
+// "<address> <opacity json> <no_blur json>".
+const EFFECTS_SCRIPT = 'for a in "$@"; do printf "%s " "$a"; hyprctl -j getprop "address:$a" opacity | tr -d "\\n"; printf " "; '
+    + 'hyprctl -j getprop "address:$a" no_blur | tr -d "\\n"; echo; done';
+
+// [{ class, opacity, blur }] from EFFECTS_SCRIPT's output and the clients
+// it was given; a value that could not be read is null.
+function effectsOf(text, clients) {
+    const out = [];
+    for (const line of String(text ?? "").split("\n")) {
+        const m = /^(0x[0-9a-fA-F]+) (\{.*?\}) (\{.*\})$/.exec(line.trim());
+        if (!m)
+            continue;
+        const client = (clients ?? []).find(c => c.address === m[1]);
+        if (!client)
+            continue;
+        let opacity = null, noBlur = null;
+        try {
+            opacity = JSON.parse(m[2]).opacity ?? null;
+            noBlur = JSON.parse(m[3]).no_blur ?? null;
+        } catch (e) {
+            // Left unknown.
+        }
+        out.push({ class: client.class, opacity: typeof opacity === "number" ? opacity : null, blur: typeof noBlur === "boolean" ? !noBlur : null });
+    }
+    return out;
+}
+
+// A class match for exactly `cls` ("org.kde.dolphin" -> "^org\.kde\.dolphin$").
+function exactClass(cls) {
+    return `^${String(cls).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
+}
+
+// A short summary of a rule's properties: [{ key, value }] in PROPS order
+// (opacity with its inactive value), for the editor's list.
+function summaryParts(props) {
+    const out = [];
+    for (const p of PROPS) {
+        const v = props?.[p.key];
+        if (v === undefined || p.key === "opacity_inactive")
+            continue;
+        if (p.key === "opacity")
+            out.push({ key: p.key, value: props.opacity_inactive !== undefined ? `${Math.round(v * 100)}/${Math.round(props.opacity_inactive * 100)} %` : `${Math.round(v * 100)} %` });
+        else
+            out.push({ key: p.key, value: v });
+    }
+    return out;
+}
