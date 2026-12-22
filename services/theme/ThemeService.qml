@@ -236,6 +236,9 @@ Singleton {
     // anywhere (P5-014, the palette chooser's preview); endPreview() returns
     // to the palette in use, which goes on following Wallust meanwhile.
     readonly property bool previewing: d.preview !== null
+    // The raw palette applied (pinned or from the file), never a preview: for
+    // what follows the palette outside the shell (Hyprland's borders, P5-030).
+    readonly property var appliedPalette: d.pinned ?? d.rawPalette
 
     function previewPalette(raw: var): bool {
         const r = Logic.validatePalette(raw);

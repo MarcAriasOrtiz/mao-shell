@@ -136,6 +136,13 @@
     "icon": true,
     "layouts": []
   },
+  "windows": {
+    "gapsIn": -1,
+    "gapsOut": -1,
+    "borderSize": -1,
+    "rounding": -1,
+    "paletteBorders": false
+  },
   "openApps": {
     "thisMonitor": true,
     "grouped": true,
