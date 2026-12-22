@@ -143,6 +143,9 @@
     "rounding": -1,
     "paletteBorders": false
   },
+  "displays": {
+    "monitors": []
+  },
   "windowRules": {
     "rules": [
       {

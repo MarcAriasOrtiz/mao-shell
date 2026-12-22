@@ -1151,7 +1151,7 @@ User decisions (2026-12-22): mao-shell paints the borders itself with `hyprctl e
 
 ## P5-031 — Hyprland Settings and Displays From Settings
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-030, P5-016 (the same way of applying live and importing)
 
@@ -1169,7 +1169,7 @@ Known (read-only inspection of the user's session, Hyprland 0.57.2, 2026-12-22):
 - `hyprctl -j descriptions` lists all 407 options with name, description, default, current value, minimum, maximum and, for 36 of them, the named choices, so the advanced list and its checks come from Hyprland itself. The descriptions are in English only, and the kind (colour, gradient, text) has to be told from the value.
 - The user's values are in `hyprland.lua` (dwindle, master, misc, xwayland, layers), `theme/theme.lua` (general, group, decoration), `configs/input.lua` (`hl.config`, one `hl.gesture`, one `hl.device`) and `configs/animations.lua` (4 `hl.curve`, 8 `hl.animation`).
 
-Not verified yet, checked first in the nested session: `hl.monitor`, `hl.animation` and `hl.curve` through `hyprctl eval`, and what a configuration reload does to them. A nested monitor is a window, so real mode changes can only be checked in the user's session.
+Checked in a nested Hyprland (2026-12-22): `hl.monitor`, `hl.curve` and `hl.animation` through `hyprctl eval` apply at once and a configuration reload drops them. A mode the output does not offer crashed Hyprland (a headless output, `99999x1`), so only modes of `availableModes` are ever sent. A scale that does not divide the mode into whole pixels is replaced by the nearest that does (1.37 became 1.33), so only those are offered. A monitor turned off with `disabled = true` did not come back with `disabled = false`. A nested monitor is a window and offers one mode, so real mode changes can only be checked in the user's session.
 
 Design:
 
@@ -1181,7 +1181,7 @@ Design:
 **Steps:**
 
 1. Displays service: `monitorLogic.js` (modes parsed and grouped by resolution, checks, the Lua built from checked values) and `MonitorService.qml` (reads the monitors, applies a change on trial, keeps it or puts it back; kept values in the configuration by description, applied at start, on connection and after `configreloaded`). Unit tests; integration test with a fake hyprctl, including the shell stopping during the trial.
-2. Settings → Displays: a card per monitor with resolution, refresh rate, scale, position and rotation, and the "Keep this change?" question with its countdown on that monitor. Turning a monitor off is refused when it is the only one. Nested check, then the user's check on the real monitor.
+2. Settings → Displays: a card per monitor with resolution, refresh rate, scale, position and rotation, and the "Keep this change?" question with its countdown on that monitor. Turning a monitor off is not offered (step 1: it could not be turned on again live). Nested check, then the user's check on the real monitor.
 3. Hyprland settings service: `hyprlandOptionLogic.js` and `HyprlandOptionService.qml` (catalogue from `descriptions`, checks by kind and range, applied live, kept values), with animations and curves; the user's values as mao-shell's defaults. Unit and integration tests.
 4. Settings: decoration (blur, shadow, opacity, dim), animations (each on/off, speed, curve, style), and mouse, touchpad and keyboard repeat.
 5. Import: the sandbox reader also records `hl.config`, `hl.monitor`, `hl.animation` and `hl.curve`; the values found in the chosen file are listed and the chosen ones replace mao-shell's. `hl.gesture` and `hl.device` are listed as not importable.
@@ -1201,7 +1201,9 @@ Design:
 
 - Unit and integration tests (fake hyprctl, sample Lua files); nested session; mode change and automatic return on the user's real monitor, with the user present; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Step 1 (2026-12-22): `services/hyprland/monitorLogic.js` and `MonitorService.qml` (config `displays.monitors`, empty by default; a change on trial for 15 s, counted by a process outside the shell that starts before the change is applied; a token file decides with one `mv` whether it is kept or put back; kept settings applied at start, on connection and after `configreloaded`, at most 3 times a minute per monitor; `forget` puts back what the monitor had, noted per Hyprland instance in `$XDG_RUNTIME_DIR/mao-shell/monitors-<instance>.json`; IPC `displays status|list|refresh|tryChange|keep|goBack|forget`). Unit `tst_monitorLogic.qml`; integration `displays.sh` (fake hyprctl). Nested Hyprland with a virtual output: scale and rotation on trial and back by themselves, kept through a reload and a reconnection, forgotten, and back after the shell was killed during a trial; the user's session unchanged. Full `scripts/check.sh`, run in four parts: 99 passed, 0 failed. Not tested: a real change of resolution (step 2, with the user).
 
 ## P5-021 — Phase 5 Review and Completion
 
