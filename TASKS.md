@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → P5-031 → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -1146,11 +1146,25 @@ User decisions (2026-12-22): mao-shell paints the borders itself with `hyprctl e
 - Steps 2-3 (2026-12-22): `services/hyprland/WindowLookService.qml` and `windowLookLogic.js` (only `hyprctl eval`: a hyprland.conf configuration is reported as `lua`, not handled); `ThemeService.appliedPalette`; Settings → Windows (Desktop group, new `windows` icon) with number fields marked `own` (an empty field showing Hyprland's value and a "Hyprland" button). Unit `tst_windowLookLogic.qml`; integration `window-look.sh` (fake hyprctl). Nested Hyprland: values and palette borders applied, a palette file change repainted the borders at once, `hyprctl reload` applied them again; the user's session unchanged (gaps 2, rounding 8). Full `scripts/check.sh`: 93 passed, 0 failed.
 - Commits 4effc74 (service), ed29a31 (Settings → Windows). User check in the nested session (2026-12-22): approved. Docs: `COMPONENT_SPECS.md` §8.4 (window look of Hyprland), `DESIGN_PATTERNS.md` (window look), `CHANGELOG.md`.
 
+## P5-031 — Hyprland Settings and Displays From Settings
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P5-030, P5-016 (the same way of applying live and importing)
+
+**Description:**
+
+Split from P5-016 by the user (2026-12-22): Hyprland's global settings in mao-shell, with the user's current values (their `.lua` files of arch-dotfiles) as mao-shell's defaults, applied live with `hyprctl eval` like the window look (P5-030), and an "Import" that reads a Lua file chosen in a file dialog (never changed) and replaces mao-shell's values with those found (user decisions 2026-12-22). Categories: decoration, general and groups, animations, input, and every other setting Hyprland offers. The Lua sandbox reader also records `hl.config` (and `hl.monitor`) calls.
+
+Displays, added by the user (2026-12-22): a Settings section for each connected monitor with the resolutions and refresh rates it offers (Hyprland's `availableModes`), scale and position, applied live; the user's `monitors.lua` values importable. A change of mode is applied and asked to be kept; without an answer it goes back by itself after 15 seconds (agreed 2026-12-22), so a wrong mode never leaves the screen black.
+
+Steps, scope and acceptance criteria are planned with the user before work starts.
+
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020, P5-022 to P5-030
+- **Dependencies:** P5-001 to P5-020, P5-022 to P5-031
 
 **Description:**
 
