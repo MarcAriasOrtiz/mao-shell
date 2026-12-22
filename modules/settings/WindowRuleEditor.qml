@@ -209,7 +209,10 @@ Column {
 
         required property var modelData
         readonly property var value: root.current?.props?.[prop.modelData.key]
-        readonly property bool chips: prop.modelData.kind === "bool" || prop.modelData.kind === "choice"
+        // Monitors: the connected ones, plus the one set if it is not connected.
+        readonly property var monitors: prop.modelData.kind !== "monitor" ? []
+            : HyprlandService.monitorNames.concat(prop.value !== undefined && !HyprlandService.monitorNames.includes(prop.value) ? [prop.value] : [])
+        readonly property bool chips: prop.modelData.kind === "bool" || prop.modelData.kind === "choice" || prop.monitors.length > 0
 
         width: parent.width
         height: Math.max(name.implicitHeight, prop.chips ? chipsControl.height : field.height)
@@ -233,6 +236,7 @@ Column {
             // None marked: not set; the marked one again: not set.
             options: prop.modelData.kind === "bool"
                 ? [{ value: "true", text: TranslationService.tr("settings.windowRules.yes") }, { value: "false", text: TranslationService.tr("settings.windowRules.no") }]
+                : prop.modelData.kind === "monitor" ? prop.monitors.map(m => ({ value: m, text: m }))
                 : (prop.modelData.options ?? []).map(o => ({ value: o, text: TranslationService.tr(`settings.windowRules.option.${o}`) }))
             selected: prop.value === undefined ? "" : String(prop.value)
             onChosen: v => root.setProp(prop.modelData.key, v === chipsControl.selected ? undefined : prop.modelData.kind === "bool" ? v === "true" : v)
@@ -244,7 +248,7 @@ Column {
             visible: !prop.chips
             x: name.width + ThemeService.spacingMd
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.round(ThemeService.textSize * (prop.modelData.kind === "text" || prop.modelData.kind === "size" ? 10 : 7))
+            width: Math.round(ThemeService.textSize * (prop.modelData.kind === "text" || prop.modelData.kind === "monitor" || prop.modelData.kind === "size" ? 10 : 7))
             label: `${name.text} (${TranslationService.tr("settings.windowRules.emptyUnset")})`
             placeholder: "–"
             readonly property string shown: prop.value === undefined ? "" : prop.modelData.kind === "opacity" ? String(Math.round(prop.value * 100)) : String(prop.value)

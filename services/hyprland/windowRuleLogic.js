@@ -25,7 +25,8 @@ const GENERAL_CLASSES = [".+", ".*", "^.*$", "^.+$"];
 
 // The properties a rule can set: kind "bool", "int" (min, max), "opacity"
 // (0 to 1), "color" ("#rrggbb"), "choice" (options), "size" ("W H", pixels
-// or percent), "text" (pattern). `group`: "effects" or "behaviour".
+// or percent), "text" (pattern), "monitor" (a monitor's name, pattern;
+// Settings offers the connected ones). `group`: "effects" or "behaviour".
 const PROPS = [
     { key: "opacity", kind: "opacity", group: "effects" },
     { key: "opacity_inactive", kind: "opacity", group: "effects" },
@@ -46,7 +47,7 @@ const PROPS = [
     { key: "center", kind: "bool", group: "behaviour" },
     { key: "size", kind: "size", group: "behaviour" },
     { key: "workspace", kind: "text", pattern: /^[A-Za-z0-9:_+-]{1,32}( silent)?$/, group: "behaviour" },
-    { key: "monitor", kind: "text", pattern: /^[A-Za-z0-9_.-]{1,32}$/, group: "behaviour" },
+    { key: "monitor", kind: "monitor", pattern: /^[A-Za-z0-9_.-]{1,32}$/, group: "behaviour" },
     { key: "idle_inhibit", kind: "choice", options: ["none", "always", "focus", "fullscreen"], group: "behaviour" },
     { key: "keep_aspect_ratio", kind: "bool", group: "behaviour" },
     { key: "no_initial_focus", kind: "bool", group: "behaviour" }
@@ -75,6 +76,7 @@ function checkValue(key, value) {
     case "size":
         return typeof value === "string" && /^\d{1,5}%? \d{1,5}%?$/.test(value.trim()) ? value.trim() : undefined;
     case "text":
+    case "monitor":
         return typeof value === "string" && p.pattern.test(value) ? value : undefined;
     }
     return undefined;

@@ -32,6 +32,8 @@ Singleton {
     readonly property string status: root.available ? "ready" : "unavailable"
     readonly property string errorString: ""
 
+    // The names of Hyprland's monitors (e.g. HDMI-A-1).
+    readonly property var monitorNames: root.available ? Hyprland.monitors.values.map(m => m.name) : []
     readonly property string focusedScreen: root.available ? (Hyprland.focusedMonitor?.name ?? "") : ""
 
     Binding {
