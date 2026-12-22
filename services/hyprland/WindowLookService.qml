@@ -27,7 +27,7 @@ import "windowLookLogic.js" as Logic
 //        (from the kept file, else the live ones), for Settings;
 //   applyError: "" or what failed ("lua": not a Lua configuration).
 //
-// IPC: `qs ipc call windows status` (JSON), `refresh`.
+// IPC: `qs ipc call windowLook status` (JSON), `refresh`.
 Singleton {
     id: root
 
@@ -204,7 +204,7 @@ Singleton {
     }
 
     IpcHandler {
-        target: "windows"
+        target: "windowLook"
 
         function status(): string {
             return JSON.stringify({ status: root.status, settings: root.settings, own: root.own, applyError: root.applyError });

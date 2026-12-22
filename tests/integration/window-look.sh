@@ -17,7 +17,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 trap 'stop_shell; cleanup' EXIT
 
-st() { ipc windows status | jq -c "$1"; }
+st() { ipc windowLook status | jq -c "$1"; }
 st_is() { [[ "$(st "$1")" == "$2" ]]; }
 state="$tmp/windows-state.json"
 opt="$tmp/options"
@@ -64,7 +64,7 @@ SH
 chmod +x "$tmp/bin/hyprctl"
 
 start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOWS_STATE="$state"
-wait_for "window look service up" bash -c "[[ \$(qs ipc --pid $qs_pid call windows status 2>/dev/null | jq -r .status) == ready ]]"
+wait_for "window look service up" bash -c "[[ \$(qs ipc --pid $qs_pid call windowLook status 2>/dev/null | jq -r .status) == ready ]]"
 
 section "nothing set"
 expect "Hyprland's own shown" "$(st .own)" '{"gapsIn":"2","gapsOut":"4 8 4 8","borderSize":"1","rounding":"8"}'
