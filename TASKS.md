@@ -1161,7 +1161,47 @@ Split from P5-016 by the user (2026-12-22): Hyprland's global settings in mao-sh
 
 Displays, added by the user (2026-12-22): a Settings section for each connected monitor with the resolutions and refresh rates it offers (Hyprland's `availableModes`), scale and position, applied live; the user's `monitors.lua` values importable. A change of mode is applied and asked to be kept; without an answer it goes back by itself after 15 seconds (agreed 2026-12-22), so a wrong mode never leaves the screen black.
 
-Steps, scope and acceptance criteria are planned with the user before work starts.
+Order agreed with the user (2026-12-22): displays first, then the settings touched most, then the import, then every other option in an advanced list with a search.
+
+Known (read-only inspection of the user's session, Hyprland 0.57.2, 2026-12-22):
+
+- `hyprctl -j monitors all` gives each monitor's name, description, size, refresh rate, position, scale, transform, `disabled`, `vrr` and `availableModes` (`"3440x1440@60.00Hz"`; 19 on the user's HDMI-A-1, one monitor connected). Hyprland's Lua stubs (`/usr/share/hypr/stubs/hl.meta.lua`) list `hl.monitor({ output, mode, position, scale, transform, disabled, mirror, vrr, ... })`. The user's `monitors.lua` names the monitor by output and by `desc:<description>` (steadier behind their KVM).
+- `hyprctl -j descriptions` lists all 407 options with name, description, default, current value, minimum, maximum and, for 36 of them, the named choices, so the advanced list and its checks come from Hyprland itself. The descriptions are in English only, and the kind (colour, gradient, text) has to be told from the value.
+- The user's values are in `hyprland.lua` (dwindle, master, misc, xwayland, layers), `theme/theme.lua` (general, group, decoration), `configs/input.lua` (`hl.config`, one `hl.gesture`, one `hl.device`) and `configs/animations.lua` (4 `hl.curve`, 8 `hl.animation`).
+
+Not verified yet, checked first in the nested session: `hl.monitor`, `hl.animation` and `hl.curve` through `hyprctl eval`, and what a configuration reload does to them. A nested monitor is a window, so real mode changes can only be checked in the user's session.
+
+Design:
+
+- One owner per option: gaps, border size, rounding and border colours stay with WindowLookService (P5-030) and the layouts with KeyboardLayoutService (P5-029); the new service and the advanced list leave them out and point to their section.
+- Only values that differ from Hyprland's own are applied, each with "Hyprland" to go back to it, as in P5-030. Hyprland's values are kept before the first change and put back.
+- Displays have no default: monitors depend on the hardware, so mao-shell applies nothing until the user keeps a change.
+- The 15 seconds are counted outside the shell too: a separate process puts the old mode back unless it is told the change was kept, so it also goes back if mao-shell stops meanwhile.
+
+**Steps:**
+
+1. Displays service: `monitorLogic.js` (modes parsed and grouped by resolution, checks, the Lua built from checked values) and `MonitorService.qml` (reads the monitors, applies a change on trial, keeps it or puts it back; kept values in the configuration by description, applied at start, on connection and after `configreloaded`). Unit tests; integration test with a fake hyprctl, including the shell stopping during the trial.
+2. Settings → Displays: a card per monitor with resolution, refresh rate, scale, position and rotation, and the "Keep this change?" question with its countdown on that monitor. Turning a monitor off is refused when it is the only one. Nested check, then the user's check on the real monitor.
+3. Hyprland settings service: `hyprlandOptionLogic.js` and `HyprlandOptionService.qml` (catalogue from `descriptions`, checks by kind and range, applied live, kept values), with animations and curves; the user's values as mao-shell's defaults. Unit and integration tests.
+4. Settings: decoration (blur, shadow, opacity, dim), animations (each on/off, speed, curve, style), and mouse, touchpad and keyboard repeat.
+5. Import: the sandbox reader also records `hl.config`, `hl.monitor`, `hl.animation` and `hl.curve`; the values found in the chosen file are listed and the chosen ones replace mao-shell's. `hl.gesture` and `hl.device` are listed as not importable.
+6. Settings → advanced: every other option by category, with a search, its description and "Hyprland".
+7. Docs (COMPONENT_SPECS, DESIGN_PATTERNS, CHANGELOG); user check.
+
+**Acceptance criteria:**
+
+- [ ] Each connected monitor shows the resolutions and refresh rates it offers, and its mode, scale, position and rotation can be changed.
+- [ ] A display change that is not kept goes back by itself after 15 seconds, also if mao-shell stops meanwhile.
+- [ ] Decoration, animations and input are changed from Settings and applied at once; "Hyprland" puts its own value back.
+- [ ] Every other option Hyprland lists can be found and changed in the advanced list, or is shown as not editable with the reason.
+- [ ] Values are imported from a Lua file, which is only read.
+- [ ] No file of the user's Hyprland configuration is written; refused values never reach Hyprland.
+
+**Validation:**
+
+- Unit and integration tests (fake hyprctl, sample Lua files); nested session; mode change and automatic return on the user's real monitor, with the user present; user check.
+
+**Evidence:** —
 
 ## P5-021 — Phase 5 Review and Completion
 
