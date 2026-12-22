@@ -738,7 +738,7 @@ Default:
 - Fluid wave-like movement.
 - Subtle appearance.
 - CAVA-style bars on both sides of the media player (user decision, 2026-12-03), drawn as part of the bottom bar's own shape, so the bar itself seems to move with the sound (user decision, 2026-12-06).
-- By default a smooth wave of the sound's frequencies; while sound plays the bottom bar gets thinner beside the player and the wave rises from there, in the bar's colour at its lowest point blending through the palette's primary and secondary into its accent at the top, more see-through low down (user request, 2026-12-22: colour on the whole wave, not only its tips). The wave stays under the windows and stops at the other widgets of the bottom bar and at the edges of a panel open on it (the player's own panel widens its gap) (user decision, 2026-12-14). Other styles: a travelling wave and bars (user decisions, 2026-12-08).
+- By default a smooth wave of the sound's frequencies; while sound plays the bottom bar gets thinner beside the player and the wave rises from there, in the bar's colour low down, like the bar beside it, taking the palette's primary as it nears the bar's edge, then its secondary and its accent at the top, more see-through low down (user request, 2026-12-22: more colour than only the tips, but the wave's foot in the bar's colour). The wave stays under the windows and stops at the other widgets of the bottom bar and at the edges of a panel open on it (the player's own panel widens its gap) (user decision, 2026-12-14). Other styles: a travelling wave and bars (user decisions, 2026-12-08).
 - Wallust-compatible colours.
 
 Configurable:
