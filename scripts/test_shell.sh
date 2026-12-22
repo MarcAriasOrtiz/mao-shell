@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Try mao-shell in the running Hyprland session, without installing it.
 #
-# Pauses Waybar (and Dunst, unless --keep-notifications) and starts mao-shell
+# Pauses Waybar (and Dunst, unless --keep-notifications), binds keys to
+# mao-shell (launcher, wallpapers, screenshot, dashboard, settings, power menu,
+# lock) live and starts mao-shell
 # from this project. Nothing is installed and no configuration file is
 # changed: scripts/close_test.sh stops mao-shell, undoes its live Hyprland
 # changes (hyprctl reload) and starts again what was paused.
 #
-# Usage: scripts/test_shell.sh [--keep-notifications] [--dry-run]
+# --wallpapers DIR: the wallpaper folder for this try only (not saved).
+#
+# Usage: scripts/test_shell.sh [--keep-notifications] [--wallpapers DIR] [--dry-run]
 
 set -euo pipefail
 
@@ -14,13 +18,24 @@ project="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 state="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/mao-shell-test"
 keep_notifications=0
 dry_run=0
+wallpapers=""
 
-for arg in "$@"; do
+while [ $# -gt 0 ]; do
+    arg="$1"
+    shift
     case "$arg" in
     --keep-notifications) keep_notifications=1 ;;
+    --wallpapers)
+        wallpapers="$(realpath -e -- "${1:?--wallpapers needs a folder}")"
+        shift
+        if [ ! -d "$wallpapers" ]; then
+            echo "test_shell: $wallpapers is not a folder" >&2
+            exit 2
+        fi
+        ;;
     --dry-run) dry_run=1 ;;
     -h | --help)
-        sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)
@@ -74,6 +89,25 @@ if [ "$dry_run" = 0 ]; then
     done
 fi
 
+# Keys for mao-shell during the try, live only: hyprctl reload (close_test.sh)
+# gives back the configuration's own. Each key's bind is removed first.
+binds=(
+    "SUPER + R=launcher"
+    "SUPER + D=wallpapers"
+    "Print=screenshot"
+    "SUPER + A=dashboard"
+    "SUPER + I=settings"
+    "SUPER + ESCAPE=power-menu"
+    "SUPER + L=lock"
+)
+lua="(function()"
+for entry in "${binds[@]}"; do
+    lua+=" hl.unbind(\"${entry%%=*}\") hl.bind(\"${entry%%=*}\", hl.dsp.global(\"mao-shell:${entry#*=}\"))"
+    echo "  ${entry%%=*} → mao-shell ${entry#*=}"
+done
+lua+=" end)()"
+run hyprctl eval "$lua"
+
 echo "+ qs -p $project (log: $state/qs.log)"
 if [ "$dry_run" = 0 ]; then
     setsid qs -p "$project" >"$state/qs.log" 2>&1 </dev/null &
@@ -83,6 +117,14 @@ if [ "$dry_run" = 0 ]; then
         echo "test_shell: mao-shell did not start; see $state/qs.log. Undoing:" >&2
         "$project/scripts/close_test.sh"
         exit 1
+    fi
+    if [ -n "$wallpapers" ]; then
+        pid="$(cat "$state/qs.pid")"
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+            qs ipc --pid "$pid" call config set wallpaper.directory "\"$wallpapers\"" >/dev/null 2>&1 && break
+            sleep 0.5
+        done
+        echo "wallpapers for this try: $wallpapers"
     fi
     echo "mao-shell is running (pid $(cat "$state/qs.pid")). To go back: $project/scripts/close_test.sh"
 fi
