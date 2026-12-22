@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.text
 import qs.services.applications
 import qs.services.config
@@ -12,15 +13,32 @@ import "../../../services/usage/usageLogic.js" as Usage
 // its colour, name, percentage and, unless `compact`, its time, so colour
 // never carries identity alone.
 //
-// Properties: parts (usageLogic.sessionShares), compact, rowHeight.
-Column {
+// Properties: parts (usageLogic.sessionShares), compact, rowHeight, columns
+// (the parts fill the rows first, side by side when there are two),
+// highlighted (the entry shown lit, -1 for none; the owner sets it with the
+// chart's hovered part); hoveredIndex (the entry under the pointer, -1).
+Grid {
     id: root
 
     property var parts: []
-    property bool compact: false
-    property real rowHeight: Math.round(ThemeService.textSize * 1.7)
 
-    spacing: Math.round(ThemeService.spacingSm / 2)
+    // A part's colour (usageLogic.partColor): its theme colour over the surface.
+    function colorOf(part, index) {
+        const c = Usage.partColor(part, index), s = ThemeService.surface;
+        return Qt.tint(ThemeService[c.role], Qt.rgba(s.r, s.g, s.b, 1 - c.strength));
+    }
+    property bool compact: false
+    property int highlighted: -1
+    // Set by the entries.
+    property int hoveredIndex: -1
+    property real rowHeight: Math.round(ThemeService.textSize * 1.7)
+    readonly property real entryWidth: Math.floor((root.width - (root.columns - 1) * root.columnSpacing) / Math.max(1, root.columns))
+
+    columns: 1
+    flow: Grid.TopToBottom
+    rows: Math.max(1, Math.ceil(root.parts.length / Math.max(1, root.columns)))
+    rowSpacing: Math.round(ThemeService.spacingSm / 2)
+    columnSpacing: ThemeService.spacingLg
 
     Repeater {
         model: root.parts
@@ -31,8 +49,44 @@ Column {
             required property var modelData
             required property int index
 
-            width: root.width
+            readonly property bool lit: root.highlighted === entry.index
+
+            width: root.entryWidth
             height: root.rowHeight
+            opacity: root.highlighted >= 0 && !entry.lit ? 0.55 : 1
+
+            Behavior on opacity {
+                FadeAnimation {}
+            }
+
+            HoverHandler {
+                onHoveredChanged: {
+                    if (hovered)
+                        root.hoveredIndex = entry.index;
+                    else if (root.hoveredIndex === entry.index)
+                        root.hoveredIndex = -1;
+                }
+            }
+
+            Component.onDestruction: {
+                if (root.hoveredIndex === entry.index)
+                    root.hoveredIndex = -1;
+            }
+
+            // Lit: a soft backdrop.
+            Rectangle {
+                anchors.fill: parent
+                anchors.leftMargin: -ThemeService.spacingSm / 2
+                anchors.rightMargin: -ThemeService.spacingSm / 2
+                radius: ThemeService.radiusSm
+                color: ThemeService.surfaceHovered
+                opacity: entry.lit ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    FadeAnimation {}
+                }
+            }
 
             Accessible.role: Accessible.StaticText
             Accessible.name: `${name.text}: ${share.text}, ${UsageService.durationText(entry.modelData.seconds, false)}`
@@ -44,7 +98,14 @@ Column {
                 width: Math.round(ThemeService.textSize * 0.75)
                 height: width
                 radius: Math.round(width / 4)
-                color: ThemeService[Usage.partColor(entry.modelData, entry.index)]
+                color: root.colorOf(entry.modelData, entry.index)
+                scale: entry.lit ? 1.3 : 1
+
+                Behavior on scale {
+                    MoveAnimation {
+                        speed: "fast"
+                    }
+                }
             }
 
             TextLabel {

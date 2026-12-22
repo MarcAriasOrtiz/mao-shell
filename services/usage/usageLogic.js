@@ -191,20 +191,40 @@ function sessionShares(apps, restSeconds, sessionSeconds, maxApps) {
     return parts.filter(p => p.seconds > 0).map(p => Object.assign(p, { share: p.seconds / total }));
 }
 
-// The theme colour of a part of sessionShares, by its place among the
-// applications (fixed order, never by size): the first application
-// "primary", the second "secondary", the other applications "accent", the
-// break "info", no activity the neutral "textDisabled".
+// The colour of a part of sessionShares, in one range taken from the
+// palette (user request 2026-12-22): { role, strength }, a theme colour and
+// how much of it over the surface (1 the colour itself). The applications
+// are the primary colour, fading by their place (fixed order, never by
+// size): the first full, the second 0.7, the other applications 0.45; the
+// break is the muted text colour and no activity the faint one, so time in
+// use stands out.
 function partColor(part, index) {
     if (part?.kind === "app")
-        return ["primary", "secondary"][index] ?? "primary";
-    return { others: "accent", rest: "info" }[part?.kind] ?? "textDisabled";
+        return { role: "primary", strength: [1, 0.7][index] ?? 1 };
+    if (part?.kind === "others")
+        return { role: "primary", strength: 0.45 };
+    if (part?.kind === "rest")
+        return { role: "textMuted", strength: 1 };
+    return { role: "textDisabled", strength: 0.6 };
 }
 
 // { hours, minutes } of a number of seconds (minutes rounded down).
 function duration(seconds) {
     const total = Math.max(0, Math.floor(Number(seconds) / 60) || 0);
     return { hours: Math.floor(total / 60), minutes: total % 60 };
+}
+
+// A duration in at most two digits (user request 2026-12-22, the 1×1
+// wellbeing tile): { amount, unit } with unit "m" under an hour (0 to 59),
+// else "h" with one decimal under ten hours (1.5; rounded down, 2 not 2.0),
+// whole hours from ten (at most 99).
+function compactDuration(seconds) {
+    const s = Math.max(0, Number(seconds) || 0);
+    if (s < 3600)
+        return { amount: Math.floor(s / 60), unit: "m" };
+    if (s < 36000)
+        return { amount: Math.floor(s / 360) / 10, unit: "h" };
+    return { amount: Math.min(99, Math.floor(s / 3600)), unit: "h" };
 }
 
 // Reads the statistics file: { ok, data }. Invalid entries are dropped; a

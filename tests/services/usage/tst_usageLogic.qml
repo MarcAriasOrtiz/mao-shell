@@ -151,12 +151,12 @@ TestCase {
     }
 
     function test_partColor() {
-        compare(Logic.partColor({ kind: "app" }, 0), "primary");
-        compare(Logic.partColor({ kind: "app" }, 1), "secondary");
-        compare(Logic.partColor({ kind: "others" }, 2), "accent");
-        compare(Logic.partColor({ kind: "rest" }, 3), "info");
-        compare(Logic.partColor({ kind: "idle" }, 4), "textDisabled");
-        compare(Logic.partColor(null, 0), "textDisabled");
+        compare(Logic.partColor({ kind: "app" }, 0), { role: "primary", strength: 1 });
+        compare(Logic.partColor({ kind: "app" }, 1), { role: "primary", strength: 0.7 });
+        compare(Logic.partColor({ kind: "others" }, 2), { role: "primary", strength: 0.45 });
+        compare(Logic.partColor({ kind: "rest" }, 3), { role: "textMuted", strength: 1 });
+        compare(Logic.partColor({ kind: "idle" }, 4), { role: "textDisabled", strength: 0.6 });
+        compare(Logic.partColor(null, 0), { role: "textDisabled", strength: 0.6 });
     }
 
     function test_duration() {
@@ -164,5 +164,17 @@ TestCase {
         compare(Logic.duration(59), { hours: 0, minutes: 0 });
         compare(Logic.duration(3600 * 2 + 5 * 60 + 30), { hours: 2, minutes: 5 });
         compare(Logic.duration("x"), { hours: 0, minutes: 0 });
+    }
+
+    function test_compactDuration() {
+        compare(Logic.compactDuration(0), { amount: 0, unit: "m" });
+        compare(Logic.compactDuration(30 * 60 + 59), { amount: 30, unit: "m" });
+        compare(Logic.compactDuration(3599), { amount: 59, unit: "m" });
+        compare(Logic.compactDuration(3600), { amount: 1, unit: "h" });
+        compare(Logic.compactDuration(5400), { amount: 1.5, unit: "h" });
+        compare(Logic.compactDuration(35999), { amount: 9.9, unit: "h" });
+        compare(Logic.compactDuration(36000 + 3599), { amount: 10, unit: "h" });
+        compare(Logic.compactDuration(3600 * 200), { amount: 99, unit: "h" });
+        compare(Logic.compactDuration("x"), { amount: 0, unit: "m" });
     }
 }

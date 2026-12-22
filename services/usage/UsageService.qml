@@ -92,6 +92,13 @@ Singleton {
         return TranslationService.tr("usage.underMinute");
     }
 
+    // A duration in at most two digits, "30m" or "1,5h" (usageLogic.compactDuration).
+    function compactText(seconds: real): string {
+        const t = Logic.compactDuration(seconds);
+        const amount = Number.isInteger(t.amount) ? String(t.amount) : t.amount.toLocaleString(TranslationService.locale, "f", 1);
+        return TranslationService.tr(`usage.compact.${t.unit === "h" ? "hours" : "minutes"}`, { n: amount });
+    }
+
     function clear() {
         const session = d.data.session;
         d.data = Logic.startSession(Logic.empty(), session.key, session.start);
