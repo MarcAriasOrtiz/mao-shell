@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | IN PROGRESS | 0% (0 of 21 tasks) |
+| P5 | Visual Refinement | IN PROGRESS | 93% (29 of 31 tasks) |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -638,7 +638,7 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 
 ## P5-016 — Window Effects and Rules
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-030 (the same way of applying live)
 
@@ -663,9 +663,9 @@ Known (2026-12-22, nested Hyprland 0.57 and read-only inspection): `hl.window_ru
 
 **Acceptance criteria:**
 
-- [ ] General and per-application rules made and changed in Settings apply at once to the windows, without writing any file.
-- [ ] The user's own rules can be imported into mao-shell from their Lua files, which are only read.
-- [ ] The properties listed above can be set; refused values never reach Hyprland.
+- [x] General and per-application rules made and changed in Settings apply at once to the windows, without writing any file.
+- [x] The user's own rules can be imported into mao-shell from their Lua files, which are only read.
+- [x] The properties listed above can be set; refused values never reach Hyprland.
 
 **Validation:**
 
@@ -677,6 +677,9 @@ Known (2026-12-22, nested Hyprland 0.57 and read-only inspection): `hl.window_ru
 - Step 2 (2026-12-22): `services/hyprland/windowRuleReader.lua` runs the user's `hyprland.lua` in a sandbox (`hl` a stand-in that only records `window_rule`; `require` only under the configuration's directory; `os.getenv` "" and `io.open` nil; no `load`, `os.execute`, `debug` or `package`; a step limit); `windowRuleLogic.parseUserRules` and `withImported`; `WindowRuleService.readUserRules()`, `userRules`, `importRules(names)`; `run-nested.sh` passes the user's configuration path (`MAO_SHELL_HYPR_RULES_CONFIG`). Unit tests with the reader's output; integration: a sample configuration whose module tries to write a file, run a command and require outside its directory (none happens), import into `windowRules.rules` and applied. The user's real configuration (read only, from the nested shell): 9 rules, 7 importable; `suppress-maximize-events` (`suppress_event`) and `fix-xwayland-drags` (match on xwayland, float, fullscreen, pin; `no_focus`) are not, with the reason.
 - Step 3 (2026-12-22): Settings → Windows → Window rules (`modules/settings/WindowRuleEditor.qml`, field kind `windowRules`): general and application rules (on/off, edit, move within their group, remove), "+ General rule", a new application rule from a typed class; the editor with name, class and title and every property (Yes/No and options with none marked for "unchanged", numbers and text empty for "unchanged"); the open applications with their opacity and blur now (`WindowRuleService.readOpenEffects`: `hyprctl -j clients`, then `getprop address:<a>`) and "Make a rule"; the import list of the user's rules (chosen ones imported; already imported ones marked, not importable ones with the reason). Seen in the nested session on a tall preview output with the user's rules imported. Full `scripts/check.sh`: 95 passed, 0 failed.
 - User feedback on step 3 (2026-12-22): import from a file chosen in a dialog (`zenity --file-selection`, Lua files only; zenity installed, kdialog not), replacing rules of the same name (`windowRuleLogic.withImported`) and marking them "Replaces mao-shell's"; the user's seven importable rules are mao-shell's defaults (`config/defaults.json`). The keyboard and window look tests' fake hyprctl only handle their own `eval` now (the default rules eval at start). Integration: a fake zenity picks a file whose rule replaces the one of the same name. Full `scripts/check.sh`: 95 passed, 0 failed.
+- Rule monitor chosen among Hyprland's connected monitors (a96583b, user request 2026-12-22).
+- User check (2026-12-22): the rules editor used in the nested session ("esta bastante guay", its import changed as asked) and in the real session with `scripts/test_shell.sh` (the monitor list shows the real monitor); "parece que funciona todo bien lo que voy testeando".
+- Step 4 (2026-12-22): docs `COMPONENT_SPECS.md` §8.5, `DESIGN_PATTERNS.md` (window rules), `CHANGELOG.md`. Full `scripts/check.sh`: 97 passed, 0 failed.
 
 ## P5-017 — Lock Screen
 

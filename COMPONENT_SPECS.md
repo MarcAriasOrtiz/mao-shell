@@ -494,14 +494,15 @@ Window effects are configured through Hyprland rules.
 mao-shell provides a UI for managing these rules (user decision 2026-12-22, replacing "only blur and transparency per application"):
 
 - General rules for every window and rules for specific applications, like a hand-written Hyprland rules file.
-- Effects and behaviour per rule: opacity (active and inactive), blur, shadow, border size and colour, rounding, dim, animations, opaque, xray; float, fullscreen, maximize, pin, centre, size, workspace, monitor and idle inhibition.
-- The user's own rules can be imported into mao-shell from their Lua files, which are only read; once imported they are mao-shell's rules. The user's files are never edited.
+- Effects and behaviour per rule: opacity (active and inactive), blur, shadow, border size and colour, rounding, dim, animations, opaque, xray; float, fullscreen, maximize, pin, centre, size, workspace, monitor (chosen among the connected ones), idle inhibition, keep aspect ratio and no initial focus. What a rule does not set is left as it is.
+- Rules are in Settings → Windows → Window rules: each can be turned on and off, edited, moved within its group and removed. General rules apply first and application rules win over them; within a group, the later rule wins.
+- Import: a Lua file chosen in a file dialog is read, never run for real or edited, and its rules are listed; the chosen ones become mao-shell's, replacing those of the same name. Rules that match on something other than class and title, or that set nothing mao-shell knows, are listed with the reason and cannot be imported.
+- mao-shell's default rules are the user's own (user decision 2026-12-22).
+- Needs a Lua Hyprland configuration; importing needs `lua`, and the file dialog `zenity`.
 - Rules are applied live to Hyprland when they change, at start and after a configuration reload.
 - Whether mao-shell's rules are also written to a Hyprland configuration file is decided with the installation (Phase 8); until then they hold while mao-shell runs.
 
-The shell should detect running applications and allow adding them to custom rules.
-
-The Hyprland window class should be identified automatically when possible.
+The open applications are listed with their opacity and blur now, and a rule can be started from any of them with its Hyprland window class filled in; a class can also be typed.
 
 ## 8.6 Typography
 
