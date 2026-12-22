@@ -767,7 +767,7 @@ Scope agreed with the user (2026-12-19): an action has a name, a keyword, a desc
 
 ## P5-020 — Usage Statistics
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P4-004, P5-019
 
@@ -792,16 +792,21 @@ Break time (user request 2026-12-20): the time with mao-shell's lock screen up c
 
 **Acceptance criteria:**
 
-- [ ] Applications, actions and panels counted locally; periods 7 days, 30 days and all shown in Settings.
-- [ ] Screen time: the current session's length and the time per application for the session, 7 days, 30 days and all; idle time not counted.
-- [ ] Digital wellbeing bar widget with its panel and dashboard tile.
-- [ ] Collection can be turned off (nothing recorded while off) and the history cleared, the launcher's counts included.
+- [x] Applications, actions and panels counted locally; periods 7 days, 30 days and all shown in Settings.
+- [x] Screen time: the current session's length and the time per application for the session, 7 days, 30 days and all; idle time not counted.
+- [x] Digital wellbeing bar widget with its panel and dashboard tile.
+- [x] Collection can be turned off (nothing recorded while off) and the history cleared, the launcher's counts included.
 
 **Validation:**
 
 - Unit and headless integration tests; nested check; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Commits 55472af (step 1), 7ee061c (step 2, Settings → Statistics), 1e37c8d (step 3, screen time), c3991bb (step 4, wellbeing widget, panel and tile), 59a52b3 (locked time as a break), c755b49 (session ring), 89e347d (user feedback 2026-12-22: session length as a heading, one colour range from the palette, ring and legend lit together on hover, 1×1 tile as a ring with `compactText`, and the panel closing on the way to it: its content declared `parts`, which PanelHost reads as a stepped shape, now `sessionParts`).
+- Unit: `tst_usageLogic.qml` (records, periods, pruning, time, rest, `sessionShares`, `partColor`, `duration`, `compactDuration`, parse). Integration: `usage-service.sh` (counts written and read again, focused time for the session and totals, locked time as a break, nothing counted while off, clear empties the statistics and the launcher's `usage.json`). Full `scripts/check.sh`: 91 passed, 0 failed (2026-12-22).
+- Nested checks with sample data (2026-12-20 to 2026-12-22): Settings → Statistics, the widget's panel and the tile at 1×1, 2×1, 4×1 and 2×2 seen on screen; the hover path from the widget into its panel simulated with the nested pointer (closed before the fix, stays open after). User check of the panel, the tiles, the colours and the hover lighting (2026-12-22).
+- Docs: `COMPONENT_SPECS.md` §33.1 and §9 additional widgets; `DESIGN_PATTERNS.md` (usage statistics; panel content must not use `parts` for anything else); `CHANGELOG.md`.
 
 ## P5-022 — Timer and Stopwatch in the Clock Panel
 

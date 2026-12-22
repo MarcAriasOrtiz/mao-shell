@@ -597,6 +597,7 @@ Available for any bar, placed by the user (Desktop Edit Mode):
 - Keyboard layouts (P5-029, user requests 2026-12-18): Settings → Keyboard chooses up to four layouts in order among the layouts and variants xkb offers (a search), with a drawing of the keyboard of the one pointed at (Spanish, English US and UK, French, German, Italian, Portuguese and Latin American; the others by name). mao-shell applies them to Hyprland at start and on every change without editing the user's files (`hyprctl eval`, or `keyword` with hyprland.conf); Hyprland's own layouts are kept and come back when the list is emptied, and the active layout stays when it is still chosen. The keyboard widget's click switches to the next one; hovering it opens a panel with one button per layout (a right click pins it); the dashboard tile's layout chips switch too.
 - Open applications: an icon for each running program; a click focuses it, the active one is marked, hovering shows the application's logo, large, with its name and its windows. Icon size is a share of the bar's thickness, set in Settings → Open applications (70 % by default).
 - Quick application menu: a button with the user's favourite applications.
+- Digital wellbeing (P5-020): today's time in use beside the icon; hovering or a click opens the session's ring and legend (§33.1).
 
 ## 9.4 Workspaces
 
@@ -2131,6 +2132,14 @@ Allow:
 All statistics remain local.
 
 No telemetry or external data transmission.
+
+## 33.1 Implemented (P5-020, user decisions 2026-12-19 to 2026-12-22)
+
+- **What is counted:** how many times each application is launched, each action is run (custom actions and the launcher's quick actions) and each panel is opened on purpose (a click, a shortcut or IPC; not when hovering a bar only shows it). Screen time: the current session's length (from login) and the time each application is in use, meaning its window has the focus and the user is not idle (5 minutes without input; idle inhibitors such as a playing video keep it active). Time with mao-shell's lock screen up is a break, never application time.
+- **Periods:** this session, today, the last 7 days, the last 30 days and all.
+- **Settings → Statistics:** a switch to turn collection off (nothing is recorded while it is off), the period, the session's length and time in use, the break, the applications by time, and the most launched applications, actions and panels with their counts; "Clear history", after a confirmation, empties the statistics and the launcher's own counts.
+- **Digital wellbeing:** a bar widget with today's time in use beside its icon (only the icon on a vertical bar). Hovering opens its panel, and so does a click: the session's length as a heading, the session as a ring split into the two applications used most, the other applications, the break and the time without activity, with the share in use in its middle and a legend with each part's percentage and time, today's time in use and a way to Settings → Statistics. A dashboard tile shows the same in four sizes: 1×1 is the ring alone with the session's length in its middle, in at most two digits (`30m`, `1,5h`, `12h`); 2×1 and 4×1 put the ring beside the heading and the legend (two columns at 4×1); 2×2 puts the large ring over the legend. Pointing at a part of the ring or at a legend entry lights both, and the middle shows that part's share. The parts are coloured in one range from the palette: the applications in the primary colour, fading by their place, the break and no activity in neutral tones; colour never names a part alone.
+- **Privacy:** kept only on this computer (`$XDG_STATE_HOME/mao-shell/statistics.json`); nothing is sent anywhere.
 
 ---
 
