@@ -265,7 +265,9 @@ FocusScope {
                         anchors.left: bubble.right
                         anchors.leftMargin: ThemeService.spacingLg
                         anchors.right: parent.right
-                        anchors.verticalCenter: bubble.verticalCenter
+                        // Centred on the bubble, but never above the top: a
+                        // long description makes it taller than the bubble.
+                        y: Math.max(0, Math.round((bubble.height - headerTexts.height) / 2))
 
                         TextLabel {
                             size: "sm"
