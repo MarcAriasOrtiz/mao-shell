@@ -489,16 +489,15 @@ mao-shell applies these values live and never edits the user's files. Hyprland's
 
 ## 8.5 Window Effects
 
-Window blur and transparency are configured through Hyprland rules.
+Window effects are configured through Hyprland rules.
 
-mao-shell may provide a UI for managing these rules.
+mao-shell provides a UI for managing these rules (user decision 2026-12-22, replacing "only blur and transparency per application"):
 
-Only the following per-application effects are included:
-
-- Blur enabled or disabled.
-- Transparency level.
-
-Other effects remain global.
+- General rules for every window and rules for specific applications, like a hand-written Hyprland rules file.
+- Effects and behaviour per rule: opacity (active and inactive), blur, shadow, border size and colour, rounding, dim, animations, opaque, xray; float, fullscreen, maximize, pin, centre, size, workspace, monitor and idle inhibition.
+- The user's own rules are shown, read only, beside mao-shell's; changing one in mao-shell makes a mao-shell rule with the same name that overrides it. The user's files are never edited.
+- Rules are applied live to Hyprland when they change, at start and after a configuration reload.
+- A "Save to Hyprland" action writes mao-shell's rules to a file of its own, included by one line added to the user's configuration, after showing the change and with backups, so they also hold without mao-shell.
 
 The shell should detect running applications and allow adding them to custom rules.
 

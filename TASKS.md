@@ -636,23 +636,38 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 - Steps 4-5 (2026-12-16, ff8d310): `TextLabel` `size: "display"` and `heading` (`fontHeading`, `headingWeight` 600); Settings section header and dashboard greeting at `display`, panel, subpanel and dialog titles at `xl`, all `heading`. `fonts.interface`, `fonts.headings`, `fonts.numbers` (settings kind "font", `FontPicker`, `fontLogic.js`). Tests `tst_themeLogic` `test_fonts`, `tst_settingsLogic` `test_fontField`, `tst_fontLogic`; full `check.sh` 81 passed. Nested capture: fonts set by IPC (Adwaita Sans, Noto Serif, JetBrains Mono) applied at once, then reset to defaults. Weather maximum/minimum left proportional (words, not live values). High contrast checked by the user. Pending: the user's check of the picker (search, click, arrows + Enter) and of the headings, planned for 2026-12-17; then close P5-015.
 - 2026-12-17 (user request): the font choice is a drop-down: a box with the current family in its own font and a chevron; the list (search + families) floats over the settings window, below the box or above when there is more room, closed by Escape, a click or wheel outside, or a window resize. Fixed: the list showed only "System default" because `Qt.fontFamilies()` is a Qt string list, not an Array (`fontLogic.rows` now takes any list; test `test_qtStringList`). Visual check `tests/visual/FontPickerPreview.qml` captured in a nested run. User check (2026-12-17): drop-down and font changes ok ("si cambia todo bien podemos cerrar"). P5-015 COMPLETED.
 
-## P5-016 — Window Effects
+## P5-016 — Window Effects and Rules
 
-- **Status:** BLOCKED
-- **Priority:** LOW
-- **Dependencies:** P5-013; mao-shell used in the user's real session (user decision, 2026-12-18: per-application effects are hard to judge from the nested window)
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P5-030 (the same way of applying live)
 
 **Description:**
 
-Blur and transparency per application through Hyprland rules (§8.5).
+Blur, transparency and other effects per application through Hyprland window rules (§8.5).
+
+Rescoped by the user (2026-12-22), replacing the plan of a rules file included by the user's configuration (and the block on the real session): rules are kept in mao-shell's configuration and applied live with `hyprctl eval` (`hl.window_rule`), at start, on every change and after a configuration reload, like the window look (P5-030). Settings shows the user's own rules (read from their Lua files, never changed) together with mao-shell's: general rules for every window and rules for specific applications, as the user's `windowrules.lua` does today. Changing one of the user's rules in mao-shell makes a mao-shell rule with the same name, which overrides it. A "Save to Hyprland" button writes mao-shell's rules to a file of its own, `~/.config/hypr/configs/mao-shell-rules.lua`, and once adds `require("configs.mao-shell-rules")` at the end of the user's `hyprland.lua`, after showing the change and with a backup; the user's other files are never written. Effects and behaviour wanted (user decision 2026-12-22, "all possible"): opacity (active and inactive), blur, shadow, border size and colour, rounding, dim, animations, opaque, xray; float, fullscreen, maximize, pin, centre, size, workspace, monitor, idle inhibition.
+
+Known (2026-12-22, nested Hyprland 0.57 and read-only inspection): `hl.window_rule({ name, match = { class, title, ... }, <props> })` through `hyprctl eval` applies at once, also to open windows; the same name redefines it (properties not given keep their value, so a redefinition sets every managed property); `enabled = false` turns it off; later rules win over earlier ones. Accepted: `opacity` ("a i"), `no_blur`, `no_shadow`, `border_size`, `border_color`, `rounding`, `rounding_power`, `no_dim`, `dim_around`, `no_anim`, `animation`, `opaque`, `xray`, `force_rgbx`, `decorate`, `float`, `fullscreen`, `maximize`, `pin`, `center`, `size`, `workspace`, `monitor`, `idle_inhibit`, `keep_aspect_ratio`, `stay_focused`, `no_initial_focus`, `immediate`; not `no_border`. `hyprctl -j getprop <window> <prop>` reads a window's effective value; there is no command that lists the rules. The user's rules are in `~/.config/hypr/configs/windowrules.lua` (required from `hyprland.lua`), plain `hl.window_rule` calls plus a local helper for layer rules; `lua` 5.4 is installed. `~/.config/hypr` is a link into the user's `~/arch-dotfiles` Git repository.
+
+**Steps:**
+
+1. `windowRuleLogic.js` and `WindowRuleService.qml`: the property catalogue (name, kind, range), rules `{ name, match: { class, title }, props }` in `windowRules.general` and `windowRules.apps`, checked; applied live (names `mao-...`, or the user's name for an override), removed with `enabled = false`, applied again on `configreloaded`; IPC. Unit tests and an integration test with a fake hyprctl.
+2. The user's rules, read only: their Lua rule files run by `lua` with a stub `hl` that only records `window_rule` calls (no `io`, `os` or `require` of anything else; a time limit), giving `{ name, match, props }` per rule; unreadable rules are listed as such. Unit tests with sample files.
+3. Settings → Window rules: general rules and application rules, each showing whose it is (yours, mao-shell's, mao-shell's over yours); an editor with the properties as controls; the open applications with their effective opacity and blur (`getprop`) to start a rule from.
+4. "Save to Hyprland": writes `configs/mao-shell-rules.lua` (generated from the rules, a header saying so) and adds the `require` line once; shows the change before, backs up `hyprland.lua` and the old rules file, confirmation through `PanelService.confirm`. Integration test on a temporary copy of a configuration.
+5. Docs (COMPONENT_SPECS §8.5, DESIGN_PATTERNS, CHANGELOG); nested check with test windows; user check, and in the real session when the user uses mao-shell there.
 
 **Acceptance criteria:**
 
-- [ ] Rules written to a file of mao-shell's own, included by the user's configuration only with authorization; running applications offered by class.
+- [ ] General and per-application rules made and changed in Settings apply at once to the windows, without writing any file.
+- [ ] The user's own rules are shown, read only, beside mao-shell's; one can be overridden from mao-shell.
+- [ ] "Save to Hyprland" writes only mao-shell's own file and one `require` line, after showing the change and with backups.
+- [ ] The properties listed above can be set; refused values never reach Hyprland.
 
 **Validation:**
 
-- Nested run with rules; user check.
+- Unit and integration tests (fake hyprctl, sample Lua files, temporary configuration); nested session with test windows; user check.
 
 **Evidence:** —
 
