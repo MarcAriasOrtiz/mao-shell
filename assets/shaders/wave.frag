@@ -183,20 +183,19 @@ float barsIn(vec4 r, float x, float yb) {
 }
 
 // The fill at `y` px above the border. The bar is lowered beside the player
-// (down to `dip` below the border) and the wave rises from there: its lower
-// part keeps the frame's colour, like the bar beside it; colour comes in as
-// it nears the border (the palette's primary at the border), its secondary
-// a third of the rise above and its accent from three quarters of the rise.
-// `strength` 0..1 (the region's ends: 0) times `gradient` (0: off) says how
-// much of that colour is shown, so it never starts suddenly at an end.
+// (down to `dip` below the border) and the wave rises from there. The
+// palette's colour is blended into the frame's little by little from just
+// above that floor, more the higher it goes: its primary low, its secondary
+// around the border and its accent at the top. All four have the frame's
+// opacity. `strength` 0..1 (the region's ends: 0) times `gradient` (0: off)
+// scales the blend, so colour never starts suddenly at an end.
 vec4 tint(float y, float strength, vec4 base, vec4 c1, vec4 c2, vec4 c3) {
-    float start = -dip * 0.6;
-    float m = max(rise * 0.33, 12.0);
-    float h = max(rise * 0.75, m + 6.0);
-    vec4 g = y < 0.0 ? mix(base, c1, smoothstep(start, 0.0, y))
-        : y < m ? mix(c1, c2, smoothstep(0.0, m, y))
-        : mix(c2, c3, smoothstep(m, h, y));
-    return mix(base, g, gradient * strength);
+    float start = -dip * 0.85;
+    float top = max(rise * 0.8, 12.0);
+    float mid = max(rise * 0.15, 4.0);
+    vec4 hue = y < mid ? mix(c1, c2, smoothstep(start, mid, y)) : mix(c2, c3, smoothstep(mid, top, y));
+    float amount = 0.85 * smoothstep(start, top, y);
+    return mix(base, hue, amount * gradient * strength);
 }
 
 // How much colour the wave takes at x: none at the region's ends (the outer

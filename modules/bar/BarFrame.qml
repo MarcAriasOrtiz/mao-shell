@@ -337,12 +337,15 @@ PanelWindow {
             // rising.
             property vector4d color: Qt.vector4d(surfaceColor.r * surfaceColor.a, surfaceColor.g * surfaceColor.a,
                 surfaceColor.b * surfaceColor.a, surfaceColor.a)
-            // The palette's accent at the top, nearly opaque, premultiplied.
-            property vector4d accent: Qt.vector4d(accentColor.r * 0.9, accentColor.g * 0.9, accentColor.b * 0.9, 0.9)
+            // The palette's accent at the top, with the frame's opacity, premultiplied.
+            property vector4d accent: Qt.vector4d(accentColor.r * surfaceColor.a, accentColor.g * surfaceColor.a,
+                accentColor.b * surfaceColor.a, surfaceColor.a)
             // The palette's primary and secondary between them (low to high),
-            // more see-through low down.
-            property vector4d low: Qt.vector4d(primaryColor.r * 0.55, primaryColor.g * 0.55, primaryColor.b * 0.55, 0.55)
-            property vector4d mid: Qt.vector4d(secondaryColor.r * 0.75, secondaryColor.g * 0.75, secondaryColor.b * 0.75, 0.75)
+            // with the frame's opacity too.
+            property vector4d low: Qt.vector4d(primaryColor.r * surfaceColor.a, primaryColor.g * surfaceColor.a,
+                primaryColor.b * surfaceColor.a, surfaceColor.a)
+            property vector4d mid: Qt.vector4d(secondaryColor.r * surfaceColor.a, secondaryColor.g * surfaceColor.a,
+                secondaryColor.b * surfaceColor.a, surfaceColor.a)
             property real gradient: (wave.settings.gradient ?? true) ? 1 : 0
             // A new wallpaper: the wave keeps the old colours until the
             // frame's sweep (reveal) reaches it. The old ones are taken while
