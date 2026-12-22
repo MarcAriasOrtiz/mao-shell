@@ -187,15 +187,26 @@ float barsIn(vec4 r, float x, float yb) {
 // part keeps the frame's colour, like the bar beside it; colour comes in as
 // it nears the border (the palette's primary at the border), its secondary
 // a third of the rise above and its accent from three quarters of the rise.
-// `gradient` 0 keeps the frame's colour.
-vec4 ramp(float y, vec4 base, vec4 c1, vec4 c2, vec4 c3) {
+// `strength` 0..1 (the region's ends: 0) times `gradient` (0: off) says how
+// much of that colour is shown, so it never starts suddenly at an end.
+vec4 tint(float y, float strength, vec4 base, vec4 c1, vec4 c2, vec4 c3) {
     float start = -dip * 0.6;
     float m = max(rise * 0.33, 12.0);
     float h = max(rise * 0.75, m + 6.0);
     vec4 g = y < 0.0 ? mix(base, c1, smoothstep(start, 0.0, y))
         : y < m ? mix(c1, c2, smoothstep(0.0, m, y))
         : mix(c2, c3, smoothstep(m, h, y));
-    return mix(base, g, gradient);
+    return mix(base, g, gradient * strength);
+}
+
+// How much colour the wave takes at x: none at the region's ends (the outer
+// end and the player's), all from a quarter of the way in.
+float strengthAt(float x) {
+    vec4 r = inRegion(first, x) ? first : second;
+    if (!inRegion(r, x))
+        return 0.0;
+    float t = (x - r.x) / (r.y - r.x);
+    return smoothstep(0.0, 0.25, t) * smoothstep(0.0, 0.25, 1.0 - t);
 }
 
 void main() {
@@ -217,6 +228,6 @@ void main() {
     }
     float gx = originX + px.x;
     bool old = min(gx, screenWidth - gx) > wipe * screenWidth * 0.5;
-    fragColor = ramp(y, old ? oldColor : color, old ? oldLow : low, old ? oldMid : mid, old ? oldAccent : accent)
+    fragColor = tint(y, strengthAt(px.x), old ? oldColor : color, old ? oldLow : low, old ? oldMid : mid, old ? oldAccent : accent)
         * cover * qt_Opacity;
 }
