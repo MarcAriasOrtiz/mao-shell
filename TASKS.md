@@ -1090,7 +1090,7 @@ User request (2026-12-18): choose the keyboard layouts in Settings (Spanish, Eng
 
 ## P5-030 — Hyprland Look From Settings
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-029 (the same way of applying), P5-014
 
@@ -1111,8 +1111,8 @@ User decisions (2026-12-22): mao-shell paints the borders itself with `hyprctl e
 
 **Acceptance criteria:**
 
-- [ ] Gaps, border size and rounding changed from Settings and applied live, without editing the user's Hyprland files; empty puts Hyprland's own back.
-- [ ] Borders follow the palette chosen in mao-shell (verified), or the limitation and its fix are agreed with the user.
+- [x] Gaps, border size and rounding changed from Settings and applied live, without editing the user's Hyprland files; empty puts Hyprland's own back.
+- [x] Borders follow the palette chosen in mao-shell (verified), or the limitation and its fix are agreed with the user.
 
 **Validation:**
 
@@ -1122,6 +1122,7 @@ User decisions (2026-12-22): mao-shell paints the borders itself with `hyprctl e
 
 - Step 1 (2026-12-22): in the nested Hyprland, `hyprctl -j getoption general:gaps_in|gaps_out|border_size|decoration:rounding` reads them (gaps as CSS `"4 4 4 4"`, the others as `int`) and `hyprctl eval 'hl.config({ general = { gaps_in, gaps_out, border_size }, decoration = { rounding } })'` changes them at once (checked with getoption, then put back). Borders, read only in the user's session: `theme.lua` reads `wallust-hyprland.conf` with `io.open` only when the configuration loads; Wallust's `hypr` template and mao-shell's own palette are written together (same time stamp), so the file follows the palette, but Hyprland only takes it at its next configuration reload. A `hyprctl reload` would also undo what mao-shell applies live (keyboard layouts, these values), so it is not the fix.
 - Steps 2-3 (2026-12-22): `services/hyprland/WindowLookService.qml` and `windowLookLogic.js` (only `hyprctl eval`: a hyprland.conf configuration is reported as `lua`, not handled); `ThemeService.appliedPalette`; Settings → Windows (Desktop group, new `windows` icon) with number fields marked `own` (an empty field showing Hyprland's value and a "Hyprland" button). Unit `tst_windowLookLogic.qml`; integration `window-look.sh` (fake hyprctl). Nested Hyprland: values and palette borders applied, a palette file change repainted the borders at once, `hyprctl reload` applied them again; the user's session unchanged (gaps 2, rounding 8). Full `scripts/check.sh`: 93 passed, 0 failed.
+- Commits 4effc74 (service), ed29a31 (Settings → Windows). User check in the nested session (2026-12-22): approved. Docs: `COMPONENT_SPECS.md` §8.4 (window look of Hyprland), `DESIGN_PATTERNS.md` (window look), `CHANGELOG.md`.
 
 ## P5-021 — Phase 5 Review and Completion
 

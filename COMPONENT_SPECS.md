@@ -481,6 +481,12 @@ The variants of every image in the wallpaper folder are made little by little in
 - Bars and extended panels have independent settings.
 - Use selective blur rather than applying blur indiscriminately.
 
+### Window look of Hyprland (P5-030, user decisions 2026-12-19 and 2026-12-22)
+
+Settings → Windows (Desktop group) changes Hyprland's gaps between windows (`gaps_in`), gaps to the screen edge (`gaps_out`), border size and rounding. Each is a number in pixels with a "Hyprland" button: marked, Hyprland's own value is used and shown in the empty field. "Borders in the palette's colours" (off by default) paints the active window's border with the palette's colour 3 and the others with colour 0, the colours the user's Hyprland theme reads from Wallust, but at once on every palette change (Hyprland itself only reads them when its configuration loads).
+
+mao-shell applies these values live and never edits the user's files. Hyprland's own values are kept before the first change and put back when every value is Hyprland's again and the palette borders are off; after a configuration reload what is set is applied again. Only a Lua configuration (`hyprctl eval`) is supported; with a `hyprland.conf` nothing is applied and the service reports it (its status and the log); Settings does not show it yet.
+
 ## 8.5 Window Effects
 
 Window blur and transparency are configured through Hyprland rules.
