@@ -57,6 +57,9 @@ Scope {
         LauncherView {
             id: panelView
 
+            // The panel host's Loader hands its focus on only to an item that
+            // asks for it: without this the search field gets no keys.
+            focus: true
             inPanel: true
             Component.onCompleted: {
                 const text = PanelService.takeLauncherText();

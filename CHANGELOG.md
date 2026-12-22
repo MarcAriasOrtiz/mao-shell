@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Launcher: placed on a bar, it is ready to type into as soon as it opens (with a shortcut too); before, the search field needed a click.
 - Bottom bar: the sound wave has more of your palette's colour: its foot stays in the bar's colour, then it takes the palette's primary as it nears the bar's edge, its secondary and its accent at the tips, fading out toward the wave's ends so no colour starts suddenly; before, only the tips took the accent.
 - Settings → Windows: the gaps between windows and to the screen edge, the border size and the rounding of Hyprland, each a number or "Hyprland" for your own value, applied at once without changing your Hyprland files. "Borders in the palette's colours" repaints the window borders with the palette as soon as it changes (your Hyprland theme only takes the new colours when Hyprland reloads). Needs a Lua Hyprland configuration.
 - Usage statistics: Settings → Statistics shows how long you have been in this session, how long each application was in use (its window focused while you are active; 5 minutes without touching anything is not use), your breaks with the screen locked, and the applications, actions and panels you open most, for this session, 7 days, 30 days or all. It is kept only on this computer, can be turned off and cleared (the launcher's own ordering too).
