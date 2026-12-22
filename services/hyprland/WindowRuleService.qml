@@ -23,18 +23,21 @@ import "windowRuleLogic.js" as Logic
 //   rules: the valid rules; applied: how many are on in Hyprland;
 //   applyError: "" or what failed ("lua": not a Lua configuration).
 //
-// Import (step 2): readUserRules() runs windowRuleReader.lua on the user's
-// Hyprland configuration ($XDG_CONFIG_HOME/hypr/hyprland.lua, or
+// Import (step 2): readUserRules() runs windowRuleReader.lua on a Lua file
+// (importFile: the one chosen with chooseFile(), a zenity file dialog; at
+// first the user's $XDG_CONFIG_HOME/hypr/hyprland.lua, or
 // MAO_SHELL_HYPR_RULES_CONFIG) in a sandbox that only records the rules;
 // nothing of it runs for real and no file is written. userRules: [{ rule,
 // original, issues, importable }] (windowRuleLogic.parseUserRules);
 // userStatus: "idle", "reading", "ready" or "unavailable" (no lua, no
-// file); userErrors: the modules that failed. importRules(names) adds the
-// chosen importable rules to windowRules.rules.
+// file); userErrors: the modules that failed. importRules(names) puts the
+// chosen importable rules into windowRules.rules, replacing mao-shell's
+// rules of the same name.
 //
 // IPC: `qs ipc call windowRules status` (JSON), `refresh`, `readUser`
 // (starts reading), `userRules` (JSON), `importRules <json list of names>`,
-// `readOpen` (starts reading), `openEffects` (JSON).
+// `readOpen` (starts reading), `openEffects` (JSON), `chooseFile` (opens
+// the dialog), `importFile`.
 Singleton {
     id: root
 
@@ -50,6 +53,10 @@ Singleton {
     readonly property string userStatus: d.userStatus
     readonly property string userConfig: Quickshell.env("MAO_SHELL_HYPR_RULES_CONFIG")
         || `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/hypr/hyprland.lua`
+    // The file read for the import: userConfig until one is chosen.
+    readonly property string importFile: d.importFile || root.userConfig
+    // "" or why the file dialog could not open ("missing": no zenity).
+    readonly property string chooserError: d.chooserError
     // MAO_SHELL_WINDOW_RULES_STATE replaces it in tests.
     readonly property string stateFile: Quickshell.env("MAO_SHELL_WINDOW_RULES_STATE") || `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/window-rules-${(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "none").replace(/[^A-Za-z0-9_]/g, "")}.json`
 
@@ -68,6 +75,17 @@ Singleton {
     function readOpenEffects() {
         if (!clients.running && !effects.running)
             clients.run();
+    }
+
+    // Opens a file dialog (zenity) for a Lua file; the chosen one is read.
+    function chooseFile() {
+        if (chooser.running)
+            return;
+        d.chooserError = "";
+        chooser.command = ["zenity", "--file-selection", `--title=${TranslationService.tr("settings.windowRules.chooseTitle")}`,
+            "--file-filter=Lua | *.lua", `--filename=${root.importFile.replace(/[^/]*$/, "")}`];
+        if (!chooser.run())
+            d.chooserError = "missing";
     }
 
     // Adds the user's rules with these names (rule.name) to windowRules.rules.
@@ -118,6 +136,8 @@ Singleton {
         property var openEffects: []
         property var clientList: []
         property var user: ({ rules: [], errors: [] })
+        property string importFile: ""
+        property string chooserError: ""
         property string userStatus: "idle"
 
         onCheckedChanged: {
@@ -204,7 +224,7 @@ Singleton {
         id: reader
 
         label: "user window rules"
-        command: ["lua", Quickshell.shellPath("services/hyprland/windowRuleReader.lua"), root.userConfig]
+        command: ["lua", Quickshell.shellPath("services/hyprland/windowRuleReader.lua"), root.importFile]
         timeoutMs: 10000
         maxOutputChars: 1048576
 
@@ -217,6 +237,27 @@ Singleton {
             d.user = Logic.parseUserRules(result.stdout);
             d.userStatus = "ready";
             console.info(log, `${d.user.rules.length} rule(s) in the user's configuration, ${d.user.errors.length} module(s) not read`);
+        }
+    }
+
+    // The file dialog: no timeout to speak of, the user takes their time.
+    CommandRunner {
+        id: chooser
+
+        label: "window rules file dialog"
+        timeoutMs: 1800000
+
+        onFinished: result => {
+            const path = String(result.stdout ?? "").trim();
+            // Cancel: exit 1 and nothing printed.
+            if (result.outcome !== "ok" || path === "")
+                return;
+            if (!path.startsWith("/") || /[\u0000-\u001f]/.test(path)) {
+                console.warn(log, "the file dialog gave an unusable path");
+                return;
+            }
+            d.importFile = path;
+            root.readUserRules();
         }
     }
 
@@ -279,6 +320,15 @@ Singleton {
         function refresh(): string {
             root.refresh();
             return "ok";
+        }
+
+        function chooseFile(): string {
+            root.chooseFile();
+            return "ok";
+        }
+
+        function importFile(): string {
+            return root.importFile;
         }
 
         function readUser(): string {

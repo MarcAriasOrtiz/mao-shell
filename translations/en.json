@@ -1455,8 +1455,8 @@
   "settings.windowRules.ruleFor": "Make a rule",
   "settings.windowRules.refreshOpen": "Read the windows again",
   "settings.windowRules.import": "Import your rules",
-  "settings.windowRules.importHint": "Reads the rules of {file} without changing anything or running your configuration, and copies the ones you choose into mao-shell.",
-  "settings.windowRules.read": "Read my rules",
+  "settings.windowRules.importHint": "Reads the rules of {file} (and what it loads with require) without changing or running anything, and puts the ones you choose into mao-shell; one with the same name as a mao-shell rule replaces it.",
+  "settings.windowRules.read": "Read again",
   "settings.windowRules.reading": "Reading…",
   "settings.windowRules.readFailed": "Your configuration could not be read (lua and the file are needed).",
   "settings.windowRules.noUserRules": "Your configuration has no window rules.",
@@ -1464,7 +1464,10 @@
   "settings.windowRules.chosen": "Chosen",
   "settings.windowRules.notImportable": "Cannot be imported: it uses {what}, which mao-shell does not manage.",
   "settings.windowRules.importChosen": "Import {n} rules",
-  "settings.windowRules.imported": "Already in mao-shell",
   "settings.windowRules.emptyUnset": "empty: unchanged",
-  "settings.windowRules.chipsHint": "None marked: left unchanged. Press the marked option again to clear it."
+  "settings.windowRules.chipsHint": "None marked: left unchanged. Press the marked option again to clear it.",
+  "settings.windowRules.chooseFile": "Choose a .lua file…",
+  "settings.windowRules.chooseTitle": "Hyprland rules to import",
+  "settings.windowRules.noChooser": "The file dialog could not open (zenity is needed).",
+  "settings.windowRules.replaces": "Replaces mao-shell's"
 }

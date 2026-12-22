@@ -548,16 +548,38 @@ Column {
         wrapMode: Text.Wrap
         size: "sm"
         tone: "muted"
-        text: TranslationService.tr("settings.windowRules.importHint", { file: WindowRuleService.userConfig })
+        text: TranslationService.tr("settings.windowRules.importHint", { file: WindowRuleService.importFile })
     }
 
-    ActionButton {
-        text: TranslationService.tr(WindowRuleService.userStatus === "reading" ? "settings.windowRules.reading" : "settings.windowRules.read")
-        enabled: WindowRuleService.userStatus !== "reading"
-        onClicked: {
-            root.chosenImports = [];
-            WindowRuleService.readUserRules();
+    Row {
+        spacing: ThemeService.spacingSm
+
+        ActionButton {
+            emphasized: true
+            text: TranslationService.tr("settings.windowRules.chooseFile")
+            onClicked: {
+                root.chosenImports = [];
+                WindowRuleService.chooseFile();
+            }
         }
+
+        ActionButton {
+            text: TranslationService.tr(WindowRuleService.userStatus === "reading" ? "settings.windowRules.reading" : "settings.windowRules.read")
+            enabled: WindowRuleService.userStatus !== "reading"
+            onClicked: {
+                root.chosenImports = [];
+                WindowRuleService.readUserRules();
+            }
+        }
+    }
+
+    TextLabel {
+        visible: WindowRuleService.chooserError !== ""
+        width: parent.width
+        wrapMode: Text.Wrap
+        size: "sm"
+        tone: "muted"
+        text: TranslationService.tr("settings.windowRules.noChooser")
     }
 
     TextLabel {
@@ -577,17 +599,16 @@ Column {
 
             required property var modelData
             readonly property bool chosen: root.chosenImports.includes(user.modelData.rule.name)
-            // Already a mao-shell rule with this name: imported before.
+            // A mao-shell rule has this name: importing replaces it.
             readonly property bool imported: root.value.some(r => r.name === user.modelData.rule.name)
 
             spacing: ThemeService.spacingSm
 
             ActionButton {
                 anchors.verticalCenter: parent.verticalCenter
-                enabled: user.modelData.importable && !user.imported
+                enabled: user.modelData.importable
                 emphasized: user.chosen
-                text: user.imported ? TranslationService.tr("settings.windowRules.imported")
-                    : user.chosen ? `✓ ${TranslationService.tr("settings.windowRules.chosen")}` : TranslationService.tr("settings.windowRules.choose")
+                text: user.chosen ? `✓ ${TranslationService.tr("settings.windowRules.chosen")}` : TranslationService.tr("settings.windowRules.choose")
                 Accessible.name: `${user.modelData.original}: ${text}`
                 onClicked: root.chosenImports = user.chosen ? root.chosenImports.filter(n => n !== user.modelData.rule.name)
                     : root.chosenImports.concat([user.modelData.rule.name])
@@ -608,7 +629,7 @@ Column {
                     wrapMode: Text.Wrap
                     size: "sm"
                     tone: "muted"
-                    text: user.modelData.importable ? root.summary(user.modelData.rule)
+                    text: user.modelData.importable ? (user.imported ? `${TranslationService.tr("settings.windowRules.replaces")} · ` : "") + root.summary(user.modelData.rule)
                         : TranslationService.tr("settings.windowRules.notImportable", { what: user.modelData.issues.map(i => i.split(":")[1]).join(", ") })
                 }
             }

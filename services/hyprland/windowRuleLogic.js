@@ -296,17 +296,18 @@ function parseUserRules(text) {
     return { rules: rules, errors: errors };
 }
 
-// `current` with `chosen` (rules from parseUserRules) added after it; a
-// chosen rule whose name is taken gets "-2", "-3"... At most MAX_RULES.
+// `current` with `chosen` (rules from parseUserRules): a chosen rule whose
+// name is already a mao-shell rule replaces it in its place (user decision
+// 2026-12-22: importing a file replaces what it finds); the others are added
+// after. At most MAX_RULES.
 function withImported(current, chosen) {
     const out = (current ?? []).slice();
     for (const rule of chosen ?? []) {
-        if (out.length >= MAX_RULES)
-            break;
-        let name = rule.name;
-        for (let n = 2; out.some(r => r.name === name); n++)
-            name = `${rule.name.slice(0, 60)}-${n}`;
-        out.push(Object.assign({}, rule, { name: name }));
+        const at = out.findIndex(r => r.name === rule.name);
+        if (at >= 0)
+            out[at] = Object.assign({}, rule);
+        else if (out.length < MAX_RULES)
+            out.push(Object.assign({}, rule));
     }
     return out;
 }

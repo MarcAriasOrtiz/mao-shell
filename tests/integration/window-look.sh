@@ -68,14 +68,14 @@ wait_for "window look service up" bash -c "[[ \$(qs ipc --pid $qs_pid call windo
 
 section "nothing set"
 expect "Hyprland's own shown" "$(st .own)" '{"gapsIn":"2","gapsOut":"4 8 4 8","borderSize":"1","rounding":"8"}'
-check "no eval" bash -c "! grep -q '^eval' '$tmp/hyprctl.log'"
+check "no eval" bash -c "! grep -q '^eval hl.config' '$tmp/hyprctl.log'"
 check "nothing kept" test ! -e "$state"
 
 section "values"
 expect "gaps in 6" "$(ipc config set windows.gapsIn ' 6')" "ok"
 expect "rounding 0" "$(ipc config set windows.rounding ' 0')" "ok"
 wait_for "applied" bash -c "grep -q 'gaps_in = 6.*rounding = 0' '$tmp/hyprctl.log'"
-expect "with eval" "$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)" 'eval hl.config({ general = { gaps_in = 6, gaps_out = { top = 4, right = 8, bottom = 4, left = 8 }, border_size = 1, col = { active_border = { colors = { "0xffffffff" }, angle = 0 }, inactive_border = { colors = { "0xff444444" }, angle = 0 } } }, decoration = { rounding = 0 } })'
+expect "with eval" "$(grep '^eval hl.config' "$tmp/hyprctl.log" | tail -n 1)" 'eval hl.config({ general = { gaps_in = 6, gaps_out = { top = 4, right = 8, bottom = 4, left = 8 }, border_size = 1, col = { active_border = { colors = { "0xffffffff" }, angle = 0 }, inactive_border = { colors = { "0xff444444" }, angle = 0 } } }, decoration = { rounding = 0 } })'
 expect "Hyprland's own kept" "$(jq -s -c 'map(.option)' "$state")" '["general:gaps_in","general:gaps_out","general:border_size","decoration:rounding","general:col.active_border","general:col.inactive_border"]'
 expect "kept privately" "$(stat -c %a "$state")" "600"
 wait_for "own still Hyprland's" st_is .own.gapsIn '"2"'
@@ -95,7 +95,7 @@ section "back to Hyprland's own"
 for key in gapsIn rounding; do expect "$key Hyprland's own" "$(ipc config set windows.$key ' -1')" "ok"; done
 expect "palette borders off" "$(ipc config set windows.paletteBorders ' false')" "ok"
 wait_for "forgotten" test ! -e "$state"
-expect "restored with eval" "$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)" 'eval hl.config({ general = { gaps_in = 2, gaps_out = { top = 4, right = 8, bottom = 4, left = 8 }, border_size = 1, col = { active_border = { colors = { "0xffffffff" }, angle = 0 }, inactive_border = { colors = { "0xff444444" }, angle = 0 } } }, decoration = { rounding = 8 } })'
+expect "restored with eval" "$(grep '^eval hl.config' "$tmp/hyprctl.log" | tail -n 1)" 'eval hl.config({ general = { gaps_in = 2, gaps_out = { top = 4, right = 8, bottom = 4, left = 8 }, border_size = 1, col = { active_border = { colors = { "0xffffffff" }, angle = 0 }, inactive_border = { colors = { "0xff444444" }, angle = 0 } } }, decoration = { rounding = 8 } })'
 wait_for "own shown" st_is .own.rounding '"8"'
 
 finish

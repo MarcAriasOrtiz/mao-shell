@@ -1455,8 +1455,8 @@
   "settings.windowRules.ruleFor": "Crear regla",
   "settings.windowRules.refreshOpen": "Volver a leer las ventanas",
   "settings.windowRules.import": "Importar tus reglas",
-  "settings.windowRules.importHint": "Lee las reglas de {file} sin cambiar nada ni ejecutar tu configuración, y copia a mao-shell las que elijas.",
-  "settings.windowRules.read": "Leer mis reglas",
+  "settings.windowRules.importHint": "Lee las reglas de {file} (y de lo que cargue con require) sin cambiar nada ni ejecutarlo, y pone en mao-shell las que elijas; las que tengan el mismo nombre que una de mao-shell la sustituyen.",
+  "settings.windowRules.read": "Volver a leer",
   "settings.windowRules.reading": "Leyendo…",
   "settings.windowRules.readFailed": "No se ha podido leer tu configuración (hace falta lua y el archivo).",
   "settings.windowRules.noUserRules": "Tu configuración no tiene reglas de ventana.",
@@ -1464,7 +1464,10 @@
   "settings.windowRules.chosen": "Elegida",
   "settings.windowRules.notImportable": "No se puede importar: usa {what}, que mao-shell no gestiona.",
   "settings.windowRules.importChosen": "Importar {n} reglas",
-  "settings.windowRules.imported": "Ya en mao-shell",
   "settings.windowRules.emptyUnset": "vacío: sin cambiar",
-  "settings.windowRules.chipsHint": "Sin marcar: no se cambia. Pulsa otra vez la opción marcada para quitarla."
+  "settings.windowRules.chipsHint": "Sin marcar: no se cambia. Pulsa otra vez la opción marcada para quitarla.",
+  "settings.windowRules.chooseFile": "Elegir archivo .lua…",
+  "settings.windowRules.chooseTitle": "Reglas de Hyprland a importar",
+  "settings.windowRules.noChooser": "No se ha podido abrir el diálogo de archivos (hace falta zenity).",
+  "settings.windowRules.replaces": "Sustituye la de mao-shell"
 }

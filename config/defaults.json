@@ -144,7 +144,89 @@
     "paletteBorders": false
   },
   "windowRules": {
-    "rules": []
+    "rules": [
+      {
+        "name": "general-opacity",
+        "enabled": true,
+        "match": {
+          "class": ".+",
+          "title": ""
+        },
+        "props": {
+          "opacity": 0.9
+        }
+      },
+      {
+        "name": "kitty-no-blur",
+        "enabled": true,
+        "match": {
+          "class": "kitty",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 0.85
+        }
+      },
+      {
+        "name": "mao-term",
+        "enabled": true,
+        "match": {
+          "class": "mao-term",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 0.85
+        }
+      },
+      {
+        "name": "dolphin-no-blur",
+        "enabled": true,
+        "match": {
+          "class": "org.kde.dolphin",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 0.99
+        }
+      },
+      {
+        "name": "darktable-opacity",
+        "enabled": true,
+        "match": {
+          "class": "darktable",
+          "title": ""
+        },
+        "props": {
+          "opacity": 1
+        }
+      },
+      {
+        "name": "kenshi-opaque",
+        "enabled": true,
+        "match": {
+          "class": "^steam_app_233860$",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 1
+        }
+      },
+      {
+        "name": "kenshi-fullscreen",
+        "enabled": true,
+        "match": {
+          "class": "^steam_app_233860$",
+          "title": ""
+        },
+        "props": {
+          "fullscreen": true
+        }
+      }
+    ]
   },
   "openApps": {
     "thisMonitor": true,

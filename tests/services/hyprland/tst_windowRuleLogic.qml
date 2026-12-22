@@ -111,7 +111,9 @@ TestCase {
         const current = [rule("kitty-no-blur", "kitty", { rounding: 0 })];
         const chosen = Logic.parseUserRules(userOutput).rules.filter(r => r.importable).map(r => r.rule);
         const out = Logic.withImported(current, chosen);
-        compare(out.map(r => r.name), ["kitty-no-blur", "general-opacity", "kitty-no-blur-2", "kenshi-fullscreen", "dim-inactive", "kitty-no-blur-2-2"]);
+        // The same name replaces mao-shell's rule in its place.
+        compare(out.map(r => r.name), ["kitty-no-blur", "general-opacity", "kenshi-fullscreen", "dim-inactive", "kitty-no-blur-2"]);
+        compare(out[0].props, { no_blur: true, opacity: 0.85 });
         compare(Logic.check(out).error, "");
     }
 }

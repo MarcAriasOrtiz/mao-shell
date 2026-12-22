@@ -2,7 +2,7 @@
 # Integration test for the window rules (P5-016), headless, with a fake
 # hyprctl that logs what it is given, so the user's Hyprland is never
 # touched:
-# - nothing applied while there are no rules;
+# - mao-shell's default rules applied at start;
 # - rules are applied in one `hyprctl eval`, general ones first, and the
 #   names in use kept in the state file (0600);
 # - a change applies them under new names and turns the old ones off;
@@ -11,6 +11,8 @@
 # - invalid rules are refused by Settings and left out by the service;
 # - the user's rules are read in a sandbox (no file written, no command run,
 #   nothing outside the configuration's directory) and imported;
+# - a file chosen in the (fake) file dialog is read and imported, replacing
+#   the rule of the same name;
 # - no rules turns the last ones off.
 
 set -euo pipefail
@@ -64,9 +66,10 @@ printf 'hl.window_rule({ name = "outside", match = { class = "x" }, pin = true }
 start_shell PATH="$tmp/bin:$PATH" MAO_SHELL_WINDOW_RULES_STATE="$state" MAO_SHELL_HYPR_RULES_CONFIG="$hypr/hyprland.lua"
 wait_for "window rules service up" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules status 2>/dev/null | jq -r .status) == ready ]]"
 
-section "no rules"
-expect "nothing applied" "$(st .applied)" "0"
-check "no eval" bash -c "[[ \$(grep -c '^eval' '$tmp/hyprctl.log') == 0 ]]"
+section "the default rules"
+# mao-shell's own rules by default (the user's, 2026-12-22): seven.
+wait_for "defaults applied" st_is .applied 7
+check "general first" bash -c "grep '^eval' '$tmp/hyprctl.log' | head -n 1 | grep -q 'mao-[a-z0-9]*-general-opacity\", match = { class = \".+\" }, opacity = \"0.9\"'"
 
 section "rules"
 rules=' [{"name":"kitty","enabled":true,"match":{"class":"kitty","title":""},"props":{"no_blur":true,"opacity":0.85}},{"name":"general","enabled":true,"match":{"class":".+","title":""},"props":{"opacity":0.9,"opacity_inactive":0.6}}]'
@@ -109,14 +112,31 @@ wait_for "read done" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules userRu
 user() { ipc windowRules userRules | jq -c "$1"; }
 expect "three rules" "$(user '[.rules[].rule.name]')" '["general-opacity","kitty-no-blur","suppress"]'
 expect "importable" "$(user '[.rules[].importable]')" '[true,true,false]'
-expect "both opacities" "$(user '.rules[1].rule.props')" '{"no_blur":true,"opacity":0.85,"opacity_inactive":0.7}'
+expect "both opacities" "$(ipc windowRules userRules | jq -S -c '.rules[1].rule.props')" '{"no_blur":true,"opacity":0.85,"opacity_inactive":0.7}'
 expect "leaving the directory refused" "$(user '[.errors[] | test("not allowed")]')" '[true]'
 check "no file written" test ! -e "$tmp/written-by-lua"
 check "no command run" test ! -e "$tmp/run-by-lua"
 check "nothing outside read" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules userRules | jq '[.rules[].rule.name] | index(\"outside\")') == null ]]"
+expect "start from one rule" "$(ipc config set windowRules.rules ' [{"name":"kitty","enabled":true,"match":{"class":"kitty","title":""},"props":{"rounding":0}}]')" "ok"
+wait_for "one rule" st_is .applied 1
 expect "import two" "$(ipc windowRules importRules ' ["general-opacity","kitty-no-blur","suppress"]')" "ok"
-wait_for "imported and applied" st_is .applied 2
+wait_for "imported and applied" st_is .applied 3
+expect "the same name replaced" "$(ipc config get windowRules.rules | jq -S -c '[.[] | select(.name == "kitty-no-blur") | .props]')" '[{"no_blur":true,"opacity":0.85,"opacity_inactive":0.7}]'
+expect "import it again" "$(ipc windowRules importRules ' ["kitty-no-blur"]')" "ok"
+expect "still once" "$(ipc config get windowRules.rules | jq -c '[.[].name]')" '["kitty","general-opacity","kitty-no-blur"]' 
 expect "nothing importable" "$(ipc windowRules importRules ' ["suppress"]')" "nothing to import"
+
+section "a file chosen in the dialog"
+other="$tmp/other.lua"
+printf 'hl.window_rule({ name = "kitty-no-blur", match = { class = "kitty" }, rounding = 3 })\n' >"$other"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >"%s/zenity.args"\necho "%s"\n' "$tmp" "$other" >"$tmp/bin/zenity"
+chmod +x "$tmp/bin/zenity"
+expect "dialog opened" "$(ipc windowRules chooseFile)" "ok"
+wait_for "that file read" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules importFile) == '$other' ]]"
+wait_for "its rule listed" bash -c "[[ \$(qs ipc --pid $qs_pid call windowRules userRules | jq -c '[.rules[].rule.props.rounding]') == '[3]' ]]"
+check "only Lua files offered" grep -q -- "--file-filter=Lua | \*.lua" "$tmp/zenity.args"
+expect "import it" "$(ipc windowRules importRules ' ["kitty-no-blur"]')" "ok"
+expect "replaced with the file's" "$(ipc config get windowRules.rules | jq -c '[.[] | select(.name == "kitty-no-blur") | .props]')" '[{"rounding":3}]'
 
 section "no rules"
 expect "empty" "$(ipc config set windowRules.rules ' []')" "ok"

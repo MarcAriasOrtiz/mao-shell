@@ -39,6 +39,8 @@ case "\$1" in
     *) exit 1 ;;
     esac ;;
 eval)
+    # Other services (window rules) eval too: only kb_layout is the keyboard's.
+    case "\$2" in *kb_layout*) ;; *) echo ok; exit 0 ;; esac
     printf '%s' "\$2" | sed -n 's/.*kb_layout = "\([^"]*\)".*/\1/p' >"$tmp/layout"
     printf '%s' "\$2" | sed -n 's/.*kb_variant = "\([^"]*\)".*/\1/p' >"$tmp/variant"
     echo 0 >"$tmp/index"
@@ -54,13 +56,13 @@ wait_for "keyboard service up" bash -c "[[ \$(qs ipc --pid $qs_pid call keyboard
 
 section "nothing chosen"
 expect "Hyprland's own" "$(kb .layouts)" '["ES"]'
-check "no eval" bash -c "! grep -q '^eval' '$tmp/hyprctl.log'"
+check "no eval" bash -c "! grep -q '^eval hl.config' '$tmp/hyprctl.log'"
 check "nothing kept" test ! -e "$state"
 
 section "a choice"
 expect "choose es, us intl, fr" "$(ipc config set keyboard.layouts ' [{"layout":"es","variant":""},{"layout":"us","variant":"intl"},{"layout":"fr","variant":""}]')" "ok"
 wait_for "applied" kb_is .layouts '["ES","US","FR"]'
-expect "with eval" "$(grep '^eval' "$tmp/hyprctl.log" | tail -n 1)" 'eval hl.config({ input = { kb_layout = "es,us,fr", kb_variant = ",intl," } })'
+expect "with eval" "$(grep '^eval hl.config' "$tmp/hyprctl.log" | tail -n 1)" 'eval hl.config({ input = { kb_layout = "es,us,fr", kb_variant = ",intl," } })'
 expect "Hyprland's own kept" "$(jq -s -c 'map(.str)' "$state")" '["es",""]'
 expect "kept privately" "$(stat -c %a "$state")" "600"
 expect "names from xkb" "$(kb .applyError)" '""'
