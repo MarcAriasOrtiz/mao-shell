@@ -638,7 +638,7 @@ User decisions (2026-12-15): two sliders in Settings → Appearance, block "Size
 
 ## P5-016 — Window Effects and Rules
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** MEDIUM
 - **Dependencies:** P5-030 (the same way of applying live)
 
@@ -669,7 +669,9 @@ Known (2026-12-22, nested Hyprland 0.57 and read-only inspection): `hl.window_ru
 
 - Unit and integration tests (fake hyprctl, sample Lua files); nested session with test windows; user check.
 
-**Evidence:** —
+**Evidence:**
+
+- Step 1 (2026-12-22): `services/hyprland/windowRuleLogic.js` (property catalogue, checks, Lua built only from checked values, general rules first) and `WindowRuleService.qml` (config `windowRules.rules`; each change applies under new names `mao-<generation>-<name>` in one `(function() ... end)()` eval and turns the previous names off; names kept in `$XDG_RUNTIME_DIR/mao-shell/window-rules-<instance>.json` so a restarted shell turns them off; applied again on `configreloaded`; IPC `windowRules status|refresh`). Unit `tst_windowRuleLogic.qml`; integration `window-rules.sh` (fake hyprctl). Nested Hyprland with a test window: general and per-application rules applied at once, removed properties back to their values, the user's session unchanged. Found on the way: qmllint 6 crashes on a `try/catch` inside a `switch` case in QML (moved to a function).
 
 ## P5-017 — Lock Screen
 

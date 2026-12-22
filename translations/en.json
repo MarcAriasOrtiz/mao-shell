@@ -1395,5 +1395,10 @@
   "settings.field.windows.paletteBorders.description": "The active window in the palette's colour 3 and the others in colour 0, like your Hyprland theme, but at once on every palette change. Off: Hyprland's colours.",
   "settings.own": "Hyprland",
   "settings.ownValue": "Hyprland: {value}",
-  "settings.ownActive": "Hyprland's value in use"
+  "settings.ownActive": "Hyprland's value in use",
+  "settings.error.windowRule": "A rule is not valid: check its name, the windows it applies to and its values.",
+  "settings.error.windowRuleName": "Two rules cannot have the same name.",
+  "settings.block.windows.rules": "Window rules",
+  "settings.field.windowRules.rules.label": "Rules",
+  "settings.field.windowRules.rules.description": "General rules for every window and rules for specific applications. Applied to Hyprland at once, without changing your files."
 }

@@ -93,6 +93,7 @@ ShellRoot {
     // Applies the chosen keyboard layouts at start (P5-029).
     readonly property string keyboardStatus: KeyboardLayoutService.status
     readonly property string windowLookStatus: WindowLookService.status
+    readonly property string windowRulesStatus: WindowRuleService.status
     // So `qs ipc call lock` answers even without the lock module (P5-017).
     readonly property bool lockAvailable: LockService.available
     // Registers the custom actions' shortcuts at start (P5-019).

@@ -143,6 +143,9 @@
     "rounding": -1,
     "paletteBorders": false
   },
+  "windowRules": {
+    "rules": []
+  },
   "openApps": {
     "thisMonitor": true,
     "grouped": true,

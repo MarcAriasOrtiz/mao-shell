@@ -1395,5 +1395,10 @@
   "settings.field.windows.paletteBorders.description": "La ventana activa con el color 3 de la paleta y las demás con el color 0, como tu tema de Hyprland, pero al momento en cada cambio de paleta. Apagado: los colores de Hyprland.",
   "settings.own": "Hyprland",
   "settings.ownValue": "Hyprland: {value}",
-  "settings.ownActive": "Se usa el valor de Hyprland"
+  "settings.ownActive": "Se usa el valor de Hyprland",
+  "settings.error.windowRule": "Una regla no es válida: revisa su nombre, a qué ventanas se aplica y sus valores.",
+  "settings.error.windowRuleName": "Dos reglas no pueden llamarse igual.",
+  "settings.block.windows.rules": "Reglas de ventana",
+  "settings.field.windowRules.rules.label": "Reglas",
+  "settings.field.windowRules.rules.description": "Reglas generales para todas las ventanas y reglas para aplicaciones concretas. Se aplican a Hyprland al momento, sin cambiar tus archivos."
 }

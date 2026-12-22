@@ -4,6 +4,7 @@
 .import "../notifications/notificationLogic.js" as Notifications
 .import "barSettingsLogic.js" as BarSettings
 .import "../hyprland/keyboardLogic.js" as Keyboard
+.import "../hyprland/windowRuleLogic.js" as WindowRules
 .import "../applications/actionLogic.js" as Actions
 .import "../activity/activityLogic.js" as Activity
 .import "../../components/icons/iconLogic.js" as Icons
@@ -31,6 +32,8 @@
 //                  through PaletteService only;
 //   kind "keyboards": the keyboard layouts mao-shell applies (P5-029),
 //                  [{ layout, variant }] (keyboardLogic.checkLayouts);
+//   kind "windowRules": Hyprland window rules (P5-016), checked whole by
+//                  windowRuleLogic.check;
 //   kind "actions": the user's launcher actions (P5-019), checked whole by
 //                  actionLogic.check;
 //   kind "activities", "activityRules": the activity profiles and their
@@ -370,6 +373,8 @@ function validate(path, value, values) {
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);
+    if (f.kind === "windowRules")
+        return WindowRules.check(value);
     if (f.kind === "actions")
         return Actions.check(value);
     if (f.kind === "activities")
