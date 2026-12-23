@@ -32,8 +32,12 @@ Item {
 
     readonly property alias hovered: mouse.containsMouse
     readonly property bool random: root.modelData.random === true
-    readonly property string thumb: root.image === null ? "" : WallpaperService.thumbUrl(root.image.key)
-    readonly property bool shownNow: !root.random && WallpaperService.current === root.modelData.path
+    // A Wallpaper Engine background (EngineService) instead of an image.
+    readonly property bool animatedImage: root.image?.engine !== undefined
+    readonly property bool unsupported: root.animatedImage && !root.image.supported
+    readonly property string thumb: root.image === null ? "" : root.animatedImage ? (root.image.preview === "" ? "" : `file://${root.image.preview}`)
+        : WallpaperService.thumbUrl(root.image.key)
+    readonly property bool shownNow: !root.random && (root.animatedImage ? EngineService.current === root.modelData.engine : WallpaperService.current === root.modelData.path)
 
     signal applied()
     signal pointed()
@@ -47,7 +51,7 @@ Item {
     }
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: root.random ? TranslationService.tr("wallpaper.random") : root.modelData.name
+    Accessible.name: root.random ? TranslationService.tr("wallpaper.random") : root.unsupported ? `${root.modelData.name} · ${TranslationService.tr("wallpaper.engine.unsupported")}` : root.modelData.name
     Accessible.onPressAction: root.applied()
 
     Item {
@@ -59,7 +63,7 @@ Item {
         height: frame.h
         anchors.verticalCenter: parent.verticalCenter
         clip: true
-        opacity: root.current || root.hovered ? 1 : 0.78
+        opacity: root.unsupported ? 0.45 : root.current || root.hovered ? 1 : 0.78
         // A shear around the centre: the clip follows it, so the card is a
         // parallelogram on screen.
         transform: Matrix4x4 {
@@ -97,7 +101,7 @@ Item {
                 // Without a thumbnail yet, the image itself only when no
                 // thumbnailer will make one.
                 source: root.image === null ? "" : root.thumb !== "" ? root.thumb
-                    : WallpaperService.thumbnailer ? "" : `file://${root.image.path}`
+                    : WallpaperService.thumbnailer || root.animatedImage ? "" : `file://${root.image.path}`
                 sourceSize: Qt.size(512, 512)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -122,22 +126,22 @@ Item {
 
     // Badges stay upright, inside the slanted frame's top right.
     Rectangle {
-        visible: root.random || root.shownNow
+        visible: root.random || root.shownNow || root.unsupported
         x: root.width - width - ThemeService.spacingMd + (root.current ? 0 : -root.slant * frame.h * 0.1)
         y: (root.height - frame.h) / 2 + ThemeService.spacingMd
         width: (root.random ? ThemeService.textSize * 2.4 : ThemeService.textSize * 1.7)
         height: width
         radius: width / 2
-        color: root.random ? ThemeService.surface : ThemeService.primary
+        color: root.random || root.unsupported ? ThemeService.surface : ThemeService.primary
         border.width: root.random ? 2 : 0
         border.color: ThemeService.primary
 
         Icon {
             anchors.centerIn: parent
-            name: root.random ? "shuffle" : "check"
+            name: root.random ? "shuffle" : root.unsupported ? "warning" : "check"
             size: root.random ? "md" : "sm"
-            tone: root.random ? "primary" : "normal"
-            label: root.random ? TranslationService.tr("wallpaper.random") : TranslationService.tr("wallpaper.current")
+            tone: root.random ? "primary" : root.unsupported ? "warning" : "normal"
+            label: root.random ? TranslationService.tr("wallpaper.random") : TranslationService.tr(root.unsupported ? "wallpaper.engine.unsupported" : "wallpaper.current")
         }
     }
 

@@ -69,7 +69,14 @@
   "wallpaper": {
     "directory": "~/Pictures/Wallpapers",
     "paletteScript": "",
-    "pathFile": ""
+    "pathFile": "",
+    "engine": {
+      "directory": "~/.local/share/Steam/steamapps/workshop/content/431960",
+      "current": "",
+      "fps": 30,
+      "mouse": true,
+      "parallax": true
+    }
   },
   "screenshot": {
     "directory": "",

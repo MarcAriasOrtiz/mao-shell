@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | IN PROGRESS | 93% (29 of 31 tasks) |
+| P5 | Visual Refinement | IN PROGRESS | 91% (29 of 32 tasks) |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → P5-031 → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → (P5-031, P5-032) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -1210,12 +1210,41 @@ Design:
 - Found in step 3, fixed in step 4: CommandRunner refuses arguments over 4096 characters, so window rules (P5-016), sent in one call, stopped being applied from roughly 25 rules; they go in several evals now (`monitorLogic.evalCommand`; unit test with 100 rules).
 - Step 4 (2026-12-23): Settings → Effects (opacity, blur, shadow, dimming, animations) and Settings → Mouse and keys (pointer, touchpad, key repeat): fields with `option`, read and changed through `HyprlandOptionService` (`watch`, `value`, `set`, `reset`; IPC `set|reset`), each with "Hyprland"; `modules/settings/AnimationEditor.qml` for the animations (duration, curve with its drawing, style). Texts in English and Spanish. Unit and integration tests extended. Nested captures of both sections and of an opened animation; an option set and another put back over IPC, read back with `getoption`. Not checked: clicking the controls with a real pointer. Curves are chosen, not edited. Pending: the user's check.
 - After step 4 (user, 2026-12-23): Hyprland's animations moved from Effects to Settings → Animations, block "Windows (Hyprland)". Also, outside this task (P5-011): the bottom bar's wave ran behind a panel open at the bottom of a side bar and broke its corner; it ends at the panel now (`waveLogic.sideSpan`, unit test; nested captures before and after with simulated sound). A bright line beside the wave while a panel moved (user, same day): the frame and the wave are two surfaces, shown a frame apart; they overlap while the regions move (`waveLogic.overlapped`, unit test). Nested bursts over a light background: the gap 27 times in 80 captures before, none in 160 after.
+- User check (2026-12-24): Hyprland's animations in Settings → Animations and the wave beside the panels, fine.
+
+## P5-032 — Animated Wallpapers From Wallpaper Engine
+
+- **Status:** VALIDATION
+- **Priority:** MEDIUM
+- **Dependencies:** P4-018, P5-014
+
+**Description:**
+
+Requested by the user on 2026-12-24, before P5-031's import: the wallpapers of their Wallpaper Engine library, animated, with the installed `linux-wallpaperengine`, always without sound (`COMPONENT_SPECS.md` §20.6).
+
+**Acceptance criteria:**
+
+- [x] The selector lists the library with previews and names; unsupported ones are marked and refused.
+- [x] An applied one is animated on every monitor, comes back at start and is turned off by a normal image.
+- [x] No sound at all.
+- [x] The palette follows it.
+- [x] Paused with a full-screen window and while locked.
+- [x] Frames per second, mouse and depth effect in Settings.
+- [ ] User check in their session.
+
+**Validation:**
+
+- Unit and integration tests (fake program); nested session with the real program; user check.
+
+**Evidence:**
+
+- 2026-12-24: `tst_engineLogic.qml` and `engine-service.sh` (silent, two slots, failures and restarts, pause while locked, ended with a killed shell, restored at start, back when a normal image fails). Nested Hyprland, real program and library (78 wallpapers): on screen in 1.6 s, colours 1.3 s later the first time (10.7 s before Wallust got a reduced copy); a scene used 20 ticks of processor in 1.5 s, 7 with a full-screen window; a video opened no audio stream, and with `--silent` alone its stream was all zeros. An audio-reactive scene listens to the system's sound with `--silent`. Not checked: several real monitors, and the lock pause with the real program inside the lock screen (freezing and resuming it was, outside).
 
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020, P5-022 to P5-031
+- **Dependencies:** P5-001 to P5-020, P5-022 to P5-032
 
 **Description:**
 

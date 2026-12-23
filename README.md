@@ -51,7 +51,7 @@ Screenshots taken along the way, newest first. They come from the nested develop
 |---|---|
 | Required | Hyprland (developed on 0.57, Lua configuration), Quickshell 0.3.x, Qt 6 |
 | Theme | Wallust with the mao-shell template (see below); without it a fallback palette is used |
-| Optional, detected at runtime | PipeWire + WirePlumber, NetworkManager, BlueZ (`bluetoothctl` for pairing), UPower, `iproute2`, `curl` (weather), `pacman-contrib` and `yay` (updates), `nvidia-smi`, `notify-send` |
+| Optional, detected at runtime | PipeWire + WirePlumber, NetworkManager, BlueZ (`bluetoothctl` for pairing), UPower, `iproute2`, `curl` (weather), `pacman-contrib` and `yay` (updates), `nvidia-smi`, `notify-send`, `linux-wallpaperengine` (animated wallpapers from a Wallpaper Engine library) |
 | Development | `python3` with PyGObject (test fakes), `dbus-daemon`, `jq`, `grim`, `shellcheck`, `qt6-declarative` (qmllint, qmltestrunner) |
 
 A missing optional service only disables the parts that need it.

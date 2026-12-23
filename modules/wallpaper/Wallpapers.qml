@@ -19,7 +19,10 @@ Scope {
 
         Component {
             WallpaperView {
-                Component.onCompleted: WallpaperService.refresh()
+                Component.onCompleted: {
+                    WallpaperService.refresh();
+                    EngineService.refresh();
+                }
                 onDone: PanelService.close("wallpapers")
             }
         }

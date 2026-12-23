@@ -28,6 +28,9 @@ import qs.services.wallpaper
 // as the preview, so the carousel and the toolbar fade away at once, leaving
 // it alone and still; awww sets it without a transition and the panel closes
 // once awww shows it (done), while mao-shell's colours blend to its palette.
+// The last filter, shown when there are any, is the animated wallpapers of
+// Wallpaper Engine (EngineService, §20.6): their cards and backdrop are their
+// previews, and the panel closes once the background itself is on screen.
 // When applying fails the selector comes back with the error. Escape or a
 // click outside closes it.
 FocusScope {
@@ -37,10 +40,11 @@ FocusScope {
 
     // Once applied, the selector goes at once (SurfaceWindow): its preview is
     // the image awww now shows, so a fade or shrink would only show a jump.
-    readonly property bool closeStill: root.committing
+    readonly property bool closeStill: root.committing && !root.engineWanted
 
     property string tone: ""
-    readonly property var shown: WallpaperService.filter(field.text, root.tone)
+    readonly property bool animatedTone: root.tone === "animated"
+    readonly property var shown: root.animatedTone ? EngineService.filter(field.text) : WallpaperService.filter(field.text, root.tone)
     // The image the random card will apply.
     property var randomPick: null
     readonly property var randomEntry: ({ random: true, path: "", key: "", name: "", rel: "" })
@@ -83,10 +87,12 @@ FocusScope {
             root.cards = root.ring;
     }
     readonly property var shownPalette: root.previewed === null ? null : WallpaperService.paletteOf(root.previewed.key)
-    readonly property var tones: [""].concat(WallpaperService.swatches.map(s => s.tone))
+    readonly property var tones: [""].concat(WallpaperService.swatches.map(s => s.tone)).concat(EngineService.items.length > 0 ? ["animated"] : [])
     property string error: ""
     // The image this panel asked for, until awww shows it.
     property string requested: ""
+    // It is an animated one: `requested` is its id.
+    property bool engineWanted: false
 
     // Card geometry, from the monitor's size.
     readonly property real cardHeight: Math.round(Math.min(root.height * 0.42, root.width * 0.26))
@@ -94,7 +100,7 @@ FocusScope {
     readonly property real sideWidth: Math.round(root.cardHeight * 0.4)
 
     function reroll() {
-        root.randomPick = WallpaperService.randomImage(field.text, root.tone);
+        root.randomPick = root.animatedTone ? EngineService.random(field.text) : WallpaperService.randomImage(field.text, root.tone);
     }
 
     // `index` is the entry's; `at` the card clicked, when there is one.
@@ -107,9 +113,11 @@ FocusScope {
         root.wanted = index;
         const image = entry.random ? root.randomPick : entry;
         const path = image?.path ?? "";
-        const e = path === "" ? "wallpaper.error.notFound" : WallpaperService.applyNow(path);
+        const engine = image?.engine ?? "";
+        const e = engine !== "" ? EngineService.apply(engine) : path === "" ? "wallpaper.error.notFound" : WallpaperService.applyNow(path);
         root.error = e === "" ? "" : TranslationService.tr(e);
-        root.requested = e === "" ? path : "";
+        root.requested = e !== "" ? "" : engine !== "" ? engine : path;
+        root.engineWanted = engine !== "";
         if (e === "") {
             // The bars go away and keep their colours until the selector has gone.
             ThemeService.revealPalette();
@@ -145,6 +153,15 @@ FocusScope {
 
     HoverHandler {
         id: pointer
+    }
+
+    // Applying failed: the selector as it was.
+    function comeBack() {
+        ThemeService.releaseColors();
+        root.committing = false;
+        root.committed = null;
+        root.requested = "";
+        root.cards = root.ring;
     }
 
     // Back to the wanted entry in the middle copy.
@@ -196,7 +213,7 @@ FocusScope {
         target: WallpaperService
 
         function onWallpaperSet(path: string) {
-            if (path === root.requested) {
+            if (!root.engineWanted && path === root.requested) {
                 root.requested = "";
                 root.done();
             }
@@ -204,12 +221,25 @@ FocusScope {
 
         // Applying failed: the selector comes back with the error.
         function onApplyErrorChanged() {
-            if (WallpaperService.applyError !== "" && root.committing) {
-                ThemeService.releaseColors();
-                root.committing = false;
-                root.committed = null;
+            if (WallpaperService.applyError !== "" && root.committing && !root.engineWanted)
+                root.comeBack();
+        }
+    }
+
+    Connections {
+        target: EngineService
+
+        function onShown(id: string) {
+            if (root.engineWanted && id === root.requested) {
                 root.requested = "";
-                root.cards = root.ring;
+                root.done();
+            }
+        }
+
+        function onErrorChanged() {
+            if (EngineService.error !== "" && root.committing && root.engineWanted) {
+                root.error = TranslationService.tr(EngineService.error);
+                root.comeBack();
             }
         }
     }
@@ -397,7 +427,7 @@ FocusScope {
                     size: "sm"
                     tone: "muted"
                     elide: Text.ElideMiddle
-                    text: TranslationService.tr("wallpaper.count", { shown: root.shown.length, total: WallpaperService.images.length })
+                    text: TranslationService.tr("wallpaper.count", { shown: root.shown.length, total: root.animatedTone ? EngineService.items.length : WallpaperService.images.length })
                         + (WallpaperService.thumbsPending > 0 ? ` · ${TranslationService.tr("wallpaper.thumbsPending", { count: WallpaperService.thumbsPending })}` : "")
                         + (WallpaperService.palettesPending > 0 ? ` · ${TranslationService.tr("wallpaper.palettesPending", { count: WallpaperService.palettesPending })}` : "")
                 }
@@ -447,7 +477,7 @@ FocusScope {
                         Icon {
                             anchors.centerIn: parent
                             visible: chip.swatch === null
-                            name: "image"
+                            name: chip.modelData === "animated" ? "play" : "image"
                             size: "sm"
                             tone: chip.selected ? "primary" : "muted"
                         }
@@ -530,7 +560,7 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: carousel.count === 0
-            text: TranslationService.tr(WallpaperService.scanStatus === "ready"
+            text: TranslationService.tr(root.animatedTone ? "wallpaper.none" : WallpaperService.scanStatus === "ready"
                 ? (WallpaperService.images.length === 0 ? "wallpaper.empty" : "wallpaper.none")
                 : `wallpaper.scan.${WallpaperService.scanStatus}`, { folder: WallpaperService.folder })
         }
@@ -592,7 +622,8 @@ FocusScope {
                     rightPadding: ThemeService.spacingSm
                     size: "sm"
                     tone: "muted"
-                    text: TranslationService.tr(WallpaperService.palettesStatus === "ready" ? "wallpaper.palettePending" : "wallpaper.paletteUnavailable")
+                    text: TranslationService.tr(root.previewed?.engine !== undefined && root.previewed.key === "" ? "wallpaper.engine.notYet"
+                        : WallpaperService.palettesStatus === "ready" ? "wallpaper.palettePending" : "wallpaper.paletteUnavailable")
                 }
             }
         }
@@ -609,6 +640,22 @@ FocusScope {
                 : WallpaperService.applyError !== "" ? TranslationService.tr(WallpaperService.applyError)
                 : WallpaperService.status === "unavailable" ? TranslationService.tr("wallpaper.error.unavailable")
                 : TranslationService.tr("wallpaper.keys")
+        }
+    }
+
+    // An animated wallpaper takes a few seconds to load.
+    TextLabel {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: ThemeService.spacingXl * 2
+        opacity: root.committing && root.engineWanted ? 1 : 0
+        visible: opacity > 0
+        style: Text.Outline
+        styleColor: ThemeService.scrim
+        text: TranslationService.tr("wallpaper.engine.starting")
+
+        Behavior on opacity {
+            FadeAnimation {}
         }
     }
 }

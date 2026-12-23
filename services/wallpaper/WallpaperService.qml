@@ -56,6 +56,12 @@ import "wallpaperLogic.js" as Logic
 //     translation key; applying, applyError. When the image's palette is
 //     ready, the theme takes it as soon as awww shows the image
 //     (ThemeService.adoptPalette); the palette step then runs as before;
+//   - stills: the still images of the animated wallpapers ([{ path, rel, name,
+//     key }] in stillDir, named by workshop id; EngineService). Not part of
+//     the gallery, but with palettes and variants like its images;
+//     applyStill(still) applies one, isStill(path), currentImage: the entry
+//     of the image awww shows, of either kind, or null. applyStarted(path)
+//     comes before awww runs, wallpaperSet(path) when it shows the image;
 //   - style (P5-014, palette.style): the Wallust variant applied whenever the
 //     wallpaper changes, "" for the user's own Wallust mode. With a variant,
 //     the theme takes the variant's kept palette and Wallust applies the
@@ -90,6 +96,7 @@ Singleton {
         || `${Quickshell.env("XDG_CONFIG_HOME") || `${root.home}/.config`}/wallust/wallust.toml`
     readonly property string wallustTemplate: Quickshell.shellPath("config/wallust/mao-shell.json")
     readonly property string variantDir: `${root.thumbDir}/variants`
+    readonly property string stillDir: `${root.thumbDir}/stills`
     readonly property bool reducedMotion: ConfigService.values.accessibility?.reducedMotion ?? false
     readonly property string style: Logic.styleOf(ConfigService.values.palette?.style)
     readonly property string wallustDir: Quickshell.env("MAO_SHELL_WALLUST_DIR") || ""
@@ -98,6 +105,8 @@ Singleton {
     readonly property string errorString: d.awww === false ? "awww is not installed" : ""
     readonly property string scanStatus: d.scanStatus
     readonly property var images: d.images
+    readonly property var stills: d.stills
+    readonly property var currentImage: d.current === "" ? null : d.known().find(i => i.path === d.current) ?? null
     readonly property bool truncated: d.truncated
     readonly property int thumbsVersion: d.thumbsVersion
     readonly property int thumbsPending: d.queue.length + d.inFlight
@@ -113,6 +122,8 @@ Singleton {
     // [{ tone, color }]: the colour families of the images' palettes.
     readonly property var swatches: d.swatches
 
+    // `path` is about to be given to awww.
+    signal applyStarted(string path)
     // awww shows `path`; the palette step follows.
     signal wallpaperSet(string path)
     readonly property string applyError: d.applyError
@@ -203,6 +214,23 @@ Singleton {
         return root.start(path, true);
     }
 
+    // Applies the still image of an animated wallpaper, just made or kept.
+    function applyStill(still: var): string {
+        if (!root.isStill(still?.path ?? "") || !Logic.validKey(still.key))
+            return "wallpaper.error.notFound";
+        if (!d.stills.some(s => s.path === still.path && s.key === still.key)) {
+            d.stills = d.stills.filter(s => s.path !== still.path).concat([still]);
+            // Before the first scan the kept palettes are not known yet.
+            if (d.scanStatus === "ready")
+                d.queuePalettes();
+        }
+        return root.start(still.path, true);
+    }
+
+    function isStill(path: string): bool {
+        return path.startsWith(`${root.stillDir}/`);
+    }
+
     // Applies the palette of `style` (palette.style) to the current wallpaper,
     // without awww: "" or a translation key. ThemeService is left to the
     // caller (PaletteService has the variant's palette) and to Wallust's file.
@@ -211,8 +239,8 @@ Singleton {
     function applyStyle(style: string): string {
         if (root.status !== "ready")
             return "wallpaper.error.unavailable";
-        const image = d.images.find(i => i.path === d.current);
-        if (image === undefined || d.bad.has(image.key))
+        const image = root.currentImage;
+        if (image === null || d.bad.has(image.key))
             return "wallpaper.error.notFound";
         if (d.applyStep !== "") {
             d.pendingStyle = style;
@@ -228,7 +256,8 @@ Singleton {
     function start(path: string, instant: bool): string {
         if (root.status !== "ready")
             return "wallpaper.error.unavailable";
-        if (!d.images.some(i => i.path === path) || d.bad.has(d.images.find(i => i.path === path).key))
+        const image = d.known().find(i => i.path === path);
+        if (image === undefined || d.bad.has(image.key))
             return "wallpaper.error.notFound";
         if (d.applyStep !== "")
             return "wallpaper.error.busy";
@@ -237,7 +266,7 @@ Singleton {
         d.style = root.style;
         d.peek = null;
         d.applyStep = "awww";
-        const key = d.images.find(i => i.path === path).key;
+        const key = image.key;
         if (d.style !== "" && (d.variants.get(key)?.has(d.style) ?? false)) {
             peeker.path = path;
             peeker.command = ["cat", "--", `${root.variantDir}/${key}.${d.style}.json`];
@@ -248,6 +277,7 @@ Singleton {
             d.end("wallpaper.error.failed");
             return "wallpaper.error.failed";
         }
+        root.applyStarted(path);
         console.info(log, `applying a wallpaper (${d.images.length} in the gallery)`);
         return "";
     }
@@ -262,6 +292,7 @@ Singleton {
         property string scanned: ""
         property bool rescan: false
         property var images: []
+        property var stills: []
         property bool truncated: false
         property var thumbs: new Set()
         property var bad: new Set()
@@ -304,6 +335,11 @@ Singleton {
                 d.pinned = ThemeService.pinPalette(palette);
             else
                 ThemeService.adoptPalette(palette);
+        }
+
+        // Every image that can be applied: the gallery's and the stills.
+        function known(): var {
+            return d.images.concat(d.stills);
         }
 
         function setImages(list: var) {
@@ -350,19 +386,21 @@ Singleton {
         }
 
         function palettesUpdated() {
-            d.swatches = Logic.swatches(Array.from(d.palettes.values()));
+            const stills = new Set(d.stills.map(s => s.key));
+            d.swatches = Logic.swatches(Array.from(d.palettes.entries()).filter(e => !stills.has(e[0])).map(e => e[1]));
             d.palettesVersion += 1;
         }
 
         function queuePalettes() {
             const busy = new Set(paletter.keys);
-            const current = d.images.find(i => i.path === d.current)?.key ?? "";
+            const current = root.currentImage?.key ?? "";
+            const known = d.known();
             d.paletteQueue = root.palettesStatus !== "ready" ? []
-                : d.images.filter(i => !d.palettes.has(i.key) && !d.paletteBad.has(i.key) && !d.bad.has(i.key) && !busy.has(i.key));
+                : known.filter(i => !d.palettes.has(i.key) && !d.paletteBad.has(i.key) && !d.bad.has(i.key) && !busy.has(i.key));
             // Images whose palette is being made now are queued too: their
             // variants come after it (nextPalettes skips any still without one).
             d.variantQueue = root.palettesStatus !== "ready" ? []
-                : d.images.filter(i => !d.bad.has(i.key) && !d.paletteBad.has(i.key) && !(paletter.variants && busy.has(i.key)) && d.missingVariants(i.key).length > 0);
+                : known.filter(i => !d.bad.has(i.key) && !d.paletteBad.has(i.key) && !(paletter.variants && busy.has(i.key)) && d.missingVariants(i.key).length > 0);
             if (current !== "")
                 root.prioritize(current);
             d.nextPalettes();
@@ -430,7 +468,7 @@ Singleton {
         // `variantOnly`: the chosen variant after the palette script (or
         // instead of it, when only the style changes).
         function paletteStep(variantOnly: bool) {
-            const image = d.images.find(i => i.path === d.applying);
+            const image = d.known().find(i => i.path === d.applying);
             if (variantOnly || root.paletteScript === "") {
                 d.applyStep = variantOnly && root.paletteScript !== "" ? "variant" : "palette";
                 palette.command = Logic.withWallustDir(["sh", "-c", Logic.WALLUST_APPLY_SCRIPT, "sh"]
@@ -508,6 +546,7 @@ Singleton {
             d.variantBad = variantBad;
             d.variantsVersion += 1;
             d.truncated = scan.truncated;
+            d.stills = scan.stills;
             d.setImages(scan.images);
             d.queue = Logic.missing(scan.images, scan.thumbs, scan.bad).filter(i => !inFlight.has(i.key));
             d.thumbsVersion += 1;
@@ -516,7 +555,7 @@ Singleton {
             // Images that are gone or changed. Never after an empty or cut scan,
             // so an unmounted folder does not wipe the cache.
             const stale = (scan.images.length > 0 && !scan.truncated
-                ? Logic.staleFiles(scan.images, scan.thumbs, scan.bad, scan.paletteFiles, scan.paletteBad, scan.variantFiles) : []).slice(0, Logic.MAX_PRUNE);
+                ? Logic.staleFiles(scan.images.concat(scan.stills), scan.thumbs, scan.bad, scan.paletteFiles, scan.paletteBad, scan.variantFiles) : []).slice(0, Logic.MAX_PRUNE);
             if (stale.length > 0 && !pruner.running) {
                 pruner.command = ["sh", "-c", Logic.PRUNE_SCRIPT, "sh"].concat(Logic.pruneArgs(root.thumbDir, stale));
                 pruner.run();
@@ -652,7 +691,7 @@ Singleton {
                 return;
             }
             d.current = d.applying;
-            const image = d.images.find(i => i.path === d.applying);
+            const image = d.known().find(i => i.path === d.applying);
             const palette = d.style !== "" ? (d.peek?.path === d.applying ? d.peek.palette : undefined)
                 : image ? d.palettes.get(image.key) : undefined;
             if (palette !== undefined)

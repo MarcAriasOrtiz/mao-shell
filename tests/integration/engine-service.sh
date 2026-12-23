@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Integration test for services/wallpaper/EngineService.qml (P5-032),
+# headless, with a temporary Wallpaper Engine library and a fake
+# linux-wallpaperengine, awww and Wallust: the user's wallpaper never changes.
+#
+# - the library is listed; what cannot be shown is refused;
+# - applying: always silent, a video without any sound server; the capture is
+#   kept and applied through awww and Wallust; the choice is saved;
+# - the previous background ends only once the next one is on screen;
+# - one that fails leaves the previous one; one that stops is started again;
+# - paused while the session is locked; restored at start; stopped by a
+#   normal image; ended with the shell, also when it is killed.
+
+set -euo pipefail
+
+TEST_NAME="engine-service"
+# shellcheck source=tests/integration/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+runs="$tmp/runs"
+stop_fakes() { [[ -f "$runs" ]] && awk '{print $1}' "$runs" | while read -r p; do grep -qa "$tmp" "/proc/$p/cmdline" 2>/dev/null && kill -9 "$p"; done || true; }
+trap 'stop_shell; stop_fakes; cleanup' EXIT
+
+command -v magick >/dev/null || { echo "engine-service: ImageMagick not installed, skipped"; exit 0; }
+command -v setpriv >/dev/null || { echo "engine-service: setpriv not installed, skipped"; exit 0; }
+
+lib="$tmp/lib" walls="$tmp/walls" bin="$tmp/bin" stills="$tmp/cache/mao-shell/wallpapers/stills"
+mkdir -p "$lib"/{100,200,300,400,500} "$walls" "$bin" "$tmp/wallust" "$tmp/pam"
+printf 'auth required pam_permit.so\n' >"$tmp/pam/mao-shell-lock"
+printf '\xef\xbb\xbf{"type":"scene","title":"Bosque","file":"scene.json","preview":"p.jpg"}' >"$lib/100/project.json"
+printf '{"type":"Video","title":"Mar","file":"m.mp4","preview":"p.jpg"}' >"$lib/200/project.json"
+printf '{"type":"web","title":"Página","file":"index.html","preview":"p.jpg"}' >"$lib/300/project.json"
+printf '{"type":"scene","title":"Roto","file":"scene.json","preview":"p.jpg"}' >"$lib/400/project.json"
+printf '{"title":"Sin tipo"}' >"$lib/500/project.json"
+magick -size 64x40 xc:'#336699' "$walls/normal.png"
+magick -size 64x40 xc:'#884422' "$tmp/frame.jpg"
+
+# Fake engine: records its process, sound servers and arguments, then makes
+# the capture. The broken one (400) exits at once.
+cat >"$bin/linux-wallpaperengine" <<EOF
+#!/usr/bin/bash
+args="\$*"
+echo "\$\$ pulse=\${PULSE_SERVER:-default} \$args" >>"$runs"
+[[ "\$args" == *"/400"* ]] && { echo "cannot load" >&2; exit 3; }
+while [[ \$# -gt 0 ]]; do [[ "\$1" == --screenshot ]] && cap="\$2"; shift; done
+sleep 0.3
+cp "$tmp/frame.jpg" "\$cap"
+while :; do sleep 0.1; done
+EOF
+cat >"$bin/awww" <<EOF
+#!/bin/sh
+if [ "\$1" = query ]; then
+    echo ": X: 1920x1080, scale: 1, currently displaying: image: \$(cat "$tmp/shown" 2>/dev/null)"
+    exit 0
+fi
+[ -e "$tmp/awww-fails" ] && exit 1
+for last; do :; done
+printf '%s' "\$last" >"$tmp/shown"
+EOF
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s"\n' "$tmp/wallust-calls" >"$bin/wallust"
+chmod +x "$bin"/*
+
+mkdir -p "$(dirname "$cfg")"
+jq -n --arg d "$walls" --arg l "$lib" '{ version: 1, wallpaper: { directory: $d, engine: { directory: $l } } }' >"$cfg"
+
+begin() {
+    start_shell PATH="$bin:$PATH" MAO_SHELL_ENGINE_SCREEN=T1 MAO_SHELL_WALLUST_DIR="$tmp/wallust" MAO_SHELL_PAM_DIR="$tmp/pam" MAO_SHELL_DEV_MODULE=tests/modules/LockProbe.qml
+    wait_for "started" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status 2>/dev/null | jq -r '.status + (.items|tostring)') == ready4 ]]"
+}
+st() { ipc animated status | jq -r "$1"; }
+on_screen() { wait_for "$1 on screen" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status | jq -r '.current + \" \" + (.starting|tostring)') == '$1 false' ]]"; }
+last_pid() { tail -1 "$runs" | cut -d' ' -f1; }
+state() { awk '/^State/ {print $2}' "/proc/$1/status" 2>/dev/null || echo gone; }
+
+section "library"
+begin
+expect "by name, the one without type left out" "$(ipc animated items '' | jq -c 'map([.name, .supported])')" '[["Bosque",true],["Mar",true],["Página",false],["Roto",true]]'
+expect "search without accents" "$(ipc animated items 'pagina' | jq length)" "1"
+expect "web refused" "$(ipc animated apply 300)" "wallpaper.engine.error.unsupported"
+expect "unknown refused" "$(ipc animated apply '1;id')" "wallpaper.error.notFound"
+check "nothing ran" test ! -e "$runs"
+
+section "apply"
+expect "scene" "$(ipc animated apply 100)" "ok"
+on_screen 100
+first="$(last_pid)"
+check "silent" grep -q -- '--silent' "$runs"
+wait_for "its image under it" bash -c "[[ \$(cat '$tmp/shown') == '$stills/100.jpg' ]]"
+wait_for "Wallust took the image" grep -q 'stills/small/100.jpg' "$tmp/wallust-calls"
+expect "image private" "$(stat -c %a "$stills/100.jpg")" "600"
+wait_for "choice saved" bash -c "[[ \$(jq -r .wallpaper.engine.current '$cfg') == 100 ]]"
+wait_for "gallery scanned" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper status | jq -r .scan) == ready ]]"
+expect "not in the gallery" "$(ipc wallpaper images '' | jq -c .)" '["normal.png"]'
+expect "video" "$(ipc animated apply 200)" "ok"
+check "the first one stays meanwhile" test "$(state "$first")" != gone
+on_screen 200
+wait_for "then it ends" bash -c "! kill -0 $first"
+check "video without a sound server" bash -c "tail -1 '$runs' | grep -q 'pulse=/nonexistent.*--no-audio-processing'"
+
+section "failures"
+second="$(last_pid)"
+expect "broken" "$(ipc animated apply 400)" "ok"
+wait_for "reported" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status | jq -r .error) == wallpaper.engine.error.failed ]]"
+expect "the previous one stays" "$(st .current)" "200"
+check "running" kill -0 "$second"
+kill -9 "$second"
+wait_for "ended by itself" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status | jq -r .current) == '' ]]"
+sleep 4
+on_screen 200
+
+section "settings and lock"
+expect "fps" "$(ipc config set wallpaper.engine.fps 45)" "ok"
+wait_for "started again" bash -c "tail -1 '$runs' | grep -q -- '--fps 45'"
+on_screen 200
+pid="$(last_pid)"
+expect "lock" "$(ipc lock lock)" "ok"
+wait_for "paused" bash -c "grep -q '^State:.T' /proc/$pid/status"
+expect "submit" "$(ipc lockProbe submit x)" "ok"
+wait_for "goes on" bash -c "! grep -q '^State:.T' /proc/$pid/status"
+
+section "with the shell"
+expect "lock again" "$(ipc lock lock)" "ok"
+wait_for "paused again" bash -c "grep -q '^State:.T' /proc/$pid/status"
+kill -9 "$qs_pid"; wait "$qs_pid" 2>/dev/null || true; qs_pid=""
+wait_for "a paused one ends with a killed shell" bash -c "! kill -0 $pid"
+calls="$(wc -l <"$tmp/wallust-calls")"
+begin
+on_screen 200
+pid="$(last_pid)"
+
+section "a normal image"
+wait_for "scanned" bash -c "[[ \$(qs ipc --pid $qs_pid call wallpaper images normal) == '[\"normal.png\"]' ]]"
+expect "its image was still there: not applied again" "$(tail -n "+$((calls + 1))" "$tmp/wallust-calls" | grep -c "cs -f\|run -s /\|run -s $stills" || true)" "0"
+touch "$tmp/awww-fails"
+expect "apply fails" "$(ipc wallpaper apply "$walls/normal.png")" "ok"
+wait_for "back to the background" bash -c "[[ \$(tail -1 '$runs' | cut -d' ' -f1) != $pid ]]"
+on_screen 200
+pid="$(last_pid)"
+rm "$tmp/awww-fails"
+expect "apply" "$(ipc wallpaper apply "$walls/normal.png")" "ok"
+wait_for "the background ends" bash -c "! kill -0 $pid"
+wait_for "no choice saved" bash -c "[[ \$(jq -r '.wallpaper.engine.current // \"\"' '$cfg') == '' ]]"
+expect "shown" "$(cat "$tmp/shown")" "$walls/normal.png"
+expect "status" "$(st '.current + .saved')" ""
+
+finish

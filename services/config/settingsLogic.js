@@ -177,9 +177,13 @@ const SECTIONS = [
         { path: "displays.monitors", kind: "displays" }
     ] },
     { id: "wallpaper", icon: "image", group: "desktop", fields: [
-        { path: "wallpaper.directory", kind: "text", max: 512, check: "path" },
-        { path: "wallpaper.paletteScript", kind: "text", max: 512, check: "path" },
-        { path: "wallpaper.pathFile", kind: "text", max: 512, check: "path" }
+        { path: "wallpaper.directory", block: "images", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.paletteScript", block: "images", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.pathFile", block: "images", kind: "text", max: 512, check: "path" },
+        { path: "wallpaper.engine.fps", block: "engine", kind: "number", min: 10, max: 60, step: 5, unit: "fps", slider: true },
+        { path: "wallpaper.engine.mouse", block: "engine", kind: "toggle" },
+        { path: "wallpaper.engine.parallax", block: "engine", kind: "toggle" },
+        { path: "wallpaper.engine.directory", block: "engine", kind: "text", max: 512, check: "path" }
     ] },
     { id: "launcher", icon: "search", group: "desktop", fields: [
         { path: "launcher.position", block: "place", kind: "choice", options: ["center", "top", "bottom", "left", "right"] },

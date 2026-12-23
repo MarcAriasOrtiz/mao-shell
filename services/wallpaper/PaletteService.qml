@@ -34,7 +34,7 @@ import "wallpaperLogic.js" as Logic
 Singleton {
     id: root
 
-    readonly property var image: WallpaperService.images.find(i => i.path === WallpaperService.current) ?? null
+    readonly property var image: WallpaperService.currentImage
     readonly property string key: root.image?.key ?? ""
     readonly property bool usable: root.key !== "" && WallpaperService.palettesStatus !== "unavailable"
     // The variants made for the current wallpaper, per WallpaperService.

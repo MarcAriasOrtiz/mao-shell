@@ -1369,6 +1369,18 @@ Requested by the user on 2026-12-06. The folder is meant to hold a chosen set of
 - The colour filter has one swatch per colour family found in those palettes (red, orange, yellow, green, cyan, blue, purple, pink, grey). Every swatch takes its colour from the palettes, and choosing one shows the images that have that family.
 - When the applied image already has its palette, mao-shell's colours change as soon as the wallpaper is shown. The palette script still runs as in §20.3.
 
+## 20.6 Animated Wallpapers
+
+Requested by the user on 2026-12-24: the wallpapers of their Wallpaper Engine library (Steam Workshop), animated, drawn by `linux-wallpaperengine` when it is installed.
+
+- The last filter of the selector shows them, with their preview and name; "Random" there picks among them. The filter is not shown without the program or a library.
+- They are always without sound, whatever they contain (user decision). Scenes made to follow the music still move with what is playing.
+- One click applies one to every monitor. It comes back by itself when mao-shell starts, and choosing a normal image turns it off.
+- The palette comes from a capture of the wallpaper itself, taken the first time it is used and kept with the thumbnails; that image is also what the lock screen uses and what stays if the wallpaper cannot be shown.
+- They pause while a window is full screen and while the session is locked.
+- Web pages and applications cannot be shown by the program: they are marked "Not supported" and cannot be applied. Those without a type are not listed.
+- Settings → Wallpapers: frames per second (30 by default), following the mouse, the depth effect and the library's folder. The library is only read.
+
 ---
 
 # 21. General Dashboard and Control Center

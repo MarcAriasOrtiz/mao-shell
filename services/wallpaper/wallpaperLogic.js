@@ -33,13 +33,16 @@ const TRANSITION = { type: "any", duration: "2", fps: "60", bezier: ".43,1.19,1,
 //   "p<file name>\t<contents>" for each Wallust palette ("<key>.json"),
 //   "v<file name>" for each Wallust variant in $2/variants
 //   ("<key>.<variant>.json", or ".pbad" when it failed; P5-014).
+//   "s" and the fields of "w" for each still image of an animated wallpaper
+//   in $2/stills (EngineService), whose reduced copies are in small/.
 // $3 is MAX_IMAGES. The extension tests come after it, from EXTENSIONS.
 // Exit 2: the root is not a directory.
 const SCAN_SCRIPT = 'root=$1; thumbs=$2; max=$3; shift 3; [ -d "$root" ] || exit 2; '
     + 'find -L "$root" -type f \\( "$@" \\) \\( -xtype l -printf "l%D-%i\\t%s\\t%T@\\t%p\\0" -o -printf "w%D-%i\\t%s\\t%T@\\t%p\\0" \\) 2>/dev/null | head -z -n "$max"; '
     + 'if [ -d "$thumbs" ]; then find "$thumbs" -maxdepth 1 -type f \\( -name "*.jpg" -o -name "*.bad" -o -name "*.pbad" \\) -printf "t%f\\0" 2>/dev/null; '
     + 'for f in "$thumbs"/*.json; do [ -f "$f" ] || continue; printf "p%s\\t" "${f##*/}"; head -c 4096 "$f" | tr -d "\\n\\000"; printf "\\0"; done; '
-    + 'if [ -d "$thumbs/variants" ]; then find "$thumbs/variants" -maxdepth 1 -type f \\( -name "*.json" -o -name "*.pbad" \\) -printf "v%f\\0" 2>/dev/null; fi; fi; true';
+    + 'if [ -d "$thumbs/variants" ]; then find "$thumbs/variants" -maxdepth 1 -type f \\( -name "*.json" -o -name "*.pbad" \\) -printf "v%f\\0" 2>/dev/null; fi; '
+    + 'if [ -d "$thumbs/stills" ]; then find "$thumbs/stills" -maxdepth 1 -type f -name "[!.]*.jpg" -printf "s%D-%i\\t%s\\t%T@\\t%p\\0" 2>/dev/null; fi; fi; true';
 
 // Makes thumbnails: $1 the thumbnail directory, $2 the box size, $3 the JPEG
 // quality, then pairs of <image path> <key>. Each image is read through a
@@ -149,6 +152,13 @@ function expandPath(path, home) {
     return p.length > 1 ? p.replace(/\/+$/, "") : p;
 }
 
+// The reduced copy of an animated wallpaper's still image, for Wallust: a
+// noisy 3440x1440 capture takes it 11 s, the copy half a second.
+function smallPath(path) {
+    const cut = path.lastIndexOf("/");
+    return `${path.slice(0, cut)}/small${path.slice(cut)}`;
+}
+
 function validKey(key) {
     return /^\d+-\d+-\d+-\d+(_\d+)?$/.test(String(key ?? ""));
 }
@@ -187,7 +197,9 @@ function naturalCompare(a, b) {
 // SCAN_SCRIPT's output below `root` as { images, thumbs, bad, truncated }:
 // images [{ path, rel, name, key }] once each (a link and its target, or two
 // links to one file, are one image), sorted by folder and name; thumbs and
-// bad are the keys that have a thumbnail or a failure mark.
+// bad are the keys that have a thumbnail or a failure mark; stills
+// [{ path, rel, name, key, source }] are the animated wallpapers' images,
+// `source` being what Wallust reads.
 function parseScan(output, root) {
     const prefix = String(root).endsWith("/") ? String(root) : `${root}/`;
     const seen = new Map();
@@ -200,6 +212,7 @@ function parseScan(output, root) {
     const variants = new Map();
     const variantBad = new Map();
     const variantFiles = [];
+    const stills = [];
     let listed = 0;
     for (const record of String(output ?? "").split("\u0000")) {
         if (record.startsWith("v")) {
@@ -240,6 +253,14 @@ function parseScan(output, root) {
                 bad.add(key);
             continue;
         }
+        if (record.startsWith("s")) {
+            const m = /^s(\d+-\d+)\t(\d+)\t(\d+(?:\.\d+)?)\t(\/[^\t]*)$/.exec(record);
+            if (m) {
+                const name = displayName(m[4]);
+                stills.push({ path: m[4], rel: name, name: name, key: keyOf(m[1], m[2], m[3]), source: smallPath(m[4]) });
+            }
+            continue;
+        }
         if (!record.startsWith("w") && !record.startsWith("l"))
             continue;
         const link = record.startsWith("l");
@@ -269,7 +290,7 @@ function parseScan(output, root) {
     }
     images.sort((a, b) => naturalCompare(a.rel, b.rel));
     return { images: images, thumbs: thumbs, bad: bad, palettes: palettes, paletteFiles: paletteFiles, paletteBad: paletteBad,
-        variants: variants, variantBad: variantBad, variantFiles: variantFiles, truncated: listed >= MAX_IMAGES };
+        variants: variants, variantBad: variantBad, variantFiles: variantFiles, stills: stills, truncated: listed >= MAX_IMAGES };
 }
 
 // Images that need a thumbnail: neither made nor failed before.
@@ -410,7 +431,7 @@ function parsePalette(text) {
 function paletteArgs(dir, userConfig, template, images, mode) {
     const args = [dir, userConfig, template];
     for (const i of images)
-        args.push(i.path, i.key, validMode(mode) ? mode : "");
+        args.push(i.source ?? i.path, i.key, validMode(mode) ? mode : "");
     return args;
 }
 
@@ -454,6 +475,7 @@ function styleOf(value) {
 // `style`: [path, kept Wallust file or "", Wallust mode or ""].
 function wallustApplyArgs(path, thumbDir, variantDir, image, style) {
     const id = styleOf(style);
+    path = image?.source ?? path;
     if (id === "")
         return [path, image ? `${thumbDir}/${image.key}.wallust` : "", ""];
     return [path, image ? `${variantDir}/${image.key}.${id}.wallust` : "", variantOf(id).mode];
@@ -511,7 +533,7 @@ function variantArgs(dir, userConfig, template, image, ids) {
     for (const id of ids) {
         const v = variantOf(id);
         if (v !== null)
-            args.push(image.path, `${image.key}.${v.id}`, v.mode);
+            args.push(image.source ?? image.path, `${image.key}.${v.id}`, v.mode);
     }
     return args;
 }
