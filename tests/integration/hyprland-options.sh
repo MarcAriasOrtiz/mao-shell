@@ -61,6 +61,15 @@ check "gaps belong to Windows" bash -c "! grep -q gaps_in '$tmp/hyprctl.log'"
 check "debug never" bash -c "! grep -q disable_logs '$tmp/hyprctl.log'"
 check "taken out, back to its own" last_has "inactive_opacity = 1"
 
+section "one at a time"
+fresh
+expect "set" "$(ipc hyprlandOptions set decoration:blur:size 7)" "ok"
+wait_for "applied" last_has "size = 7"
+expect "not one of Windows" "$(ipc hyprlandOptions set general:gaps_in 7)" "settings.error.type"
+fresh
+expect "reset" "$(ipc hyprlandOptions reset decoration:blur:size)" "ok"
+wait_for "its own" last_has "size = 8"
+
 section "refused"
 expect "set" "$(ipc config set hyprland.options ' [{"name":"decoration:blur:size","value":9999}]')" "ok"
 # (The fake only knows two animations: the other defaults are refused too.)

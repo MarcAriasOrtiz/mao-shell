@@ -26,7 +26,14 @@ import "hyprlandOptionLogic.js" as Logic
 //   refused: names Hyprland or the checks refused; applyError: "" or what
 //            failed ("lua": not a Lua configuration).
 //
-// IPC: `qs ipc call hyprlandOptions status` (JSON), `refresh`.
+// For Settings (step 4): watch(name) asks for an option's own value, also of
+// one mao-shell does not set; ownValue(name), value(name) (mao-shell's, else
+// its own), isSet(name), set(name, value), reset(name); the same for the
+// animations with animation(leaf), isAnimationSet, setAnimation(leaf, change)
+// and resetAnimation; curves: every curve that can be chosen.
+//
+// IPC: `qs ipc call hyprlandOptions status` (JSON), `refresh`,
+// `set <name> <json value>`, `reset <name>`.
 Singleton {
     id: root
 
@@ -37,6 +44,56 @@ Singleton {
     readonly property string applyError: d.applyError
     // MAO_SHELL_HYPRLAND_STATE replaces it in tests.
     readonly property string stateFile: Quickshell.env("MAO_SHELL_HYPRLAND_STATE") || `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/hyprland-${(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "none").replace(/[^A-Za-z0-9_]/g, "")}.json`
+
+    readonly property var curves: Logic.valid([{ name: "default", points: [0, 0.75, 0.15, 1] }, { name: "linear", points: [0, 0, 1, 1] }]
+        .concat(d.ownCurves, d.settings.curves), Logic.checkCurve, "name", 200).list
+
+    function watch(name: string) {
+        if (d.watched.includes(name) || Logic.blocked(name) !== "")
+            return;
+        d.watched = d.watched.concat([name]);
+        Qt.callLater(d.look);
+    }
+
+    function ownValue(name: string): var {
+        return (d.state.options[name] ?? d.seen.options[name])?.value;
+    }
+
+    function isSet(name: string): bool {
+        return d.settings.options.some(o => o.name === name);
+    }
+
+    function value(name: string): var {
+        return root.isSet(name) ? d.settings.options.find(o => o.name === name).value : root.ownValue(name);
+    }
+
+    // Both return "" or a translation key.
+    function set(name: string, value: var): string {
+        const option = Logic.checkOption({ name: name, value: value });
+        return option === null ? "settings.error.type" : d.save("options", Logic.withEntry(d.settings.options, "name", name, option));
+    }
+
+    function reset(name: string): string {
+        return d.save("options", Logic.withEntry(d.settings.options, "name", name, null));
+    }
+
+    function isAnimationSet(leaf: string): bool {
+        return d.settings.animations.some(a => a.leaf === leaf);
+    }
+
+    function animation(leaf: string): var {
+        return d.settings.animations.find(a => a.leaf === leaf) ?? Logic.ownAnimation(d.state.animations ?? d.seen.animations, leaf)
+            ?? { leaf: leaf, enabled: true, speed: 8, bezier: "default", style: "" };
+    }
+
+    function setAnimation(leaf: string, change: var): string {
+        const animation = Logic.checkAnimation(Object.assign({}, root.animation(leaf), change, { leaf: leaf }));
+        return animation === null ? "settings.error.type" : d.save("animations", Logic.withEntry(d.settings.animations, "leaf", leaf, animation));
+    }
+
+    function resetAnimation(leaf: string): string {
+        return d.save("animations", Logic.withEntry(d.settings.animations, "leaf", leaf, null));
+    }
 
     // Applies the settings again.
     function refresh() {
@@ -56,6 +113,26 @@ Singleton {
         property bool again: false
         property bool started: false
         property var next: null
+        // Options Settings shows, and the own values read for them. Once
+        // mao-shell sets one, `state` has its own value.
+        property var watched: []
+        property var seen: ({ options: {}, animations: null, curves: [] })
+        readonly property var ownCurves: d.state.animations !== null ? d.state.curves : d.seen.curves
+
+        function save(key: string, list: var): string {
+            const error = ConfigService.set(`hyprland.${key}`, list);
+            if (error !== "")
+                console.warn(log, `${key} not saved: ${error}`);
+            return error === "" ? "" : "settings.error.save";
+        }
+
+        function look() {
+            if (d.watched.length === 0 || looker.running)
+                return;
+            looker.asked = d.watched;
+            looker.command = Logic.readCommand(d.watched);
+            looker.run();
+        }
 
         onSettingsChanged: {
             if (d.settings.dropped > 0)
@@ -171,6 +248,24 @@ Singleton {
         }
     }
 
+    // Reads the own values Settings shows.
+    CommandRunner {
+        id: looker
+
+        property var asked: []
+
+        label: "hyprland options"
+        timeoutMs: 10000
+
+        onFinished: result => {
+            const read = result.outcome === "ok" ? Logic.parseRead(result.stdout) : null;
+            if (read !== null)
+                d.seen = read;
+            if (looker.asked.length !== d.watched.length)
+                Qt.callLater(d.look);
+        }
+    }
+
     Connections {
         target: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== "" ? Hyprland : null
 
@@ -178,6 +273,7 @@ Singleton {
             if (event.name === "configreloaded" && d.started) {
                 d.state = Logic.parseState("");
                 d.sync();
+                d.look();
             }
         }
     }
@@ -202,6 +298,20 @@ Singleton {
         function refresh(): string {
             root.refresh();
             return "ok";
+        }
+
+        function set(name: string, json: string): string {
+            let value;
+            try {
+                value = JSON.parse(json);
+            } catch (e) {
+                return "settings.error.json";
+            }
+            return root.set(name, value) || "ok";
+        }
+
+        function reset(name: string): string {
+            return root.reset(name) || "ok";
         }
     }
 }

@@ -10,6 +10,7 @@ import qs.services.notifications
 import qs.services.theme
 import qs.services.focus
 import qs.services.hyprland
+import "../../services/hyprland/hyprlandOptionLogic.js" as HyprlandOptions
 
 // One setting (a field of settingsLogic.js): its name, description and the
 // control for its kind. Every change goes to SettingsService.apply at once;
@@ -18,22 +19,44 @@ import qs.services.hyprland
 // Disturb exceptions, rules) offer the applications seen in the notification
 // history and those already listed.
 //
+// A field with `option` (P5-031) is a Hyprland option: its value comes from
+// and goes to HyprlandOptionService, with "Hyprland" to leave its own value.
+//
 // Properties: field ({ path, kind, ... }).
 FocusScope {
     id: root
 
     property var field: null
     readonly property string path: root.field?.path ?? ""
-    readonly property var current: ConfigService.values && root.path !== "" ? SettingsService.value(root.path) : undefined
+    readonly property string option: root.field?.option ?? ""
+    readonly property var current: root.option !== "" ? HyprlandOptions.shownValue(root.field, HyprlandOptionService.value(root.option)) : ConfigService.values && root.path !== "" ? SettingsService.value(root.path) : undefined
     property string error: ""
     readonly property bool textual: root.field?.kind === "text" || root.field?.kind === "time"
     readonly property var apps: root.field?.kind === "apps" || root.field?.kind === "rules"
         ? SettingsService.knownApps(NotificationService.history.map(e => e.appName)) : []
 
+    onOptionChanged: if (root.option !== "") HyprlandOptionService.watch(root.option)
+
     function apply(value) {
+        if (root.option !== "") {
+            const stored = HyprlandOptions.storedValue(root.field, value);
+            const failed = stored.error || HyprlandOptionService.set(root.option, stored.value);
+            root.error = failed === "" ? "" : TranslationService.tr(failed);
+            return failed === "";
+        }
         const key = SettingsService.apply(root.path, value);
         root.error = key === "" ? "" : TranslationService.tr(key);
         return key === "";
+    }
+
+    // Back to Hyprland's own value.
+    function applyOwn() {
+        if (root.option === "") {
+            root.apply(-1);
+            return;
+        }
+        const failed = HyprlandOptionService.reset(root.option);
+        root.error = failed === "" ? "" : TranslationService.tr(failed);
     }
 
     // Takes the focus, for opening on this field.
@@ -44,9 +67,10 @@ FocusScope {
 
     // A number with `own` (P5-030): -1 is Hyprland's own value, shown muted
     // in the field; minus and plus start from it.
-    readonly property bool ownKind: root.kind === "number" && root.field?.own === true
-    readonly property bool ownActive: root.ownKind && root.current === -1
-    readonly property string ownValue: root.ownKind ? (WindowLookService.own[root.path.split(".").pop()] ?? "") : ""
+    // A Hyprland option (P5-031) always has it, whatever its kind.
+    readonly property bool ownKind: root.option !== "" || (root.kind === "number" && root.field?.own === true)
+    readonly property bool ownActive: root.option !== "" ? !HyprlandOptionService.isSet(root.option) : root.ownKind && root.current === -1
+    readonly property string ownValue: root.option !== "" ? String(HyprlandOptions.shownValue(root.field, HyprlandOptionService.ownValue(root.option)) ?? "") : root.ownKind ? (WindowLookService.own[root.path.split(".").pop()] ?? "") : ""
     // The number minus and plus start from.
     readonly property int base: root.ownActive ? (parseInt(root.ownValue, 10) || 0) : typeof root.current === "number" ? root.current : 0
 
@@ -59,7 +83,7 @@ FocusScope {
     readonly property bool segmentsInline: root.segmentKind && segments.implicitWidth <= root.width * 0.55
     readonly property bool segmentsShown: root.segmentKind && segments.implicitWidth <= column.width
     readonly property bool sliderInline: root.sliderKind && root.width >= ThemeService.textSize * 44
-    readonly property bool inline: root.kind === "toggle" || root.kind === "number" || root.kind === "time" || root.segmentsInline || root.sliderInline
+    readonly property bool inline: root.ownKind || root.kind === "toggle" || root.kind === "number" || root.kind === "time" || root.segmentsInline || root.sliderInline
 
     implicitHeight: column.height + 2 * ThemeService.spacingMd
     width: parent?.width ?? 0
@@ -117,6 +141,28 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: ThemeService.spacingSm
 
+                // Measures the button's label in bold (never shown).
+                TextLabel {
+                    id: ownBold
+
+                    visible: false
+                    font.bold: true
+                    text: TranslationService.tr("settings.own")
+                }
+
+                // Back to Hyprland's own value; marked while it is in use.
+                ActionButton {
+                    visible: root.ownKind
+                    anchors.verticalCenter: parent.verticalCenter
+                    // As wide marked (bold) or not, so the rows line up.
+                    width: ownBold.implicitWidth + 2 * ThemeService.spacingMd
+                    emphasized: root.ownActive
+                    text: TranslationService.tr("settings.own")
+                    Accessible.description: root.ownActive ? TranslationService.tr("settings.ownActive")
+                        : root.ownValue !== "" ? TranslationService.tr("settings.ownValue", { value: root.ownValue }) : ""
+                    onClicked: if (!root.ownActive) root.applyOwn()
+                }
+
                 Segments {
                     id: inlineSegments
 
@@ -128,6 +174,7 @@ FocusScope {
                 id: toggle
 
                 parent: inlineHost
+                anchors.verticalCenter: parent?.verticalCenter
                 visible: root.field?.kind === "toggle"
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 checked: root.current === true
@@ -195,6 +242,9 @@ FocusScope {
 
             TextLabel {
                 anchors.verticalCenter: parent.verticalCenter
+                // The same width whatever the value, so the sliders line up.
+                width: Math.max(implicitWidth, Math.round(ThemeService.textSize * 4))
+                horizontalAlignment: Text.AlignRight
                 text: `${Math.round(sliderRow.min + slider.target * (sliderRow.max - sliderRow.min))} ${root.field?.unit ?? "%"}`
             }
         }
@@ -245,28 +295,6 @@ FocusScope {
                 label: TranslationService.tr("settings.increase")
                 enabled: typeof root.current === "number" && root.base < (root.field?.max ?? 0)
                 onClicked: root.apply(root.base + 1)
-            }
-
-            // Measures the button's label in bold (never shown: a Row skips it).
-            TextLabel {
-                id: ownBold
-
-                visible: false
-                font.bold: true
-                text: TranslationService.tr("settings.own")
-            }
-
-            // Back to Hyprland's own value; marked while it is in use.
-            ActionButton {
-                visible: root.ownKind
-                anchors.verticalCenter: parent.verticalCenter
-                // As wide marked (bold) or not, so the rows line up.
-                width: ownBold.implicitWidth + 2 * ThemeService.spacingMd
-                emphasized: root.ownActive
-                text: TranslationService.tr("settings.own")
-                Accessible.description: root.ownActive ? TranslationService.tr("settings.ownActive")
-                    : root.ownValue !== "" ? TranslationService.tr("settings.ownValue", { value: root.ownValue }) : ""
-                onClicked: if (!root.ownActive) root.apply(-1)
             }
         }
 
@@ -395,6 +423,19 @@ FocusScope {
 
             sourceComponent: DisplayEditor {
                 width: displayEditor.width
+            }
+        }
+
+        // Hyprland's animations (P5-031): changed through HyprlandOptionService.
+        Loader {
+            id: animationEditor
+
+            active: root.field?.kind === "hyprlandAnimations"
+            visible: animationEditor.active
+            width: parent.width
+
+            sourceComponent: AnimationEditor {
+                width: animationEditor.width
             }
         }
 

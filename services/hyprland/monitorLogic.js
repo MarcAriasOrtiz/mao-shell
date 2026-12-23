@@ -257,8 +257,34 @@ function lua(settings) {
     return calls.length === 0 ? "" : `(function() ${calls.join(" ")} end)()`;
 }
 
+// CommandRunner takes at most 64 arguments of 4096 characters: what is
+// longer goes in pieces.
+const PIECE = 3500;
+
+// `parts` joined into as few pieces of at most PIECE characters as they fit.
+function joined(parts, separator) {
+    const out = [];
+    for (const part of parts) {
+        if (out.length > 0 && out[out.length - 1].length + part.length < PIECE)
+            out[out.length - 1] += separator + part;
+        else
+            out.push(part);
+    }
+    return out;
+}
+
+// Each argument is one eval; an answer per line. hyprctl fails when Hyprland
+// refuses a value, which the answers tell.
+const EVAL_SCRIPT = 'for l in "$@"; do hyprctl eval "$l"; echo; done; true';
+
+// The command that runs Lua `calls`, in as few evals as they fit.
+function evalCommand(calls) {
+    return ["sh", "-c", EVAL_SCRIPT, "sh"].concat(joined(calls, " ").map(c => `(function() ${c} end)()`));
+}
+
 function evalWorked(stdout) {
-    return String(stdout ?? "").trim() === "ok";
+    const lines = String(stdout ?? "").split("\n").map(l => l.trim()).filter(l => l !== "");
+    return lines.length > 0 && lines.every(l => l === "ok");
 }
 
 // --- The trial ----------------------------------------------------------------

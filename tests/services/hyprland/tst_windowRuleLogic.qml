@@ -57,14 +57,24 @@ TestCase {
         ];
         const r = Logic.applyCommand(rules, "g1", ["mao-g0-old"]);
         compare(r.names, ["mao-g1-general", "mao-g1-kitty", "mao-g1-steam"]);
-        compare(r.command[0], "hyprctl");
-        compare(r.command[1], "eval");
-        compare(r.command[2], '(function() '
+        compare(r.command[0], "sh");
+        compare(r.command.length, 5);
+        compare(r.command[4], '(function() '
             + 'hl.window_rule({ name = "mao-g0-old", enabled = false }) '
             + 'hl.window_rule({ name = "mao-g1-general", match = { class = ".+" }, opacity = "0.9 0.6" }) '
             + 'hl.window_rule({ name = "mao-g1-kitty", match = { class = "kitty" }, opacity = "0.85", no_blur = true }) '
             + 'hl.window_rule({ name = "mao-g1-steam", match = { class = "^steam_app_\\\\d+$", title = "a \\"b\\"" }, border_color = "rgb(88475a)", fullscreen = true, workspace = "3" }) '
             + 'end)()');
+        // Many rules: several evals, none too long for CommandRunner.
+        const many = [];
+        for (let i = 0; i < 100; i++)
+            many.push(rule(`rule-${i}`, `some_long_application_name_${i}`, { no_blur: true, opacity: 0.85 }));
+        const long = Logic.applyCommand(many, "g1", []);
+        compare(long.names.length, 100);
+        verify(long.command.length > 5 && long.command.length <= 64 && long.command.every(a => a.length <= 4096));
+        verify(Logic.evalWorked("ok\n\nok\n"));
+        verify(!Logic.evalWorked("ok\n\nerror: x"));
+        verify(!Logic.evalWorked(""));
         // Nothing on and nothing before: nothing to do; only old ones: turned off.
         compare(Logic.applyCommand([rules[2]], "g2", []), null);
         compare(Logic.applyCommand([], "g2", ["mao-g1-kitty"]).names, []);

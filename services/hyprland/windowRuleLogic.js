@@ -1,4 +1,5 @@
 .pragma library
+.import "monitorLogic.js" as Monitors
 
 // Window rules of Hyprland from Settings (P5-016): general rules for every
 // window and rules for specific applications, applied live with
@@ -17,7 +18,8 @@
 // change applies every rule under a new name `mao-<n>-<name>` and turns the
 // previous ones off (`enabled = false`). Later rules win: general rules go
 // first, then the others in their order. All of it is one
-// `(function() ... end)()` expression, as `eval` returns what it is given.
+// `(function() ... end)()` expression, as `eval` returns what it is given;
+// with many rules, several (monitorLogic.evalCommand).
 
 const MAX_RULES = 200;
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;
@@ -206,12 +208,12 @@ function applyCommand(rules, generation, previous) {
     }
     if (calls.length === 0)
         return null;
-    return { command: ["hyprctl", "eval", `(function() ${calls.join(" ")} end)()`], names: names };
+    return { command: Monitors.evalCommand(calls), names: names };
 }
 
 // Whether `hyprctl eval` worked (Lua configuration: "ok").
 function evalWorked(stdout) {
-    return String(stdout ?? "").trim() === "ok";
+    return Monitors.evalWorked(stdout);
 }
 
 // --- Import (step 2): the user's own rules, read by windowRuleReader.lua ------

@@ -116,28 +116,12 @@ function settingsFrom(value) {
 
 // --- Hyprland's own values ------------------------------------------------------
 
-// CommandRunner takes at most 64 arguments of 4096 characters: what is
-// longer goes in pieces.
-const PIECE = 3500;
-
 // One getoption JSON per line for each name in the arguments (names joined
 // by spaces, all of them matching NAME), then the animations.
 const READ_SCRIPT = 'for o in $*; do hyprctl -j getoption "$o" | tr -d "\\n"; echo; done; hyprctl -j animations | tr -d "\\n"; echo';
 
 function readCommand(names) {
-    return ["sh", "-c", READ_SCRIPT, "sh"].concat(joined(names.filter(n => NAME.test(n)), " "));
-}
-
-// `parts` joined into as few pieces of at most PIECE characters as they fit.
-function joined(parts, separator) {
-    const out = [];
-    for (const part of parts) {
-        if (out.length > 0 && out[out.length - 1].length + part.length < PIECE)
-            out[out.length - 1] += separator + part;
-        else
-            out.push(part);
-    }
-    return out;
+    return ["sh", "-c", READ_SCRIPT, "sh"].concat(Monitors.joined(names.filter(n => NAME.test(n)), " "));
 }
 
 // Writes a text (its pieces are the arguments after the file) privately.
@@ -146,10 +130,6 @@ const STORE_SCRIPT = 'f=$1; shift; umask 077; mkdir -p "${f%/*}" && printf "%s" 
 function storeCommand(file, state) {
     return ["sh", "-c", STORE_SCRIPT, "sh", file].concat(JSON.stringify(state).match(/[^]{1,3500}/g));
 }
-
-// Each argument is one eval; an answer per line. hyprctl fails when Hyprland
-// refuses a value, which the answers tell.
-const APPLY_SCRIPT = 'for l in "$@"; do hyprctl eval "$l"; echo; done; true';
 
 // READ_SCRIPT's output: { options: { <name>: { kind, value } }, animations:
 // [{ leaf, overridden, enabled, speed, bezier, style }], curves }, or null
@@ -326,18 +306,17 @@ function plan(settings, state) {
             calls.push(animationCall(own));
     }
     return {
-        command: calls.length === 0 ? null : ["sh", "-c", APPLY_SCRIPT, "sh"].concat(joined(calls, " ").map(c => `(function() ${c} end)()`)),
+        command: calls.length === 0 ? null : Monitors.evalCommand(calls),
         state: Object.assign({}, state, { leaves: settings.animations.map(a => a.leaf), setCurves: settings.curves.map(c => c.name) }),
         wrong: wrong
     };
 }
 
-// What Hyprland refused, from APPLY_SCRIPT's answers: { ok, refused } with
+// What Hyprland refused, from evalCommand's answers: { ok, refused } with
 // Hyprland's Lua names ("decoration.blur.size") or animation leaves.
 function evalResult(stdout) {
     const text = String(stdout ?? "").trim();
-    const lines = text.split("\n").filter(l => l.trim() !== "");
-    if (lines.length > 0 && lines.every(l => l.trim() === "ok"))
+    if (Monitors.evalWorked(text))
         return { ok: true, refused: [] };
     const refused = [];
     const pattern = /error setting '([a-z0-9_.]+)'|unknown config key '([a-z0-9_.]+)'|hl\.animation\("(\w+)"\)|hl\.curve\("([\w-]+)"\)/g;
@@ -345,3 +324,62 @@ function evalResult(stdout) {
         refused.push(m[1] ?? m[2] ?? m[3] ?? m[4]);
     return { ok: false, refused: Array.from(new Set(refused)) };
 }
+
+// --- Settings (P5-031 step 4) ---------------------------------------------------
+
+// A Settings field with `option` (Hyprland's name) shows the option as its
+// kind asks: "toggle" a boolean; "choice" one of `options` ("0", "1"... for
+// an "int" option, `int: true`); "number" an integer, the option's value
+// times `factor` (100: a percentage).
+
+// The option's value as the field shows it, or undefined when not known.
+function shownValue(field, value) {
+    switch (field.kind) {
+    case "toggle":
+        return typeof value === "boolean" ? value : undefined;
+    case "choice":
+        // An unset acceleration is libinput's own, adaptive.
+        return value === "[[EMPTY]]" && field.option === "input:accel_profile" ? "adaptive" : value === undefined ? undefined : String(value);
+    case "number":
+        return typeof value === "number" ? Math.round(value * (field.factor ?? 1)) : undefined;
+    }
+    return undefined;
+}
+
+// What the field asks for as the option's value: { value, error }.
+function storedValue(field, shown) {
+    if (field.kind === "toggle")
+        return typeof shown === "boolean" ? { value: shown, error: "" } : { value: shown, error: "settings.error.type" };
+    if (field.kind === "choice")
+        return field.options.includes(shown) ? { value: field.int ? Number(shown) : shown, error: "" } : { value: shown, error: "settings.error.option" };
+    const n = typeof shown === "string" && shown.trim() !== "" ? Number(shown) : shown;
+    if (field.kind !== "number" || typeof n !== "number" || !isFinite(n))
+        return { value: shown, error: "settings.error.number" };
+    const rounded = Math.round(n);
+    return rounded < field.min || rounded > field.max ? { value: shown, error: "settings.error.range" } : { value: rounded / (field.factor ?? 1), error: "" };
+}
+
+// `list` with `entry` in place of the one with the same `key`, or without
+// it (entry null: Hyprland's own again).
+function withEntry(list, key, id, entry) {
+    const plain = JSON.parse(JSON.stringify(list ?? []));
+    const at = plain.findIndex(o => o[key] === id);
+    if (at < 0)
+        return entry === null ? plain : plain.concat([entry]);
+    plain.splice(at, 1, ...(entry === null ? [] : [entry]));
+    return plain;
+}
+
+// The animations Settings offers, with the styles Hyprland takes for each
+// (checked in a nested Hyprland 0.57.2, 2026-12-23).
+const WINDOW_STYLES = ["slide", "popin 80%", "gnomed"];
+const LAYER_STYLES = ["slide", "popin 80%", "fade"];
+const WORKSPACE_STYLES = ["slide", "slidevert", "fade", "slidefade", "slidefadevert"];
+const ANIMATIONS = [
+    { leaf: "global", styles: [] },
+    { leaf: "windows", styles: WINDOW_STYLES }, { leaf: "windowsIn", styles: WINDOW_STYLES }, { leaf: "windowsOut", styles: WINDOW_STYLES },
+    { leaf: "windowsMove", styles: WINDOW_STYLES },
+    { leaf: "workspaces", styles: WORKSPACE_STYLES }, { leaf: "specialWorkspace", styles: WORKSPACE_STYLES },
+    { leaf: "layers", styles: LAYER_STYLES }, { leaf: "fade", styles: [] },
+    { leaf: "border", styles: [] }, { leaf: "borderangle", styles: ["once", "loop"] }
+];

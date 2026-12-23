@@ -225,7 +225,7 @@ Column {
             width: parent.width
             wrapMode: Text.Wrap
             size: "sm"
-            tone: "error"
+            color: ThemeService.error
             text: root.errors[card.monitor.key] ?? ""
         }
 

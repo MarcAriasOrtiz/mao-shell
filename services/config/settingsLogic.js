@@ -40,6 +40,10 @@
 //                  rules (P5-018, activityLogic.checkProfiles/checkRules);
 //   kind "displays": the monitors (P5-031), changed through MonitorService
 //                  only, never saved here;
+//   any kind with `option`: a Hyprland option (P5-031), read and changed
+//                  through HyprlandOptionService only (hyprlandOptionLogic
+//                  shownValue and storedValue: `int`, `factor`), as is
+//   kind "hyprlandAnimations": Hyprland's animations;
 //   kind "statistics": read only, the usage statistics (P5-020,
 //                  UsageService); `path` is not a setting;
 //   kind "shortcuts": read only, the global shortcuts and the Hyprland binds
@@ -124,6 +128,48 @@ const SECTIONS = [
         { path: "windows.rounding", block: "border", kind: "number", min: -1, max: 40, unit: "px", own: true },
         { path: "windows.paletteBorders", block: "border", kind: "toggle" },
         { path: "windowRules.rules", block: "rules", kind: "windowRules" }
+    ] },
+    // Hyprland's own options (P5-031): `option` is its name.
+    { id: "effects", icon: "layers", group: "desktop", fields: [
+        { path: "hyprland.decoration:active_opacity", option: "decoration:active_opacity", block: "opacity", kind: "number", min: 10, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:inactive_opacity", option: "decoration:inactive_opacity", block: "opacity", kind: "number", min: 10, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:fullscreen_opacity", option: "decoration:fullscreen_opacity", block: "opacity", kind: "number", min: 10, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:blur:enabled", option: "decoration:blur:enabled", block: "blur", kind: "toggle" },
+        { path: "hyprland.decoration:blur:size", option: "decoration:blur:size", block: "blur", kind: "number", min: 1, max: 20, step: 1, unit: "px", slider: true },
+        { path: "hyprland.decoration:blur:passes", option: "decoration:blur:passes", block: "blur", kind: "number", min: 1, max: 8, step: 1, unit: "×", slider: true },
+        { path: "hyprland.decoration:blur:noise", option: "decoration:blur:noise", block: "blur", kind: "number", min: 0, max: 20, step: 1, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:blur:contrast", option: "decoration:blur:contrast", block: "blur", kind: "number", min: 0, max: 200, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:blur:brightness", option: "decoration:blur:brightness", block: "blur", kind: "number", min: 0, max: 200, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:blur:vibrancy", option: "decoration:blur:vibrancy", block: "blur", kind: "number", min: 0, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:blur:xray", option: "decoration:blur:xray", block: "blur", kind: "toggle" },
+        { path: "hyprland.decoration:blur:special", option: "decoration:blur:special", block: "blur", kind: "toggle" },
+        { path: "hyprland.decoration:blur:popups", option: "decoration:blur:popups", block: "blur", kind: "toggle" },
+        { path: "hyprland.decoration:shadow:enabled", option: "decoration:shadow:enabled", block: "shadow", kind: "toggle" },
+        { path: "hyprland.decoration:shadow:range", option: "decoration:shadow:range", block: "shadow", kind: "number", min: 0, max: 100, step: 2, unit: "px", slider: true },
+        { path: "hyprland.decoration:shadow:render_power", option: "decoration:shadow:render_power", block: "shadow", kind: "number", min: 1, max: 4, presets: [1, 2, 3, 4] },
+        { path: "hyprland.decoration:shadow:sharp", option: "decoration:shadow:sharp", block: "shadow", kind: "toggle" },
+        { path: "hyprland.decoration:dim_inactive", option: "decoration:dim_inactive", block: "dim", kind: "toggle" },
+        { path: "hyprland.decoration:dim_strength", option: "decoration:dim_strength", block: "dim", kind: "number", min: 0, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.decoration:dim_special", option: "decoration:dim_special", block: "dim", kind: "number", min: 0, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.animations:enabled", option: "animations:enabled", block: "motion", kind: "toggle" },
+        { path: "hyprland.animations", block: "motion", kind: "hyprlandAnimations" }
+    ] },
+    { id: "input", icon: "mouse", group: "desktop", fields: [
+        { path: "hyprland.input:sensitivity", option: "input:sensitivity", block: "pointer", kind: "number", min: -100, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.input:accel_profile", option: "input:accel_profile", block: "pointer", kind: "choice", options: ["adaptive", "flat"] },
+        { path: "hyprland.input:follow_mouse", option: "input:follow_mouse", block: "pointer", kind: "choice", options: ["0", "1", "2", "3"], int: true },
+        { path: "hyprland.input:natural_scroll", option: "input:natural_scroll", block: "pointer", kind: "toggle" },
+        { path: "hyprland.input:scroll_factor", option: "input:scroll_factor", block: "pointer", kind: "number", min: 10, max: 500, step: 10, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.input:left_handed", option: "input:left_handed", block: "pointer", kind: "toggle" },
+        { path: "hyprland.input:touchpad:tap-to-click", option: "input:touchpad:tap-to-click", block: "touchpad", kind: "toggle" },
+        { path: "hyprland.input:touchpad:tap-and-drag", option: "input:touchpad:tap-and-drag", block: "touchpad", kind: "toggle" },
+        { path: "hyprland.input:touchpad:natural_scroll", option: "input:touchpad:natural_scroll", block: "touchpad", kind: "toggle" },
+        { path: "hyprland.input:touchpad:scroll_factor", option: "input:touchpad:scroll_factor", block: "touchpad", kind: "number", min: 10, max: 500, step: 10, unit: "%", slider: true, factor: 100 },
+        { path: "hyprland.input:touchpad:disable_while_typing", option: "input:touchpad:disable_while_typing", block: "touchpad", kind: "toggle" },
+        { path: "hyprland.input:touchpad:clickfinger_behavior", option: "input:touchpad:clickfinger_behavior", block: "touchpad", kind: "toggle" },
+        { path: "hyprland.input:repeat_delay", option: "input:repeat_delay", block: "typing", kind: "number", min: 100, max: 1500, step: 50, unit: "ms", slider: true },
+        { path: "hyprland.input:repeat_rate", option: "input:repeat_rate", block: "typing", kind: "number", min: 1, max: 100, step: 1, unit: "/s", slider: true },
+        { path: "hyprland.input:numlock_by_default", option: "input:numlock_by_default", block: "typing", kind: "toggle" }
     ] },
     // The monitors (P5-031, MonitorService).
     { id: "displays", icon: "monitor", group: "desktop", fields: [
@@ -298,6 +344,8 @@ function validate(path, value, values) {
     const f = field(path);
     if (f === null)
         return { value: value, error: "settings.error.unknown" };
+    if (f.option !== undefined || f.kind === "hyprlandAnimations")
+        return { value: value, error: "settings.error.readOnly" };
     // A list passed through a QML signal's `var` parameter arrives as a
     // V4Sequence (not an Array, nor are the lists inside it): a JSON copy
     // gives plain arrays and objects to the checks below.

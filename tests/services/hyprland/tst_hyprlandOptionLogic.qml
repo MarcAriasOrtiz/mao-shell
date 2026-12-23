@@ -133,4 +133,27 @@ TestCase {
         compare(Logic.evalResult('error: hl.animation("windows"): unknown style').refused, ["windows"]);
         compare(Logic.evalResult("unknown request").refused, []);
     }
+
+    function test_settingsValues() {
+        const percent = { option: "decoration:active_opacity", kind: "number", min: 10, max: 100, factor: 100 };
+        compare(Logic.shownValue(percent, 0.85), 85);
+        compare(Logic.shownValue(percent, undefined), undefined);
+        compare(Logic.storedValue(percent, 85), { value: 0.85, error: "" });
+        compare(Logic.storedValue(percent, "5").error, "settings.error.range");
+        compare(Logic.storedValue(percent, "x").error, "settings.error.number");
+        const focus = { option: "input:follow_mouse", kind: "choice", options: ["0", "1"], int: true };
+        compare(Logic.shownValue(focus, 1), "1");
+        compare(Logic.storedValue(focus, "0"), { value: 0, error: "" });
+        compare(Logic.storedValue(focus, "7").error, "settings.error.option");
+        compare(Logic.shownValue({ option: "input:accel_profile", kind: "choice", options: [] }, "[[EMPTY]]"), "adaptive");
+        compare(Logic.storedValue({ kind: "toggle" }, 1).error, "settings.error.type");
+    }
+
+    function test_withEntry() {
+        const list = [{ name: "a", value: 1 }, { name: "b", value: 2 }];
+        compare(Logic.withEntry(list, "name", "a", { name: "a", value: 3 }), [{ name: "a", value: 3 }, { name: "b", value: 2 }]);
+        compare(Logic.withEntry(list, "name", "c", { name: "c", value: 3 }).length, 3);
+        compare(Logic.withEntry(list, "name", "a", null), [{ name: "b", value: 2 }]);
+        compare(Logic.withEntry(list, "name", "z", null), list);
+    }
 }

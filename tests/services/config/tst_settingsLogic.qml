@@ -28,7 +28,7 @@ TestCase {
 
     function test_catalogue() {
         compare(Logic.sectionIds(), ["language", "appearance", "activity", "accessibility", "animations", "icons", "shortcuts", "system", "usage",
-            "bars", "windows", "displays", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
+            "bars", "windows", "effects", "input", "displays", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
             "clock", "weather", "timer", "workspaces", "openApps", "favorites", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard"]);
         // Sections of a group are together, and every section has a distinct icon.
         const groups = Logic.SECTIONS.map(s => s.group);
@@ -41,6 +41,7 @@ TestCase {
         compare(Logic.sectionOf("layouts.profiles"), "bars");
         compare(Logic.validate("layouts.profiles", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.top.visibility").options, ["always", "autohide", "hidden"]);
+        compare(Logic.validate("hyprland.decoration:blur:size", 3, {}).error, "settings.error.readOnly");
         compare(Logic.section("nope"), null);
         compare(Logic.field("weather.units").kind, "choice");
         compare(Logic.field("nope"), null);
