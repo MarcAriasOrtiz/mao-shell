@@ -2773,6 +2773,16 @@ Presentation:
 
 - A map of small squares, coloured by file type or location, showing what uses the disk.
 - Each category shows its size and content before anything is removed.
+- The map is live and uses the palette's colours; hovering a category or a file lights up its squares (user decision, 2026-12-23).
+- While cleaning, the squares of what is removed disappear and a counter shows the space freed so far; with reduced motion they change without animation.
+- A dashboard tile and a bar widget show the space used and what could be freed, and open the cleanup.
+- A history of past cleanups: date, categories and space freed.
+
+Levels (user decision, 2026-12-23), each including its own selection and confirmation:
+
+- Safe: what is made again by itself (caches, thumbnails, old logs, temporary files).
+- Deep: package caches, orphaned packages and the trash.
+- Large files: a list to choose from by hand, never preselected.
 
 Safety:
 
