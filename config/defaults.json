@@ -71,7 +71,7 @@
     "paletteScript": "",
     "pathFile": "",
     "engine": {
-      "directory": "~/.local/share/Steam/steamapps/workshop/content/431960",
+      "directory": "",
       "current": "",
       "fps": 30,
       "mouse": true,

@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | IN PROGRESS | 91% (29 of 32 tasks) |
+| P5 | Visual Refinement | IN PROGRESS | 88% (29 of 33 tasks) |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → (P5-031, P5-032) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → (P5-031 to P5-033) → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -1240,12 +1240,33 @@ Requested by the user on 2026-12-24, before P5-031's import: the wallpapers of t
 
 - 2026-12-24: `tst_engineLogic.qml` and `engine-service.sh` (silent, two slots, failures and restarts, pause while locked, ended with a killed shell, restored at start, back when a normal image fails). Nested Hyprland, real program and library (78 wallpapers): on screen in 1.6 s, colours 1.3 s later the first time (10.7 s before Wallust got a reduced copy); a scene used 20 ticks of processor in 1.5 s, 7 with a full-screen window; a video opened no audio stream, and with `--silent` alone its stream was all zeros. An audio-reactive scene listens to the system's sound with `--silent`. Not checked: several real monitors, and the lock pause with the real program inside the lock screen (freezing and resuming it was, outside).
 - User report (2026-12-24): several wallpapers incomplete. The whole library drawn in a nested session: in 49 of 76, 308 parts (particles) were missing, linux-wallpaperengine issue 761; with the corrected effects, 4 parts in 4. Still wrong for other reasons of the program: Pixel City (white), Limsa Lominsa (pieces), Ender Jellyfish Swarm (no jellyfish), Black and White Firewatch (square moon), Cyberpunk Girl 2.0 (black) and Media Player 3395777145 (crashes).
+- User decisions (2026-12-24): those six marked "Not supported" and out of the random choice; the library found by itself in Steam, with the folder in Settings as an override. Integration test with a library on another disk, and with the folder of Wallpaper Engine or of the Steam library set by hand. The Flatpak and Snap homes are not checked with a real Steam.
+
+## P5-033 — Digital Wellbeing Subpanel in the General Dashboard
+
+- **Status:** PENDING
+- **Priority:** LOW
+- **Dependencies:** P5-020, P5-024
+
+**Description:**
+
+Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in the general dashboard. Its tile (`modules/dashboard/WellbeingTile.qml`) shows the ring and legend but, unlike those of audio or Bluetooth, a click opens nothing. The click opens a `wellbeing` subpanel (`PanelService.openSubpanel`, `Dashboard.qml` `subpanels`) with the content of the bar widget's panel, reused rather than copied. Whether it adds more than that panel (for example the periods of Settings → Statistics) is agreed with the user before starting.
+
+**Acceptance criteria:**
+
+- [ ] A click or Enter on the wellbeing tile opens its subpanel beside the dashboard, in every tile size.
+- [ ] It shows the same data as the bar widget's panel, from `UsageService`, and says so when the statistics are off.
+- [ ] Escape goes back, as with the other subpanels.
+
+**Validation:**
+
+- Unit and integration checks; nested captures; user check.
 
 ## P5-021 — Phase 5 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020, P5-022 to P5-032
+- **Dependencies:** P5-001 to P5-020, P5-022 to P5-033
 
 **Description:**
 

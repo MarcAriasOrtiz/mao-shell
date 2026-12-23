@@ -1378,7 +1378,8 @@ Requested by the user on 2026-12-24: the wallpapers of their Wallpaper Engine li
 - One click applies one to every monitor. It comes back by itself when mao-shell starts, and choosing a normal image turns it off.
 - The palette comes from a capture of the wallpaper itself, taken the first time it is used and kept with the thumbnails; that image is also what the lock screen uses and what stays if the wallpaper cannot be shown.
 - They pause while a window is full screen and while the session is locked.
-- Web pages and applications cannot be shown by the program: they are marked "Not supported" and cannot be applied. Those without a type are not listed.
+- The library is found by itself in the installed Steam, in any of its library folders (user request, 2026-12-24); Settings can point to it instead, with the folder of Steam, of Wallpaper Engine or of its wallpapers.
+- Web pages and applications cannot be shown by the program, nor can the few wallpapers known to come out wrong: they are marked "Not supported", cannot be applied and never come up at random (user decision, 2026-12-24). Those without a type are not listed.
 - Settings → Wallpapers: frames per second (30 by default), following the mouse, the depth effect and the library's folder. The library is only read.
 
 ---

@@ -23,9 +23,25 @@ const STEADY_MS = 600000;
 const SUPPORTED = ["scene", "video"];
 const KNOWN = ["scene", "video", "web", "application"];
 
-// Lists the library $1: "<folder name>\t<project.json>" ending in NUL for
-// each background. Exit 2: not a directory. Only read, never written.
-const SCAN_SCRIPT = '[ -d "$1" ] || exit 2; for f in "$1"/*/project.json; do [ -f "$f" ] || continue; '
+// Workshop wallpapers of supported types that the program (r643) draws wrong,
+// found by drawing a whole library (2026-12-24, P5-032): white, black, in
+// pieces, without their subject or a crash. Marked like the other types it
+// cannot show (user decision, 2026-12-24); to check again when it is updated.
+const BROKEN = ["2910304398", "3355312005", "2578225503", "3140318938", "3389211513", "3395777145"];
+
+// Lists the library: "\t<its folder>" and then
+// "<background's folder name>\t<project.json>", each ending in NUL. $1 is the
+// folder chosen: the library itself, or the Steam, Steam library or
+// Wallpaper Engine folder it belongs to; "" looks for it in every library of
+// the Steam installed below the home $2 (package, Flatpak or Snap). Exit 2:
+// not found. Only read, never written.
+const SCAN_SCRIPT = 'w=workshop/content/431960; has() { set -- "$1"/*/project.json; [ -f "$1" ]; }; lib=""; '
+    + 'if [ -n "$1" ]; then for c in "$1" "$1/steamapps/$w" "$1/$w" "${1%/common/wallpaper_engine}/$w"; do if has "$c"; then lib=$c; break; fi; done; '
+    + 'else for s in "$2/.local/share/Steam" "$2/.steam/steam" "$2/.steam/root" "$2/.var/app/com.valvesoftware.Steam/.local/share/Steam" "$2/snap/steam/common/.local/share/Steam"; do '
+    + '[ -d "$s/steamapps" ] || continue; '
+    + 'lib=$({ echo "$s"; sed -n "s/^[[:space:]]*\\"path\\"[[:space:]]*\\"\\(.*\\)\\"[[:space:]]*\\$/\\1/p" "$s/steamapps/libraryfolders.vdf" 2>/dev/null; } '
+    + '| while IFS= read -r d; do if has "$d/steamapps/$w"; then printf "%s" "$d/steamapps/$w"; break; fi; done); [ -n "$lib" ] && break; done; fi; '
+    + '[ -n "$lib" ] || exit 2; printf "\\t%s\\0" "$lib"; for f in "$lib"/*/project.json; do [ -f "$f" ] || continue; '
     + 'd=${f%/project.json}; printf "%s\\t" "${d##*/}"; head -c 65536 "$f" | tr -d "\\000"; printf "\\0"; done';
 
 // Wallpaper Engine's own effects with one file corrected, for
@@ -84,13 +100,18 @@ function safeFile(name) {
     return n === "" || n.startsWith("/") || n.split("/").includes("..") || /[\u0000-\u001f\u007f]/.test(n) ? "" : n;
 }
 
-// SCAN_SCRIPT's output for the library `dir`:
-// [{ engine: id, type, name, rel, dir, preview, supported }] by name. Those
+// SCAN_SCRIPT's output: { folder, items }, the library found ("" for none) and
+// its backgrounds [{ engine: id, type, name, rel, dir, preview, supported }] by name. Those
 // without a type or a file to show are left out.
-function parseScan(output, dir) {
+function parseScan(output) {
     const out = [];
+    let dir = "";
     for (const record of String(output ?? "").split("\u0000")) {
         const tab = record.indexOf("\t");
+        if (tab === 0) {
+            dir = record.slice(1);
+            continue;
+        }
         const id = tab > 0 ? record.slice(0, tab) : "";
         if (!validId(id))
             continue;
@@ -107,10 +128,10 @@ function parseScan(output, dir) {
         const title = String(data.title ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200) || id;
         const preview = safeFile(data.preview);
         out.push({ engine: id, type: type, name: title, rel: title, dir: `${dir}/${id}`,
-            preview: preview === "" ? "" : `${dir}/${id}/${preview}`, supported: SUPPORTED.includes(type) });
+            preview: preview === "" ? "" : `${dir}/${id}/${preview}`, supported: SUPPORTED.includes(type) && !BROKEN.includes(id) });
     }
     out.sort((a, b) => Wallpapers.naturalCompare(a.name, b.name));
-    return out;
+    return { folder: dir, items: out };
 }
 
 // The selector's entries: `path` and `key` are those of the background's

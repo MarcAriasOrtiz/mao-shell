@@ -3,7 +3,8 @@
 # headless, with a temporary Wallpaper Engine library and a fake
 # linux-wallpaperengine, awww and Wallust: the user's wallpaper never changes.
 #
-# - the library is listed; what cannot be shown is refused;
+# - the library is found through Steam, or from the folder set by hand;
+#   what cannot be shown is refused;
 # - the program gets a corrected copy of the effects; Steam's stay as they are;
 # - applying: always silent, a video without any sound server; the capture is
 #   kept and applied through awww and Wallust; the choice is saved;
@@ -25,8 +26,11 @@ trap 'stop_shell; stop_fakes; cleanup' EXIT
 command -v magick >/dev/null || { echo "engine-service: ImageMagick not installed, skipped"; exit 0; }
 command -v setpriv >/dev/null || { echo "engine-service: setpriv not installed, skipped"; exit 0; }
 
-lib="$tmp/steamapps/workshop/content/431960" effects="$tmp/steamapps/common/wallpaper_engine/assets" walls="$tmp/walls" bin="$tmp/bin" stills="$tmp/cache/mao-shell/wallpapers/stills"
-mkdir -p "$effects/shaders"
+lib="$tmp/my disk/steamapps/workshop/content/431960" effects="$tmp/my disk/steamapps/common/wallpaper_engine/assets" walls="$tmp/walls" bin="$tmp/bin" stills="$tmp/cache/mao-shell/wallpapers/stills"
+# Steam in the home, its library on another disk.
+home="$tmp/home"
+mkdir -p "$home/.local/share/Steam/steamapps" "$effects/shaders"
+printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$home/.local/share/Steam" "$tmp/my disk" >"$home/.local/share/Steam/steamapps/libraryfolders.vdf"
 printf 'float ComputeSoftBlend() { return 1.0; }' >"$effects/shaders/common_softblending.h"
 printf 'other' >"$effects/other.frag"
 mkdir -p "$lib"/{100,200,300,400,500} "$walls" "$bin" "$tmp/wallust" "$tmp/pam"
@@ -65,10 +69,10 @@ printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s"\n' "$tmp/wallust-calls" >"$bin/wa
 chmod +x "$bin"/*
 
 mkdir -p "$(dirname "$cfg")"
-jq -n --arg d "$walls" --arg l "$lib" '{ version: 1, wallpaper: { directory: $d, engine: { directory: $l } } }' >"$cfg"
+jq -n --arg d "$walls" '{ version: 1, wallpaper: { directory: $d } }' >"$cfg"
 
 begin() {
-    start_shell PATH="$bin:$PATH" MAO_SHELL_ENGINE_SCREEN=T1 MAO_SHELL_WALLUST_DIR="$tmp/wallust" MAO_SHELL_PAM_DIR="$tmp/pam" MAO_SHELL_DEV_MODULE=tests/modules/LockProbe.qml
+    start_shell HOME="$home" PATH="$bin:$PATH" MAO_SHELL_ENGINE_SCREEN=T1 MAO_SHELL_WALLUST_DIR="$tmp/wallust" MAO_SHELL_PAM_DIR="$tmp/pam" MAO_SHELL_DEV_MODULE=tests/modules/LockProbe.qml
     wait_for "started" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status 2>/dev/null | jq -r '.status + (.items|tostring)') == ready4 ]]"
 }
 st() { ipc animated status | jq -r "$1"; }
@@ -79,6 +83,7 @@ state() { awk '/^State/ {print $2}' "/proc/$1/status" 2>/dev/null || echo gone; 
 section "library"
 begin
 expect "by name, the one without type left out" "$(ipc animated items '' | jq -c 'map([.name, .supported])')" '[["Bosque",true],["Mar",true],["Página",false],["Roto",true]]'
+expect "found through Steam's list of libraries" "$(st .folder)" "$lib"
 expect "search without accents" "$(ipc animated items 'pagina' | jq length)" "1"
 expect "web refused" "$(ipc animated apply 300)" "wallpaper.engine.error.unsupported"
 expect "unknown refused" "$(ipc animated apply '1;id')" "wallpaper.error.notFound"
@@ -156,5 +161,15 @@ wait_for "the background ends" bash -c "! kill -0 $pid"
 wait_for "no choice saved" bash -c "[[ \$(jq -r '.wallpaper.engine.current // \"\"' '$cfg') == '' ]]"
 expect "shown" "$(cat "$tmp/shown")" "$walls/normal.png"
 expect "status" "$(st '.current + .saved')" ""
+
+section "folder set by hand"
+items() { wait_for "$1" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status | jq -r .items) == $2 ]]"; }
+expect "missing folder" "$(ipc config set wallpaper.engine.directory '"/nowhere"')" "ok"
+items "nothing there" 0
+expect "Wallpaper Engine's folder" "$(ipc config set wallpaper.engine.directory "\"${effects%/assets}\"")" "ok"
+items "its library" 4
+expect "library" "$(ipc config set wallpaper.engine.directory "\"$lib\"")" "ok"
+expect "Steam library's folder" "$(ipc config set wallpaper.engine.directory "\"$tmp/my disk\"")" "ok"
+items "its library too" 4
 
 finish

@@ -11,17 +11,21 @@ TestCase {
     }
 
     function test_parseScan() {
-        const r = Logic.parseScan(record("20", { type: "Video", title: "Lluvia 10", file: "a.mp4", preview: "preview.gif" })
+        const scan = Logic.parseScan("\t/lib\u0000" + record("20", { type: "Video", title: "Lluvia 10", file: "a.mp4", preview: "preview.gif" })
             + record("10", "\uFEFF" + JSON.stringify({ type: "scene", title: "Lluvia 2", file: "scene.json", preview: "../x.jpg" }))
             + record("30", { type: "web", title: "Web\npage", file: "index.html", preview: "p.jpg" })
             // Without a type or a file, broken, hostile folder name.
-            + record("40", { title: "Cute", preview: "p.jpg" }) + record("50", { type: "scene" }) + record("60", "{") + record("a b;c", { type: "scene", file: "x" }), "/lib");
+            + record("40", { title: "Cute", preview: "p.jpg" }) + record("50", { type: "scene" }) + record("60", "{") + record("a b;c", { type: "scene", file: "x" }));
+        const r = scan.items;
+        compare(scan.folder, "/lib");
         compare(r.map(i => i.engine), ["10", "20", "30"]);
         compare(r[1], { engine: "20", type: "video", name: "Lluvia 10", rel: "Lluvia 10", dir: "/lib/20", preview: "/lib/20/preview.gif", supported: true });
         compare(r[0].preview, "");
         compare(r[2].name, "Web page");
         verify(!r[2].supported);
-        compare(Logic.parseScan("", "/lib"), []);
+        compare(Logic.parseScan(""), { folder: "", items: [] });
+        // One the program is known to draw wrong.
+        verify(!Logic.parseScan(record("2910304398", { type: "scene", file: "x" })).items[0].supported);
     }
 
     function test_entries() {

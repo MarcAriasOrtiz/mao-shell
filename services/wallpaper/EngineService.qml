@@ -12,7 +12,8 @@ import "wallpaperLogic.js" as Wallpapers
 
 // Animated wallpapers of Wallpaper Engine (COMPONENT_SPECS.md §20.6), drawn by
 // linux-wallpaperengine when it is installed, always without sound. The
-// library (`wallpaper.engine.directory`) is only read.
+// library (folder) is found in the installed Steam, or is the one in
+// `wallpaper.engine.directory`; it is only read.
 //
 // The chosen one (`wallpaper.engine.current`, its workshop id) is started
 // with mao-shell on every monitor, above awww's image. A capture of it is
@@ -39,7 +40,10 @@ Singleton {
     id: root
 
     readonly property var settings: ConfigService.values.wallpaper?.engine ?? {}
-    readonly property string folder: Wallpapers.expandPath(root.settings.directory ?? "", Quickshell.env("HOME") || "")
+    readonly property string home: Quickshell.env("HOME") || ""
+    // The folder set by hand ("" to find Steam's), and the library in use.
+    readonly property string chosen: Wallpapers.expandPath(root.settings.directory ?? "", root.home)
+    readonly property string folder: d.folder
     readonly property string status: d.installed === null ? "initializing" : d.installed ? "ready" : "unavailable"
     readonly property var items: d.installed ? Logic.entries(d.items, WallpaperService.stills) : []
     readonly property string current: d.live?.engine ?? ""
@@ -49,24 +53,15 @@ Singleton {
     signal shown(string id)
 
     function refresh() {
-        if (root.folder === "" || !d.installed) {
-            d.items = [];
+        if (!d.installed)
             return;
-        }
         if (scanner.running) {
             d.rescan = true;
             return;
         }
-        scanner.folder = root.folder;
-        scanner.command = ["sh", "-c", Logic.SCAN_SCRIPT, "sh", root.folder];
+        scanner.folder = root.chosen;
+        scanner.command = ["sh", "-c", Logic.SCAN_SCRIPT, "sh", root.chosen, root.home];
         scanner.run();
-        const effects = Logic.assetsOf(root.folder);
-        if (effects === "") {
-            d.assets = "";
-        } else if (!effectsMaker.running) {
-            effectsMaker.command = ["sh", "-c", Logic.ASSETS_SCRIPT, "sh", effects, `${WallpaperService.thumbDir}/engine-assets`];
-            effectsMaker.run();
-        }
     }
 
     function filter(query: string): var {
@@ -98,7 +93,7 @@ Singleton {
         d.halt();
     }
 
-    onFolderChanged: root.refresh()
+    onChosenChanged: root.refresh()
 
     // Tests without a compositor name the monitor (MAO_SHELL_ENGINE_SCREEN).
     readonly property var screens: Quickshell.env("MAO_SHELL_ENGINE_SCREEN") ? [Quickshell.env("MAO_SHELL_ENGINE_SCREEN")]
@@ -120,6 +115,7 @@ Singleton {
 
         // null until checked.
         property var installed: null
+        property string folder: ""
         property var items: []
         property bool rescan: false
         property string error: ""
@@ -377,12 +373,21 @@ Singleton {
         timeoutMs: 15000
         maxOutputChars: 8388608
         onFinished: result => {
-            if (d.rescan || scanner.folder !== root.folder) {
+            if (d.rescan || scanner.folder !== root.chosen) {
                 d.rescan = false;
                 root.refresh();
                 return;
             }
-            d.items = result.outcome === "ok" ? Logic.parseScan(result.stdout, scanner.folder) : [];
+            const scan = Logic.parseScan(result.outcome === "ok" ? result.stdout : "");
+            d.folder = scan.folder;
+            d.items = scan.items;
+            const effects = Logic.assetsOf(d.folder);
+            if (effects === "") {
+                d.assets = "";
+            } else if (!effectsMaker.running) {
+                effectsMaker.command = ["sh", "-c", Logic.ASSETS_SCRIPT, "sh", effects, `${WallpaperService.thumbDir}/engine-assets`];
+                effectsMaker.run();
+            }
             console.info(log, `${d.items.length} background(s)${result.outcome === "ok" ? "" : ` (${result.exitCode === 2 ? "no library" : result.outcome})`}`);
             Qt.callLater(d.restore);
         }
@@ -409,7 +414,7 @@ Singleton {
         target: "animated"
 
         function status(): string {
-            return JSON.stringify({ status: root.status, items: root.items.length, current: root.current, saved: root.saved,
+            return JSON.stringify({ status: root.status, folder: root.folder, items: root.items.length, current: root.current, saved: root.saved,
                 starting: root.starting, paused: LockService.locked, error: root.error });
         }
 
