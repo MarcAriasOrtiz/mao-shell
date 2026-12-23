@@ -135,6 +135,28 @@ function regions(innerLeft, innerRight, mediaLeft, mediaRight, sides, margin) {
     return out;
 }
 
+// The frame (the lowered border) and the wave are two surfaces, shown up to
+// a couple of frames apart. While the regions move, the desktop would show
+// through between them as a bright line, so for LAG frames they overlap: from
+// the last regions (`recent`, any order), { wave, cut }, the wave drawn over
+// all of them and the border lowered only where all of them agree.
+const LAG = 3;
+
+function overlapped(recent) {
+    const lists = Array.isArray(recent) ? recent : [];
+    const out = { wave: [], cut: [] };
+    for (const toward of ["b", "a"]) {
+        const found = lists.map(l => (l ?? []).find(r => r.toward === toward)).filter(r => r !== undefined);
+        if (found.length === 0)
+            continue;
+        out.wave.push({ a: Math.min(...found.map(r => r.a)), b: Math.max(...found.map(r => r.b)), toward: toward });
+        const a = Math.max(...found.map(r => r.a)), b = Math.min(...found.map(r => r.b));
+        if (found.length === lists.length && b > a)
+            out.cut.push({ a: a, b: b, toward: toward });
+    }
+    return out;
+}
+
 // Smooth value at position u (0..1) along the bars (Catmull-Rom, never
 // below 0).
 function sample(values, u) {

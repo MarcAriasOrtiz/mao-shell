@@ -116,7 +116,7 @@ PanelWindow {
         // The bottom border is lowered where the audio wave runs, so the bar
         // can shrink below it (wave.dip).
         readonly property var points: Wave.dip(Logic.holePoints(root.holeSegments, bulge.center, root.bulgeSize.half,
-            bulge.amplitude * Math.max(0, 1 - panel.openness), root.panelTab), root.inner.y + root.inner.height, wave.regions, wave.dip)
+            bulge.amplitude * Math.max(0, 1 - panel.openness), root.panelTab), root.inner.y + root.inner.height, wave.cut, wave.dip)
             .map(p => Qt.point(p.x, p.y))
 
         // Where the swelling is now, and how far it has grown (0 to about 1).
@@ -193,12 +193,26 @@ PanelWindow {
         property real clock: 0
         // Where it runs: beside the media widget, up to the other widgets of
         // the bottom bar, found again when the bar's widgets or size change.
-        property var regions: []
+        property var target: []
+        // The targets of the last frames (one per frame: while a panel moves,
+        // its position and size change one after the other), newest first, and from them what
+        // the wave covers and where the border is lowered (Wave.overlapped).
+        property var recent: [[]]
+        // With the target of this frame too, so the lowered border never runs
+        // into the panel.
+        readonly property var spans: Wave.overlapped([wave.target].concat(wave.recent))
+        readonly property var regions: wave.spans.wave
+        readonly property var cut: wave.spans.cut
+
+        function aim(regs: var) {
+            // Only a real change: the hole's outline is rebuilt with them.
+            if (JSON.stringify(regs) !== JSON.stringify(wave.target))
+                wave.target = regs;
+        }
 
         function place() {
             if (!wave.shown) {
-                if (wave.regions.length > 0)
-                    wave.regions = [];
+                wave.aim([]);
                 return;
             }
             const media = root.widgets.bottom.find(w => w.type === "media");
@@ -240,9 +254,7 @@ PanelWindow {
                 gapLeft, gapRight, taken);
             const regs = Wave.regions(room.left, room.right, room.gapLeft, room.gapRight, wave.settings.sides ?? "both", ThemeService.spacingMd)
                 .map(r => ({ a: Math.round(r.a), b: Math.round(r.b), toward: r.toward }));
-            // Only a real change: the hole's outline is rebuilt with them.
-            if (JSON.stringify(regs) !== JSON.stringify(wave.regions))
-                wave.regions = regs;
+            wave.aim(regs);
         }
 
         visible: false
@@ -267,6 +279,15 @@ PanelWindow {
             running: wave.live && wave.ripple && wave.regions.length > 0
             onTriggered: wave.clock = VisualizerService.frames
                 + Math.min(1, Math.max(0, (Date.now() - VisualizerService.frameTime) * VisualizerService.framerate / 1000))
+        }
+
+        // Takes the target of each frame until the last ones are the same.
+        FrameAnimation {
+            running: wave.recent.length > 1 || wave.recent[0] !== wave.target
+            onTriggered: {
+                const next = [wave.target].concat(wave.recent).slice(0, Wave.LAG);
+                wave.recent = next.every(r => r === wave.target) ? [wave.target] : next;
+            }
         }
 
         // The media widget's size changes with the track (and other widgets'

@@ -4,7 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
-- Bottom bar: the sound wave ends where a panel open at the bottom of the left or right bar joins the bottom bar; before, it ran behind the panel and broke its corner.
+- Bottom bar: the sound wave ends where a panel open at the bottom of the left or right bar joins the bottom bar; before, it ran behind the panel and broke its corner. No bright line shows beside the wave any more while a panel opens or closes.
 - Settings → Effects: the opacity of windows, the blur, the shadows and the dimming. Settings → Animations also has Hyprland's, each one on or off with its duration, curve and style. Settings → Mouse and keys: the pointer, the touchpad and key repeat. Every setting is applied at once without changing your Hyprland files, and "Hyprland" leaves the value of your configuration. mao-shell sets some of them from the start, so while it runs they win over your files; "Hyprland" gives them back.
 - Window rules: a long list of rules is applied whole; from about 25 rules on, none was.
 - Settings → Windows: the "Hyprland" button is now before the number, as in the other sections.

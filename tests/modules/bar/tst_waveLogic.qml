@@ -45,6 +45,20 @@ TestCase {
         compare(Wave.sideSpan([{ x: 40, y: 600, width: 1500, height: 400 }], "left", 40, 1880, 1000, 32, 20, NaN, NaN).b, 960);
     }
 
+    function test_overlapped() {
+        const now = [{ a: 10, b: 300, toward: "b" }, { a: 700, b: 900, toward: "a" }];
+        const before = [{ a: 10, b: 300, toward: "b" }, { a: 700, b: 950, toward: "a" }];
+        // Still: both the same.
+        compare(Wave.overlapped([now]), { wave: now, cut: now });
+        // Moving: the wave over both, the border lowered where both agree.
+        compare(Wave.overlapped([now, before]), { wave: before, cut: now });
+        compare(Wave.overlapped([before, now]), { wave: before, cut: now });
+        // Appearing or going away: drawn, and not lowered yet.
+        compare(Wave.overlapped([[], now]), { wave: now, cut: [] });
+        compare(Wave.overlapped([[]]), { wave: [], cut: [] });
+        compare(Wave.overlapped(null), { wave: [], cut: [] });
+    }
+
     function test_liftAt() {
         const regs = [{ a: 0, b: 100, toward: "a" }];
         const values = [1, 1, 1];
