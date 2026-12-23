@@ -94,6 +94,25 @@ function bounds(innerLeft, innerRight, mediaLeft, mediaRight, taken) {
     return { left: left, right: right, gapLeft: gl, gapRight: gr };
 }
 
+// What a panel open on the left or right bar takes of the bottom border
+// (`rects`: its parts, { x, y, width, height }), as a span for bounds(): from
+// that bar to the panel's far side plus `flare`, the curve that joins it to
+// the bottom bar. null when no part comes down to where the wave rises
+// (`rise` px above the border at `bottom`) or the panel is on another bar.
+// It never goes past the player (`gapLeft`, `gapRight`; NaN without one).
+function sideSpan(rects, edge, innerLeft, innerRight, bottom, rise, flare, gapLeft, gapRight) {
+    const low = (Array.isArray(rects) ? rects : []).filter(r => r?.width > 0 && r?.height > 0 && r.y + r.height > bottom - rise);
+    if (low.length === 0 || (edge !== "left" && edge !== "right"))
+        return null;
+    const mid = (innerLeft + innerRight) / 2;
+    if (edge === "left") {
+        const far = Math.max(...low.map(r => r.x + r.width)) + flare;
+        return { a: innerLeft, b: Math.min(far, Number.isFinite(gapLeft) ? gapLeft : mid) };
+    }
+    const far = Math.min(...low.map(r => r.x)) - flare;
+    return { a: Math.max(far, Number.isFinite(gapRight) ? gapRight : mid), b: innerRight };
+}
+
 // Regions along the bottom border, in x, beside the media widget (or the
 // middle of the bar without one): [{ a, b, toward }] where `toward` is the
 // end next to the player ("a" or "b"), where the lowest frequencies go.

@@ -4,7 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
-- Settings → Effects: the opacity of windows, the blur, the shadows, the dimming and Hyprland's animations, each one on or off with its duration, curve and style. Settings → Mouse and keys: the pointer, the touchpad and key repeat. Every setting is applied at once without changing your Hyprland files, and "Hyprland" leaves the value of your configuration. mao-shell sets some of them from the start, so while it runs they win over your files; "Hyprland" gives them back.
+- Bottom bar: the sound wave ends where a panel open at the bottom of the left or right bar joins the bottom bar; before, it ran behind the panel and broke its corner.
+- Settings → Effects: the opacity of windows, the blur, the shadows and the dimming. Settings → Animations also has Hyprland's, each one on or off with its duration, curve and style. Settings → Mouse and keys: the pointer, the touchpad and key repeat. Every setting is applied at once without changing your Hyprland files, and "Hyprland" leaves the value of your configuration. mao-shell sets some of them from the start, so while it runs they win over your files; "Hyprland" gives them back.
 - Window rules: a long list of rules is applied whole; from about 25 rules on, none was.
 - Settings → Windows: the "Hyprland" button is now before the number, as in the other sections.
 - Settings → Displays: the resolutions and refresh rates each connected monitor offers, its scale, rotation and, with several monitors, position. After applying a change, a question on that monitor waits 15 seconds for you to keep it; otherwise it goes back by itself, also if mao-shell stops meanwhile. What you keep is applied again at start and when the monitor connects, without changing your Hyprland files.

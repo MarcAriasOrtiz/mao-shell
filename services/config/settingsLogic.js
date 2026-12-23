@@ -91,6 +91,9 @@ const SECTIONS = [
         { path: "accessibility.animations", block: "panels", kind: "toggle" },
         { path: "animations.panelDuration", block: "panels", kind: "number", min: 200, max: 2000, step: 50, unit: "ms", slider: true },
         { path: "animations.workspaceDuration", block: "panels", kind: "number", min: 100, max: 1500, step: 50, unit: "ms", slider: true },
+        // Hyprland's own (P5-031): windows and workspaces.
+        { path: "hyprland.animations:enabled", option: "animations:enabled", block: "hyprland", kind: "toggle" },
+        { path: "hyprland.animations", block: "hyprland", kind: "hyprlandAnimations" },
         { path: "bars.hover.swell", block: "barHover", kind: "number", min: 0, max: 100, slider: true },
         { path: "bars.hover.lift", block: "barHover", kind: "number", min: 0, max: 100, slider: true },
         { path: "bars.hover.zoom", block: "barHover", kind: "number", min: 0, max: 100, slider: true },
@@ -150,9 +153,7 @@ const SECTIONS = [
         { path: "hyprland.decoration:shadow:sharp", option: "decoration:shadow:sharp", block: "shadow", kind: "toggle" },
         { path: "hyprland.decoration:dim_inactive", option: "decoration:dim_inactive", block: "dim", kind: "toggle" },
         { path: "hyprland.decoration:dim_strength", option: "decoration:dim_strength", block: "dim", kind: "number", min: 0, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
-        { path: "hyprland.decoration:dim_special", option: "decoration:dim_special", block: "dim", kind: "number", min: 0, max: 100, step: 5, unit: "%", slider: true, factor: 100 },
-        { path: "hyprland.animations:enabled", option: "animations:enabled", block: "motion", kind: "toggle" },
-        { path: "hyprland.animations", block: "motion", kind: "hyprlandAnimations" }
+        { path: "hyprland.decoration:dim_special", option: "decoration:dim_special", block: "dim", kind: "number", min: 0, max: 100, step: 5, unit: "%", slider: true, factor: 100 }
     ] },
     { id: "input", icon: "mouse", group: "desktop", fields: [
         { path: "hyprland.input:sensitivity", option: "input:sensitivity", block: "pointer", kind: "number", min: -100, max: 100, step: 5, unit: "%", slider: true, factor: 100 },

@@ -221,6 +221,12 @@ PanelWindow {
                     taken.push({ a: p.x, b: p.x + p.width });
                 }
             }
+            // One open on a side bar down to the wave: the wave ends where the
+            // panel joins the bottom bar, not behind it.
+            const side = panel.visible ? Wave.sideSpan(root.panelInput, panel.edge, root.inner.x, root.inner.x + root.inner.width,
+                root.inner.y + root.inner.height, wave.rise, ThemeService.radiusLg, gapLeft, gapRight) : null;
+            if (side !== null)
+                taken.push(side);
             for (const w of root.widgets.bottom) {
                 if (media && w.id === media.id)
                     continue;

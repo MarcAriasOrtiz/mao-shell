@@ -29,6 +29,22 @@ TestCase {
         compare(Wave.bounds(0, 1000, 400, 600, [{ a: 50, b: 50 }, null, { a: NaN, b: 3 }]).left, 0);
     }
 
+    function test_sideSpan() {
+        const panel = [{ x: 40, y: 600, width: 300, height: 400 }];
+        // Down to the border at 1000: from the bar to its far side and curve.
+        compare(Wave.sideSpan(panel, "left", 40, 1880, 1000, 32, 20, 800, 1000), { a: 40, b: 360 });
+        compare(Wave.sideSpan([{ x: 1580, y: 600, width: 300, height: 380 }], "right", 40, 1880, 1000, 32, 20, 800, 1000), { a: 1560, b: 1880 });
+        // Above the wave, on another bar or closed: nothing.
+        compare(Wave.sideSpan([{ x: 40, y: 500, width: 300, height: 400 }], "left", 40, 1880, 1000, 32, 20, 800, 1000), null);
+        compare(Wave.sideSpan(panel, "top", 40, 1880, 1000, 32, 20, 800, 1000), null);
+        compare(Wave.sideSpan([{ x: 0, y: 0, width: 0, height: 0 }], "left", 40, 1880, 1000, 32, 20, 800, 1000), null);
+        // Only the part of a stepped panel that comes down counts.
+        compare(Wave.sideSpan(panel.concat([{ x: 340, y: 600, width: 200, height: 100 }]), "left", 40, 1880, 1000, 32, 20, 800, 1000).b, 360);
+        // Never past the player, or the middle without one.
+        compare(Wave.sideSpan([{ x: 40, y: 600, width: 900, height: 400 }], "left", 40, 1880, 1000, 32, 20, 800, 1000).b, 800);
+        compare(Wave.sideSpan([{ x: 40, y: 600, width: 1500, height: 400 }], "left", 40, 1880, 1000, 32, 20, NaN, NaN).b, 960);
+    }
+
     function test_liftAt() {
         const regs = [{ a: 0, b: 100, toward: "a" }];
         const values = [1, 1, 1];
