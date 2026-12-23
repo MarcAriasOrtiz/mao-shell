@@ -94,6 +94,8 @@ ShellRoot {
     readonly property string keyboardStatus: KeyboardLayoutService.status
     readonly property string windowLookStatus: WindowLookService.status
     readonly property string windowRulesStatus: WindowRuleService.status
+    // Applies Hyprland's settings at start (P5-031).
+    readonly property string hyprlandOptionsStatus: HyprlandOptionService.status
     // Asks Hyprland to blur behind mao-shell's surfaces.
     readonly property string layerBlurStatus: LayerBlurService.status
     // Applies the kept display settings at start (P5-031).

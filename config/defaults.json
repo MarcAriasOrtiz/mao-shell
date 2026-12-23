@@ -143,6 +143,61 @@
     "rounding": -1,
     "paletteBorders": false
   },
+  "hyprland": {
+    "options": [
+      { "name": "general:layout", "value": "dwindle" },
+      { "name": "general:resize_on_border", "value": true },
+      { "name": "general:allow_tearing", "value": false },
+      { "name": "group:col.border_inactive", "value": "80505050" },
+      { "name": "group:col.border_active", "value": "e68b0000" },
+      { "name": "group:col.border_locked_inactive", "value": "80505050" },
+      { "name": "group:col.border_locked_active", "value": "e68b0000" },
+      { "name": "decoration:inactive_opacity", "value": 0.5 },
+      { "name": "decoration:dim_special", "value": 0.3 },
+      { "name": "decoration:shadow:enabled", "value": false },
+      { "name": "decoration:shadow:range", "value": 4 },
+      { "name": "decoration:shadow:render_power", "value": 3 },
+      { "name": "decoration:blur:enabled", "value": true },
+      { "name": "decoration:blur:size", "value": 2 },
+      { "name": "decoration:blur:passes", "value": 4 },
+      { "name": "decoration:blur:new_optimizations", "value": true },
+      { "name": "decoration:blur:ignore_opacity", "value": true },
+      { "name": "decoration:blur:xray", "value": false },
+      { "name": "decoration:blur:special", "value": true },
+      { "name": "input:follow_mouse", "value": 1 },
+      { "name": "input:sensitivity", "value": 0 },
+      { "name": "input:touchpad:natural_scroll", "value": false },
+      { "name": "dwindle:preserve_split", "value": true },
+      { "name": "dwindle:smart_split", "value": false },
+      { "name": "dwindle:smart_resizing", "value": false },
+      { "name": "master:new_status", "value": "master" },
+      { "name": "master:smart_resizing", "value": false },
+      { "name": "misc:vrr", "value": 0 },
+      { "name": "misc:disable_hyprland_logo", "value": true },
+      { "name": "misc:disable_splash_rendering", "value": true },
+      { "name": "misc:force_default_wallpaper", "value": 0 },
+      { "name": "misc:animate_manual_resizes", "value": true },
+      { "name": "misc:animate_mouse_windowdragging", "value": true },
+      { "name": "xwayland:force_zero_scaling", "value": true },
+      { "name": "layers:allow_new_top_layers_over_existing_fullscreen", "value": true }
+    ],
+    "animations": [
+      { "leaf": "windows", "enabled": true, "speed": 6, "bezier": "wind", "style": "slide" },
+      { "leaf": "windowsIn", "enabled": true, "speed": 6, "bezier": "winIn", "style": "slide" },
+      { "leaf": "windowsOut", "enabled": true, "speed": 5, "bezier": "winOut", "style": "slide" },
+      { "leaf": "windowsMove", "enabled": true, "speed": 5, "bezier": "wind", "style": "slide" },
+      { "leaf": "border", "enabled": false, "speed": 0, "bezier": "liner", "style": "" },
+      { "leaf": "borderangle", "enabled": true, "speed": 30, "bezier": "liner", "style": "loop" },
+      { "leaf": "fade", "enabled": true, "speed": 10, "bezier": "default", "style": "" },
+      { "leaf": "workspaces", "enabled": true, "speed": 5, "bezier": "wind", "style": "" }
+    ],
+    "curves": [
+      { "name": "wind", "points": [0.05, 0.9, 0.1, 1.05] },
+      { "name": "winIn", "points": [0.1, 1.1, 0.1, 1.1] },
+      { "name": "winOut", "points": [0.3, -0.3, 0, 1] },
+      { "name": "liner", "points": [1, 1, 1, 1] }
+    ]
+  },
   "displays": {
     "monitors": []
   },
