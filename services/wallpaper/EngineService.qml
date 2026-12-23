@@ -60,6 +60,13 @@ Singleton {
         scanner.folder = root.folder;
         scanner.command = ["sh", "-c", Logic.SCAN_SCRIPT, "sh", root.folder];
         scanner.run();
+        const effects = Logic.assetsOf(root.folder);
+        if (effects === "") {
+            d.assets = "";
+        } else if (!effectsMaker.running) {
+            effectsMaker.command = ["sh", "-c", Logic.ASSETS_SCRIPT, "sh", effects, `${WallpaperService.thumbDir}/engine-assets`];
+            effectsMaker.run();
+        }
     }
 
     function filter(query: string): var {
@@ -126,6 +133,8 @@ Singleton {
         property bool asked: false
         // Stopped to show a normal image that is being applied.
         property bool yielded: false
+        // The corrected effects (engineLogic ASSETS_SCRIPT), or "".
+        property string assets: ""
         property int retries: 0
         // `setup` at the last start.
         property string setup: ""
@@ -154,7 +163,7 @@ Singleton {
             const slot = d.live === slotA ? slotB : slotA;
             d.next = slot;
             const capture = `${WallpaperService.stillDir}/.capture-${slot === slotA ? "a" : "b"}.jpg`;
-            slot.launch(item, Logic.startCommand(item, screens, root.settings, capture), capture, `${WallpaperService.stillDir}/${item.engine}.jpg`);
+            slot.launch(item, Logic.startCommand(item, screens, Object.assign({}, root.settings, { assets: d.assets }), capture), capture, `${WallpaperService.stillDir}/${item.engine}.jpg`);
             console.info(log, `starting background ${item.engine} (${item.type}) on ${screens.length} monitor(s)`);
         }
 
@@ -185,7 +194,7 @@ Singleton {
         }
 
         function restore() {
-            if (d.restored || ConfigService.status === "initializing" || !d.installed || scanner.running || d.items.length === 0)
+            if (d.restored || ConfigService.status === "initializing" || !d.installed || scanner.running || effectsMaker.running || d.items.length === 0)
                 return;
             d.restored = true;
             if (root.saved !== "" && d.wanted === "")
@@ -375,6 +384,17 @@ Singleton {
             }
             d.items = result.outcome === "ok" ? Logic.parseScan(result.stdout, scanner.folder) : [];
             console.info(log, `${d.items.length} background(s)${result.outcome === "ok" ? "" : ` (${result.exitCode === 2 ? "no library" : result.outcome})`}`);
+            Qt.callLater(d.restore);
+        }
+    }
+
+    CommandRunner {
+        id: effectsMaker
+
+        label: "animated wallpaper effects"
+        timeoutMs: 60000
+        onFinished: result => {
+            d.assets = result.outcome === "ok" ? result.stdout.trim() : "";
             Qt.callLater(d.restore);
         }
     }

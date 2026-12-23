@@ -4,6 +4,7 @@
 # linux-wallpaperengine, awww and Wallust: the user's wallpaper never changes.
 #
 # - the library is listed; what cannot be shown is refused;
+# - the program gets a corrected copy of the effects; Steam's stay as they are;
 # - applying: always silent, a video without any sound server; the capture is
 #   kept and applied through awww and Wallust; the choice is saved;
 # - the previous background ends only once the next one is on screen;
@@ -24,7 +25,10 @@ trap 'stop_shell; stop_fakes; cleanup' EXIT
 command -v magick >/dev/null || { echo "engine-service: ImageMagick not installed, skipped"; exit 0; }
 command -v setpriv >/dev/null || { echo "engine-service: setpriv not installed, skipped"; exit 0; }
 
-lib="$tmp/lib" walls="$tmp/walls" bin="$tmp/bin" stills="$tmp/cache/mao-shell/wallpapers/stills"
+lib="$tmp/steamapps/workshop/content/431960" effects="$tmp/steamapps/common/wallpaper_engine/assets" walls="$tmp/walls" bin="$tmp/bin" stills="$tmp/cache/mao-shell/wallpapers/stills"
+mkdir -p "$effects/shaders"
+printf 'float ComputeSoftBlend() { return 1.0; }' >"$effects/shaders/common_softblending.h"
+printf 'other' >"$effects/other.frag"
 mkdir -p "$lib"/{100,200,300,400,500} "$walls" "$bin" "$tmp/wallust" "$tmp/pam"
 printf 'auth required pam_permit.so\n' >"$tmp/pam/mao-shell-lock"
 printf '\xef\xbb\xbf{"type":"scene","title":"Bosque","file":"scene.json","preview":"p.jpg"}' >"$lib/100/project.json"
@@ -84,6 +88,11 @@ section "apply"
 expect "scene" "$(ipc animated apply 100)" "ok"
 on_screen 100
 first="$(last_pid)"
+own="$tmp/cache/mao-shell/wallpapers/engine-assets"
+check "with the corrected effects" grep -q -- "--assets-dir $own " "$runs"
+expect "corrected" "$(head -1 "$own/shaders/common_softblending.h") $(tail -1 "$own/shaders/common_softblending.h")" "#ifdef SOFTBLEND_DEPTH_SAMPLER #endif"
+expect "Steam's own unchanged" "$(cat "$effects/shaders/common_softblending.h")" "float ComputeSoftBlend() { return 1.0; }"
+expect "the rest linked" "$(stat -c %i "$own/other.frag")" "$(stat -c %i "$effects/other.frag")"
 check "silent" grep -q -- '--silent' "$runs"
 wait_for "its image under it" bash -c "[[ \$(cat '$tmp/shown') == '$stills/100.jpg' ]]"
 wait_for "Wallust took the image" grep -q 'stills/small/100.jpg' "$tmp/wallust-calls"
@@ -96,6 +105,11 @@ check "the first one stays meanwhile" test "$(state "$first")" != gone
 on_screen 200
 wait_for "then it ends" bash -c "! kill -0 $first"
 check "video without a sound server" bash -c "tail -1 '$runs' | grep -q 'pulse=/nonexistent.*--no-audio-processing'"
+
+section "effects changed by Steam"
+rm "$effects/other.frag"; printf 'new' >"$effects/other.frag"
+expect "refresh" "$(ipc animated refresh)" "ok"
+wait_for "copied again" grep -q new "$own/other.frag"
 
 section "failures"
 second="$(last_pid)"

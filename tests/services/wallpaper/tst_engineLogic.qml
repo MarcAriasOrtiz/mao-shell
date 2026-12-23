@@ -43,6 +43,13 @@ TestCase {
         compare(Logic.startCommand(scene, ["A"], {}, "/c.jpg")[8], "0");
     }
 
+    function test_assets() {
+        compare(Logic.assetsOf("/s/steamapps/workshop/content/431960"), "/s/steamapps/common/wallpaper_engine/assets");
+        compare(Logic.assetsOf("/other/folder"), "");
+        const c = Logic.command({ type: "scene", dir: "/x" }, ["A"], { assets: "/a" }, "/c.jpg");
+        compare(c[c.indexOf("--assets-dir") + 1], "/a");
+    }
+
     function test_fps() {
         compare([Logic.fpsOf(60), Logic.fpsOf("x"), Logic.fpsOf(0), Logic.fpsOf(undefined), Logic.fpsOf(9999)], [60, 30, 30, 30, 30]);
     }

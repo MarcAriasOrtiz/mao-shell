@@ -1239,6 +1239,7 @@ Requested by the user on 2026-12-24, before P5-031's import: the wallpapers of t
 **Evidence:**
 
 - 2026-12-24: `tst_engineLogic.qml` and `engine-service.sh` (silent, two slots, failures and restarts, pause while locked, ended with a killed shell, restored at start, back when a normal image fails). Nested Hyprland, real program and library (78 wallpapers): on screen in 1.6 s, colours 1.3 s later the first time (10.7 s before Wallust got a reduced copy); a scene used 20 ticks of processor in 1.5 s, 7 with a full-screen window; a video opened no audio stream, and with `--silent` alone its stream was all zeros. An audio-reactive scene listens to the system's sound with `--silent`. Not checked: several real monitors, and the lock pause with the real program inside the lock screen (freezing and resuming it was, outside).
+- User report (2026-12-24): several wallpapers incomplete. The whole library drawn in a nested session: in 49 of 76, 308 parts (particles) were missing, linux-wallpaperengine issue 761; with the corrected effects, 4 parts in 4. Still wrong for other reasons of the program: Pixel City (white), Limsa Lominsa (pieces), Ender Jellyfish Swarm (no jellyfish), Black and White Firewatch (square moon), Cyberpunk Girl 2.0 (black) and Media Player 3395777145 (crashes).
 
 ## P5-021 — Phase 5 Review and Completion
 

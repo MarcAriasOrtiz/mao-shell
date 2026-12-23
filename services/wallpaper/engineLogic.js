@@ -28,6 +28,30 @@ const KNOWN = ["scene", "video", "web", "application"];
 const SCAN_SCRIPT = '[ -d "$1" ] || exit 2; for f in "$1"/*/project.json; do [ -f "$f" ] || continue; '
     + 'd=${f%/project.json}; printf "%s\\t" "${d##*/}"; head -c 65536 "$f" | tr -d "\\000"; printf "\\0"; done';
 
+// Wallpaper Engine's own effects with one file corrected, for
+// linux-wallpaperengine's --assets-dir: since Wallpaper Engine's update of
+// 2026-12-14 the program cannot compile any particle (its issue 761: it reads
+// common_softblending.h even where it is switched off). Can go once its fix
+// (pull request 763) is in the installed version. $1 the effects in Steam,
+// only read; $2 the copy, made of hard links when it is on the same disk (the
+// program refuses symbolic ones), so it takes no space, and made again when
+// Steam changes the effects. Prints the folder to use, nothing for the
+// program's own choice.
+const ASSETS_SCRIPT = 'src=$1; dst=$2; h=shaders/common_softblending.h; [ -f "$src/$h" ] || exit 0; '
+    + 'grep -q "ifdef SOFTBLEND_DEPTH_SAMPLER" "$src/$h" && exit 0; '
+    + 'if [ -f "$dst/.done" ] && [ -z "$(find "$src" -cnewer "$dst/.done" -print -quit)" ]; then echo "$dst"; exit 0; fi; '
+    + 'tmp="$dst.new"; rm -rf "${tmp:?}"; mkdir -p "${dst%/*}" || exit 1; '
+    + 'cp -al "$src" "$tmp" 2>/dev/null || { rm -rf "${tmp:?}"; cp -r --reflink=auto "$src" "$tmp"; } || { rm -rf "${tmp:?}"; exit 1; }; '
+    // The link is removed first: writing through it would change Steam's file.
+    + 'rm -f "$tmp/$h" && { echo "#ifdef SOFTBLEND_DEPTH_SAMPLER"; cat "$src/$h"; printf "\\n#endif\\n"; } >"$tmp/$h" && touch "$tmp/.done" && rm -rf "${dst:?}" && mv "$tmp" "$dst" && echo "$dst"';
+
+// Where Steam keeps Wallpaper Engine's effects, from its library's folder, or
+// "" when that is not Steam's.
+function assetsOf(library) {
+    const m = /^(.*)\/workshop\/content\/431960$/.exec(String(library ?? ""));
+    return m === null ? "" : `${m[1]}/common/wallpaper_engine/assets`;
+}
+
 // Runs a background: $1 the capture to be made, $2 "1" to leave the program
 // without any sound server, then the command. The still image is drawn by awww
 // on the same layer, where the last to come is on top, so awww goes first
@@ -116,6 +140,8 @@ function command(item, screens, options, capture) {
         out.push("--disable-mouse");
     if (options?.parallax === false)
         out.push("--disable-parallax");
+    if ((options?.assets ?? "") !== "")
+        out.push("--assets-dir", options.assets);
     out.push("--screenshot", capture, "--screenshot-delay", String(CAPTURE_FRAMES));
     for (const s of screens)
         out.push("--screen-root", s, "--scaling", "fill", "--bg", item.dir);
