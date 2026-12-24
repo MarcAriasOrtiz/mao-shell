@@ -314,6 +314,12 @@
   "applications": {
     "terminal": "auto"
   },
+  "terminal": {
+    "follow": true,
+    "font": "",
+    "fontSize": -1,
+    "opacity": -1
+  },
   "dashboard": {
     "pages": [
       {

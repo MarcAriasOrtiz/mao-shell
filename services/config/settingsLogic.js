@@ -18,7 +18,9 @@
 //   kind "choice": one of `options` (strings);
 //   kind "number": an integer between `min` and `max`; with `presets`
 //                  (values) it is chosen among them as segments; with
-//                  `own`, -1 (`min`) is "Hyprland's own" (P5-030);
+//                  `own`, -1 (`min`) is "Hyprland's own" (P5-030), or of
+//                  the program named `ownText`: `ownBase` is then where minus
+//                  and plus start and `low` the least value besides -1;
 //   kind "text":   a string of at most `max` characters, checked by `check`
 //                  ("coordinates", "path": absolute or "~/...", or none);
 //   kind "time":   "HH:mm";
@@ -196,6 +198,13 @@ const SECTIONS = [
         { path: "wallpaper.engine.mouse", block: "engine", kind: "toggle" },
         { path: "wallpaper.engine.parallax", block: "engine", kind: "toggle" },
         { path: "wallpaper.engine.directory", block: "engine", kind: "text", max: 512, check: "path" }
+    ] },
+    // Mao-Term's look (P5-035, TerminalThemeService): -1 is its own.
+    { id: "terminal", icon: "terminal", group: "desktop", fields: [
+        { path: "terminal.follow", block: "look", kind: "toggle" },
+        { path: "terminal.font", block: "text", kind: "font", max: 128 },
+        { path: "terminal.fontSize", block: "text", kind: "number", min: -1, max: 40, unit: "pt", own: true, ownText: "Mao-Term", ownBase: 13, low: 6 },
+        { path: "terminal.opacity", block: "window", kind: "number", min: -1, max: 100, unit: "%", own: true, ownText: "Mao-Term", ownBase: 100, low: 20 }
     ] },
     { id: "launcher", icon: "search", group: "desktop", fields: [
         { path: "launcher.position", block: "place", kind: "choice", options: ["center", "top", "bottom", "left", "right"] },
@@ -377,7 +386,7 @@ function validate(path, value, values) {
         if (typeof n !== "number" || !isFinite(n))
             return { value: value, error: "settings.error.number" };
         const rounded = Math.round(n);
-        if (rounded < f.min || rounded > f.max)
+        if (rounded < f.min || rounded > f.max || f.low !== undefined && rounded !== f.min && rounded < f.low)
             return { value: value, error: "settings.error.range" };
         if (path === "power.criticalPercent" && rounded >= Number(values?.power?.lowPercent ?? 15))
             return { value: value, error: "settings.error.criticalAboveLow" };

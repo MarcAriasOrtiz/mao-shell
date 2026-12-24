@@ -26,4 +26,7 @@ run() {
 [[ -x "$home/current/scripts/mao-shell.sh" ]] && run "$home/current/scripts/mao-shell.sh" stop
 [[ "$(readlink "$link" 2>/dev/null)" = "$home/current/scripts/mao-shell.sh" ]] && run rm -f "$link"
 run rm -rf "$home/releases" "$home/current" "$home/previous"
+# The look given to Mao-Term, if mao-shell wrote it: its own one comes back.
+look="${MAO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mao-term}/desktop.toml"
+[[ -f "$look" && "$(head -n 1 -- "$look")" = "# Written by mao-shell "* ]] && run rm -f -- "$look"
 echo "uninstall: done; settings kept in ${XDG_CONFIG_HOME:-$HOME/.config}/mao-shell"

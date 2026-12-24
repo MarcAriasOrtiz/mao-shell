@@ -130,6 +130,12 @@ function ensureContrast(colour, background, target, minRatio) {
     return out;
 }
 
+// Red, green, yellow, blue, magenta and cyan for terminal programs (P5-035),
+// which give them a meaning (an error, a change, a warning). A palette taken
+// from a wallpaper often has none of them: these stand in, tinted with the
+// accent (terminalThemeLogic.js).
+const TERMINAL_HUES = ["#F2777A", "#8FCB8F", "#F0C674", "#7AA2F7", "#C792EA", "#6FCFCF"];
+
 // --- Palette validation and mapping ------------------------------------------------
 
 // Checks a raw palette. Returns { ok, palette, error } with keys normalised to

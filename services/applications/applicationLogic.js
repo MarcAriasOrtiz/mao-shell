@@ -10,8 +10,9 @@ const MAX_QUERY = 256;
 const ID_PATTERN = /^[^\u0000-\u001f\/]{1,256}$/;
 
 // Terminals looked up in this order, and how each takes a command: the
-// arguments placed between the terminal and the command.
-const TERMINALS = ["xdg-terminal-exec", "kitty", "foot", "alacritty", "ghostty", "wezterm", "konsole", "gnome-terminal", "xterm"];
+// arguments placed between the terminal and the command. Mao-Term, the
+// reference terminal (P5-035), first.
+const TERMINALS = ["mao-term", "xdg-terminal-exec", "kitty", "foot", "alacritty", "ghostty", "wezterm", "konsole", "gnome-terminal", "xterm"];
 const TERMINAL_ARGS = { "xdg-terminal-exec": [], "foot": [], "wezterm": ["start", "--"], "gnome-terminal": ["--"] };
 
 function isId(id) {
@@ -164,13 +165,24 @@ function serializeUsage(usage) {
 
 // Terminals to look for: the configured one alone, or $TERMINAL and the known
 // ones. Only bare program names or absolute paths are accepted.
-function terminalCandidates(setting, env) {
+// `home` adds ~/.local/bin/mao-term, which the session's PATH may not have.
+function terminalCandidates(setting, env, home) {
     const valid = t => typeof t === "string" && /^(\/[^\s]+|[A-Za-z0-9._+-]+)$/.test(t) && !t.startsWith("-") && !t.split("/").includes("..");
     if (setting !== "auto")
         return valid(setting) ? [setting] : [];
-    const all = (valid(env) ? [env] : []).concat(TERMINALS);
+    const own = `${home ?? ""}/.local/bin/mao-term`;
+    const all = (valid(env) ? [env] : []).concat(TERMINALS.slice(0, 1), valid(own) && own.startsWith("/") && home ? [own] : [], TERMINALS.slice(1));
     return all.filter((t, i) => all.indexOf(t) === i);
 }
+
+// Prints the first of its arguments that is installed. An older Mao-Term,
+// without `-e`, is passed over (terminalThemeLogic.js has the same check).
+const LOOKUP_SCRIPT = `for t in "$@"; do
+    p=$(command -v -- "$t" 2>/dev/null) || continue
+    case "$t" in *mao-term) grep -qaF desktop.toml -- "$p" 2>/dev/null || continue ;; esac
+    printf %s "$t"
+    exit 0
+done`;
 
 // The argument array that runs `command` in a terminal.
 function terminalCommand(terminal, command) {
