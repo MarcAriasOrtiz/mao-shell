@@ -34,7 +34,9 @@ Donut {
     readonly property real hole: Math.min(root.width, root.height) - 2 * root.thickness
     readonly property string percentText: `${Math.round(root.inUseShare * 100)} %`
 
-    label: TranslationService.tr("wellbeing.chart", { percent: root.percentText })
+    // The accessible name; the owner sets another when it is not the session.
+    readonly property string sessionLabel: TranslationService.tr("wellbeing.chart", { percent: root.percentText })
+    label: root.sessionLabel
     segments: root.parts.map((p, i) => ({ share: p.share, color: root.colorOf(p, i) }))
 
     Column {

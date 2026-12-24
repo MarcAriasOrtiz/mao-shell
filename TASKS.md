@@ -1244,23 +1244,27 @@ Requested by the user on 2026-12-24, before P5-031's import: the wallpapers of t
 
 ## P5-033 — Digital Wellbeing Subpanel in the General Dashboard
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** LOW
 - **Dependencies:** P5-020, P5-024
 
 **Description:**
 
-Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in the general dashboard. Its tile (`modules/dashboard/WellbeingTile.qml`) shows the ring and legend but, unlike those of audio or Bluetooth, a click opens nothing. The click opens a `wellbeing` subpanel (`PanelService.openSubpanel`, `Dashboard.qml` `subpanels`) with the content of the bar widget's panel, reused rather than copied. Whether it adds more than that panel (for example the periods of Settings → Statistics) is agreed with the user before starting.
+Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in the general dashboard. Its tile (`modules/dashboard/WellbeingTile.qml`) shows the ring and legend but, unlike those of audio or Bluetooth, a click opened Settings → Statistics. The click opens a `wellbeing` subpanel (`PanelService.openSubpanel`, `Dashboard.qml` `subpanels`) with the content of the bar widget's panel, reused rather than copied. It also has a choice of this session, 7 days or 30 days (agreed 2026-12-24).
 
 **Acceptance criteria:**
 
 - [ ] A click or Enter on the wellbeing tile opens its subpanel beside the dashboard, in every tile size.
-- [ ] It shows the same data as the bar widget's panel, from `UsageService`, and says so when the statistics are off.
-- [ ] Escape goes back, as with the other subpanels.
+- [x] It shows the same data as the bar widget's panel, from `UsageService`, and says so when the statistics are off.
+- [x] Escape goes back, as with the other subpanels.
 
 **Validation:**
 
 - Unit and integration checks; nested captures; user check.
+
+**Evidence:**
+
+- 2026-12-24: nested session with sample data: the subpanel opened from the general dashboard with the session, 7 days and 30 days, each with its ring, legend and heading (138 h shown whole). With the statistics off it says so, and going back closes it. Opened by IPC; the click and Enter on the tile wait for the user's check.
 
 ## P5-021 — Phase 5 Review and Completion
 

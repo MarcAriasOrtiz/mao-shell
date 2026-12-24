@@ -38,7 +38,8 @@ Scope {
         files: { title: TranslationService.tr("files.title"), component: files },
         media: { title: TranslationService.tr("dashboard.tile.media"), component: media },
         notifications: { title: TranslationService.tr("notifications.title"), component: notifications },
-        updates: { title: TranslationService.tr("settings.widget.updates"), component: updates }
+        updates: { title: TranslationService.tr("settings.widget.updates"), component: updates },
+        wellbeing: { title: TranslationService.tr("wellbeing.title"), component: wellbeing }
     })
 
     Component.onCompleted: PanelService.registerPanel("dashboard", panel, "right", "center")
@@ -87,6 +88,14 @@ Scope {
         id: audio
 
         AudioDashboard {}
+    }
+
+    Component {
+        id: wellbeing
+
+        WellbeingCard {
+            periods: true
+        }
     }
 
     Component {

@@ -16,15 +16,25 @@ import "../../../services/usage/usageLogic.js" as Usage
 // activity, with the share in use in its middle, and its legend
 // (WellbeingLegend) with each part's percentage and time. Below, today's
 // time in use and a way to Settings → Statistics.
+//
+// `periods` (the general dashboard's subpanel, P5-033): without the title,
+// which the subpanel has, and with a choice of this session, 7 days or 30
+// days. Only the session has a length, so the days show their time in use as
+// the heading and in the ring, and no part without activity.
 Column {
     id: root
+
+    property bool periods: false
+    property string period: "session"
+    readonly property bool wholeSession: root.period === "session"
+    readonly property int usedSeconds: UsageService.revision >= 0 ? UsageService.sum("time", root.period) : 0
 
     // Now, every minute while shown, for the session's length.
     property real now: Date.now()
     readonly property real sessionSeconds: UsageService.sessionStart > 0 ? Math.max(0, (root.now - UsageService.sessionStart) / 1000) : 0
     // Not "parts": PanelHost reads that name as the panel's stepped shape.
     readonly property var sessionParts: UsageService.revision >= 0
-        ? Usage.sessionShares(UsageService.top("time", "session", 300), UsageService.sum("rest", "session"), root.sessionSeconds, 2) : []
+        ? Usage.sessionShares(UsageService.top("time", root.period, 300), UsageService.sum("rest", root.period), root.wholeSession ? root.sessionSeconds : 0, 2) : []
     // The part lit in the ring and the legend: the one under the pointer in either.
     readonly property int litPart: chart.hoveredIndex >= 0 ? chart.hoveredIndex : legend.hoveredIndex
     readonly property int todaySeconds: UsageService.revision >= 0 ? UsageService.sum("time", "today") : 0
@@ -41,8 +51,17 @@ Column {
     }
 
     TextLabel {
+        visible: !root.periods
         size: "lg"
         text: TranslationService.tr("wellbeing.title")
+    }
+
+    SegmentedChoice {
+        visible: root.periods
+        label: TranslationService.tr("settings.usage.period")
+        options: ["session", "7", "30"].map(p => ({ value: p, text: TranslationService.tr(`settings.usage.period.${p}`) }))
+        selected: root.period
+        onChosen: value => root.period = value
     }
 
     TextLabel {
@@ -54,13 +73,14 @@ Column {
         text: TranslationService.tr("wellbeing.off")
     }
 
-    // The session's length, large.
+    // The session's length, large, or the time in use of the days.
     TextLabel {
-        visible: root.sessionSeconds > 0
+        visible: !root.wholeSession || root.sessionSeconds > 0
         width: parent.width
         size: "xl"
         font.weight: Font.DemiBold
-        text: TranslationService.tr("wellbeing.sessionHeading", { length: UsageService.durationText(root.sessionSeconds, false) })
+        text: root.wholeSession ? TranslationService.tr("wellbeing.sessionHeading", { length: UsageService.durationText(root.sessionSeconds, false) })
+            : TranslationService.tr("settings.usage.usedLine", { used: UsageService.durationText(root.usedSeconds, false) })
     }
 
     WellbeingChart {
@@ -69,8 +89,21 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.round(ThemeService.textSize * 12)
         height: width
+        // Whole hours from 100: the compact text stops at 99.
+        centerText: root.wholeSession ? "" : root.usedSeconds >= 360000 ? TranslationService.tr("usage.compact.hours", { n: Math.floor(root.usedSeconds / 3600) })
+            : UsageService.compactText(root.usedSeconds)
+        label: root.wholeSession ? chart.sessionLabel
+            : `${TranslationService.tr(`settings.usage.period.${root.period}`)}: ${TranslationService.tr("settings.usage.usedLine", { used: UsageService.durationText(root.usedSeconds, false) })}`
         parts: root.sessionParts
         highlighted: root.litPart
+    }
+
+    TextLabel {
+        visible: root.sessionParts.length === 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        size: "sm"
+        tone: "muted"
+        text: TranslationService.tr("settings.usage.none")
     }
 
     WellbeingLegend {

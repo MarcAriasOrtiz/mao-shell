@@ -17,7 +17,8 @@ import "../../services/usage/usageLogic.js" as Usage
 // two digits in its middle ("30m", "1,5h"; user request 2026-12-22); 2×1: the ring, as high as the tile, beside the
 // heading and the parts that fit; 4×1: the same with the parts in two
 // columns and each part's time; 2×2: the large ring over the legend.
-// A click opens Settings → Statistics.
+// A click opens its subpanel, the bar widget's panel with a choice of period
+// (P5-033).
 DashboardBlock {
     id: root
 
@@ -43,10 +44,7 @@ DashboardBlock {
 
     icon: "wellbeing"
     title: TranslationService.tr("dashboard.tile.wellbeing")
-    onClicked: {
-        SettingsService.openSection("usage", "");
-        PanelService.close("dashboard");
-    }
+    onClicked: PanelService.openSubpanel("wellbeing")
 
     Timer {
         interval: 60000
