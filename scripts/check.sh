@@ -313,7 +313,7 @@ fi
 
 if [[ -n "$runtime_seconds" ]]; then
     run_check "runtime (nested Hyprland, ${runtime_seconds}s, hotplug)" \
-        "$repo_root/scripts/run-nested.sh" --check "$runtime_seconds" --hotplug
+        "$repo_root/scripts/run-nested.sh" --check "$runtime_seconds" --hotplug --temp-config
 fi
 
 # --- Summary -------------------------------------------------------------------------

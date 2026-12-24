@@ -58,6 +58,7 @@ Column {
 
     SegmentedChoice {
         visible: root.periods
+        width: Math.min(implicitWidth, parent.width)
         label: TranslationService.tr("settings.usage.period")
         options: ["session", "7", "30"].map(p => ({ value: p, text: TranslationService.tr(`settings.usage.period.${p}`) }))
         selected: root.period

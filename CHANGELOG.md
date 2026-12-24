@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Fixed: the greeting and the date of the dashboard no longer leave its header, and the period choice of the digital wellbeing panel stays inside it with large scales.
 - Fixed: changing any setting sent every window rule and Hyprland setting to Hyprland again; only real changes are sent now.
 - Settings → Advanced Hyprland: every option Hyprland has, by category or with a search, changed at once and put back with "Hyprland".
 - Settings → Import from Hyprland: reads a Hyprland `.lua` file without changing it, shows its options, animations, curves and displays beside what Hyprland has now, and puts the chosen ones into mao-shell.

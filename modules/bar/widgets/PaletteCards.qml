@@ -60,7 +60,7 @@ Column {
         wrapMode: Text.Wrap
         size: "sm"
         tone: "muted"
-        text: TranslationService.tr(`settings.palettes.status.${PaletteService.status}`)
+        text: PaletteService.status === "ready" ? "" : TranslationService.tr(`settings.palettes.status.${PaletteService.status}`)
     }
 
     Flow {

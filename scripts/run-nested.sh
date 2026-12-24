@@ -730,6 +730,10 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 # Any warning or error fails the check, except known noise that does not come
 # from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
 known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::(disable|enable)Surface|WARN scene: QML Image at \S+/CoverArt\.qml'
+# Arch updated Qt without rebuilding Quickshell: the package's matter, shown
+# but not a failure of mao-shell.
+known_noise+='|WARN: .*Quickshell was built against Qt [0-9.]+ but the system has updated'
+grep -E 'Quickshell was built against Qt' "$qs_log" | sed 's/^/[run-nested] note: /' >&2 || true
 # The private bus has no desktop portal, so Qt's theme lookup gets no answer.
 [[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
 # The fake system bus has no logind, and only the fakes asked for.

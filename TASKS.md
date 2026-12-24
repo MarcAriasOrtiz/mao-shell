@@ -1275,7 +1275,7 @@ Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in
 
 ## P5-021 — Phase 5 Review and Completion
 
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Priority:** HIGH
 - **Dependencies:** P5-001 to P5-020, P5-022 to P5-033
 
@@ -1297,7 +1297,9 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Known before the review:**
 
-- User report (2026-12-24): the menu Kenshi shows before the game (mods, graphics) covers Steam. The rule `kenshi-fullscreen`, in the user's `windowrules.lua` and imported into mao-shell, matches every window of the game by class. Reproduced in a nested Hyprland; a second rule with `fullscreen = false` leaves the menu maximized, so the rule has to match the game's title only. Pending: the titles of both windows, and the user's authorization to change their file.
+- User report (2026-12-24): with mao-shell running, the menu Kenshi shows before the game (mods, graphics) was hard to reach: the wallpaper covered it, and the user had to click the Steam icon again and again. It does not happen without mao-shell. Cause not known. The user's rule `kenshi-fullscreen` is not proven to be it: in a nested Hyprland with their rules and an XWayland window of the same class, the menu behaves the same with and without mao-shell. The animated wallpaper was not part of that comparison. Next: a recording of the window events while the user opens Kenshi. Their `windowrules.lua` was not changed.
+- Found in the review (2026-12-24): the text of the dashboard's header left it at the top and bottom at every scale tested; the period choice of the wellbeing panel left its card at 140 %; Settings → Appearance asked for a text that does not exist once the palettes are ready; `check.sh --runtime` ran with the user's own configuration and failed with Arch's notice that Quickshell was built against an older Qt. Corrected in code; `qmllint` and unit tests pass, the look and `--runtime` are still to be checked.
+- Memory in a nested session: 613 MB (Pss) after 4 dashboard openings and 606 MB after 18, so opening it does not add up. The user's session, after 38 minutes: 417 MB, and 1 % of a core over 20 s.
 
 ---
 

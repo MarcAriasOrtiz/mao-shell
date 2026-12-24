@@ -17,7 +17,8 @@ import qs.services.theme
 //             it: bind it to the owner of the state.
 //   label:    accessible name of the group.
 //   fits:     read only; false when the row is wider than `width` allows
-//             (the owner can show a list instead).
+//             (the owner can show a list instead); the row is then drawn
+//             smaller, so that it never leaves its place.
 // Signal: chosen(value) - the option the user asks for.
 //
 // Keyboard: Tab reaches the group; Left/Right (or Up/Down) choose the
@@ -34,6 +35,8 @@ FocusScope {
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
+    transformOrigin: Item.TopLeft
+    scale: root.fits ? 1 : root.width / row.implicitWidth
     activeFocusOnTab: root.enabled
     opacity: root.enabled ? 1 : ThemeService.disabledOpacity
 

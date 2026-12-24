@@ -32,7 +32,8 @@ Item {
     property string incomingPath: ""
     property real wipe: 0
 
-    implicitHeight: Math.round(ThemeService.textSize * 8.5)
+    // Never less than its text needs, whatever the font and the scales.
+    implicitHeight: Math.max(Math.round(ThemeService.textSize * 8.5), Math.ceil(Math.max(time.implicitHeight, weather.implicitHeight)) + 2 * ThemeService.spacingMd)
 
     SystemClock {
         id: clock
