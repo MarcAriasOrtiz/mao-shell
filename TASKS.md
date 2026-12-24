@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks) |
+| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 follows it, for 0.5.1 |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -1294,6 +1294,28 @@ The user wants to live in mao-shell while it is developed (2026-12-24): their de
 **Evidence:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `mao-shell.sh`, `docs/INSTALL.md`; `tests/integration/release-install.sh` (isolated: its own git repository, `qs` and bars) covers install, update, a broken release, rollback, stop, the way back to the old bar and uninstall. Real Quickshell in a nested Hyprland: it starts, comes back after `kill -9`, restarts, stops, and ends with the session. Installed for the user from the tag `v0.5.0`.
 
 Out of scope: a notice of new versions inside the shell (§35.8, Phase 8), and the user's Hyprland files, changed only with their authorization.
+
+---
+
+## P5-035 — Mao-Term as the Reference Terminal
+
+- **Status:** VALIDATION
+- **Priority:** MEDIUM
+- **Dependencies:** P5-014, P5-034
+
+**Description:**
+
+After Phase 5, for 0.5.1 (user request 2026-12-24): the user's own terminal, Mao-Term, is the reference terminal and mao-shell controls its colours and fonts (`COMPONENT_SPECS.md` §8.9). The projects stay separate.
+
+**Acceptance criteria:**
+
+- [x] Mao-Term's open windows take the palette when the wallpaper changes, readable and with red, green and yellow recognisable.
+- [x] Settings → Terminal: on or off, font, letter size and opacity; off gives Mao-Term its own look back, and its `config.toml` is never changed.
+- [x] Terminal applications and updates open in Mao-Term when it accepts `-e`; an older one is passed over.
+- [ ] The user has tried it in their real session.
+- [ ] Super+Q opens Mao-Term, with the user's authorization for the change in their Hyprland files.
+
+**Evidence:** Mao-Term `92582b9` (local commit: `desktop.toml`, `follow_desktop`, `-e`, `--version`; its tests, clippy and fmt pass). `tst_terminalThemeLogic.qml`, `tests/integration/terminal-theme.sh`.
 
 ---
 
