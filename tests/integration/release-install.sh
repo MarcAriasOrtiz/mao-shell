@@ -91,7 +91,7 @@ release 0.11.0
 expect "a release that does not start fails" "$?" "1"
 expect "and the one before comes back, with its own previous one" "$(version current) $(version previous)" "0.10.0 0.9.0"
 wait_for "running" bash -c "'$cmd' status"
-expect "the running one is 0.10.0" "$(tail -1 "$tmp/runs")" "0.10.0"
+wait_for "the running one is 0.10.0" bash -c "[[ \"\$(tail -1 '$tmp/runs')\" == 0.10.0 ]]"
 
 "$cmd" rollback >/dev/null
 expect "rollback goes to the one before" "$(version current) $(version previous)" "0.9.0 0.10.0"
