@@ -7,6 +7,7 @@ import QtQuick
 import qs.services.config
 import "settingsLogic.js" as Logic
 import "barSettingsLogic.js" as BarLogic
+import "../theme/appearanceLogic.js" as Appearance
 
 // The settings window's shared state and its only way to change settings
 // (COMPONENT_SPECS.md §34.2, §34.4). The window itself is the module
@@ -19,6 +20,7 @@ import "barSettingsLogic.js" as BarLogic
 //   - apply(path, value): checks the value (settingsLogic.validate) and saves
 //     it with ConfigService at once. Returns "" or the translation key of why
 //     it was refused; nothing is saved then.
+//   - blocks(id): the fields of a section in titled blocks (settingsLogic).
 //   - search(query, max): translated settings and sections matching a query,
 //     [{ section, path, label, description, sectionTitle, icon }].
 //   - barWidgets(edge), widgetTypes(edge): a bar's widgets as the editor
@@ -41,6 +43,16 @@ Singleton {
     // The window is open and should come to the front.
     signal raiseRequested()
 
+    // The Settings section with a widget type's options ("bars" for none).
+    // The fields of section `id` in blocks (settingsLogic.blocks).
+    function blocks(id: string): var {
+        return Logic.blocks(Logic.section(id));
+    }
+
+    function sectionForWidget(type: string): string {
+        return Logic.sectionForWidget(type);
+    }
+
     function openSection(section: string, path: string) {
         const id = Logic.section(section) !== null ? section : (Logic.section(d.section) !== null ? d.section : Logic.SECTIONS[0].id);
         if (section !== "" && id !== section)
@@ -58,6 +70,10 @@ Singleton {
     }
 
     function value(path: string): var {
+        if (path.startsWith("appearance.")) {
+            const key = path.slice("appearance.".length);
+            return key === "profile" ? Appearance.profileOf(ConfigService.values.appearance) : Appearance.effective(ConfigService.values.appearance)[key];
+        }
         return ConfigService.get(path);
     }
 
@@ -65,6 +81,23 @@ Singleton {
         const checked = Logic.validate(path, value, ConfigService.values);
         if (checked.error !== "")
             return checked.error;
+        // The visual profile: a profile, or a detail that makes it Custom.
+        if (path.startsWith("appearance.")) {
+            const key = path.slice("appearance.".length);
+            const current = ConfigService.values.appearance;
+            if (JSON.stringify(root.value(path)) === JSON.stringify(checked.value))
+                return "";
+            const next = key === "profile" ? Appearance.choose(current, checked.value) : Appearance.customize(current, key, checked.value);
+            if (next === null)
+                return "settings.error.option";
+            const error = ConfigService.setAll([{ path: "appearance.profile", value: next.profile }]
+                .concat(Object.keys(next.custom).map(k => ({ path: `appearance.custom.${k}`, value: next.custom[k] }))));
+            if (error !== "") {
+                console.warn(log, `${path} not saved: ${error}`);
+                return "settings.error.save";
+            }
+            return "";
+        }
         if (JSON.stringify(ConfigService.get(path)) === JSON.stringify(checked.value))
             return "";
         const error = ConfigService.set(path, checked.value);

@@ -162,6 +162,90 @@ TestCase {
         compare(t.duration, 0);
     }
 
+    function test_motionLevels() {
+        const full = Logic.buildTokens(Logic.FALLBACK_PALETTE, {}).tokens;
+        compare(full.motion, "full");
+        verify(full.fadeDuration > 0 && full.elasticOvershoot > 0 && full.staggerDelay > 0);
+        const reduced = Logic.buildTokens(Logic.FALLBACK_PALETTE, { reducedMotion: true }).tokens;
+        compare(reduced.motion, "reduced");
+        // Nothing moves; short fades remain.
+        compare([reduced.durationNormal, reduced.elasticOvershoot, reduced.staggerDelay], [0, 0, 0]);
+        verify(reduced.fadeDuration > 0 && reduced.fadeDuration < full.fadeDuration);
+        for (const opts of [{ animations: false }, { animations: false, reducedMotion: true }]) {
+            const off = Logic.buildTokens(Logic.FALLBACK_PALETTE, opts).tokens;
+            compare(off.motion, "off");
+            compare([off.durationFast, off.durationNormal, off.durationSlow, off.fadeDuration, off.elasticOvershoot, off.staggerDelay], [0, 0, 0, 0, 0, 0]);
+        }
+        compare(Logic.motionLevel({ animations: true }), "full");
+        compare(Logic.motionLevel(undefined), "full");
+    }
+
+    function test_panelDuration() {
+        const at = v => Logic.buildTokens(Logic.FALLBACK_PALETTE, { panelDuration: v }).tokens;
+        compare([at(undefined).panelDuration, at(undefined).panelCloseDuration], [800, 296]);
+        compare([at(1000).panelDuration, at(1000).panelCloseDuration], [1000, 370]);
+        compare(at(50).panelDuration, 200);
+        compare(at(9000).panelDuration, 2000);
+        compare(at("slow").panelDuration, 800);
+        const reduced = Logic.buildTokens(Logic.FALLBACK_PALETTE, { panelDuration: 1000, reducedMotion: true }).tokens;
+        compare([reduced.panelDuration, reduced.panelCloseDuration], [0, 0]);
+    }
+
+    function test_paletteDuration() {
+        compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, {}).tokens.paletteDuration, 900);
+        compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { reducedMotion: true }).tokens.paletteDuration, 120);
+        compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { animations: false }).tokens.paletteDuration, 0);
+    }
+
+    function test_revealDurations() {
+        const full = Logic.buildTokens(Logic.FALLBACK_PALETTE, {}).tokens;
+        compare([full.revealDuration, full.revealStagger], [1100, 120]);
+        const reduced = Logic.buildTokens(Logic.FALLBACK_PALETTE, { reducedMotion: true }).tokens;
+        compare([reduced.revealDuration, reduced.revealStagger], [0, 0]);
+    }
+
+    function test_workspaceDuration() {
+        const at = v => Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: v }).tokens.workspaceDuration;
+        compare([at(undefined), at(700), at(10), at(5000), at(null)], [450, 700, 100, 1500, 450]);
+        compare(Logic.buildTokens(Logic.FALLBACK_PALETTE, { workspaceDuration: 700, animations: false }).tokens.workspaceDuration, 0);
+    }
+
+    function test_fonts() {
+        const at = o => Logic.buildTokens(Logic.FALLBACK_PALETTE, o).tokens;
+        const base = at({});
+        compare([base.font, base.fontHeading, base.fontMono], ["sans-serif", "sans-serif", "monospace"]);
+        compare([base.textSizeDisplay, base.headingWeight], [28, 600]);
+        // Headings follow the interface font unless chosen.
+        const inter = at({ fonts: { interface: " Inter ", headings: "", numbers: "JetBrains Mono" } });
+        compare([inter.font, inter.fontHeading, inter.fontMono], ["Inter", "Inter", "JetBrains Mono"]);
+        compare(at({ fonts: { interface: "Inter", headings: "Lora" } }).fontHeading, "Lora");
+        // Not a string, empty, too long or control characters only: the default.
+        const bad = at({ fonts: { interface: 12, headings: "x".repeat(200), numbers: "\u0001" } });
+        compare([bad.font, bad.fontHeading, bad.fontMono], ["sans-serif", "sans-serif", "monospace"]);
+        compare(at({ fonts: null }).font, "sans-serif");
+        // The display size follows both scales.
+        compare(at({ uiScale: 200, textScale: 150 }).textSizeDisplay, 84);
+    }
+
+    function test_scales() {
+        const at = o => Logic.buildTokens(Logic.FALLBACK_PALETTE, o).tokens;
+        const base = at({});
+        compare([base.uiScale, base.textScale, base.textSize, base.iconSize, base.spacing], [1, 1, 13, 13, 8]);
+        // Interface scale: every size, icons and text included.
+        const big = at({ uiScale: 200 });
+        compare([big.textSize, big.iconSize, big.spacing, big.radius, big.barThickness, big.barThicknessTop, big.focusRingWidth], [26, 26, 16, 20, 60, 76, 4]);
+        // Text scale: letters only.
+        const text = at({ textScale: 150 });
+        compare([text.textSize, text.textSizeXl, text.iconSize, text.spacing, text.barThickness], [20, 30, 13, 8, 30]);
+        // Both multiply; out of range or not a number is clamped or ignored.
+        compare(at({ uiScale: 150, textScale: 150 }).textSize, 29);
+        compare(at({ uiScale: 10, textScale: 900 }).textSize, Math.round(13 * 0.75 * 2));
+        compare(at({ uiScale: "x", textScale: null }).textSize, 13);
+        compare(at({ uiScale: 75 }).focusRingWidth, 2);
+        // Density and scale combine.
+        compare(at({ uiScale: 200, appearance: { density: "compact" } }).spacing, 12);
+    }
+
     function test_highContrastOverrides() {
         const normal = Logic.buildTokens(Logic.FALLBACK_PALETTE, {});
         const hc = Logic.buildTokens(Logic.FALLBACK_PALETTE, { highContrast: true });

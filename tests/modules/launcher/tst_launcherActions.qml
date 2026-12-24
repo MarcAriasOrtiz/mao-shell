@@ -60,6 +60,21 @@ TestCase {
         verify(!ids(Actions.actions(s)).some(id => id.startsWith("clipboard:")));
     }
 
+    // Activity profiles (P5-018): the ones not on, and "none" while one is.
+    function test_activity() {
+        const s = JSON.parse(JSON.stringify(sample));
+        s.activity = { profiles: [{ name: "Juego", icon: "gamepad" }, { name: "Trabajo", icon: "nope" }, { name: "" }, null], active: "" };
+        let list = Actions.actions(s).filter(a => a.id.startsWith("activity:"));
+        compare(list.map(a => a.id), ["activity:Juego", "activity:Trabajo"]);
+        compare(list[0].params, { name: "Juego" });
+        compare(list[0].icon, "gamepad");
+        s.activity.active = "Juego";
+        list = Actions.actions(s).filter(a => a.id.startsWith("activity:"));
+        compare(list.map(a => a.id), ["activity:Trabajo", "activity:"]);
+        compare(list[1].key, "activityNone");
+        compare(Actions.parse("activity:"), { kind: "activity", target: "" });
+    }
+
     function test_parse() {
         compare(Actions.parse("session:reboot"), { kind: "session", target: "reboot" });
         compare(Actions.parse("bt-connect:AA:BB:CC"), { kind: "bt-connect", target: "AA:BB:CC" });

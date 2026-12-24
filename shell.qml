@@ -9,9 +9,11 @@ import qs.components.icons
 import qs.components.indicators
 import qs.components.inputs
 import qs.components.layouts
+import qs.components.motion
 import qs.components.panels
 import qs.components.text
 import qs.core
+import qs.services.activity
 import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
@@ -28,8 +30,10 @@ import qs.services.screenshot
 import qs.services.session
 import qs.services.system
 import qs.services.theme
+import qs.services.timer
 import qs.services.tray
 import qs.services.updates
+import qs.services.usage
 import qs.services.wallpaper
 import qs.services.weather
 import "core/moduleRegistry.js" as Registry
@@ -84,7 +88,28 @@ ShellRoot {
     readonly property string commandsStatus: CommandModeService.status
     readonly property string clipboardStatus: ClipboardService.status
     readonly property string wallpaperStatus: WallpaperService.status
+    readonly property string animatedStatus: EngineService.status
+    readonly property string palettesStatus: PaletteService.status
     readonly property string screenshotStatus: ScreenshotService.status
+    // Applies the chosen keyboard layouts at start (P5-029).
+    readonly property string keyboardStatus: KeyboardLayoutService.status
+    readonly property string windowLookStatus: WindowLookService.status
+    readonly property string windowRulesStatus: WindowRuleService.status
+    // Applies Hyprland's settings at start (P5-031).
+    readonly property string hyprlandOptionsStatus: HyprlandOptionService.status
+    // Asks Hyprland to blur behind mao-shell's surfaces.
+    readonly property string layerBlurStatus: LayerBlurService.status
+    // Applies the kept display settings at start (P5-031).
+    readonly property string displaysStatus: MonitorService.status
+    // So `qs ipc call hyprlandImport` answers before Settings is open (P5-031).
+    readonly property string hyprlandImportStatus: HyprlandImportService.status
+    // So `qs ipc call lock` answers even without the lock module (P5-017).
+    readonly property bool lockAvailable: LockService.available
+    // Registers the custom actions' shortcuts at start (P5-019).
+    readonly property string actionsStatus: ActionService.status
+    // Follows the activity rules from the start (P5-018).
+    readonly property string activityStatus: ActivityService.status
+    readonly property string usageStatus: UsageService.status
     readonly property bool editMode: EditModeService.active
     readonly property string layoutError: LayoutService.error
 

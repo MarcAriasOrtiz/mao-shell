@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick
 import qs.core
 import qs.services.config
+import qs.services.usage
 import "../../core/commandLogic.js" as Commands
 import "applicationLogic.js" as Logic
 
@@ -12,6 +13,7 @@ import "applicationLogic.js" as Logic
 // launching.
 //
 //   - apps: [{ id, name, description, icon, terminal }], most used first.
+//   - recent: application ids, last launched first.
 //   - search(query): the matching ones, best match first.
 //   - iconSource(icon): image URL, "" when there is none.
 //   - applicationIcon(name): image URL of the application whose desktop entry best
@@ -27,7 +29,8 @@ import "applicationLogic.js" as Logic
 // terminal found.
 //
 // Usage counts are local, in $XDG_STATE_HOME/mao-shell/usage.json; the setting
-// `usage.enabled` stops collecting them. clearUsage() forgets them.
+// `usage.enabled` stops collecting them. clearUsage() forgets them, and so
+// does UsageService.clear(). Each launch is also counted in UsageService.
 //
 // IPC: `qs ipc call applications search <query>` (JSON ids), `launch <id>`,
 // `clearUsage`, `status`.
@@ -41,6 +44,9 @@ Singleton {
     readonly property string terminal: d.terminal
 
     readonly property var apps: Logic.sortByUsage(d.snapshots, d.usage)
+    // Application ids by when they were last launched, newest first (the
+    // same local usage counts; empty while they are off).
+    readonly property var recent: root.usageEnabled ? Logic.recentIds(d.usage) : []
     // Installed system settings applications (desktop category "Settings"),
     // by name: the Control Center opens them (COMPONENT_SPECS.md §21.8).
     readonly property var settingsApps: Logic.settingsApps(d.snapshots)
@@ -60,6 +66,20 @@ Singleton {
         if (name === "" || d.entries.length === 0)
             return "";
         return root.iconSource(DesktopEntries.heuristicLookup(name)?.icon ?? "");
+    }
+
+    // The name of an application's desktop entry, "" without one.
+    function applicationName(name: string): string {
+        if (name === "" || d.entries.length === 0)
+            return "";
+        return DesktopEntries.heuristicLookup(name)?.name ?? "";
+    }
+
+    // The id of the desktop entry of a window's appId, "" without one.
+    function entryId(appId: string): string {
+        if (appId === "" || d.entries.length === 0)
+            return "";
+        return DesktopEntries.heuristicLookup(appId)?.id ?? "";
     }
 
     function launch(id: string): string {
@@ -83,6 +103,7 @@ Singleton {
             d.usage = Logic.recordUse(d.usage, id, Date.now());
             d.save();
         }
+        UsageService.record("app", id.replace(/\.desktop$/, ""));
         return "";
     }
 
@@ -103,6 +124,15 @@ Singleton {
     function clearUsage() {
         d.usage = ({});
         d.save();
+    }
+
+    // Clearing the usage statistics clears the launcher's counts too.
+    Connections {
+        target: UsageService
+
+        function onCleared() {
+            root.clearUsage();
+        }
     }
 
     QtObject {

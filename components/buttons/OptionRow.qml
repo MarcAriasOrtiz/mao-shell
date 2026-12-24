@@ -19,7 +19,7 @@ Item {
 
     signal clicked()
 
-    implicitWidth: 200
+    implicitWidth: Math.round(200 * ThemeService.uiScale)
     implicitHeight: labels.implicitHeight + 2 * ThemeService.spacingSm
     activeFocusOnTab: root.enabled
     opacity: root.enabled ? 1 : ThemeService.disabledOpacity

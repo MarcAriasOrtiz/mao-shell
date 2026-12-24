@@ -4,8 +4,8 @@ import qs.services.config
 import qs.services.panels
 
 // Button that opens the General Dashboard (COMPONENT_SPECS.md §21.1) on this
-// monitor; on the right bar by default. A click toggles it; hovering does
-// nothing.
+// monitor, growing out of it; on the right bar by default. A click toggles
+// it; hovering does nothing.
 //
 // Settings: none.
 Item {
@@ -15,6 +15,10 @@ Item {
     property bool vertical: false
     property var screenScope: null
 
+    // Hover and press feedback from WidgetHost.
+    readonly property bool clickable: true
+    // The dashboard panel grows out of this button (WidgetHost.panelName).
+    readonly property string panelName: "dashboard"
     readonly property bool open: PanelService.activeName === "dashboard" && PanelService.activeScreen === (root.screenScope?.name ?? "")
 
     width: icon.width + 8
@@ -30,7 +34,7 @@ Item {
         anchors.centerIn: parent
         name: "dashboard"
         size: "md"
-        tone: root.open ? "primary" : "normal"
+        tone: root.open ? "primary" : "bar"
     }
 
     MouseArea {

@@ -214,6 +214,8 @@ Completion criteria:
 
 ### Phase 5 — Visual Refinement and Customization
 
+**Status:** COMPLETED (2026-12-24). Released as `v0.5.0`. Evidence in `TASKS.md` P5-021.
+
 **Objective:** Develop the visual identity and customization capabilities of mao-shell.
 
 Scope:
@@ -223,7 +225,9 @@ Scope:
 - Custom saved palettes (`COMPONENT_SPECS.md` §8.3).
 - Per-application window effects through Hyprland rules (`COMPONENT_SPECS.md` §8.5).
 - Typography and spacing refinement.
-- A design pass over each section of the shell (user request, 2026-12-06): the visual changes the user leaves for later during the Phase 4 checks are collected in `TASKS.md` (§11, design notes) and done here, one section at a time, before `v1.0.0`.
+- Animations everywhere, above all in the bars, and a hover bulge of the bars (user request, 2026-12-06; `COMPONENT_SPECS.md` §5.4).
+- New bar widgets: power menu, weather, quick utilities, open applications and a quick application menu (user request, 2026-12-06; `COMPONENT_SPECS.md` §9).
+- A design pass over each section of the shell (user request, 2026-12-06): the visual changes the user leaves for later during the Phase 4 checks are collected in `TASKS.md` (§12, design notes) and done here, one section at a time, before `v1.0.0`.
 - Surface materials, transparency and blur.
 - Consistent component styling.
 - Animation and transition refinement.
@@ -309,6 +313,8 @@ Completion criteria:
 ### Phase 8 — Installation, Maintenance and Release
 
 **Objective:** Prepare mao-shell for safe installation, maintenance and distribution.
+
+Brought forward (user decision, 2026-12-24): user-local installation, update, rollback and uninstallation (`TASKS.md` P5-034), for daily use from `v0.5.0` on. The rest stays here.
 
 Scope:
 
@@ -458,7 +464,7 @@ The roadmap must be used together with:
 
 Features from `COMPONENT_SPECS.md` that are not yet assigned to a phase. Each item is assigned to a phase when that phase is planned.
 
-- Global shortcut manager: editing shortcuts (Phase 4 only lists them).
+- Global shortcut manager: editing shortcuts (Phase 4 only lists them). User decision 2026-12-19: planned once mao-shell runs in the user's real session, as a file of mao-shell's own included by their Hyprland configuration only with authorization.
 - First-run setup assistant.
 - rEFInd and SDDM background editing from the settings (needs root; requested 2026-12-02).
 - Several bar panels open at once, for example audio and media pinned together (suggested by the user 2026-12-02, to decide after daily use; today only one panel is open at a time).

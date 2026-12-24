@@ -6,18 +6,19 @@
 const FALLBACK = "unknown";
 
 const NAMES = [
-    "app", "back", "battery", "battery-charging", "bell", "bell-off", "bell-unread", "bluetooth", "bluetooth-connected",
-    "bluetooth-off", "brightness", "calculator", "calendar", "camera", "check", "chevron-down", "chevron-left",
-    "chevron-right", "chevron-up", "clipboard", "close", "cpu", "dashboard", "device", "edit",
-    "error", "ethernet", "fan", "file", "folder", "gamepad", "gauge", "gpu", "headphones",
-    "humidity", "image", "info", "keyboard", "language", "lock", "logout", "memory", "mic", "mic-muted",
-    "minus", "mouse", "music", "network-off", "next", "pause", "phone", "play", "plus", "power",
-    "previous", "reboot", "refresh", "search", "settings", "shuffle", "speaker", "sunrise", "sunset",
-    "suspend", "temperature", "terminal", "trash", "unknown", "updates", "updates-available",
+    "app", "apps", "back", "battery", "battery-charging", "bell", "bell-off", "bell-unread", "bluetooth",
+    "bluetooth-connected", "bluetooth-off", "brightness", "calculator", "calendar", "camera", "chart", "check",
+    "chevron-down", "chevron-left", "chevron-right", "chevron-up", "clipboard", "close", "coffee",
+    "coffee-off", "command", "cpu", "dashboard", "device", "edit", "error", "ethernet", "fan", "file",
+    "folder", "gamepad", "gauge", "gpu", "headphones", "humidity", "image", "info", "keyboard",
+    "language", "layers", "layout", "lock", "logout", "memory", "mic", "mic-muted", "minus", "monitor", "mouse", "music",
+    "network-off", "next", "palette", "pause", "phone", "play", "plus", "power", "previous", "reboot", "refresh",
+    "search", "settings", "shapes", "shuffle", "sparkles", "speaker", "star", "sunrise", "sunset",
+    "suspend", "temperature", "terminal", "timer", "trash", "unknown", "updates", "updates-available",
     "updates-failed", "visibility", "volume", "volume-low", "volume-muted", "vpn", "warning",
     "weather-clear", "weather-clear-night", "weather-cloudy", "weather-drizzle", "weather-fog",
-    "weather-partly", "weather-partly-night", "weather-rain", "weather-snow", "weather-storm",
-    "wifi", "wifi-off", "wind"
+    "weather-partly", "weather-partly-night", "weather-rain", "weather-snow", "weather-storm", "wellbeing", "wifi",
+    "wifi-off", "wind", "windows"
 ];
 
 // Theme token of each tone. All of them but `surface` and `disabled` have guaranteed contrast on `surface`.
@@ -29,6 +30,8 @@ const TONES = {
     disabled: "textDisabled",
     primary: "primary",
     accent: "accent",
+    // The icons of the bars: the colour chosen in Settings → Icons (icons.barColor).
+    bar: "barIcon",
     success: "success",
     warning: "warning",
     error: "error"

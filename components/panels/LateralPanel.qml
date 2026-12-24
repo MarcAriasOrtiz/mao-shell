@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import qs.components.buttons
+import qs.components.motion
 import qs.components.text
 import qs.services.config
 import qs.services.panels
@@ -23,6 +24,10 @@ import "lateralLogic.js" as Layout
 // Content fills its Loader and scrolls by itself when needed. Views already
 // visited stay loaded while the panel is open, so they keep their scroll and
 // values; the last view is shown again the next time.
+//
+// Motion (P5-004): a view appears from the top down (assets/shaders/reveal.frag)
+// with a short rise, when the panel opens and when switching views; it takes
+// input at once.
 Scope {
     id: root
 
@@ -159,7 +164,7 @@ Scope {
 
                     x: ThemeService.spacingMd
                     y: ThemeService.spacingLg
-                    width: 72
+                    width: Math.round(72 * ThemeService.uiScale)
                     spacing: ThemeService.spacingSm
 
                     Repeater {
@@ -201,7 +206,44 @@ Scope {
 
                         required property var modelData
                         readonly property bool current: modelData.name === root.currentView
+                        readonly property bool shownNow: view.current && root.open
                         property bool visited: false
+                        property real revealed: 1
+
+                        function reveal() {
+                            if (!ThemeService.moving)
+                                return;
+                            view.revealed = 0;
+                            revealing.restart();
+                        }
+
+                        NumberAnimation {
+                            id: revealing
+
+                            target: view
+                            property: "revealed"
+                            from: 0
+                            to: 1
+                            duration: ThemeService.panelDuration
+                            easing.type: Easing.OutQuad
+                        }
+
+                        onShownNowChanged: {
+                            if (view.shownNow)
+                                view.reveal();
+                        }
+
+                        transform: Translate {
+                            y: (1 - view.revealed) * ThemeService.spacingLg
+                        }
+                        layer.enabled: view.revealed < 1
+                        layer.effect: ShaderEffect {
+                            readonly property real progress: view.revealed
+                            readonly property point direction: Qt.point(0, 1)
+                            readonly property real softness: 0.3
+
+                            fragmentShader: `file://${Quickshell.shellPath("assets/shaders/reveal.frag.qsb")}`
+                        }
 
                         x: divider.x + ThemeService.spacingLg
                         y: ThemeService.spacingLg
@@ -253,20 +295,34 @@ Scope {
                         }
                     }
 
+                    // Subpanels slide in from the panel and fade in, timed like
+                    // panels (Settings → Animations).
                     Behavior on x {
                         enabled: sub.opacity === 1
 
                         NumberAnimation {
-                            duration: ThemeService.durationNormal
-                            easing.type: ThemeService.easing
+                            duration: ThemeService.panelDuration
+                            easing.type: Easing.OutCubic
                         }
                     }
 
                     NumberAnimation on opacity {
                         from: 0
                         to: 1
-                        duration: ThemeService.durationNormal
-                        easing.type: ThemeService.easing
+                        duration: ThemeService.moving ? ThemeService.panelDuration : ThemeService.fadeDuration
+                        easing.type: Easing.OutQuad
+                    }
+
+                    transform: Translate {
+                        id: slideIn
+
+                        NumberAnimation on x {
+                            from: ThemeService.spacingLg * 3
+                            to: 0
+                            duration: ThemeService.panelDuration
+                            easing.type: ThemeService.easingElastic
+                            easing.overshoot: ThemeService.elasticOvershoot
+                        }
                     }
 
                     // Opaque: it may cover another panel.
@@ -301,7 +357,8 @@ Scope {
                         anchors.rightMargin: ThemeService.spacingLg
                         anchors.verticalCenter: backButton.verticalCenter
                         text: sub.spec?.title ?? ""
-                        size: "lg"
+                        size: "xl"
+                        heading: true
                     }
 
                     Loader {

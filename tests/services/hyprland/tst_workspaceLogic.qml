@@ -99,4 +99,56 @@ TestCase {
         compare(Logic.focusDispatch({ name: "special:", special: true }, true), "");
         compare(Logic.focusDispatch({ name: "special:a b", special: true }, false), "");
     }
+
+    function test_neighbour() {
+        const e = (id, active) => ({ key: `id:${id}`, id: id, special: false, active: active });
+        const list = [e(1, false), e(2, true), e(3, false), { key: "special:music", special: true, active: false }];
+        compare(Logic.neighbour(list, 1).id, 3);
+        compare(Logic.neighbour(list, -1).id, 1);
+        // Stops at the ends; special workspaces are not part of it.
+        compare(Logic.neighbour(list, 5).id, 3);
+        compare(Logic.neighbour([e(1, false), e(2, true)], 1), null);
+        compare(Logic.neighbour([e(1, true), e(2, false)], -1), null);
+        compare(Logic.neighbour(list, 0), null);
+        compare(Logic.neighbour([e(1, false), e(2, false)], 1), null);
+        compare(Logic.neighbour(undefined, 1), null);
+    }
+
+    function test_focusWindowDispatch() {
+        compare(Logic.focusWindowDispatch("0x55fab1808d50", true), 'hl.dsp.focus({ window = "address:0x55fab1808d50" })');
+        compare(Logic.focusWindowDispatch("55fab1808d50", false), "focuswindow address:0x55fab1808d50");
+        compare(Logic.focusWindowDispatch("0x55; exit", true), "");
+        compare(Logic.focusWindowDispatch("", false), "");
+        compare(Logic.focusWindowDispatch(null, true), "");
+    }
+
+    function test_appsByWorkspace() {
+        const apps = Logic.appsByWorkspace([
+            { workspace: 1, address: "0xa", appId: "kitty", activated: false },
+            { workspace: 2, address: "0xb", appId: "firefox", activated: true },
+            { workspace: 1, address: "0xc", appId: "code", activated: false },
+            { workspace: 1, address: "0xd", appId: "kitty", activated: true },
+            { workspace: undefined, address: "0xe", appId: "lost" },
+            { workspace: 3, address: "", appId: "nowhere" },
+            null
+        ]);
+        compare(Object.keys(apps).sort(), ["1", "2"]);
+        compare(apps[1].map(a => a.appId), ["kitty", "code"]);
+        compare(apps[1][0].addresses, ["0xa", "0xd"]);
+        compare(apps[1][0].active, true);
+        compare(apps[1][0].focused, 1);
+        compare(apps[1][1].focused, -1);
+        compare(apps[1][1].active, false);
+        compare(apps[2][0].addresses, ["0xb"]);
+        compare(Logic.appsByWorkspace(undefined), {});
+    }
+
+    function test_nextAddress() {
+        compare(Logic.nextAddress({ addresses: ["0xa", "0xd"], focused: -1 }), "0xa");
+        compare(Logic.nextAddress({ addresses: ["0xa", "0xd"], focused: 0 }), "0xd");
+        compare(Logic.nextAddress({ addresses: ["0xa", "0xd"], focused: 1 }), "0xa");
+        compare(Logic.nextAddress({ addresses: ["0xa"], focused: 0 }), "0xa");
+        compare(Logic.nextAddress({ addresses: [] }), "");
+        compare(Logic.nextAddress(null), "");
+    }
 }

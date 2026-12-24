@@ -15,6 +15,25 @@ import qs.services.theme
 FocusScope {
     id: root
 
+    // Locking from here (P5-017): the buttons shrink and fade away quickly
+    // over the blurred backdrop, which the lock captures and carries on
+    // blurring; the menu is closed behind the lock.
+    opacity: LockService.entering ? 0 : 1
+    scale: LockService.entering && ThemeService.moving ? 0.94 : 1
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: 300
+            easing.type: Easing.InQuad
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: 300
+            easing.type: Easing.InQuad
+        }
+    }
+
     // One step per key press: a held key would run around the menu.
     function move(from: int, step: int, event: var) {
         console.debug(log, `arrow at ${from}, step ${step}, repeat ${event.isAutoRepeat}`);
@@ -33,6 +52,12 @@ FocusScope {
 
     onWindowActiveChanged: console.debug(log, `keyboard focus ${root.windowActive}`)
 
+    // The buttons grow with the monitor (P5-012, user request 2026-12-14):
+    // about a tenth of its width each, never smaller than before.
+    // Settings → Power menu → size (percent) scales them and their icons.
+    readonly property real scaling: Math.max(0.5, Math.min(2.5, (ConfigService.values.powerMenu?.size ?? 100) / 100))
+    readonly property real buttonWidth: Math.round(Math.max(120, Math.min(260, root.width * 0.1)) * root.scaling * ThemeService.uiScale)
+
     Component.onCompleted: {
         SessionService.clearError();
         SessionService.refresh();
@@ -47,7 +72,7 @@ FocusScope {
         translucent: true
         bordered: true
         radius: ThemeService.radiusLg
-        padding: ThemeService.spacingXl
+        padding: ThemeService.spacingXl * 1.5
 
         // Clicks on the box do not close the menu.
         MouseArea {
@@ -69,7 +94,8 @@ FocusScope {
                 Repeater {
                     id: buttons
 
-                    model: SessionService.actions.filter(a => a.available)
+                    // Lock first, when the lock screen is there (P5-017).
+                    model: (LockService.available ? [{ name: "lock", icon: "lock", available: true }] : []).concat(SessionService.actions.filter(a => a.available))
 
                     delegate: IconButton {
                         id: button
@@ -77,9 +103,12 @@ FocusScope {
                         required property var modelData
                         required property int index
 
-                        width: 120
-                        height: 104
+                        width: root.buttonWidth
+                        height: Math.round(root.buttonWidth * 0.9)
                         icon: modelData.icon
+                        iconSize: "xl"
+                        textSize: root.scaling >= 1.3 ? "lg" : "normal"
+                        iconScaling: root.scaling * 1.3
                         text: TranslationService.tr(`session.${modelData.name}`)
                         label: text
                         enabled: SessionService.busy === ""
@@ -87,7 +116,13 @@ FocusScope {
                         hoverStyle: false
                         // Pointer and arrows share the selection.
                         onPointed: button.forceActiveFocus()
-                        onClicked: SessionService.request(modelData.name)
+                        onClicked: {
+                            if (modelData.name === "lock") {
+                                LockService.lock();
+                            } else {
+                                SessionService.request(modelData.name);
+                            }
+                        }
                         Keys.onLeftPressed: event => root.move(index, -1, event)
                         Keys.onRightPressed: event => root.move(index, 1, event)
                     }
@@ -113,7 +148,7 @@ FocusScope {
                 }
 
                 TextLabel {
-                    width: Math.max(240, row.width - errorIcon.width - ThemeService.spacing)
+                    width: Math.max(Math.round(240 * ThemeService.uiScale), row.width - errorIcon.width - ThemeService.spacing)
                     text: SessionService.error === "" ? "" : TranslationService.tr(SessionService.error)
                     wrapMode: Text.Wrap
                 }

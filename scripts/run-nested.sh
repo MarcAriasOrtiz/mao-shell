@@ -284,6 +284,7 @@ hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_
 -- session. Only pixels with alpha above 0 are blurred.
 hl.layer_rule({ name = "mao-shell-frame-blur", match = { namespace = "mao-shell-frame" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ name = "mao-shell-overlay-blur", match = { namespace = "mao-shell-overlay" }, blur = true, ignore_alpha = 0.7 })
+hl.layer_rule({ name = "mao-shell-scrim-blur", match = { namespace = "mao-shell-scrim" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ name = "mao-shell-panel-blur", match = { namespace = "mao-shell-panel" }, blur = true, ignore_alpha = 0 })
 
 -- Test binds for mao-shell's global shortcuts (nested instance only). The
@@ -315,6 +316,39 @@ keyboard_config() {
     printf '%s\n' "" "-- Keyboard layout copied from the user's session." "hl.config({" "    input = {" "${lines[@]}" "    }," "})"
 }
 keyboard_config >>"$hypr_config"
+
+# The same blur strength as the user's session (read, never changed), so the
+# blur behind mao-shell's surfaces looks as it will there.
+blur_config() {
+    local option value json lines=()
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+    for option in size passes; do
+        json="$(hyprctl getoption "decoration:blur:$option" -j 2>/dev/null)" || continue
+        value="$(jq -r '.int // empty' <<<"$json" 2>/dev/null)" || continue
+        [[ "$value" =~ ^[0-9]{1,3}$ ]] || continue
+        lines+=("            $option = $value,")
+    done
+    [[ ${#lines[@]} -gt 0 ]] || return 0
+    printf '%s\n' "" "-- Blur strength copied from the user's session." "hl.config({" "    decoration = {" "        blur = {" "${lines[@]}" "        }," "    }," "})"
+}
+blur_config >>"$hypr_config"
+
+# The same gaps and border as the user's session (read, never changed), so
+# windows sit as close to the bars as they will there. Hyprland's default
+# gaps (20) are much wider. Gaps that differ per side are left out.
+gaps_config() {
+    local option value json lines=()
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+    for option in gaps_in gaps_out border_size; do
+        json="$(hyprctl getoption "general:$option" -j 2>/dev/null)" || continue
+        value="$(jq -r 'if .int != null then .int else (.css // "" | split(" ") | unique | if length == 1 then .[0] else "" end) end' <<<"$json" 2>/dev/null)" || continue
+        [[ "$value" =~ ^[0-9]{1,3}$ ]] || { log "warning: not copying the session's $option (not one number)"; continue; }
+        lines+=("        $option = $value,")
+    done
+    [[ ${#lines[@]} -gt 0 ]] || return 0
+    printf '%s\n' "" "-- Gaps and border copied from the user's session." "hl.config({" "    general = {" "${lines[@]}" "    }," "})"
+}
+gaps_config >>"$hypr_config"
 
 # Stop a process we started: SIGTERM, wait, report if it does not exit.
 stop_pid() {
@@ -421,6 +455,9 @@ log "starting quickshell from $repo_root"
 # Development mode: debug output for every mao-shell log category (mao.*).
 [[ -n "$dev_module" ]] && log "development module: $dev_module ($dev_module_kind)"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+# The user's Hyprland configuration, only read (window rules import, P5-016),
+# also with --temp-config.
+user_hypr_config="$config_home/hypr/hyprland.lua"
 if [[ $temp_config -eq 1 ]]; then
     config_home="$work_dir/config"
     mkdir -p "$config_home"
@@ -490,10 +527,11 @@ qs_command=(env XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYL
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
     MAO_SHELL_WALLPAPER_SCRIPT="$work_dir/fake-wallpaper-colors" MAO_SHELL_WALLPAPER_PATH_FILE="$work_dir/wallpaper-path"
     MAO_SHELL_AWWW_CACHE="$work_dir/awww-cache" MAO_SHELL_THEME_PALETTE="$work_dir/palette.json"
-    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml"
+    MAO_SHELL_WALLUST_CONFIG="$wallust_dir/wallust.toml" MAO_SHELL_WALLUST_DIR="$wallust_dir"
     MAO_SHELL_WALLPAPER_CACHE="$work_dir/wallpapers"
     MAO_SHELL_TRASH_DIR="$sample/Trash" MAO_SHELL_RECENT_FILE="$sample/recently-used.xbel"
     MAO_SHELL_PRIVATE_BUS="$private_bus" MAO_SHELL_USER_BUS="$user_bus"
+    MAO_SHELL_HYPR_RULES_CONFIG="$user_hypr_config"
     qs -n --no-color --log-times --log-rules "mao.*.debug=true" -p "$repo_root")
 if [[ $fake_media -eq 1 ]]; then
     start_pipewire
@@ -692,6 +730,10 @@ kill -0 "$hypr_pid" 2>/dev/null || fail "nested Hyprland exited during the check
 # Any warning or error fails the check, except known noise that does not come
 # from mao-shell (docs/validation/VALIDATION_STRATEGY.md §6).
 known_noise='WARN qt\.qpa\.services: Failed to register with host portal|WARN qt\.qpa\.wayland\.textinput: .*QWaylandTextInputv3::(disable|enable)Surface|WARN scene: QML Image at \S+/CoverArt\.qml'
+# Arch updated Qt without rebuilding Quickshell: the package's matter, shown
+# but not a failure of mao-shell.
+known_noise+='|WARN: .*Quickshell was built against Qt [0-9.]+ but the system has updated'
+grep -E 'Quickshell was built against Qt' "$qs_log" | sed 's/^/[run-nested] note: /' >&2 || true
 # The private bus has no desktop portal, so Qt's theme lookup gets no answer.
 [[ $private_bus -eq 1 ]] && known_noise+='|WARN qt\.qpa\.theme\.gnome: dbus reply error: .*org\.freedesktop\.portal\.Desktop'
 # The fake system bus has no logind, and only the fakes asked for.

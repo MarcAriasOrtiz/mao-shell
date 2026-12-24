@@ -9,6 +9,7 @@ import qs.components.text
 import qs.services.config
 import qs.services.theme
 import qs.services.tray
+import qs.services.focus
 
 // The menu of one tray item, drawn in the bar's panel instead of a native
 // menu (COMPONENT_SPECS.md §23). Submenus open in place, with a back button.
@@ -30,7 +31,7 @@ Column {
 
     signal done()
 
-    width: 280
+    width: Math.round(280 * ThemeService.uiScale)
     spacing: ThemeService.spacingSm
 
     function back() {
@@ -89,7 +90,8 @@ Column {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: root.item === null ? "" : (root.item.title || root.item.tooltipTitle || root.item.id)
-            size: "lg"
+            size: "xl"
+            heading: true
             elide: Text.ElideRight
         }
     }
@@ -110,7 +112,7 @@ Column {
         width: parent.width
         implicitHeight: Math.min(root.entries.reduce((sum, e) => sum + (e.separator ? root.separatorHeight : root.rowHeight), 0), root.rowHeight * 12)
         focus: true
-        showCurrent: list.activeFocus
+        showCurrent: list.activeFocus && FocusService.keyboard
         label: root.item?.title ?? ""
         // By index, so a check mark change does not rebuild the rows.
         model: root.entries.length
@@ -270,8 +272,8 @@ Column {
             anchors.fill: parent
             radius: ThemeService.radiusSm
             color: ThemeService.surfaceHovered
-            visible: hidePointer.containsMouse || visibility.activeFocus
-            border.width: visibility.activeFocus ? ThemeService.focusRingWidth : 0
+            visible: hidePointer.containsMouse || visibility.activeFocus && FocusService.keyboard
+            border.width: visibility.activeFocus && FocusService.keyboard ? ThemeService.focusRingWidth : 0
             border.color: ThemeService.borderFocused
         }
 

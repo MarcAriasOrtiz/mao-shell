@@ -15,6 +15,9 @@ import "rangeLogic.js" as Logic
 // repeat during a drag.
 //
 // Keyboard: arrows (one step), Page Up/Down (four), Home and End.
+// Mouse wheel: one step per notch (up or right raises it). wheelOnHover:
+// false makes it take the wheel only once it has focus (clicked or reached
+// with Tab), so a scrolling page under the pointer keeps scrolling.
 Item {
     id: root
 
@@ -22,6 +25,7 @@ Item {
     property real step: 0.05
     property real precision: 0.01
     property string label: ""
+    property bool wheelOnHover: true
 
     signal requested(value: real)
     signal committed(value: real)
@@ -55,6 +59,9 @@ Item {
         id: d
 
         property real dragValue: 0
+        // Wheel rotation not yet turned into steps (touchpads send less
+        // than a notch at a time).
+        property real wheelRest: 0
 
         function drag(x, y, previous) {
             const next = Logic.snap(root.valueAt(x, y, previous), root.precision);
@@ -84,6 +91,16 @@ Item {
         onPositionChanged: mouse => {
             if (pointer.pressed)
                 d.drag(mouse.x, mouse.y, d.dragValue);
+        }
+        onWheel: wheel => {
+            if (!root.enabled || !(root.wheelOnHover || root.activeFocus)) {
+                wheel.accepted = false;
+                return;
+            }
+            const notches = Logic.wheelNotches(wheel.angleDelta.x, wheel.angleDelta.y, d.wheelRest);
+            d.wheelRest = notches.rest;
+            if (notches.steps !== 0)
+                root.request(Logic.snap(root.shownValue + notches.steps * root.step, root.step));
         }
     }
 

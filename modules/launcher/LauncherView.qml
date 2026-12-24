@@ -1,10 +1,14 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.buttons
+import qs.components.icons
 import qs.components.inputs
 import qs.components.layouts
+import qs.components.motion
 import qs.components.panels
 import qs.components.text
+import qs.services.activity
 import qs.services.applications
 import qs.services.audio
 import qs.services.bluetooth
@@ -37,21 +41,55 @@ import "launcherActions.js" as Actions
 //
 // Quick actions and shell features (§19.6, §19.8; launcherActions.js) are
 // searched with the applications and settings: session actions, Do Not
-// Disturb, Bluetooth, Wi-Fi, audio devices, paired devices and the panels.
+// Disturb, Bluetooth, Wi-Fi, audio devices, paired devices, activity
+// profiles (P5-018) and the panels.
 // Each runs through its service; log out, reboot and shutdown ask for
 // confirmation in SessionService. No web results.
+//
+// Motion (P5-005): when the launcher opens or changes mode, the rows enter in
+// a short stagger; while typing, new rows only brighten quickly, so nothing
+// slows the typing. The calculator and command views fade in.
 FocusScope {
     id: root
 
-    readonly property int rowHeight: ThemeService.textSize + ThemeService.textSizeSm + 2 * ThemeService.spacingMd + ThemeService.spacingSm
-    readonly property real topSpace: Math.round(root.height * 0.2)
+    // Rows created now enter fully (opened or new mode), else only brighten.
+    property bool fresh: true
+
+    onModeChanged: {
+        root.fresh = true;
+        freshTimer.restart();
+    }
+    Component.onCompleted: freshTimer.restart()
+
+    Timer {
+        id: freshTimer
+
+        interval: Math.max(1, ThemeService.durationNormal + 8 * ThemeService.staggerDelay)
+        onTriggered: root.fresh = false
+    }
+
+    // Sizes of the results' text and icons (Settings → Launcher, percent).
+    readonly property real textScaling: Math.max(0.5, Math.min(3, (ConfigService.values.launcher?.textScale ?? 100) / 100))
+    readonly property real iconScaling: Math.max(0.5, Math.min(3, (ConfigService.values.launcher?.iconScale ?? 100) / 100))
+    readonly property int rowHeight: Math.round(Math.max((ThemeService.textSize + ThemeService.textSizeSm) * root.textScaling,
+        ThemeService.textSize * 2 * root.iconScaling) + 2 * ThemeService.spacingMd + ThemeService.spacingSm)
+    // As a bar panel (launcher.position bottom or left, P5-025): sized by its
+    // box from the monitor's size, without its own background (the bar frame
+    // draws it). Otherwise it fills the monitor and places the box.
+    property bool inPanel: false
+    readonly property real areaWidth: root.inPanel ? (root.Window.window?.width ?? 1280) : root.width
+    readonly property real areaHeight: root.inPanel ? Math.round((root.Window.window?.height ?? 800) * 0.8) : root.height
+    readonly property real topSpace: root.inPanel ? 0 : Math.round(root.height * 0.2)
+
+    implicitWidth: root.inPanel ? box.width : 0
+    implicitHeight: root.inPanel ? box.height : 0
     readonly property real previewHeight: Math.round(ThemeService.textSize * 9)
     readonly property var expression: Calc.expression(field.text)
     readonly property var fileQuery: root.expression === null ? FileService.fileQuery(field.text) : null
     readonly property var commandLine: CommandModeService.lineOf(field.text)
     readonly property var clipQuery: ClipboardService.queryOf(field.text)
     readonly property string mode: root.commandLine !== null ? "cmd" : root.expression !== null ? "calc" : root.fileQuery !== null ? "files"
-        : root.clipQuery !== null ? "clip" : "apps"
+        : root.clipQuery !== null ? "clip" : Logic.windowQuery(field.text) !== null ? "windows" : "apps"
     // Clipboard mode was on at the last text change.
     property bool clipOpen: false
     // Position in CommandModeService.history while browsing it with Up/Down.
@@ -76,21 +114,40 @@ FocusScope {
         wifi: { present: NetworkService.wifi !== null, enabled: NetworkService.wifi?.enabled ?? false },
         sinks: AudioService.sinks,
         sources: AudioService.sources,
-        clipboard: { available: ClipboardService.available, recorder: ClipboardService.recorder }
+        clipboard: { available: ClipboardService.available, recorder: ClipboardService.recorder },
+        activity: { profiles: ActivityService.profiles, active: ActivityService.active }
     }).map(a => ({
         kind: "action", id: a.id, icon: a.icon,
         name: TranslationService.tr(`launcher.action.${a.key}`, a.params),
         keywords: TranslationService.tr(`launcher.action.${a.key}.keywords`),
         description: TranslationService.tr("launcher.action")
     })), field.text, 4)
+    // The user's own actions (P5-019): first, the exact keyword before the rest.
+    readonly property var customActions: root.mode !== "apps" ? [] : ActionService.search(field.text, 3).map(a => ({
+        kind: "custom", id: `custom:${a.keyword}`, keyword: a.keyword, icon: a.icon, name: a.name,
+        description: a.description !== "" ? a.description : TranslationService.tr("launcher.customAction", { keyword: a.keyword })
+    }))
     readonly property var clips: root.mode !== "clip" ? [] : ClipboardService.filter(root.clipQuery, [TranslationService.tr("launcher.clip.image")]).map(c => ({
         kind: "clip", id: c.id, icon: c.image ? "image" : "clipboard", image: c.image !== null,
         name: c.image ? TranslationService.tr("launcher.clip.imageName", { format: c.image.format.toUpperCase(), width: c.image.width, height: c.image.height })
             : c.text.replace(/\s+/g, " ").trim(),
         description: c.image ? c.image.size : ""
     }))
-    readonly property var results: root.mode === "clip" ? root.clips : root.mode === "files" ? root.files : root.mode === "calc" || root.mode === "cmd" ? []
-        : root.apps.slice(0, 3).concat(root.actions, root.settings, root.apps.slice(3))
+    // Windows mode (P5-025): the open windows, searched by title and application.
+    readonly property var windowResults: root.mode !== "windows" ? [] : Logic.searchWindows(WindowService.windows, Logic.windowQuery(field.text)).map(w => ({
+                kind: "window",
+                id: `window:${w.id}`,
+                windowId: w.id,
+                name: w.title !== "" ? w.title : w.appId,
+                description: ApplicationService.applicationName(w.appId) || w.appId,
+                iconUrl: ApplicationService.applicationIcon(w.appId),
+                icon: ""
+            }))
+    // Before typing: favourite applications, then the last launched ones.
+    readonly property var quickApps: root.mode !== "apps" || field.text !== "" ? []
+        : Logic.quickApps(ApplicationService.apps, ConfigService.values.favorites?.apps ?? [], ApplicationService.recent, 10)
+    readonly property var results: root.mode === "windows" ? root.windowResults : root.mode === "clip" ? root.clips : root.mode === "files" ? root.files : root.mode === "calc" || root.mode === "cmd" ? []
+        : root.customActions.concat(root.apps.slice(0, 3), root.actions, root.settings, root.apps.slice(3))
     readonly property string emptyText: root.mode === "clip" ? TranslationService.tr(ClipboardService.status === "unavailable" ? "launcher.clip.unavailable"
             : ClipboardService.items.length === 0 ? "launcher.clip.empty" : "launcher.clip.none")
         : root.mode !== "files" ? TranslationService.tr("launcher.empty")
@@ -105,44 +162,14 @@ FocusScope {
         field.text = `c ${result}`;
     }
 
-    // A quick action, through its service. Returns "" or a translation key.
+    // A quick action, through ActionService. Returns "" or a translation key.
     function runAction(id: string): string {
-        const a = Actions.parse(id);
         if (id === "clipboard:open") {
             field.text = "v ";
             return "";
         }
         PanelService.close("launcher");
-        if (a.kind === "clipboard")
-            return a.target === "clear" ? ClipboardService.requestClear() : SettingsService.apply("clipboard.recording", a.target === "resume");
-        if (a.kind === "session")
-            return SessionService.request(a.target) ? "" : "launcher.action.failed";
-        if (a.kind === "dnd") {
-            if (a.target === "on")
-                DoNotDisturbService.turnOn();
-            else
-                DoNotDisturbService.turnOff();
-            return "";
-        }
-        if (a.kind === "bluetooth")
-            return BluetoothService.setEnabled(a.target === "on") ? "" : "launcher.action.failed";
-        if (a.kind === "bt-connect")
-            return BluetoothService.connectDevice(a.target) ? "" : "launcher.action.failed";
-        if (a.kind === "bt-disconnect")
-            return BluetoothService.disconnectDevice(a.target) ? "" : "launcher.action.failed";
-        if (a.kind === "wifi")
-            return NetworkService.setWifiEnabled(a.target === "on");
-        if (a.kind === "sink" || a.kind === "source")
-            return AudioService.setDefault(a.kind, a.target) ? "" : "launcher.action.failed";
-        if (a.target === "settings") {
-            SettingsService.openSection("", "");
-        } else if (a.target === "control") {
-            PanelService.open("dashboard", "", "pinned");
-            PanelService.showView("control");
-        } else if (a.kind === "open") {
-            PanelService.open(a.target, "", "pinned");
-        }
-        return "";
+        return ActionService.runQuick(id);
     }
 
     // Up/Down in command mode: the commands run before.
@@ -154,6 +181,20 @@ FocusScope {
         const next = Math.max(0, Math.min(list.length, start + step));
         root.historyIndex = next >= list.length ? -1 : next;
         field.text = `!${next >= list.length ? "" : list[next]}`;
+    }
+
+    function launchApp(id: string) {
+        const error = ApplicationService.launch(id);
+        if (error === "")
+            PanelService.close("launcher");
+        else
+            field.error = TranslationService.tr(error);
+    }
+
+    // Switches mode, keeping what was typed (mode buttons, Ctrl+Tab).
+    function switchMode(mode: string) {
+        field.text = Logic.switchText(field.text, mode);
+        field.forceActiveFocus();
     }
 
     function launch(index: int) {
@@ -173,12 +214,26 @@ FocusScope {
         const app = root.results[index] ?? null;
         if (app === null)
             return;
+        if (app.kind === "window") {
+            if (WindowService.activate(app.windowId))
+                PanelService.close("launcher");
+            else
+                field.error = TranslationService.tr("launcher.window.missing");
+            return;
+        }
         if (app.kind === "clip") {
             const error = ClipboardService.copy(app.id);
             if (error === "")
                 PanelService.close("launcher");
             else
                 field.error = TranslationService.tr(error);
+            return;
+        }
+        if (app.kind === "custom") {
+            PanelService.close("launcher");
+            const error = ActionService.run(app.keyword);
+            if (error !== "")
+                console.warn(log, `action "${app.keyword}" not run: ${error}`);
             return;
         }
         if (app.kind === "action") {
@@ -218,6 +273,22 @@ FocusScope {
     }
 
     Keys.onPressed: event => {
+        // Ctrl+Tab and Ctrl+Shift+Tab: the next or previous mode.
+        if ((event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && (event.modifiers & Qt.ControlModifier)) {
+            const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier);
+            root.switchMode(Logic.cycleMode(root.mode, back ? -1 : 1));
+            event.accepted = true;
+            return;
+        }
+        // Ctrl+1..9: the quick row's applications.
+        if ((event.modifiers & Qt.ControlModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+            const app = root.quickApps[event.key - Qt.Key_1] ?? null;
+            if (app !== null) {
+                root.launchApp(app.id);
+                event.accepted = true;
+                return;
+            }
+        }
         if (root.mode === "cmd") {
             const stop = event.key === Qt.Key_Escape || (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier));
             if (stop && CommandModeService.running) {
@@ -275,20 +346,21 @@ FocusScope {
     Surface {
         id: box
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: root.inPanel ? 0 : Math.round((root.width - box.width) / 2)
         y: root.topSpace
-        width: Logic.width(root.width - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
-        height: field.height + (root.mode === "calc" ? calculator.height : root.mode === "cmd" ? commands.height : list.height)
+        width: Logic.width(root.areaWidth - 2 * ThemeService.spacingXl, ConfigService.values.launcher?.widthPercent)
+        height: extras.y + extras.height + (root.mode === "calc" ? calculator.height : root.mode === "cmd" ? commands.height : list.height)
             + (clipPreview.visible ? clipPreview.height + ThemeService.spacingMd : 0) + ThemeService.spacingMd + 2 * box.padding
         translucent: true
-        bordered: true
+        bordered: !root.inPanel
+        color: root.inPanel ? "transparent" : Qt.alpha(ThemeService.surface, ThemeService.surfaceOpacity)
         radius: ThemeService.radiusLg
-        padding: ThemeService.spacingLg
+        padding: root.inPanel ? 0 : ThemeService.spacingLg
 
         Behavior on height {
             NumberAnimation {
-                duration: ThemeService.durationFast
-                easing.type: ThemeService.easing
+                duration: ThemeService.durationNormal
+                easing.type: Easing.OutCubic
             }
         }
 
@@ -305,6 +377,7 @@ FocusScope {
             width: parent.width
             focus: true
             icon: "search"
+            scaling: root.textScaling
             maximumLength: 256
             placeholder: TranslationService.tr("launcher.placeholder")
             onEdited: field.error = ""
@@ -321,16 +394,133 @@ FocusScope {
             onAccepted: root.launch(list.currentIndex)
         }
 
+        // Mode buttons and, before typing, the quick row (P5-025).
+        Column {
+            id: extras
+
+            anchors.top: field.bottom
+            anchors.topMargin: ThemeService.spacingMd
+            width: parent.width
+            spacing: ThemeService.spacingMd
+
+            Flow {
+                id: modeBar
+
+                width: parent.width
+                spacing: ThemeService.spacingSm
+
+                Repeater {
+                    model: Logic.MODES
+
+                    ActionButton {
+                        required property var modelData
+
+                        emphasized: root.mode === modelData.id
+                        text: TranslationService.tr(`launcher.mode.${modelData.id}`)
+                        activeFocusOnTab: false
+                        onClicked: root.switchMode(modelData.id)
+                    }
+                }
+            }
+
+            Row {
+                id: quickRow
+
+                readonly property real cell: Math.round(ThemeService.textSize * 2.6 * root.iconScaling)
+
+                visible: root.quickApps.length > 0
+                height: visible ? implicitHeight : 0
+                spacing: ThemeService.spacingMd
+
+                Repeater {
+                    model: root.quickApps
+
+                    Item {
+                        id: quick
+
+                        required property var modelData
+                        required property int index
+
+                        width: quickRow.cell + ThemeService.spacingMd
+                        height: quickRow.cell + quickLabel.height + ThemeService.spacingSm
+                        visible: quick.x + quick.width <= extras.width
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -ThemeService.spacingSm / 2
+                            radius: ThemeService.radius
+                            color: quickPointer.containsMouse ? ThemeService.surfaceHovered : "transparent"
+                        }
+
+                        Image {
+                            id: quickImage
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: quickRow.cell
+                            height: width
+                            source: ApplicationService.iconSource(quick.modelData.icon)
+                            sourceSize: Qt.size(width, height)
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                        }
+
+                        Icon {
+                            anchors.centerIn: quickImage
+                            visible: quickImage.status !== Image.Ready
+                            name: "app"
+                            size: "lg"
+                            scaling: root.iconScaling
+                            tone: "muted"
+                        }
+
+                        TextLabel {
+                            id: quickLabel
+
+                            anchors.top: quickImage.bottom
+                            anchors.topMargin: ThemeService.spacingSm
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            size: "sm"
+                            tone: "muted"
+                            text: quick.modelData.name
+                        }
+
+                        MouseArea {
+                            id: quickPointer
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: root.launchApp(quick.modelData.id)
+                        }
+                    }
+                }
+            }
+        }
+
         // Command mode.
         CommandView {
             id: commands
 
             visible: root.mode === "cmd"
-            anchors.top: field.bottom
+            onVisibleChanged: {
+                if (commands.visible)
+                    commandsFade.restart();
+            }
+
+            FadeAnimation {
+                id: commandsFade
+
+                target: commands
+                property: "opacity"
+                from: 0
+                to: 1
+            }
+            anchors.top: extras.bottom
             anchors.topMargin: ThemeService.spacingMd
             width: parent.width
             height: implicitHeight
-            maxHeight: root.height - root.topSpace - field.height - 2 * box.padding - 3 * ThemeService.spacingXl
+            maxHeight: root.areaHeight - root.topSpace - extras.y - extras.height - 2 * box.padding - 3 * ThemeService.spacingXl
         }
 
         // Calculator mode.
@@ -338,7 +528,20 @@ FocusScope {
             id: calculator
 
             visible: root.mode === "calc"
-            anchors.top: field.bottom
+            onVisibleChanged: {
+                if (calculator.visible)
+                    calculatorFade.restart();
+            }
+
+            FadeAnimation {
+                id: calculatorFade
+
+                target: calculator
+                property: "opacity"
+                from: 0
+                to: 1
+            }
+            anchors.top: extras.bottom
             anchors.topMargin: ThemeService.spacingMd
             width: parent.width
             spacing: ThemeService.spacingSm
@@ -388,9 +591,9 @@ FocusScope {
             id: list
 
             visible: root.mode !== "calc" && root.mode !== "cmd"
-            readonly property int rows: Logic.rows(root.results.length, root.rowHeight, root.height - root.topSpace - field.height - 2 * box.padding - 3 * ThemeService.spacingXl)
+            readonly property int rows: Logic.rows(root.results.length, root.rowHeight, root.areaHeight - root.topSpace - extras.y - extras.height - 2 * box.padding - 3 * ThemeService.spacingXl)
 
-            anchors.top: field.bottom
+            anchors.top: extras.bottom
             anchors.topMargin: ThemeService.spacingMd
             width: parent.width
             height: list.rows * root.rowHeight
@@ -414,6 +617,9 @@ FocusScope {
 
             delegate: LauncherRow {
                 height: root.rowHeight
+                textScaling: root.textScaling
+                iconScaling: root.iconScaling
+                entrance: root.fresh
                 onLaunched: root.launch(index)
                 onPointed: list.currentIndex = index
             }

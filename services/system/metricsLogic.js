@@ -223,3 +223,24 @@ function number(text) {
 function round1(value) {
     return Math.round(value * 10) / 10;
 }
+
+// Samples kept for the history graphs (P5-024): about two minutes at the
+// default interval.
+const HISTORY_LENGTH = 60;
+
+// `list` with `value` (a percent, rounded to one decimal) added at the end,
+// at most `max` long; `list` itself when the value is not a number.
+function pushHistory(list, value, max) {
+    const current = Array.isArray(list) ? list : [];
+    if (typeof value !== "number" || !Number.isFinite(value))
+        return current;
+    const next = current.concat([round1(Math.max(0, Math.min(100, value)))]);
+    const keep = Math.max(1, Math.floor(max) || HISTORY_LENGTH);
+    return next.length > keep ? next.slice(next.length - keep) : next;
+}
+
+// The highest utilization of the GPUs, or null.
+function gpuPercent(gpus) {
+    const used = (gpus ?? []).map(g => g?.utilization).filter(v => typeof v === "number" && Number.isFinite(v));
+    return used.length > 0 ? Math.max.apply(null, used) : null;
+}

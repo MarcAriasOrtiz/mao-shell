@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
+import Quickshell
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 import "../../core/widgetRegistry.js" as Widgets
 
@@ -18,15 +20,50 @@ Item {
     property var widgets: []
 
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
+    // Where the pointer is while it is over the bar, in the parent's (the
+    // frame's) coordinates (hover bulge, P5-002). A HoverHandler does not take
+    // events from the widgets.
+    readonly property bool pointerOver: pointer.hovered
+    readonly property point pointerAt: Qt.point(root.x + pointer.point.position.x, root.y + pointer.point.position.y)
+
+    HoverHandler {
+        id: pointer
+    }
+
+    // Bar lens (P5-002): set by the frame from its swelling. While it reaches
+    // this bar, the bar is drawn through assets/shaders/barlens.frag, which
+    // lifts and slightly magnifies every icon and character near `lensAlong`
+    // (px along the bar) by up to `lensLift` px and `lensZoom`, scaled by
+    // `lensWeight` (0 to 1).
+    property real lensAlong: 0
+    property real lensWeight: 0
+    property real lensHalf: 0
+    property real lensLift: 0
+    property real lensZoom: 0
+
+    layer.enabled: root.lensWeight > 0.001
+    layer.smooth: true
+    layer.effect: ShaderEffect {
+        readonly property real along: root.lensAlong
+        readonly property real halfWidth: root.lensHalf
+        readonly property real lift: root.lensLift * Math.min(1.2, root.lensWeight)
+        readonly property real zoom: root.lensZoom * Math.min(1.2, root.lensWeight)
+        readonly property real vertical: root.vertical ? 1 : 0
+        readonly property real inward: root.edge === "top" || root.edge === "left" ? 1 : -1
+        readonly property size size: Qt.size(root.width, root.height)
+
+        fragmentShader: `file://${Quickshell.shellPath("assets/shaders/barlens.frag.qsb")}`
+    }
     readonly property alias startSection: start
     readonly property alias centerSection: center
     readonly property alias endSection: end
 
-    // The WidgetHost of the widget with this id, or null.
+    // The WidgetHost found by this panel name (a widget's id, or the module
+    // panel it opens: WidgetHost.panelName), or null.
     function findHost(id: string): var {
         for (const section of [start, center, end]) {
             for (const child of section.children) {
-                if (child instanceof WidgetHost && child.widget.id === id)
+                if (child instanceof WidgetHost && child.panelName === id)
                     return child;
             }
         }
@@ -109,6 +146,18 @@ Item {
         spacing: ThemeService.spacing
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
+
+        // The others make room smoothly when a widget appears, goes or changes
+        // size (P5-003); not while the bar is hidden. Widgets grow in on
+        // their own (WidgetHost): an interrupted positioner "add" transition
+        // can leave an item half faded.
+        move: Transition {
+            enabled: root.visible && ThemeService.moving
+
+            MoveAnimation {
+                properties: "x,y"
+            }
+        }
 
         Repeater {
             model: JSON.parse(section.key)

@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
+import qs.components.controls
+import qs.components.motion
 import qs.services.panels
 import qs.services.theme
 
@@ -16,6 +18,12 @@ import qs.services.theme
 // The content fills the window and must accept clicks on what it draws. A
 // pending confirmation (PanelService.dialog) is drawn above it; the content
 // keeps its focus and gets it back afterwards.
+//
+// Motion (P5-004): it fades in while the content grows from slightly smaller
+// with an elastic settle, and closes quicker (Openness). Content whose
+// `closeStill` is true when it closes goes at once, without the fade and
+// shrink (the wallpaper selector, whose preview is then the same image as
+// the desktop below, P5-005).
 // Quickshell creates PanelWindow at runtime; the linter wrongly reports it as uncreatable.
 // qmllint disable uncreatable-type
 PanelWindow {
@@ -41,17 +49,16 @@ PanelWindow {
     visible: root.host !== null
 
     property bool ready: false
-    property real openness: root.open && root.ready ? 1 : 0
+    readonly property real openness: opening.value
 
     // Kept while the dialog fades with the window.
     property var shownDialog: null
     readonly property bool dialogOpen: root.open && PanelService.dialog !== null
 
-    Behavior on openness {
-        NumberAnimation {
-            duration: ThemeService.durationNormal
-            easing.type: ThemeService.easing
-        }
+    Openness {
+        id: opening
+
+        open: root.open && root.ready
     }
 
     function updateDialog() {
@@ -67,8 +74,12 @@ PanelWindow {
         if (root.openness === 0 && !root.open)
             root.finishClose();
     }
+    // The content asks to go at once when it closes.
+    readonly property var loadedContent: content.item
+    readonly property bool closeStill: root.loadedContent?.closeStill === true
+
     onOpenChanged: {
-        if (!root.open && root.openness === 0)
+        if (!root.open && (root.openness === 0 || root.closeStill))
             root.finishClose();
         root.updateDialog();
         root.updateGrab();
@@ -129,7 +140,7 @@ PanelWindow {
 
         anchors.fill: parent
         focus: true
-        opacity: root.openness
+        opacity: Math.min(1, root.openness)
         Keys.onEscapePressed: event => {
             if (root.open && !event.isAutoRepeat)
                 PanelService.back();
@@ -138,7 +149,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             visible: root.scrim
-            color: ThemeService.overlay
+            color: (root.host?.dim ?? -1) < 0 ? ThemeService.overlay : Qt.alpha(ThemeService.overlay, Math.min(1, root.host.dim))
         }
 
         FocusScope {
@@ -146,6 +157,7 @@ PanelWindow {
 
             anchors.fill: parent
             focus: true
+            scale: 0.96 + 0.04 * root.openness
 
             MouseArea {
                 anchors.fill: parent
@@ -154,6 +166,8 @@ PanelWindow {
             }
 
             Loader {
+                id: content
+
                 anchors.fill: parent
                 focus: true
                 sourceComponent: root.host?.content ?? null
@@ -172,4 +186,6 @@ PanelWindow {
             }
         }
     }
+
+    FocusWatch {}
 }

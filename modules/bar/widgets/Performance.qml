@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.icons
 import qs.components.text
 import qs.services.config
@@ -68,6 +69,14 @@ Item {
                 Icon {
                     name: indicator.entry?.icon ?? ""
                     size: "md"
+                    tone: "bar"
+                }
+
+                SmoothNumber {
+                    id: shown
+
+                    target: indicator.entry?.percent ?? 0
+                    running: root.visible
                 }
 
                 TextLabel {
@@ -75,7 +84,7 @@ Item {
                     width: widest.advanceWidth
                     horizontalAlignment: root.vertical ? Text.AlignHCenter : Text.AlignLeft
                     mono: true
-                    text: `${indicator.entry?.percent ?? 0}${root.vertical ? "" : "%"}`
+                    text: `${Math.round(shown.value)}${root.vertical ? "" : "%"}`
                 }
             }
         }

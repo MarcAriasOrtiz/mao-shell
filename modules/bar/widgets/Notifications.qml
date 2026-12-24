@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.icons
 import qs.components.text
 import qs.services.config
@@ -8,7 +9,8 @@ import qs.services.notifications
 import qs.services.theme
 
 // Notification indicator (COMPONENT_SPECS.md §22.5): a bell, with the unread count, and
-// crossed out in Do Not Disturb or without a server. A click opens the history.
+// crossed out in Do Not Disturb or without a server. Hovering shows the history;
+// a click pins it and marks everything read (P5-012).
 //
 // Settings: none.
 Item {
@@ -21,8 +23,6 @@ Item {
     property Component panel: Component {
         NotificationsPanel {}
     }
-    // Opening it marks everything as read, so hovering is not enough.
-    readonly property bool panelOnHover: false
 
     readonly property int unread: NotificationService.unreadCount
 
@@ -43,13 +43,20 @@ Item {
 
         Icon {
             name: DoNotDisturbService.active || !NotificationService.available ? "bell-off" : root.unread > 0 ? "bell-unread" : "bell"
-            tone: NotificationService.available ? "normal" : "muted"
+            tone: NotificationService.available ? "bar" : "muted"
             size: "md"
+        }
+
+        SmoothNumber {
+            id: unreadShown
+
+            target: Math.min(root.unread, 100)
+            running: root.visible
         }
 
         TextLabel {
             visible: root.unread > 0
-            text: root.unread > 99 ? "99+" : root.unread
+            text: root.unread > 99 ? "99+" : Math.max(1, Math.round(unreadShown.value))
             size: "sm"
             mono: true
         }

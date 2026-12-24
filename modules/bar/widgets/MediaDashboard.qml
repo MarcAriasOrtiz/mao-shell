@@ -16,7 +16,7 @@ import "mediaWidgetLogic.js" as Logic
 Column {
     id: root
 
-    readonly property int contentWidth: 380
+    readonly property int contentWidth: Math.round(380 * ThemeService.uiScale)
     readonly property var player: MediaService.active
     readonly property var button: Logic.playButton(root.player)
     readonly property bool canRaise: root.player?.canRaise ?? false
@@ -58,8 +58,8 @@ Column {
         CoverArt {
             id: cover
 
-            width: 140
-            height: 140
+            width: Math.round(140 * ThemeService.uiScale)
+            height: Math.round(140 * ThemeService.uiScale)
             radius: ThemeService.radius
             source: root.player?.artUrl ?? ""
 

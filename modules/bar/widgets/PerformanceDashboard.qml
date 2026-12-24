@@ -14,7 +14,7 @@ import "performanceLogic.js" as Logic
 Column {
     id: root
 
-    readonly property int contentWidth: 380
+    readonly property int contentWidth: Math.round(380 * ThemeService.uiScale)
     readonly property var cpuTemperature: Logic.temperature(SystemMetricsService.temperatures, "cpu")
     readonly property var disks: SystemMetricsService.temperatures.filter(t => t.kind === "disk" && Logic.isNumber(t.celsius))
 
@@ -152,7 +152,7 @@ Column {
                     vertical: true
                     animated: false
                     width: Math.max(2, (root.contentWidth - (cores.count - 1) * cores.spacing) / cores.count)
-                    height: 40
+                    height: Math.round(40 * ThemeService.uiScale)
                     radius: Math.min(width / 2, ThemeService.radiusSm)
                     value: (SystemMetricsService.coreUsage[index]?.usage ?? 0) / 100
                     label: TranslationService.tr("performance.core", { number: SystemMetricsService.coreUsage[index]?.core ?? index, percent: Math.round(SystemMetricsService.coreUsage[index]?.usage ?? 0) })

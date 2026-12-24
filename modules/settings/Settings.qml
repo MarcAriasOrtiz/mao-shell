@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import qs.components.controls
 import qs.services.config
 import qs.services.theme
 
@@ -16,9 +17,9 @@ Scope {
         id: window
 
         title: TranslationService.tr("settings.windowTitle")
-        implicitWidth: 960
-        implicitHeight: 660
-        minimumSize: Qt.size(640, 420)
+        implicitWidth: Math.round(960 * ThemeService.uiScale)
+        implicitHeight: Math.round(660 * ThemeService.uiScale)
+        minimumSize: Qt.size(Math.round(640 * ThemeService.uiScale), Math.round(420 * ThemeService.uiScale))
         color: ThemeService.surface
         visible: false
 
@@ -31,6 +32,8 @@ Scope {
             anchors.fill: parent
             focus: true
         }
+
+        FocusWatch {}
     }
 
     Connections {

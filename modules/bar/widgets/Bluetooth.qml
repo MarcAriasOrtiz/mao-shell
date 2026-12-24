@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components.motion
 import qs.components.icons
 import qs.components.text
 import qs.services.bluetooth
@@ -43,11 +44,19 @@ Item {
         Icon {
             name: Logic.icon(BluetoothService.adapter, root.connected)
             size: "md"
+            tone: "bar"
+        }
+
+        SmoothNumber {
+            id: connectedShown
+
+            target: root.connected
+            running: root.visible
         }
 
         TextLabel {
             visible: (root.settings?.count ?? true) && root.connected > 1
-            text: root.connected
+            text: Math.round(connectedShown.value)
             mono: true
         }
     }

@@ -6,11 +6,11 @@ mao-shell draws bars around the edges of each monitor, along with panels, a laun
 
 ![General Dashboard](docs/screenshots/2026-12-04/dashboard.png)
 
-> **Status: in development.** The latest release is `v0.3.0` (phases 0–3: architecture, bars and system integrations). Phase 4, the user-facing panels, is being built on `develop`. There is no installer yet: mao-shell runs from the repository in a nested Hyprland session, so it never touches your real desktop.
+> **Status: in development.** The latest release is `v0.5.0` (phases 0–5: architecture, bars, system integrations, panels, and visual refinement with every setting). It can be installed for one user and updated with one command ([docs/INSTALL.md](docs/INSTALL.md)).
 
 ## Features
 
-Everything below works on `develop` and is covered by tests.
+Everything below is covered by tests.
 
 **Shell**
 - Bars around the edges of every monitor. They follow monitor hotplug and scaling, have their own visibility modes and use a configurable widget layout.
@@ -51,14 +51,14 @@ Screenshots taken along the way, newest first. They come from the nested develop
 |---|---|
 | Required | Hyprland (developed on 0.57, Lua configuration), Quickshell 0.3.x, Qt 6 |
 | Theme | Wallust with the mao-shell template (see below); without it a fallback palette is used |
-| Optional, detected at runtime | PipeWire + WirePlumber, NetworkManager, BlueZ (`bluetoothctl` for pairing), UPower, `iproute2`, `curl` (weather), `pacman-contrib` and `yay` (updates), `nvidia-smi`, `notify-send` |
+| Optional, detected at runtime | PipeWire + WirePlumber, NetworkManager, BlueZ (`bluetoothctl` for pairing), UPower, `iproute2`, `curl` (weather), `pacman-contrib` and `yay` (updates), `nvidia-smi`, `notify-send`, `linux-wallpaperengine` (animated wallpapers from a Wallpaper Engine library) |
 | Development | `python3` with PyGObject (test fakes), `dbus-daemon`, `jq`, `grim`, `shellcheck`, `qt6-declarative` (qmllint, qmltestrunner) |
 
 A missing optional service only disables the parts that need it.
 
 ## Trying it
 
-mao-shell is not installed anywhere yet. Run it from the repository inside a nested Hyprland window:
+To install it, see [docs/INSTALL.md](docs/INSTALL.md). To only look at it, run it from the repository inside a nested Hyprland window:
 
 ```sh
 git clone https://github.com/MarcAriasOrtiz/mao-shell.git

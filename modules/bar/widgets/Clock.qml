@@ -1,8 +1,13 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
 import qs.components.text
 import qs.services.config
+import qs.services.panels
 import qs.services.theme
+import qs.services.timer
+import qs.services.weather
 import "clockLogic.js" as Logic
 
 // Clock widget for the bars. It uses Quickshell's SystemClock, which ticks
@@ -15,10 +20,18 @@ import "clockLogic.js" as Logic
 //            logs a warning.
 // On a vertical bar each group is shown on its own line.
 //
+// Joined to the weather (setting weather.withClock, P5-007): WeatherBadge
+// before the hour and the weather card in the panel.
+// Joined to the timer (setting timer.withClock, P5-022): TimerBadge before
+// the hour (after the weather), its icon always and its time while the timer
+// or the stopwatch runs or is paused (a click starts, pauses or resumes the
+// timer, a right click pins the panel), and the timer card in the panel.
+//
 // Panel (COMPONENT_SPECS.md §16.2): hovering shows the time with seconds, the
-// date, the month calendar and the weather card; a click pins it. Its seconds
+// date, the month calendar and, joined, the weather and timer cards; a
+// click pins it. Its seconds
 // clock only runs while the panel exists, and opening it asks for no data.
-TextLabel {
+Item {
     id: root
 
     property var settings: ({})
@@ -62,22 +75,66 @@ TextLabel {
             }
 
             Rectangle {
+                visible: root.withWeather
                 width: 1
                 height: parent.height
                 color: ThemeService.border
             }
 
-            WeatherCard {}
+            WeatherCard {
+                visible: root.withWeather
+            }
+
+            Rectangle {
+                visible: root.withTimer
+                width: 1
+                height: parent.height
+                color: ThemeService.border
+            }
+
+            TimerCard {
+                visible: root.withTimer
+            }
         }
     }
 
     readonly property var checked: Logic.validateFormat(root.settings?.format)
     readonly property string formatted: clock.date.toLocaleString(TranslationService.locale, root.checked.format)
+    readonly property bool withWeather: WeatherService.withClock
+    readonly property bool withTimer: TimerService.withClock
+    // The id its panel is named after (WidgetHost), for the badge's right click.
+    property string widgetId: ""
 
-    text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
-    mono: true
-    horizontalAlignment: Text.AlignHCenter
-    Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
+    width: row.implicitWidth
+    height: row.implicitHeight
+
+    Grid {
+        id: row
+
+        rows: root.vertical ? -1 : 1
+        columns: root.vertical ? 1 : -1
+        spacing: ThemeService.spacingSm
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
+
+        WeatherBadge {
+            visible: root.withWeather
+            vertical: root.vertical
+        }
+
+        TimerBadge {
+            visible: root.withTimer
+            vertical: root.vertical
+            onOpenPanel: PanelService.toggle(root.widgetId, root.screenScope?.name ?? "")
+        }
+
+        TextLabel {
+            text: root.vertical ? Logic.verticalText(root.formatted) : root.formatted
+            mono: true
+            horizontalAlignment: Text.AlignHCenter
+            Accessible.name: `${clock.date.toLocaleDateString(TranslationService.locale, Locale.LongFormat)}, ${root.formatted}`
+        }
+    }
 
     SystemClock {
         id: clock

@@ -103,6 +103,7 @@ These lines appear in a correct run and are not failures:
 - Quickshell, with `--private-bus` only: `WARN qt.qpa.theme.gnome: dbus reply error: ... org.freedesktop.portal.Desktop was not provided by any .service files`. The private bus has no desktop portal.
 - Quickshell, headless integration tests only: `ERROR quickshell.service.pipewire.loop: Failed to connect pipewire context. Errno: 112`. The shell is kept away from the user's PipeWire on purpose; `finish` in `lib/common.sh` ignores this line.
 - Quickshell, headless integration tests only: `CRIT quickshell.network: Network will not work. Could not find an available backend.` The shell's system bus is unreachable on purpose, or has no NetworkManager; `finish` ignores this line.
+- Quickshell: `WARN: Quickshell was built against Qt ... but the system has updated to Qt ...`. Arch updated Qt before rebuilding the package; `run-nested.sh` shows it as a note.
 - Hyprland: `Hyprland is being launched without start-hyprland`. The nested instance is started directly on purpose, because `start-hyprland` is the session watchdog.
 - Hyprland: `xkbcomp` keycode and virtual-modifier warnings.
 

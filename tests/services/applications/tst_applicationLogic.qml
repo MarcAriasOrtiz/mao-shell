@@ -93,4 +93,24 @@ TestCase {
         compare(Logic.launchCommand(["a"], true, "").error, "launcher.error.terminal");
         compare(Logic.launchCommand([], false, "").error, "launcher.error.command");
     }
+
+    function test_recentIds() {
+        compare(Logic.recentIds({ a: { count: 3, last: 10 }, b: { count: 1, last: 30 }, c: { count: 2, last: 0 } }), ["b", "a"]);
+        compare(Logic.recentIds(undefined), []);
+    }
+
+    // An action's app step is skipped while the application has a window.
+    function test_isOpen() {
+        compare(Logic.appKey("org.mozilla.firefox.desktop"), "firefox");
+        compare(Logic.appKey(" Brave-Browser "), "brave-browser");
+        const windows = [{ appId: "brave-browser", entryId: "brave-browser" }, { appId: "Code", entryId: "com.microsoft.VSCode" }, { appId: "steam", entryId: "" }];
+        verify(Logic.isOpen("brave-browser.desktop", windows));
+        verify(Logic.isOpen("com.microsoft.VSCode", windows));
+        verify(Logic.isOpen("steam", windows));
+        verify(Logic.isOpen("com.valvesoftware.Steam", windows));
+        verify(!Logic.isOpen("kitty", windows));
+        verify(!Logic.isOpen("", windows));
+        verify(!Logic.isOpen("kitty", []));
+        verify(!Logic.isOpen("kitty", null));
+    }
 }

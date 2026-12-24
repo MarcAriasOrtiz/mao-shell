@@ -8,6 +8,9 @@ import qs.components.text
 import qs.services.config
 import qs.services.notifications
 import qs.services.theme
+import qs.services.focus
+import qs.services.hyprland
+import "../../services/hyprland/hyprlandOptionLogic.js" as HyprlandOptions
 
 // One setting (a field of settingsLogic.js): its name, description and the
 // control for its kind. Every change goes to SettingsService.apply at once;
@@ -16,51 +19,102 @@ import qs.services.theme
 // Disturb exceptions, rules) offer the applications seen in the notification
 // history and those already listed.
 //
+// A field with `option` (P5-031) is a Hyprland option: its value comes from
+// and goes to HyprlandOptionService, with "Hyprland" to leave its own value.
+//
 // Properties: field ({ path, kind, ... }).
 FocusScope {
     id: root
 
     property var field: null
     readonly property string path: root.field?.path ?? ""
-    readonly property var current: ConfigService.values && root.path !== "" ? SettingsService.value(root.path) : undefined
+    readonly property string option: root.field?.option ?? ""
+    readonly property var current: root.option !== "" ? HyprlandOptions.shownValue(root.field, HyprlandOptionService.value(root.option)) : ConfigService.values && root.path !== "" ? SettingsService.value(root.path) : undefined
     property string error: ""
     readonly property bool textual: root.field?.kind === "text" || root.field?.kind === "time"
     readonly property var apps: root.field?.kind === "apps" || root.field?.kind === "rules"
         ? SettingsService.knownApps(NotificationService.history.map(e => e.appName)) : []
 
+    onOptionChanged: if (root.option !== "") HyprlandOptionService.watch(root.option)
+
     function apply(value) {
+        if (root.option !== "") {
+            const stored = HyprlandOptions.storedValue(root.field, value);
+            const failed = stored.error || HyprlandOptionService.set(root.option, stored.value);
+            root.error = failed === "" ? "" : TranslationService.tr(failed);
+            return failed === "";
+        }
         const key = SettingsService.apply(root.path, value);
         root.error = key === "" ? "" : TranslationService.tr(key);
         return key === "";
     }
 
+    // Back to Hyprland's own value.
+    function applyOwn() {
+        if (root.option === "") {
+            root.apply(-1);
+            return;
+        }
+        const failed = HyprlandOptionService.reset(root.option);
+        root.error = failed === "" ? "" : TranslationService.tr(failed);
+    }
+
     // Takes the focus, for opening on this field.
     function focusControl() {
         root.forceActiveFocus();
-        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : choices.visible ? choices : widgetEditor.active ? widgetEditor : appList).forceActiveFocus();
+        (toggle.visible ? toggle : number.visible ? numberField : textField.visible ? textField : inlineSegments.visible ? inlineSegments : segments.visible ? segments : choices.visible ? choices : widgetEditor.active ? widgetEditor : fontPicker.active ? fontPicker : favorites.active ? favorites : appList).forceActiveFocus();
     }
+
+    // A number with `own` (P5-030): -1 is Hyprland's own value, shown muted
+    // in the field; minus and plus start from it.
+    // A Hyprland option (P5-031) always has it, whatever its kind.
+    readonly property bool ownKind: root.option !== "" || (root.kind === "number" && root.field?.own === true)
+    readonly property bool ownActive: root.option !== "" ? !HyprlandOptionService.isSet(root.option) : root.ownKind && root.current === -1
+    readonly property string ownValue: root.option !== "" ? String(HyprlandOptions.shownValue(root.field, HyprlandOptionService.ownValue(root.option)) ?? "") : root.ownKind ? (WindowLookService.own[root.path.split(".").pop()] ?? "") : ""
+    // The number minus and plus start from.
+    readonly property int base: root.ownActive ? (parseInt(root.ownValue, 10) || 0) : typeof root.current === "number" ? root.current : 0
+
+    // Short controls sit on the right of the name; the rest go below it.
+    readonly property string kind: root.field?.kind ?? ""
+    readonly property bool sliderKind: root.kind === "number" && root.field?.slider === true
+    // A number with `presets`: chosen among those values as segments.
+    readonly property bool presetKind: root.kind === "number" && (root.field?.presets?.length ?? 0) > 0
+    readonly property bool segmentKind: root.kind === "choice" || root.presetKind
+    readonly property bool segmentsInline: root.segmentKind && segments.implicitWidth <= root.width * 0.55
+    readonly property bool segmentsShown: root.segmentKind && segments.implicitWidth <= column.width
+    readonly property bool sliderInline: root.sliderKind && root.width >= ThemeService.textSize * 44
+    readonly property bool inline: root.ownKind || root.kind === "toggle" || root.kind === "number" || root.kind === "time" || root.segmentsInline || root.sliderInline
 
     implicitHeight: column.height + 2 * ThemeService.spacingMd
     width: parent?.width ?? 0
     height: implicitHeight
 
+    // A row of its block's card (SettingsView): a light accent while it has
+    // the focus.
+    Rectangle {
+        anchors.fill: parent
+        radius: ThemeService.radius
+        color: Qt.alpha(ThemeService.primary, 0.08)
+        visible: root.activeFocus && FocusService.keyboard
+    }
+
     Column {
         id: column
 
-        x: 0
+        x: ThemeService.spacingLg
         y: ThemeService.spacingMd
-        width: root.width
+        width: root.width - 2 * ThemeService.spacingLg
         spacing: ThemeService.spacingSm
 
         Item {
             width: parent.width
-            height: Math.max(texts.height, toggle.visible ? toggle.height : 0)
+            height: Math.max(texts.height, inlineHost.height)
 
             Column {
                 id: texts
 
                 anchors.left: parent.left
-                anchors.right: toggle.visible ? toggle.left : parent.right
+                anchors.right: root.inline ? inlineHost.left : parent.right
                 anchors.rightMargin: ThemeService.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -79,24 +133,70 @@ FocusScope {
                 }
             }
 
+            // Holds the short controls (they move here from below).
+            Row {
+                id: inlineHost
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: ThemeService.spacingSm
+
+                // Measures the button's label in bold (never shown).
+                TextLabel {
+                    id: ownBold
+
+                    visible: false
+                    font.bold: true
+                    text: TranslationService.tr("settings.own")
+                }
+
+                // Back to Hyprland's own value; marked while it is in use.
+                ActionButton {
+                    visible: root.ownKind
+                    anchors.verticalCenter: parent.verticalCenter
+                    // As wide marked (bold) or not, so the rows line up.
+                    width: ownBold.implicitWidth + 2 * ThemeService.spacingMd
+                    emphasized: root.ownActive
+                    text: TranslationService.tr("settings.own")
+                    Accessible.description: root.ownActive ? TranslationService.tr("settings.ownActive")
+                        : root.ownValue !== "" ? TranslationService.tr("settings.ownValue", { value: root.ownValue }) : ""
+                    onClicked: if (!root.ownActive) root.applyOwn()
+                }
+
+                Segments {
+                    id: inlineSegments
+
+                    visible: root.segmentsInline
+                }
+            }
+
             Toggle {
                 id: toggle
 
+                parent: inlineHost
+                anchors.verticalCenter: parent?.verticalCenter
                 visible: root.field?.kind === "toggle"
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 checked: root.current === true
                 onRequested: value => root.apply(value)
             }
         }
 
-        // Choice: one row per option.
+        // Choice: joined segments, or one row per option when they do not
+        // fit the width.
+        // (Below the name; the copy on its right is in inlineHost.)
+        Segments {
+            id: segments
+
+            visible: root.segmentsShown && !root.segmentsInline
+            height: visible ? implicitHeight : 0
+        }
+
         Column {
             id: choices
 
-            visible: root.field?.kind === "choice"
-            width: Math.min(parent.width, 420)
+            visible: root.kind === "choice" && !root.segmentsShown
+            width: Math.min(parent.width, Math.round(420 * ThemeService.uiScale))
 
             Repeater {
                 model: root.field?.kind === "choice" ? root.field.options : []
@@ -114,11 +214,47 @@ FocusScope {
             }
         }
 
+        // Number with `slider`: a slider and its value (applied when it is
+        // released or a key is pressed, so a drag saves once).
+        Row {
+            id: sliderRow
+
+            readonly property real min: root.field?.min ?? 0
+            readonly property real max: root.field?.max ?? 100
+
+            parent: root.sliderInline ? inlineHost : column
+            // Centred beside the name: a Row does not reset the y the column
+            // gave it before it moved there.
+            anchors.verticalCenter: root.sliderInline ? parent?.verticalCenter : undefined
+            visible: root.field?.kind === "number" && root.field?.slider === true
+            spacing: ThemeService.spacingMd
+
+            Slider {
+                id: slider
+
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.round(ThemeService.textSize * 18)
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                step: (root.field?.step ?? 5) / Math.max(1, sliderRow.max - sliderRow.min)
+                value: typeof root.current === "number" ? (root.current - sliderRow.min) / Math.max(1, sliderRow.max - sliderRow.min) : 0
+                onCommitted: v => root.apply(Math.round(sliderRow.min + v * (sliderRow.max - sliderRow.min)))
+            }
+
+            TextLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                // The same width whatever the value, so the sliders line up.
+                width: Math.max(implicitWidth, Math.round(ThemeService.textSize * 4))
+                horizontalAlignment: Text.AlignRight
+                text: `${Math.round(sliderRow.min + slider.target * (sliderRow.max - sliderRow.min))} ${root.field?.unit ?? "%"}`
+            }
+        }
+
         // Number: minus, value, plus.
         Row {
             id: number
 
-            visible: root.field?.kind === "number"
+            parent: inlineHost
+            visible: root.field?.kind === "number" && root.field?.slider !== true && !root.presetKind
             spacing: ThemeService.spacingSm
 
             IconButton {
@@ -126,8 +262,8 @@ FocusScope {
                 icon: "minus"
                 iconSize: "normal"
                 label: TranslationService.tr("settings.decrease")
-                enabled: typeof root.current === "number" && root.current > (root.field?.min ?? 0)
-                onClicked: root.apply(root.current - 1)
+                enabled: typeof root.current === "number" && root.base > Math.max(0, root.field?.min ?? 0)
+                onClicked: root.apply(root.base - 1)
             }
 
             TextField {
@@ -137,16 +273,19 @@ FocusScope {
                 width: Math.round(ThemeService.textSize * 5)
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 maximumLength: 4
+                // Hyprland's own value: an empty field showing it.
+                placeholder: root.ownActive ? root.ownValue : ""
+                readonly property string shown: root.ownActive ? "" : String(root.current ?? "")
                 onAccepted: numberField.commit()
                 onActiveFocusChanged: if (!numberField.activeFocus) numberField.commit()
 
                 function commit() {
-                    if (numberField.text !== String(root.current ?? ""))
+                    if (numberField.text !== numberField.shown && numberField.text.trim() !== "")
                         root.apply(numberField.text);
-                    numberField.text = Qt.binding(() => String(root.current ?? ""));
+                    numberField.text = Qt.binding(() => numberField.shown);
                 }
 
-                Component.onCompleted: numberField.text = Qt.binding(() => String(root.current ?? ""))
+                Component.onCompleted: numberField.text = Qt.binding(() => numberField.shown)
             }
 
             IconButton {
@@ -154,14 +293,15 @@ FocusScope {
                 icon: "plus"
                 iconSize: "normal"
                 label: TranslationService.tr("settings.increase")
-                enabled: typeof root.current === "number" && root.current < (root.field?.max ?? 0)
-                onClicked: root.apply(root.current + 1)
+                enabled: typeof root.current === "number" && root.base < (root.field?.max ?? 0)
+                onClicked: root.apply(root.base + 1)
             }
         }
 
         TextField {
             id: textField
 
+            parent: root.kind === "time" ? inlineHost : column
             visible: root.textual
             width: root.field?.kind === "time" ? Math.round(ThemeService.textSize * 7) : Math.min(parent.width, 420)
             label: TranslationService.tr(`settings.field.${root.path}.label`)
@@ -197,6 +337,163 @@ FocusScope {
             }
         }
 
+        // Usage statistics (P5-020).
+        Loader {
+            id: usageStatistics
+
+            active: root.field?.kind === "statistics"
+            visible: usageStatistics.active
+            width: parent.width
+
+            sourceComponent: UsageStatistics {
+                width: usageStatistics.width
+            }
+        }
+
+        // Keyboard layouts (P5-029).
+        Loader {
+            id: keyboardPicker
+
+            active: root.field?.kind === "keyboards"
+            visible: keyboardPicker.active
+            width: parent.width
+
+            sourceComponent: KeyboardPicker {
+                width: keyboardPicker.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        // The activity profiles and their rules (P5-018).
+        Loader {
+            id: activityEditor
+
+            active: root.field?.kind === "activities"
+            visible: activityEditor.active
+            width: parent.width
+
+            sourceComponent: ActivityEditor {
+                width: activityEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        Loader {
+            id: ruleEditor
+
+            active: root.field?.kind === "activityRules"
+            visible: ruleEditor.active
+            width: parent.width
+
+            sourceComponent: ActivityRuleEditor {
+                width: ruleEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        // Hyprland window rules (P5-016).
+        Loader {
+            id: windowRuleEditor
+
+            active: root.field?.kind === "windowRules"
+            visible: windowRuleEditor.active
+            width: parent.width
+
+            sourceComponent: WindowRuleEditor {
+                width: windowRuleEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        // The monitors (P5-031): changed through MonitorService, not saved here.
+        Loader {
+            id: displayEditor
+
+            active: root.field?.kind === "displays"
+            visible: displayEditor.active
+            width: parent.width
+
+            sourceComponent: DisplayEditor {
+                width: displayEditor.width
+            }
+        }
+
+        // The import from a Hyprland .lua file (P5-031, HyprlandImportService).
+        Loader {
+            id: hyprlandImport
+
+            active: root.field?.kind === "hyprlandImport"
+            visible: hyprlandImport.active
+            width: parent.width
+
+            sourceComponent: HyprlandImport {
+                width: hyprlandImport.width
+            }
+        }
+
+        // Every option of Hyprland (P5-031): changed through HyprlandOptionService.
+        Loader {
+            id: hyprlandAdvanced
+
+            active: root.field?.kind === "hyprlandAdvanced"
+            visible: hyprlandAdvanced.active
+            width: parent.width
+
+            sourceComponent: HyprlandAdvanced {
+                width: hyprlandAdvanced.width
+            }
+        }
+
+        // Hyprland's animations (P5-031): changed through HyprlandOptionService.
+        Loader {
+            id: animationEditor
+
+            active: root.field?.kind === "hyprlandAnimations"
+            visible: animationEditor.active
+            width: parent.width
+
+            sourceComponent: AnimationEditor {
+                width: animationEditor.width
+            }
+        }
+
+        // The user's launcher actions (P5-019).
+        Loader {
+            id: actionEditor
+
+            active: root.field?.kind === "actions"
+            visible: actionEditor.active
+            width: parent.width
+
+            sourceComponent: ActionEditor {
+                width: actionEditor.width
+                value: Array.isArray(root.current) ? root.current : []
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        // The palettes (P5-014): managed by PaletteService, not saved here.
+        Loader {
+            id: palettePicker
+
+            active: root.field?.kind === "palettes"
+            visible: palettePicker.active
+            width: parent.width
+
+            sourceComponent: PalettePicker {
+                width: palettePicker.width
+            }
+        }
+
         Loader {
             id: layoutEditor
 
@@ -206,6 +503,42 @@ FocusScope {
 
             sourceComponent: LayoutEditor {
                 width: layoutEditor.width
+            }
+        }
+
+        // An ordered list of installed applications (favourites, P5-010).
+        Loader {
+            id: favorites
+
+            active: root.field?.kind === "favorites"
+            visible: favorites.active
+            width: parent.width
+
+            sourceComponent: AppPicker {
+                width: favorites.width
+                value: root.current ?? []
+                max: root.field?.max ?? 12
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: list => root.apply(list)
+            }
+        }
+
+        // An installed font family (P5-015).
+        Loader {
+            id: fontPicker
+
+            active: root.field?.kind === "font"
+            visible: fontPicker.active
+            width: parent.width
+
+            sourceComponent: FontPicker {
+                width: fontPicker.width
+                value: typeof root.current === "string" ? root.current : ""
+                // What "System default" stands for: headings follow the
+                // interface font.
+                fallback: root.path === "fonts.numbers" ? "monospace" : root.path === "fonts.headings" ? ThemeService.font : "sans-serif"
+                label: TranslationService.tr(`settings.field.${root.path}.label`)
+                onRequested: family => root.apply(family)
             }
         }
 
@@ -371,5 +704,17 @@ FocusScope {
                 onClicked: choiceRow.chosen(choice.modelData)
             }
         }
+    }
+
+    // A choice's options as joined segments.
+    component Segments: SegmentedChoice {
+        width: implicitWidth
+        label: TranslationService.tr(`settings.field.${root.path}.label`)
+        options: root.presetKind
+            ? Array.from(root.field.presets, p => ({ value: String(p), text: `${p} ${root.field.unit ?? ""}`.trim() }))
+            : root.field?.kind === "choice"
+            ? root.field.options.map(o => ({ value: o, text: TranslationService.tr(`settings.option.${root.path}.${o}`) })) : []
+        selected: root.presetKind ? String(root.current) : typeof root.current === "string" ? root.current : ""
+        onChosen: value => root.apply(root.presetKind ? Number(value) : value)
     }
 }

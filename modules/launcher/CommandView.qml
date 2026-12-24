@@ -13,7 +13,7 @@ import qs.services.theme
 Item {
     id: root
 
-    property real maxHeight: 400
+    property real maxHeight: Math.round(400 * ThemeService.uiScale)
 
     implicitHeight: Math.min(root.maxHeight, Math.max(hint.implicitHeight, column.height))
 

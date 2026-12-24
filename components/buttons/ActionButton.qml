@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components.controls
+import qs.components.motion
 import qs.components.text
 import qs.services.theme
 import "buttonLogic.js" as Logic
@@ -62,9 +63,7 @@ Item {
         border.color: root.destructive ? ThemeService.error : root.emphasized ? ThemeService.primary : ThemeService.border
 
         Behavior on color {
-            ColorAnimation {
-                duration: ThemeService.durationFast
-            }
+            ColorFade {}
         }
     }
 

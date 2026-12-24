@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 
 // Read-only level bar.
@@ -21,8 +22,8 @@ Rectangle {
 
     readonly property real level: Number.isFinite(root.value) ? Math.max(0, Math.min(1, root.value)) : 0
 
-    implicitWidth: root.vertical ? 8 : 160
-    implicitHeight: root.vertical ? 48 : 8
+    implicitWidth: Math.round((root.vertical ? 8 : 160) * ThemeService.uiScale)
+    implicitHeight: Math.round((root.vertical ? 48 : 8) * ThemeService.uiScale)
     radius: Math.min(width, height) / 2
     color: ThemeService.surfaceHovered
 
@@ -42,19 +43,13 @@ Rectangle {
         Behavior on width {
             enabled: root.animated
 
-            NumberAnimation {
-                duration: ThemeService.durationNormal
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation {}
         }
 
         Behavior on height {
             enabled: root.animated
 
-            NumberAnimation {
-                duration: ThemeService.durationNormal
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation {}
         }
     }
 }

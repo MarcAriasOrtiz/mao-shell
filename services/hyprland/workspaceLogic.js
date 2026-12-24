@@ -92,6 +92,19 @@ function forMonitor(workspaces, monitor, activeSpecial, minimum) {
     return result;
 }
 
+// The workspace `steps` places after the active one among a monitor's
+// numbered entries (forMonitor), for the mouse wheel (P5-003): negative goes
+// back. Stops at the first and last entries; null when nothing would change
+// or no numbered workspace is active.
+function neighbour(entries, steps) {
+    const numbered = (Array.isArray(entries) ? entries : []).filter(e => e && !e.special);
+    const at = numbered.findIndex(e => e.active);
+    if (at < 0 || !Number.isInteger(steps) || steps === 0)
+        return null;
+    const to = Math.max(0, Math.min(numbered.length - 1, at + steps));
+    return to === at ? null : numbered[to];
+}
+
 // Parses the data of Hyprland's "activespecial" event: "<workspace>,<monitor>",
 // where the workspace is "" when the special workspace was closed.
 // Returns { monitor, name } or null when malformed.
@@ -123,4 +136,51 @@ function focusDispatch(target, usingLua) {
     if (!isValidId(target.id))
         return "";
     return usingLua ? `hl.dsp.focus({ workspace = ${target.id} })` : `workspace ${target.id}`;
+}
+
+// Dispatch that focuses a window by its Hyprland address ("0x55…" or without
+// the prefix), "" for an invalid one. Activation requests from other clients
+// are ignored by default (misc:focus_on_activate), so mao-shell focuses
+// windows itself.
+function focusWindowDispatch(address, usingLua) {
+    const hex = String(address ?? "").replace(/^0x/i, "");
+    if (!/^[0-9a-f]{1,16}$/i.test(hex))
+        return "";
+    return usingLua ? `hl.dsp.focus({ window = "address:0x${hex}" })` : `focuswindow address:0x${hex}`;
+}
+
+// The applications on each workspace, for the dashboard's workspaces tile
+// (P5-024): `windows` is [{ workspace (id), address, appId, activated }];
+// returns { <workspace id>: [{ appId, addresses, active, focused (index of
+// the focused window, -1) }] }, one entry per application in the order its first window appears. Windows without a
+// workspace or an address are left out.
+function appsByWorkspace(windows) {
+    const out = {};
+    for (const w of Array.isArray(windows) ? windows : []) {
+        if (!w || !Number.isInteger(w.workspace) || String(w.address ?? "") === "")
+            continue;
+        const list = out[w.workspace] ?? (out[w.workspace] = []);
+        const appId = String(w.appId ?? "");
+        let app = list.find(a => a.appId === appId);
+        if (!app) {
+            app = { appId: appId, addresses: [], active: false, focused: -1 };
+            list.push(app);
+        }
+        if (w.activated === true) {
+            app.active = true;
+            app.focused = app.addresses.length;
+        }
+        app.addresses.push(String(w.address));
+    }
+    return out;
+}
+
+// The window a click on an application of a workspace focuses: the one after
+// the focused one, else its first; "" without windows.
+function nextAddress(app) {
+    const addresses = app?.addresses ?? [];
+    if (addresses.length === 0)
+        return "";
+    const at = Number.isInteger(app.focused) ? app.focused : -1;
+    return addresses[at < 0 ? 0 : (at + 1) % addresses.length];
 }

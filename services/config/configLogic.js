@@ -153,3 +153,25 @@ function setPath(user, defaults, currentVersion, path, value) {
 function serialize(user) {
     return JSON.stringify(user, null, 2) + "\n";
 }
+
+// Configuration migration 2 -> 3 (P5-026, a copy): the General Dashboard's
+// `dashboard.tiles` and `dashboard.header` move into its General page,
+// `dashboard.pages` [{ id: "general", tiles, header }]; the dashboard fills
+// in the other built-in pages. Pages already there are kept as they are.
+function dashboardPages(user) {
+    const out = clone(user);
+    const dash = out.dashboard;
+    if (typeOf(dash) !== "object" || (!("tiles" in dash) && !("header" in dash)))
+        return out;
+    if (typeOf(dash.pages) !== "array") {
+        const general = { id: "general" };
+        if (typeOf(dash.tiles) === "array")
+            general.tiles = dash.tiles;
+        if (typeOf(dash.header) === "boolean")
+            general.header = dash.header;
+        dash.pages = [general];
+    }
+    delete dash.tiles;
+    delete dash.header;
+    return out;
+}

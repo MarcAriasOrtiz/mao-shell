@@ -10,14 +10,16 @@
 //   bluetooth: { available, enabled, devices: [{ address, name, connected, paired }] },
 //   wifi:      { present, enabled },
 //   sinks, sources: [{ name, description, isDefault }],
-//   clipboard: { available, recorder }   (ClipboardService)
+//   clipboard: { available, recorder }   (ClipboardService),
+//   activity:  { profiles: [{ name, icon }], active }   (ActivityService)
 // }
 // An action is { id, key, params, icon }: id names what to do
 // ("session:reboot", "dnd:on", "sink:<node name>", "bt-connect:<address>",
 // "open:control"...), key is its translation key (launcher.action.<key>)
 // with `params` for it. Only what can be done now is listed: available
 // session actions, Wi-Fi only with Wi-Fi hardware, devices that are not the
-// current ones.
+// current ones, activity profiles other than the active one ("Activity:
+// none" while one is on).
 
 const SESSION_ICONS = { suspend: "suspend", logout: "logout", reboot: "reboot", shutdown: "power" };
 const OPEN = [
@@ -68,6 +70,13 @@ function actions(state) {
             out.push({ id: "clipboard:resume", key: "clipboardResume", params: {}, icon: "play" });
         out.push({ id: "clipboard:clear", key: "clipboardClear", params: {}, icon: "trash" });
     }
+    const activity = state?.activity;
+    for (const p of activity?.profiles ?? []) {
+        if (typeof p?.name === "string" && p.name !== "" && p.name !== activity.active)
+            out.push({ id: `activity:${p.name}`, key: "activity", params: { name: p.name }, icon: typeof p.icon === "string" ? p.icon : "star" });
+    }
+    if (typeof activity?.active === "string" && activity.active !== "")
+        out.push({ id: "activity:", key: "activityNone", params: {}, icon: "close" });
     return out.concat(OPEN.map(o => ({ id: o.id, key: o.key, params: {}, icon: o.icon })));
 }
 

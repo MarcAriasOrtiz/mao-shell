@@ -14,10 +14,15 @@ import qs.services.wallpaper
 Scope {
     OverlayHost {
         name: "wallpapers"
+        // The desktop behind stays sharp: only the carousel is blurred.
+        layerNamespace: "mao-shell-overlay"
 
         Component {
             WallpaperView {
-                Component.onCompleted: WallpaperService.refresh()
+                Component.onCompleted: {
+                    WallpaperService.refresh();
+                    EngineService.refresh();
+                }
                 onDone: PanelService.close("wallpapers")
             }
         }

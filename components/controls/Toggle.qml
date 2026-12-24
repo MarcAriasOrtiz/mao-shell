@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components.icons
+import qs.components.motion
 import qs.components.text
 import qs.services.theme
 import "../buttons/buttonLogic.js" as Logic
@@ -52,9 +53,15 @@ Item {
         height: Math.round(ThemeService.textSize * 1.7)
         anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
-        color: pointer.containsMouse ? ThemeService.surfaceHovered : ThemeService.surfaceElevated
-        border.width: root.checked ? 2 : 1
-        border.color: root.checked ? ThemeService.primary : ThemeService.textMuted
+        // On: the track filled with `primary`, so it reads at a glance.
+        color: root.checked ? (pointer.containsMouse ? Qt.lighter(ThemeService.primary, 1.12) : ThemeService.primary)
+            : pointer.containsMouse ? ThemeService.surfaceHovered : ThemeService.surfaceElevated
+        border.width: root.checked ? 0 : 1
+        border.color: ThemeService.textMuted
+
+        Behavior on color {
+            ColorFade {}
+        }
 
         Rectangle {
             id: knob
@@ -66,25 +73,22 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: root.busy ? (track.width - width) / 2 : root.checked ? track.width - width - inset : inset
             radius: width / 2
-            color: root.checked ? ThemeService.primary : ThemeService.surface
+            color: ThemeService.surface
             border.width: root.checked ? 0 : 2
             border.color: ThemeService.textMuted
 
             Behavior on x {
-                NumberAnimation {
-                    duration: ThemeService.durationFast
-                    easing.type: ThemeService.easing
-                }
+                MoveAnimation { speed: "fast" }
             }
 
-            // Drawn in the surface colour, whose contrast with `primary` is
-            // the same as the guaranteed one of `primary` on `surface`.
+            // The knob is the surface colour on the `primary` track: the
+            // contrast of `primary` on `surface` is guaranteed by the theme.
             Icon {
                 anchors.centerIn: parent
                 width: parent.width * 0.8
                 height: width
                 name: root.checked && !root.busy ? "check" : ""
-                tone: "surface"
+                tone: "primary"
             }
         }
 

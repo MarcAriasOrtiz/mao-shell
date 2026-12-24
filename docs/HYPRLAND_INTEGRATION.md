@@ -19,6 +19,8 @@ mao-shell registers these global shortcuts with Hyprland under the appid `mao-sh
 | `mao-shell:screenshot-folder` | Open the screenshot folder (P4-022). No bind is proposed yet. |
 | `mao-shell:wallpapers` | Toggle the wallpaper selector on the focused monitor (P4-018). No bind is proposed yet: `SUPER + D` runs the user's own Rofi selector, and `SUPER + W` (§29.3) is to be checked at the production switch. The nested test config uses F4. |
 | `mao-shell:panel-close` | Close the open panel. Escape already does this while a pinned panel is open. |
+| `mao-shell:lock` | Lock the session with mao-shell's lock screen (P5-017). No bind is proposed: hyprlock stays the user's locker until they choose. |
+| `mao-shell:action-<keyword>` | Run one of the user's launcher actions (P5-019). Registered only for the actions with "Global keyboard shortcut" on (Settings → Launcher → Actions); the user binds them. |
 
 Proposed binds, added to `configs/keybindings.lua`:
 
@@ -39,14 +41,17 @@ hl.bind(mainMod .. " + ALT + D", hl.dsp.global("mao-shell:dashboard"))
 
 ## Layer blur for the frame (P2-002)
 
+Since 2026-12-22 mao-shell applies these rules itself, live, at start and after a configuration reload (`services/hyprland/LayerBlurService.qml`), so nothing has to be added. They are kept here for a configuration that wants them anyway.
+
 The frame's blur needs a layer rule. It is added next to the existing ones in `configs/windowrules.lua`, using the local `layerrule` helper already defined there:
 
 ```lua
 layerrule("mao-shell-frame", { blur = true, ignore_alpha = 0 })
 layerrule("mao-shell-overlay", { blur = true, ignore_alpha = 0.7 }) -- launcher box, not its dimmed background (P4-004)
 layerrule("mao-shell-panel", { blur = true, ignore_alpha = 0 }) -- lateral panels (P4-003)
+layerrule("mao-shell-scrim", { blur = true, ignore_alpha = 0 }) -- launcher and power menu: the whole screen behind them (P5-012)
 ```
 
 ## Not proposed yet
 
-Replacing Waybar (`configs/auto_start.lua`) and starting mao-shell with the session are part of the production switch. That switch is decided separately, when the user chooses.
+Replacing Waybar (`configs/auto_start.lua`) and starting mao-shell with the session: the lines are in [INSTALL.md](INSTALL.md). They are applied to the user's files only with their authorization.

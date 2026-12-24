@@ -1,12 +1,35 @@
 {
-  "version": 1,
+  "version": 4,
   "language": "auto",
+  "appearance": {
+    "profile": "balanced",
+    "custom": {
+      "opacity": 88,
+      "blur": true,
+      "cards": "filled",
+      "density": "comfortable",
+      "motion": "full"
+    }
+  },
   "accessibility": {
     "reducedMotion": false,
-    "highContrast": false
+    "animations": true,
+    "highContrast": false,
+    "textScale": 100,
+    "uiScale": 100
+  },
+  "fonts": {
+    "interface": "",
+    "headings": "",
+    "numbers": ""
+  },
+  "animations": {
+    "panelDuration": 800,
+    "workspaceDuration": 450
   },
   "icons": {
     "custom": true,
+    "barColor": "accent",
     "base": []
   },
   "metrics": {
@@ -40,10 +63,20 @@
     "hidden": [],
     "showPassive": false
   },
+  "palette": {
+    "style": ""
+  },
   "wallpaper": {
     "directory": "~/Pictures/Wallpapers",
     "paletteScript": "",
-    "pathFile": ""
+    "pathFile": "",
+    "engine": {
+      "directory": "",
+      "current": "",
+      "fps": 30,
+      "mouse": true,
+      "parallax": true
+    }
   },
   "screenshot": {
     "directory": "",
@@ -59,7 +92,221 @@
     "autoLocate": true,
     "city": "",
     "coordinates": "",
-    "units": "celsius"
+    "units": "celsius",
+    "withClock": false
+  },
+  "clock": {
+    "format": "HH:mm"
+  },
+  "workspaces": {
+    "minimum": 5,
+    "scroll": true
+  },
+  "performance": {
+    "cpu": true,
+    "memory": true,
+    "gpu": true
+  },
+  "audio": {
+    "output": true,
+    "input": true,
+    "percent": true,
+    "dial": true,
+    "ring": true,
+    "step": 5
+  },
+  "visualizer": {
+    "enabled": true,
+    "style": "wave",
+    "sides": "both",
+    "height": 32,
+    "lower": 60,
+    "boost": true,
+    "gradient": true,
+    "sensitivity": 100,
+    "smoothing": 77
+  },
+  "networkWidget": {
+    "vpn": true
+  },
+  "bluetooth": {
+    "count": true
+  },
+  "weatherWidget": {
+    "temperature": true
+  },
+  "screenshotWidget": {
+    "fullScreen": false,
+    "delay": 0
+  },
+  "keyboard": {
+    "icon": true,
+    "layouts": []
+  },
+  "windows": {
+    "gapsIn": -1,
+    "gapsOut": -1,
+    "borderSize": -1,
+    "rounding": -1,
+    "paletteBorders": false
+  },
+  "hyprland": {
+    "options": [
+      { "name": "general:layout", "value": "dwindle" },
+      { "name": "general:resize_on_border", "value": true },
+      { "name": "general:allow_tearing", "value": false },
+      { "name": "group:col.border_inactive", "value": "80505050" },
+      { "name": "group:col.border_active", "value": "e68b0000" },
+      { "name": "group:col.border_locked_inactive", "value": "80505050" },
+      { "name": "group:col.border_locked_active", "value": "e68b0000" },
+      { "name": "decoration:inactive_opacity", "value": 0.5 },
+      { "name": "decoration:dim_special", "value": 0.3 },
+      { "name": "decoration:shadow:enabled", "value": false },
+      { "name": "decoration:shadow:range", "value": 4 },
+      { "name": "decoration:shadow:render_power", "value": 3 },
+      { "name": "decoration:blur:enabled", "value": true },
+      { "name": "decoration:blur:size", "value": 2 },
+      { "name": "decoration:blur:passes", "value": 4 },
+      { "name": "decoration:blur:new_optimizations", "value": true },
+      { "name": "decoration:blur:ignore_opacity", "value": true },
+      { "name": "decoration:blur:xray", "value": false },
+      { "name": "decoration:blur:special", "value": true },
+      { "name": "input:follow_mouse", "value": 1 },
+      { "name": "input:sensitivity", "value": 0 },
+      { "name": "input:touchpad:natural_scroll", "value": false },
+      { "name": "dwindle:preserve_split", "value": true },
+      { "name": "dwindle:smart_split", "value": false },
+      { "name": "dwindle:smart_resizing", "value": false },
+      { "name": "master:new_status", "value": "master" },
+      { "name": "master:smart_resizing", "value": false },
+      { "name": "misc:vrr", "value": 0 },
+      { "name": "misc:disable_hyprland_logo", "value": true },
+      { "name": "misc:disable_splash_rendering", "value": true },
+      { "name": "misc:force_default_wallpaper", "value": 0 },
+      { "name": "misc:animate_manual_resizes", "value": true },
+      { "name": "misc:animate_mouse_windowdragging", "value": true },
+      { "name": "xwayland:force_zero_scaling", "value": true },
+      { "name": "layers:allow_new_top_layers_over_existing_fullscreen", "value": true }
+    ],
+    "animations": [
+      { "leaf": "windows", "enabled": true, "speed": 6, "bezier": "wind", "style": "slide" },
+      { "leaf": "windowsIn", "enabled": true, "speed": 6, "bezier": "winIn", "style": "slide" },
+      { "leaf": "windowsOut", "enabled": true, "speed": 5, "bezier": "winOut", "style": "slide" },
+      { "leaf": "windowsMove", "enabled": true, "speed": 5, "bezier": "wind", "style": "slide" },
+      { "leaf": "border", "enabled": false, "speed": 0, "bezier": "liner", "style": "" },
+      { "leaf": "borderangle", "enabled": true, "speed": 30, "bezier": "liner", "style": "loop" },
+      { "leaf": "fade", "enabled": true, "speed": 10, "bezier": "default", "style": "" },
+      { "leaf": "workspaces", "enabled": true, "speed": 5, "bezier": "wind", "style": "" }
+    ],
+    "curves": [
+      { "name": "wind", "points": [0.05, 0.9, 0.1, 1.05] },
+      { "name": "winIn", "points": [0.1, 1.1, 0.1, 1.1] },
+      { "name": "winOut", "points": [0.3, -0.3, 0, 1] },
+      { "name": "liner", "points": [1, 1, 1, 1] }
+    ]
+  },
+  "displays": {
+    "monitors": []
+  },
+  "windowRules": {
+    "rules": [
+      {
+        "name": "general-opacity",
+        "enabled": true,
+        "match": {
+          "class": ".+",
+          "title": ""
+        },
+        "props": {
+          "opacity": 0.9
+        }
+      },
+      {
+        "name": "kitty-no-blur",
+        "enabled": true,
+        "match": {
+          "class": "kitty",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 0.85
+        }
+      },
+      {
+        "name": "mao-term",
+        "enabled": true,
+        "match": {
+          "class": "mao-term",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 0.85
+        }
+      },
+      {
+        "name": "dolphin-no-blur",
+        "enabled": true,
+        "match": {
+          "class": "org.kde.dolphin",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 0.99
+        }
+      },
+      {
+        "name": "darktable-opacity",
+        "enabled": true,
+        "match": {
+          "class": "darktable",
+          "title": ""
+        },
+        "props": {
+          "opacity": 1
+        }
+      },
+      {
+        "name": "kenshi-opaque",
+        "enabled": true,
+        "match": {
+          "class": "^steam_app_233860$",
+          "title": ""
+        },
+        "props": {
+          "no_blur": true,
+          "opacity": 1
+        }
+      },
+      {
+        "name": "kenshi-fullscreen",
+        "enabled": true,
+        "match": {
+          "class": "^steam_app_233860$",
+          "title": ""
+        },
+        "props": {
+          "fullscreen": true
+        }
+      }
+    ]
+  },
+  "openApps": {
+    "thisMonitor": true,
+    "grouped": true,
+    "middleClose": false,
+    "iconSize": 70
+  },
+  "favorites": {
+    "apps": [],
+    "icons": true
+  },
+  "timer": {
+    "sound": true,
+    "defaultMinutes": 5,
+    "withClock": false
   },
   "usage": {
     "enabled": true
@@ -67,16 +314,80 @@
   "applications": {
     "terminal": "auto"
   },
+  "dashboard": {
+    "pages": [
+      {
+        "id": "general",
+        "name": "",
+        "icon": "",
+        "header": true,
+        "tiles": [
+          { "type": "clock", "w": 2, "h": 1 },
+          { "type": "weather", "w": 2, "h": 1 },
+          { "type": "calendar", "w": 2, "h": 2 },
+          { "type": "performance", "w": 2, "h": 1 },
+          { "type": "network", "w": 2, "h": 1 },
+          { "type": "actions", "w": 2, "h": 1 },
+          { "type": "devices", "w": 2, "h": 1 },
+          { "type": "files", "w": 2, "h": 1 },
+          { "type": "workspaces", "w": 2, "h": 1 }
+        ]
+      },
+      {
+        "id": "control",
+        "name": "",
+        "icon": "",
+        "header": false,
+        "tiles": [
+          { "type": "toggles", "w": 4, "h": 1 },
+          { "type": "audio", "w": 2, "h": 2, "options": { "view": "sliders" } },
+          { "type": "network", "w": 2, "h": 1 },
+          { "type": "bluetooth", "w": 2, "h": 1 },
+          { "type": "brightness", "w": 2, "h": 1 },
+          { "type": "battery", "w": 2, "h": 1 },
+          { "type": "settings", "w": 4, "h": 1 },
+          { "type": "settingsApps", "w": 2, "h": 1 },
+          { "type": "power", "w": 2, "h": 1 }
+        ]
+      }
+    ],
+    "width": 0,
+    "height": 0
+  },
   "launcher": {
-    "widthPercent": 45
+    "widthPercent": 45,
+    "position": "center",
+    "align": "center",
+    "textScale": 115,
+    "iconScale": 125,
+    "blur": false,
+    "dim": 60,
+    "actions": []
+  },
+  "powerMenu": {
+    "size": 100,
+    "blur": true,
+    "dim": 60
   },
   "modules": {
     "disabled": []
   },
   "bars": {
+    "windowGap": 11,
+    "hover": {
+      "swell": 50,
+      "lift": 35,
+      "zoom": 30,
+      "width": 100
+    },
     "top": {
       "visibility": "always",
       "widgets": [
+        {
+          "type": "power",
+          "id": "power",
+          "section": "start"
+        },
         {
           "type": "updates",
           "id": "updates",
@@ -157,5 +468,17 @@
   "layouts": {
     "active": "",
     "profiles": []
+  },
+  "activity": {
+    "active": "",
+    "profiles": [],
+    "rules": [],
+    "before": {
+      "saved": false,
+      "visual": "",
+      "layout": "",
+      "palette": "",
+      "dnd": ""
+    }
   }
 }

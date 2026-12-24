@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components.motion
 import qs.services.theme
 import "rangeLogic.js" as Logic
 
@@ -9,7 +10,7 @@ import "rangeLogic.js" as Logic
 RangeInput {
     id: root
 
-    implicitWidth: 200
+    implicitWidth: Math.round(200 * ThemeService.uiScale)
     implicitHeight: handle.height + 4
 
     valueAt: (x, y, previous) => Logic.fromPosition(x - handle.width / 2, root.width - handle.width)
@@ -19,7 +20,7 @@ RangeInput {
 
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 8
+        height: Math.max(4, Math.round(8 * ThemeService.uiScale))
         radius: height / 2
         color: ThemeService.surfaceHovered
         border.width: 1
@@ -50,7 +51,7 @@ RangeInput {
 
         anchors.verticalCenter: parent.verticalCenter
         x: root.shownValue * (root.width - width)
-        width: 12
+        width: Math.round(12 * ThemeService.uiScale)
         height: Math.round(ThemeService.textSize * 1.5)
         radius: width / 2
         color: root.hovered || root.dragging ? ThemeService.text : ThemeService.primary
@@ -58,10 +59,7 @@ RangeInput {
         border.color: ThemeService.surface
 
         Behavior on x {
-            NumberAnimation {
-                duration: ThemeService.durationFast
-                easing.type: ThemeService.easing
-            }
+            MoveAnimation { speed: "fast" }
         }
     }
 

@@ -1,6 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
 import qs.services.config
+import qs.services.theme
 import "barLogic.js" as BarLogic
 import "../../core/widgetRegistry.js" as Widgets
 
@@ -69,10 +72,28 @@ Scope {
         root.reportDistribution();
     }
 
-    BarFrame {
-        screenScope: root.screenScope
-        widgets: root.distribution.edges
-        modes: root.visibility.modes
+    // A layer's namespace is fixed once it is shown, so the frame is made
+    // again when the visual profile's blur changes (it moves between
+    // "mao-shell-frame" and "mao-shell-plain", P5-013).
+    property bool frameShown: true
+
+    Connections {
+        target: ThemeService
+
+        function onBlurEnabledChanged() {
+            root.frameShown = false;
+            Qt.callLater(() => root.frameShown = true);
+        }
+    }
+
+    LazyLoader {
+        active: root.frameShown
+
+        BarFrame {
+            screenScope: root.screenScope
+            widgets: root.distribution.edges
+            modes: root.visibility.modes
+        }
     }
 
     BarExclusion {

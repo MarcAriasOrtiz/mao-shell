@@ -33,6 +33,12 @@ Singleton {
     id: root
 
     readonly property bool active: Object.keys(d.consumers).length > 0
+
+    // The history starts again each time the values are shown.
+    onActiveChanged: {
+        if (!root.active)
+            d.history = { cpu: [], memory: [], gpu: [] };
+    }
     readonly property int interval: Command.clampInterval(ConfigService.values.metrics?.intervalMs, 1000, 60000, 2000)
     readonly property int slowInterval: Command.clampInterval(ConfigService.values.metrics?.slowIntervalMs, 2000, 60000, 5000)
 
@@ -47,6 +53,9 @@ Singleton {
     // [{ index, name, utilization, memoryUsedMiB, memoryTotalMiB, temperature,
     // fanPercent }].
     readonly property var gpus: d.gpus
+    // { cpu, memory, gpu }: the last percents (metricsLogic.HISTORY_LENGTH),
+    // oldest first; kept only while there is a consumer, emptied without.
+    readonly property var history: d.history
     readonly property string gpuStatus: d.gpuStatus
     // [{ id, kind, label, celsius }]: cpu, NVMe drives and GPU.
     readonly property var temperatures: d.sensors.map(s => ({ id: s.id, kind: s.kind, label: s.label, celsius: d.tempValues[s.id] ?? null }))
@@ -88,6 +97,7 @@ Singleton {
         id: d
 
         property var consumers: ({})
+        property var history: ({ cpu: [], memory: [], gpu: [] })
         property var cpuSample: null
         property var cpuUsage: null
         property var coreSample: null
@@ -112,6 +122,15 @@ Singleton {
         // Each sensor's FileView reloads on this signal.
         signal readSensors()
         property var errors: []
+
+        // Only while someone shows the values.
+        function pushHistory(name: string, value: var) {
+            if (!root.active)
+                return;
+            const next = Object.assign({}, d.history);
+            next[name] = Logic.pushHistory(d.history[name], value, Logic.HISTORY_LENGTH);
+            d.history = next;
+        }
 
         function setError(metric: string, message: string) {
             const entry = `${metric}: ${message}`;
@@ -160,6 +179,7 @@ Singleton {
             d.cpuSample = sample;
             if (usage !== null) {
                 d.cpuUsage = usage;
+                d.pushHistory("cpu", usage);
                 d.cpuStatus = "ready";
                 d.clearError("cpu");
             }
@@ -182,6 +202,7 @@ Singleton {
                 return;
             }
             d.memory = memory;
+            d.pushHistory("memory", memory.usedPercent);
             d.memoryStatus = "ready";
             d.clearError("memory");
         }
@@ -225,6 +246,7 @@ Singleton {
             }
             d.gpuFailures = 0;
             d.gpus = gpus;
+            d.pushHistory("gpu", Logic.gpuPercent(gpus));
             d.gpuStatus = "ready";
         }
     }

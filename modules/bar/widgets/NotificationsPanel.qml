@@ -8,7 +8,9 @@ import qs.components.layouts
 import qs.components.text
 import qs.services.config
 import qs.services.notifications
+import qs.services.panels
 import qs.services.theme
+import qs.services.focus
 import "../../../services/notifications/notificationLogic.js" as Logic
 import "updatesWidgetLogic.js" as Times
 
@@ -17,7 +19,7 @@ import "updatesWidgetLogic.js" as Times
 Column {
     id: root
 
-    readonly property int contentWidth: 380
+    readonly property int contentWidth: Math.round(380 * ThemeService.uiScale)
     property var expanded: []
     readonly property var rows: Logic.rows(NotificationService.history, root.expanded)
     property double now: Date.now()
@@ -29,14 +31,19 @@ Column {
         root.expanded = root.expanded.includes(app) ? root.expanded.filter(a => a !== app) : root.expanded.concat([app]);
     }
 
-    Component.onCompleted: NotificationService.markAllRead()
+    // Hovering only shows the history (§7.2: hover changes nothing); pinning
+    // the panel with a click marks everything read.
+    readonly property bool pinned: PanelService.mode === "pinned"
+
+    onPinnedChanged: if (root.pinned) NotificationService.markAllRead()
+    Component.onCompleted: if (root.pinned) NotificationService.markAllRead()
 
     Connections {
         target: NotificationService
 
         function onUnreadCountChanged() {
             root.now = Date.now();
-            if (NotificationService.unreadCount > 0)
+            if (root.pinned && NotificationService.unreadCount > 0)
                 Qt.callLater(NotificationService.markAllRead);
         }
     }
@@ -55,7 +62,8 @@ Column {
         TextLabel {
             anchors.verticalCenter: parent.verticalCenter
             text: TranslationService.tr("dnd.title")
-            size: "lg"
+            size: "xl"
+            heading: true
         }
 
         Toggle {
@@ -124,7 +132,8 @@ Column {
 
             anchors.verticalCenter: parent.verticalCenter
             text: TranslationService.tr("notifications.title")
-            size: "lg"
+            size: "xl"
+            heading: true
         }
 
         ActionButton {
@@ -151,12 +160,12 @@ Column {
         readonly property int headerHeight: Math.round(ThemeService.textSize * 2.6)
 
         width: parent.width
-        implicitHeight: Math.max(list.headerHeight * 2, Math.min(420, list.total))
+        implicitHeight: Math.max(list.headerHeight * 2, Math.min(Math.round(420 * ThemeService.uiScale), list.total))
         // Rows have different heights: an estimate is enough to size the list.
         readonly property real total: root.rows.reduce((sum, r) => sum + (r.header ? list.headerHeight : list.headerHeight * 1.6), 0)
         label: TranslationService.tr("notifications.title")
         emptyText: TranslationService.tr("notifications.none")
-        showCurrent: list.activeFocus
+        showCurrent: list.activeFocus && FocusService.keyboard
         model: root.rows.length
         onActivated: index => root.toggleApp(root.rows[index]?.app ?? "")
 

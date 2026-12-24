@@ -24,10 +24,12 @@ const SHORTCUTS = [
     { name: "screenshot", description: "Take a screenshot of a region with flameshot", action: "screenshot", panel: "" },
     { name: "screenshot-folder", description: "Open the screenshot folder", action: "openScreenshots", panel: "" },
     { name: "panel-close", description: "Close the open panel", action: "closePanel", panel: "" },
-    { name: "settings", description: "Open the settings window", action: "openSettings", panel: "" }
+    { name: "settings", description: "Open the settings window", action: "openSettings", panel: "" },
+    { name: "lock", description: "Lock the session with mao-shell's lock screen", action: "lock", panel: "" }
 ];
 
-const ACTIONS = ["togglePanel", "closePanel", "openSettings", "screenshot", "openScreenshots"];
+// "action": a custom launcher action (P5-019), entry.keyword.
+const ACTIONS = ["togglePanel", "closePanel", "openSettings", "screenshot", "openScreenshots", "lock", "action"];
 
 // "" when the entry is valid, otherwise the reason.
 function validate(entry) {

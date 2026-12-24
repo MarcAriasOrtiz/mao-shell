@@ -31,7 +31,7 @@ FocusScope {
     // The bar whose add list is open, or "".
     property string addEdge: ""
 
-    width: 520
+    width: Math.round(520 * ThemeService.uiScale)
     height: content.implicitHeight + 2 * ThemeService.spacingLg
     focus: true
 
@@ -289,7 +289,7 @@ FocusScope {
                 TextLabel {
                     id: barName
 
-                    width: 110
+                    width: Math.round(110 * ThemeService.uiScale)
                     anchors.verticalCenter: parent.verticalCenter
                     text: TranslationService.tr(`edit.barName.${barRow.modelData}`)
                 }

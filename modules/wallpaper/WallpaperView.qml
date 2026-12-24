@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.components.icons
 import qs.components.inputs
+import qs.components.motion
 import qs.components.panels
 import qs.components.text
 import qs.services.config
@@ -22,15 +23,28 @@ import qs.services.wallpaper
 // applies a card to every monitor; hovering only previews. The first card is
 // always "random": it shows the image it will apply, picked when the panel
 // opens and again only when the search or filter leaves it out (user
-// decision, 2026-12-06: it does not change when the selection passes it). The panel closes once awww shows the image (done); when applying
-// fails it stays open with the error. Escape or a click outside closes it.
+// decision, 2026-12-06: it does not change when the selection passes it).
+// Applying (P5-005, user request 2026-12-06): the image is already on screen
+// as the preview, so the carousel and the toolbar fade away at once, leaving
+// it alone and still; awww sets it without a transition and the panel closes
+// once awww shows it (done), while mao-shell's colours blend to its palette.
+// The last filter, shown when there are any, is the animated wallpapers of
+// Wallpaper Engine (EngineService, §20.6): their cards and backdrop are their
+// previews, and the panel closes once the background itself is on screen.
+// When applying fails the selector comes back with the error. Escape or a
+// click outside closes it.
 FocusScope {
     id: root
 
     signal done
 
+    // Once applied, the selector goes at once (SurfaceWindow): its preview is
+    // the image awww now shows, so a fade or shrink would only show a jump.
+    readonly property bool closeStill: root.committing && !root.engineWanted
+
     property string tone: ""
-    readonly property var shown: WallpaperService.filter(field.text, root.tone)
+    readonly property bool animatedTone: root.tone === "animated"
+    readonly property var shown: root.animatedTone ? EngineService.filter(field.text) : WallpaperService.filter(field.text, root.tone)
     // The image the random card will apply.
     property var randomPick: null
     readonly property var randomEntry: ({ random: true, path: "", key: "", name: "", rel: "" })
@@ -60,13 +74,25 @@ FocusScope {
     property point keyPointer: Qt.point(-1, -1)
     readonly property var previewedEntry: root.hovered ?? root.entries[root.selected] ?? null
     readonly property bool previewRandom: root.previewedEntry?.random === true
+    // Applying: the image chosen, kept on screen while the rest fades away.
+    property bool committing: false
+    property var committed: null
     // The image itself (the pick for the random card).
-    readonly property var previewed: root.previewRandom ? root.randomPick : root.previewedEntry
+    readonly property var previewed: root.committed ?? (root.previewRandom ? root.randomPick : root.previewedEntry)
+    // The cards shown; frozen while applying, so a rescan does not move them.
+    property var cards: []
+
+    onRingChanged: {
+        if (!root.committing)
+            root.cards = root.ring;
+    }
     readonly property var shownPalette: root.previewed === null ? null : WallpaperService.paletteOf(root.previewed.key)
-    readonly property var tones: [""].concat(WallpaperService.swatches.map(s => s.tone))
+    readonly property var tones: [""].concat(WallpaperService.swatches.map(s => s.tone)).concat(EngineService.items.length > 0 ? ["animated"] : [])
     property string error: ""
     // The image this panel asked for, until awww shows it.
     property string requested: ""
+    // It is an animated one: `requested` is its id.
+    property bool engineWanted: false
 
     // Card geometry, from the monitor's size.
     readonly property real cardHeight: Math.round(Math.min(root.height * 0.42, root.width * 0.26))
@@ -74,7 +100,7 @@ FocusScope {
     readonly property real sideWidth: Math.round(root.cardHeight * 0.4)
 
     function reroll() {
-        root.randomPick = WallpaperService.randomImage(field.text, root.tone);
+        root.randomPick = root.animatedTone ? EngineService.random(field.text) : WallpaperService.randomImage(field.text, root.tone);
     }
 
     // `index` is the entry's; `at` the card clicked, when there is one.
@@ -82,13 +108,24 @@ FocusScope {
         const entry = root.entries[index] ?? null;
         if (entry === null)
             return;
-        if (at !== undefined && at >= 0)
-            carousel.currentIndex = at;
+        if (root.committing)
+            return;
         root.wanted = index;
-        const path = entry.random ? (root.randomPick?.path ?? "") : entry.path;
-        const e = path === "" ? "wallpaper.error.notFound" : WallpaperService.apply(path);
+        const image = entry.random ? root.randomPick : entry;
+        const path = image?.path ?? "";
+        const engine = image?.engine ?? "";
+        const e = engine !== "" ? EngineService.apply(engine) : path === "" ? "wallpaper.error.notFound" : WallpaperService.applyNow(path);
         root.error = e === "" ? "" : TranslationService.tr(e);
-        root.requested = e === "" ? path : "";
+        root.requested = e !== "" ? "" : engine !== "" ? engine : path;
+        root.engineWanted = engine !== "";
+        if (e === "") {
+            // The bars go away and keep their colours until the selector has gone.
+            ThemeService.revealPalette();
+            // Keep the carousel where it is, whatever changes now.
+            carousel.currentIndex = carousel.currentIndex;
+            root.committed = image;
+            root.committing = true;
+        }
     }
 
     function move(step: int) {
@@ -116,6 +153,15 @@ FocusScope {
 
     HoverHandler {
         id: pointer
+    }
+
+    // Applying failed: the selector as it was.
+    function comeBack() {
+        ThemeService.releaseColors();
+        root.committing = false;
+        root.committed = null;
+        root.requested = "";
+        root.cards = root.ring;
     }
 
     // Back to the wanted entry in the middle copy.
@@ -153,20 +199,56 @@ FocusScope {
         if (root.randomPick === null || !root.shown.some(i => i.path === root.randomPick.path))
             root.reroll();
     }
-    Component.onCompleted: root.reroll()
+    Component.onCompleted: {
+        root.cards = root.ring;
+        root.reroll();
+    }
+    // Gone (closed and its fade finished): the colours may change now.
+    Component.onDestruction: {
+        if (root.committing)
+            ThemeService.releaseColors();
+    }
 
     Connections {
         target: WallpaperService
 
         function onWallpaperSet(path: string) {
-            if (path === root.requested) {
+            if (!root.engineWanted && path === root.requested) {
                 root.requested = "";
                 root.done();
+            }
+        }
+
+        // Applying failed: the selector comes back with the error.
+        function onApplyErrorChanged() {
+            if (WallpaperService.applyError !== "" && root.committing && !root.engineWanted)
+                root.comeBack();
+        }
+    }
+
+    Connections {
+        target: EngineService
+
+        function onShown(id: string) {
+            if (root.engineWanted && id === root.requested) {
+                root.requested = "";
+                root.done();
+            }
+        }
+
+        function onErrorChanged() {
+            if (EngineService.error !== "" && root.committing && root.engineWanted) {
+                root.error = TranslationService.tr(EngineService.error);
+                root.comeBack();
             }
         }
     }
 
     Keys.onPressed: event => {
+        if (root.committing) {
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Right)
             root.move(1);
         else if (event.key === Qt.Key_Left)
@@ -288,13 +370,24 @@ FocusScope {
             anchors.fill: parent
             z: 2
             color: ThemeService.scrim
-            opacity: 0.45
+            opacity: root.committing ? 0 : 0.45
+
+            Behavior on opacity {
+                FadeAnimation {}
+            }
         }
     }
 
     // --- Toolbar --------------------------------------------------------------
     Surface {
         id: toolbar
+
+        opacity: root.committing ? 0 : 1
+        enabled: !root.committing
+
+        Behavior on opacity {
+            FadeAnimation {}
+        }
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: stage.top
@@ -334,7 +427,7 @@ FocusScope {
                     size: "sm"
                     tone: "muted"
                     elide: Text.ElideMiddle
-                    text: TranslationService.tr("wallpaper.count", { shown: root.shown.length, total: WallpaperService.images.length })
+                    text: TranslationService.tr("wallpaper.count", { shown: root.shown.length, total: root.animatedTone ? EngineService.items.length : WallpaperService.images.length })
                         + (WallpaperService.thumbsPending > 0 ? ` · ${TranslationService.tr("wallpaper.thumbsPending", { count: WallpaperService.thumbsPending })}` : "")
                         + (WallpaperService.palettesPending > 0 ? ` · ${TranslationService.tr("wallpaper.palettesPending", { count: WallpaperService.palettesPending })}` : "")
                 }
@@ -384,7 +477,7 @@ FocusScope {
                         Icon {
                             anchors.centerIn: parent
                             visible: chip.swatch === null
-                            name: "image"
+                            name: chip.modelData === "animated" ? "play" : "image"
                             size: "sm"
                             tone: chip.selected ? "primary" : "muted"
                         }
@@ -407,7 +500,13 @@ FocusScope {
     Item {
         id: stage
 
+        opacity: root.committing ? 0 : 1
+        enabled: !root.committing
         anchors.verticalCenter: parent.verticalCenter
+
+        Behavior on opacity {
+            FadeAnimation {}
+        }
         width: parent.width
         height: root.cardHeight
 
@@ -425,7 +524,7 @@ FocusScope {
             orientation: ListView.Horizontal
             spacing: ThemeService.spacing
             interactive: false
-            model: root.ring
+            model: root.cards
             currentIndex: root.entries.length > 0 ? root.middle : -1
             onModelChanged: Qt.callLater(root.recentre)
             highlightRangeMode: ListView.StrictlyEnforceRange
@@ -461,7 +560,7 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: carousel.count === 0
-            text: TranslationService.tr(WallpaperService.scanStatus === "ready"
+            text: TranslationService.tr(root.animatedTone ? "wallpaper.none" : WallpaperService.scanStatus === "ready"
                 ? (WallpaperService.images.length === 0 ? "wallpaper.empty" : "wallpaper.none")
                 : `wallpaper.scan.${WallpaperService.scanStatus}`, { folder: WallpaperService.folder })
         }
@@ -469,6 +568,12 @@ FocusScope {
 
     // --- Palette and state ------------------------------------------------------
     Column {
+        opacity: root.committing ? 0 : 1
+
+        Behavior on opacity {
+            FadeAnimation {}
+        }
+
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: stage.bottom
         anchors.topMargin: ThemeService.spacingXl
@@ -517,8 +622,8 @@ FocusScope {
                     rightPadding: ThemeService.spacingSm
                     size: "sm"
                     tone: "muted"
-                    text: TranslationService.tr(WallpaperService.palettesStatus === "ready" ? "wallpaper.palettePending"
-                        : WallpaperService.palettesStatus === "off" ? "wallpaper.paletteOff" : "wallpaper.paletteUnavailable")
+                    text: TranslationService.tr(root.previewed?.engine !== undefined && root.previewed.key === "" ? "wallpaper.engine.notYet"
+                        : WallpaperService.palettesStatus === "ready" ? "wallpaper.palettePending" : "wallpaper.paletteUnavailable")
                 }
             }
         }
@@ -535,6 +640,22 @@ FocusScope {
                 : WallpaperService.applyError !== "" ? TranslationService.tr(WallpaperService.applyError)
                 : WallpaperService.status === "unavailable" ? TranslationService.tr("wallpaper.error.unavailable")
                 : TranslationService.tr("wallpaper.keys")
+        }
+    }
+
+    // An animated wallpaper takes a few seconds to load.
+    TextLabel {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: ThemeService.spacingXl * 2
+        opacity: root.committing && root.engineWanted ? 1 : 0
+        visible: opacity > 0
+        style: Text.Outline
+        styleColor: ThemeService.scrim
+        text: TranslationService.tr("wallpaper.engine.starting")
+
+        Behavior on opacity {
+            FadeAnimation {}
         }
     }
 }

@@ -126,7 +126,7 @@ expect "stopped once" "$(calls bluez "StopDiscovery .*")" "1"
 
 new() { snap ".devices[] | select(.address == \"$FAR\") | $1"; }
 paired() { [[ "$(snap "[.devices[] | select(.address == \"$FAR\" and .paired and .connected and .trusted)] | length")" == 1 ]]; }
-asked() { [[ "$(snap .pairing.prompt)" == "$1" ]]; }
+asked() { [[ "$(snap ".pairing.prompt | (if . == null then null else {code, kind} end)")" == "$1" ]]; }
 # again: forget the device and see it again, unpaired.
 again() {
     wait_for "settled" is '[.request, .pairing]' '[null,null]'

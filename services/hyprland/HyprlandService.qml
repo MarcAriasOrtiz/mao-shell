@@ -32,6 +32,8 @@ Singleton {
     readonly property string status: root.available ? "ready" : "unavailable"
     readonly property string errorString: ""
 
+    // The names of Hyprland's monitors (e.g. HDMI-A-1).
+    readonly property var monitorNames: root.available ? Hyprland.monitors.values.map(m => m.name) : []
     readonly property string focusedScreen: root.available ? (Hyprland.focusedMonitor?.name ?? "") : ""
 
     Binding {
@@ -40,8 +42,15 @@ Singleton {
         value: root.focusedScreen
     }
 
+    // The custom launcher actions that want a global shortcut (P5-019), set
+    // by ActionService: [{ keyword, name }]. Pressing one emits
+    // actionShortcut(keyword).
+    property var actionShortcuts: []
+
     // Valid shortcuts; invalid entries are logged and skipped.
-    readonly property var shortcuts: Shortcuts.SHORTCUTS.filter(entry => {
+    readonly property var shortcuts: Shortcuts.SHORTCUTS.concat(root.actionShortcuts.map(a => ({
+        name: `action-${a.keyword}`, description: `Run the action "${a.name}"`, action: "action", panel: "", keyword: a.keyword
+    }))).filter(entry => {
         const error = Shortcuts.validate(entry);
         if (error !== "")
             console.warn(log, error);
@@ -68,6 +77,13 @@ Singleton {
         return Workspaces.forMonitor(root.workspaceSnapshot, screen, root.activeSpecial[screen] ?? "", minimum);
     }
 
+    // Switches `steps` workspaces from the active one among `entries`
+    // (workspacesFor), for the mouse wheel; stops at the ends.
+    function focusNeighbour(entries: var, steps: int): bool {
+        const target = Workspaces.neighbour(entries, steps);
+        return target !== null && root.focusWorkspace(target);
+    }
+
     // Switches to a workspace entry from workspacesFor, or toggles a special
     // workspace. Returns false when the target is invalid.
     function focusWorkspace(target): bool {
@@ -79,6 +95,45 @@ Singleton {
             return false;
         }
         console.debug(log, `focus workspace: ${command}`);
+        Hyprland.dispatch(command);
+        return true;
+    }
+
+    // Focuses the window of a Wayland toplevel (WindowService). False when
+    // Hyprland does not know it.
+    function focusToplevel(toplevel): bool {
+        if (!root.available || !toplevel)
+            return false;
+        const window = Hyprland.toplevels.values.find(t => t.wayland === toplevel) ?? null;
+        const command = Workspaces.focusWindowDispatch(window?.address ?? "", Hyprland.usingLua);
+        if (command === "")
+            return false;
+        Hyprland.dispatch(command);
+        return true;
+    }
+
+    // The applications on each workspace (workspaceLogic.appsByWorkspace),
+    // read only by whoever shows them: a function, so nothing follows
+    // window changes while nobody asks.
+    function workspaceApps(): var {
+        if (!root.available)
+            return ({});
+        return Workspaces.appsByWorkspace(Hyprland.toplevels.values.map(t => ({
+            workspace: t.workspace?.id,
+            address: t.address,
+            appId: t.wayland?.appId ?? t.lastIpcObject?.class ?? "",
+            activated: t.activated
+        })));
+    }
+
+    // Focuses an application of workspaceApps: its next window when it is
+    // already focused (workspaceLogic.nextAddress). False when it has none.
+    function focusApp(app: var): bool {
+        if (!root.available)
+            return false;
+        const command = Workspaces.focusWindowDispatch(Workspaces.nextAddress(app), Hyprland.usingLua);
+        if (command === "")
+            return false;
         Hyprland.dispatch(command);
         return true;
     }
@@ -104,6 +159,11 @@ Singleton {
         return visible ? (window.title ?? "") : "";
     }
 
+    // The shortcut `mao-shell:lock`; LockService locks (qs.services.session
+    // imports this module, not the other way round).
+    signal lockRequested()
+    signal actionShortcut(keyword: string)
+
     function run(entry) {
         console.debug(log, `shortcut ${Shortcuts.qualifiedName(entry)} on "${root.focusedScreen}"`);
         if (entry.action === "togglePanel")
@@ -116,6 +176,10 @@ Singleton {
             ScreenshotService.take("region", 0);
         else if (entry.action === "openScreenshots")
             ScreenshotService.openFolder();
+        else if (entry.action === "lock")
+            root.lockRequested();
+        else if (entry.action === "action")
+            root.actionShortcut(entry.keyword);
     }
 
     QtObject {

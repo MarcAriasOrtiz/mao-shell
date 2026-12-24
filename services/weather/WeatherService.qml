@@ -49,6 +49,9 @@ Singleton {
 
     readonly property var settings: ConfigService.values.weather ?? ({})
     readonly property bool enabled: root.settings.enabled ?? true
+    // The clock shows the weather next to the hour and its card in its panel
+    // (setting weather.withClock, P5-007).
+    readonly property bool withClock: root.settings.withClock ?? false
     readonly property string provider: root.settings.provider ?? "open-meteo"
     readonly property string unitsName: root.settings.units === "fahrenheit" ? "fahrenheit" : "celsius"
     readonly property string units: Logic.unitSymbol(root.unitsName)

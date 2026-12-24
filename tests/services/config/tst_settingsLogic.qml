@@ -7,14 +7,41 @@ TestCase {
 
     readonly property var defaults: ({ power: { lowPercent: 15, criticalPercent: 5 } })
 
+    // An editor's list arrives through a signal's `var` parameter as a
+    // V4Sequence, not an Array (P5-018 bug: every activity edit was refused);
+    // since Qt 6.12.1 as an Array. Either must be taken.
+    property var received: null
+    signal requested(var list)
+    onRequested: list => received = list
+
+    function test_sequenceFromSignal() {
+        requested([{ name: "Trabajo", icon: "terminal", dnd: "off" }]);
+        const r = Logic.validate("activity.profiles", received, {});
+        compare(r.error, "");
+        verify(Array.isArray(r.value));
+        compare(r.value[0].name, "Trabajo");
+        requested([{ app: "code", profile: "Trabajo", restore: true, enabled: false }]);
+        compare(Logic.validate("activity.rules", received, {}).value, [{ app: "code", profile: "Trabajo", restore: true, enabled: false }]);
+        requested([{ name: "Juego", keyword: "juego", steps: [{ type: "app", id: "steam" }] }]);
+        compare(Logic.validate("launcher.actions", received, {}).error, "");
+    }
+
     function test_catalogue() {
-        compare(Logic.sectionIds(), ["language", "accessibility", "notifications", "clipboard", "wallpaper", "screenshot", "icons", "bars", "shortcuts", "weather", "system"]);
+        compare(Logic.sectionIds(), ["language", "appearance", "activity", "accessibility", "animations", "icons", "shortcuts", "system", "usage",
+            "bars", "windows", "effects", "input", "displays", "hyprlandAdvanced", "hyprlandImport", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
+            "clock", "weather", "timer", "workspaces", "openApps", "favorites", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard"]);
+        // Sections of a group are together, and every section has a distinct icon.
+        const groups = Logic.SECTIONS.map(s => s.group);
+        compare(groups.filter((g, i) => i === 0 || groups[i - 1] !== g), ["general", "desktop", "widgets"]);
+        const icons = Logic.SECTIONS.map(s => s.icon);
+        compare(new Set(icons).size, icons.length);
         compare(Logic.validate("shortcuts", [], {}).error, "settings.error.readOnly");
-        compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", kind: "widgets", edge: "left" });
-        compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", kind: "layouts" });
+        compare(Logic.field("bars.left.widgets"), { path: "bars.left.widgets", block: "left", kind: "widgets", edge: "left" });
+        compare(Logic.field("layouts.profiles"), { path: "layouts.profiles", block: "layouts", kind: "layouts" });
         compare(Logic.sectionOf("layouts.profiles"), "bars");
         compare(Logic.validate("layouts.profiles", [], {}).error, "settings.error.readOnly");
         compare(Logic.field("bars.top.visibility").options, ["always", "autohide", "hidden"]);
+        compare(Logic.validate("hyprland.decoration:blur:size", 3, {}).error, "settings.error.readOnly");
         compare(Logic.section("nope"), null);
         compare(Logic.field("weather.units").kind, "choice");
         compare(Logic.field("nope"), null);
@@ -82,11 +109,39 @@ TestCase {
         compare(Logic.list(null), null);
     }
 
+    function test_blocks() {
+        // Consecutive fields with the same block share a card; no block is split.
+        compare(Logic.blocks(Logic.section("launcher")).map(b => [b.id, b.fields.length]), [["place", 2], ["size", 2], ["backdrop", 2], ["actions", 1]]);
+        compare(Logic.blocks(Logic.section("clipboard")).map(b => [b.id, b.fields.length]), [["", 2]]);
+        compare(Logic.blocks(null), []);
+        for (const s of Logic.SECTIONS) {
+            const ids = Logic.blocks(s).map(b => b.id);
+            compare(new Set(ids).size, ids.length, s.id);
+            compare(Logic.blocks(s).reduce((n, b) => n + b.fields.length, 0), s.fields.length, s.id);
+        }
+    }
+
     function test_icons() {
         compare(Logic.validate("icons.base", ["volume", "wifi", "volume"], defaults), { value: ["volume", "wifi"], error: "" });
         compare(Logic.validate("icons.base", ["../x"], defaults).error, "settings.error.icon");
         compare(Logic.validate("icons.base", "volume", defaults).error, "settings.error.type");
         compare(Logic.validate("icons.custom", false, defaults).error, "");
+    }
+
+    function test_favorites() {
+        compare(Logic.validate("favorites.apps", ["kitty", " firefox ", "kitty"], {}), { value: ["kitty", "firefox"], error: "" });
+        compare(Logic.validate("favorites.apps", ["kitty", ""], {}).error, "settings.error.type");
+        compare(Logic.validate("favorites.apps", "kitty", {}).error, "settings.error.type");
+        compare(Logic.validate("favorites.apps", Array.from({ length: 13 }, (_, i) => `a${i}`), {}).error, "settings.error.tooMany");
+        compare(Logic.validate("favorites.icons", false, {}), { value: false, error: "" });
+    }
+
+    function test_widgetSections() {
+        compare(Logic.sectionForWidget("clock"), "clock");
+        compare(Logic.sectionForWidget("open-apps"), "openApps");
+        compare(Logic.sectionForWidget("tray"), "bars");
+        compare(Logic.sectionOf("audio.step"), "audio");
+        compare(Logic.validate("audio.step", 30, {}).error, "settings.error.range");
     }
 
     function test_knownApps() {
@@ -108,5 +163,12 @@ TestCase {
         compare(Logic.search(entries, "ANIMACION", 8).map(e => e.path), ["accessibility.reducedMotion"]);
         compare(Logic.search(entries, "tiempo unidades", 8).map(e => e.path), ["weather.units"]);
         compare(Logic.search(entries, "tiempo", 1).length, 1);
+    }
+
+    function test_fontField() {
+        compare(Logic.validate("fonts.interface", "  Inter ", {}), { value: "Inter", error: "" });
+        compare(Logic.validate("fonts.numbers", "", {}), { value: "", error: "" });
+        compare(Logic.validate("fonts.headings", 3, {}).error, "settings.error.type");
+        compare(Logic.validate("fonts.headings", "x".repeat(129), {}).error, "settings.error.tooLong");
     }
 }

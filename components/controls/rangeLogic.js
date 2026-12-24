@@ -60,3 +60,13 @@ function fromKey(key, keys, value, step) {
 function percent(value) {
     return `${Math.round(clamp(value) * 100)} %`;
 }
+
+// Whole wheel notches (120 units each) in a rotation plus what was left from
+// the last one: { steps, rest }. Up (or right, for horizontal wheels) is
+// positive. The rest carries a touchpad's small movements over.
+function wheelNotches(dx, dy, rest) {
+    const y = Number(dy) || 0, x = Number(dx) || 0;
+    const total = (Number(rest) || 0) + (Math.abs(y) >= Math.abs(x) ? y : x);
+    const steps = Math.trunc(total / 120);
+    return { steps: steps, rest: total - steps * 120 };
+}

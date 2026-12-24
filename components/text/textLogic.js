@@ -7,7 +7,8 @@ const SIZES = {
     sm: "textSizeSm",
     normal: "textSize",
     lg: "textSizeLg",
-    xl: "textSizeXl"
+    xl: "textSizeXl",
+    display: "textSizeDisplay"
 };
 
 // Only tones whose contrast against `surface` the theme guarantees for text.

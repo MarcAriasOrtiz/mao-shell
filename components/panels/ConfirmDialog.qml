@@ -70,8 +70,8 @@ FocusScope {
                 TextLabel {
                     width: parent.width - icon.width - parent.spacing
                     text: root.dialog.title
-                    size: "lg"
-                    font.bold: true
+                    size: "xl"
+                    heading: true
                     wrapMode: Text.Wrap
                 }
             }

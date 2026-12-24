@@ -1,6 +1,7 @@
 import Quickshell
 import QtQuick
 import qs.components.panels
+import qs.services.config
 import qs.services.panels
 import qs.services.session
 
@@ -9,6 +10,8 @@ import qs.services.session
 Scope {
     OverlayHost {
         name: "power-menu"
+        blurBehind: ConfigService.values.powerMenu?.blur ?? true
+        dim: (ConfigService.values.powerMenu?.dim ?? 60) / 100
 
         Component {
             PowerMenuView {}
