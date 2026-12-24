@@ -40,8 +40,11 @@ Singleton {
     // MAO_SHELL_WINDOWS_STATE replaces it in tests.
     readonly property string stateFile: Quickshell.env("MAO_SHELL_WINDOWS_STATE") || `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/windows-${(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "none").replace(/[^A-Za-z0-9_]/g, "")}.json`
 
-    onSettingsChanged: d.sync()
-    onPaletteChanged: d.sync()
+    // Every change of the configuration makes a new object: only different
+    // settings or colours are applied again.
+    readonly property string key: JSON.stringify([root.settings, root.palette])
+
+    onKeyChanged: d.sync()
 
     // Reads Hyprland's own values again and applies what is set.
     function refresh() {

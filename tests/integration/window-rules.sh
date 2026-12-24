@@ -91,6 +91,12 @@ for name in $first_names; do
 done
 check "rounding" bash -c "[[ '$last' == *'rounding = 0'* ]]"
 
+section "another setting"
+sends="$(grep -c '^eval.*window_rule' "$tmp/hyprctl.log")"
+expect "set" "$(ipc config set clipboard.maxItems 77)" "ok"
+sleep 1
+expect "the rules not sent again" "$(grep -c '^eval.*window_rule' "$tmp/hyprctl.log")" "$sends"
+
 section "checked"
 bad=' [{"name":"kitty","enabled":true,"match":{"class":"kitty","title":""},"props":{"rounding":0}},{"name":"x","enabled":true,"match":{"class":"foot","title":""},"props":{"workspace":"3\" }) os.exit() --"}}]'
 expect "a bad rule stored by hand" "$(ipc config set windowRules.rules "$bad")" "ok"

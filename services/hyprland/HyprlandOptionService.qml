@@ -163,7 +163,11 @@ Singleton {
             looker.run();
         }
 
-        onSettingsChanged: {
+        // Every change of the configuration makes a new object: only different
+        // settings are applied again.
+        readonly property string key: JSON.stringify(d.settings)
+
+        onKeyChanged: {
             if (d.settings.dropped > 0)
                 console.warn(log, `${d.settings.dropped} Hyprland setting(s) not valid, left out`);
             if (d.started)

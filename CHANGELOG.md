@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Fixed: changing any setting sent every window rule and Hyprland setting to Hyprland again; only real changes are sent now.
 - Settings → Advanced Hyprland: every option Hyprland has, by category or with a search, changed at once and put back with "Hyprland".
 - Settings → Import from Hyprland: reads a Hyprland `.lua` file without changing it, shows its options, animations, curves and displays beside what Hyprland has now, and puts the chosen ones into mao-shell.
 - Dashboard: a click on the digital wellbeing tile opens its panel beside the dashboard, with the ring, its legend and a choice of this session, 7 days or 30 days; before, it opened Settings.

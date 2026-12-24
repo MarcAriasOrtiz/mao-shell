@@ -123,7 +123,11 @@ Singleton {
         property var clientList: []
         property var user: ({ rules: [], errors: [] })
 
-        onCheckedChanged: {
+        // Every change of the configuration makes a new object: only different
+        // rules are applied again.
+        readonly property string key: JSON.stringify(d.checked)
+
+        onKeyChanged: {
             if (d.checked.dropped > 0)
                 console.warn(log, `${d.checked.dropped} window rule(s) not valid, left out`);
             if (d.started)
@@ -135,7 +139,7 @@ Singleton {
                 d.resync = true;
                 return;
             }
-            // d.checked, not root.rules: this runs from onCheckedChanged,
+            // d.checked, not root.rules: this runs from onKeyChanged,
             // before root.rules follows.
             const next = Logic.applyCommand(d.checked.rules, Date.now().toString(36), d.names);
             if (next === null) {

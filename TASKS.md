@@ -1151,7 +1151,7 @@ User decisions (2026-12-22): mao-shell paints the borders itself with `hyprctl e
 
 ## P5-031 — Hyprland Settings and Displays From Settings
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-030, P5-016 (the same way of applying live and importing)
 
@@ -1214,10 +1214,12 @@ Design:
 - Step 5 (2026-12-24): Settings → Import from Hyprland (`modules/settings/HyprlandImport.qml`; `HyprlandImportService.qml`, `hyprlandImportLogic.js`): the options, animations, curves and monitors of a `.lua` file, each with the value Hyprland has now, chosen one by one or all; an animation brings its curve; gaps, border size and rounding go to Windows; a display goes on MonitorService's trial. Not importable, listed with the reason: border colours, keyboard layout, unsafe or unknown options, gestures, per-device settings, displays without a resolution. The sandbox reader (`luaConfigReader.lua`, before `windowRuleReader.lua`) and its file dialog (`LuaConfigReader.qml`) are shared with the window rules. Colours a file takes from another one are marked, as the sandbox opens no files, and "Choose all" leaves them out. Unit `tst_hyprlandImportLogic.qml`; integration `hyprland-import.sh`. Nested Hyprland with a sample file: the section seen, three settings imported and read back with `getoption`. Not checked: clicking the buttons with a real pointer. Pending: the user's check.
 - Step 6 (2026-12-24): Settings → Advanced Hyprland (`modules/settings/HyprlandAdvanced.qml`, `hyprlandCatalogLogic.js`, `HyprlandOptionService` `catalog`, `kind`, `readCatalog`; IPC `hyprlandOptions readCatalog|find`): the 407 options by category, those mao-shell changes, or found by words. Unit `tst_hyprlandCatalogLogic.qml`; `hyprland-options.sh` extended. Nested Hyprland: a category, a search and the changed ones seen; a colour set and put back, read with `getoption`; the 350 options open to change, those with a field of their own included, shown as text or control and read back the same. Two cannot be changed (`group:groupbar:font_weight_*`: `getoption` does not give their value). Not checked: the controls with a real pointer and keyboard.
 - Step 7 (2026-12-24): COMPONENT_SPECS §8.5, DESIGN_PATTERNS and CHANGELOG. Pending: the user's check of steps 5 and 6.
+- User check (2026-12-24): fine ("vale todo bien").
+- Found meanwhile (2026-12-24): any change of the configuration sent the window rules, Hyprland's settings and the window look to Hyprland again; now only when they differ (`window-rules.sh` extended).
 
 ## P5-032 — Animated Wallpapers From Wallpaper Engine
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P4-018, P5-014
 
@@ -1233,7 +1235,7 @@ Requested by the user on 2026-12-24, before P5-031's import: the wallpapers of t
 - [x] The palette follows it.
 - [x] Paused with a full-screen window and while locked.
 - [x] Frames per second, mouse and depth effect in Settings.
-- [ ] User check in their session.
+- [x] User check in their session.
 
 **Validation:**
 
@@ -1244,10 +1246,11 @@ Requested by the user on 2026-12-24, before P5-031's import: the wallpapers of t
 - 2026-12-24: `tst_engineLogic.qml` and `engine-service.sh` (silent, two slots, failures and restarts, pause while locked, ended with a killed shell, restored at start, back when a normal image fails). Nested Hyprland, real program and library (78 wallpapers): on screen in 1.6 s, colours 1.3 s later the first time (10.7 s before Wallust got a reduced copy); a scene used 20 ticks of processor in 1.5 s, 7 with a full-screen window; a video opened no audio stream, and with `--silent` alone its stream was all zeros. An audio-reactive scene listens to the system's sound with `--silent`. Not checked: several real monitors, and the lock pause with the real program inside the lock screen (freezing and resuming it was, outside).
 - User report (2026-12-24): several wallpapers incomplete. The whole library drawn in a nested session: in 49 of 76, 308 parts (particles) were missing, linux-wallpaperengine issue 761; with the corrected effects, 4 parts in 4. Still wrong for other reasons of the program: Pixel City (white), Limsa Lominsa (pieces), Ender Jellyfish Swarm (no jellyfish), Black and White Firewatch (square moon), Cyberpunk Girl 2.0 (black) and Media Player 3395777145 (crashes).
 - User decisions (2026-12-24): those six marked "Not supported" and out of the random choice; the library found by itself in Steam, with the folder in Settings as an override. Integration test with a library on another disk, and with the folder of Wallpaper Engine or of the Steam library set by hand. The Flatpak and Snap homes are not checked with a real Steam.
+- User check (2026-12-24): asked about the movement after unlocking and a fullscreen game, "vale todo bien" (the menu of one game aside, see P5-021).
 
 ## P5-033 — Digital Wellbeing Subpanel in the General Dashboard
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** LOW
 - **Dependencies:** P5-020, P5-024
 
@@ -1257,7 +1260,7 @@ Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in
 
 **Acceptance criteria:**
 
-- [ ] A click or Enter on the wellbeing tile opens its subpanel beside the dashboard, in every tile size.
+- [x] A click or Enter on the wellbeing tile opens its subpanel beside the dashboard, in every tile size.
 - [x] It shows the same data as the bar widget's panel, from `UsageService`, and says so when the statistics are off.
 - [x] Escape goes back, as with the other subpanels.
 
@@ -1268,6 +1271,7 @@ Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in
 **Evidence:**
 
 - 2026-12-24: nested session with sample data: the subpanel opened from the general dashboard with the session, 7 days and 30 days, each with its ring, legend and heading (138 h shown whole). With the statistics off it says so, and going back closes it. Opened by IPC; the click and Enter on the tile wait for the user's check.
+- User check (2026-12-24): fine.
 
 ## P5-021 — Phase 5 Review and Completion
 
@@ -1290,6 +1294,10 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - Clean validation run and review of all P5 evidence.
 
 **Evidence:** —
+
+**Known before the review:**
+
+- User report (2026-12-24): the menu Kenshi shows before the game (mods, graphics) covers Steam. The rule `kenshi-fullscreen`, in the user's `windowrules.lua` and imported into mao-shell, matches every window of the game by class. Reproduced in a nested Hyprland; a second rule with `fullscreen = false` leaves the menu maximized, so the rule has to match the game's title only. Pending: the titles of both windows, and the user's authorization to change their file.
 
 ---
 
