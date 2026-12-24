@@ -28,7 +28,7 @@ TestCase {
 
     function test_catalogue() {
         compare(Logic.sectionIds(), ["language", "appearance", "activity", "accessibility", "animations", "icons", "shortcuts", "system", "usage",
-            "bars", "windows", "effects", "input", "displays", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
+            "bars", "windows", "effects", "input", "displays", "hyprlandImport", "wallpaper", "launcher", "powerMenu", "notifications", "clipboard", "screenshot",
             "clock", "weather", "timer", "workspaces", "openApps", "favorites", "performance", "audio", "visualizer", "network", "bluetooth", "keyboard"]);
         // Sections of a group are together, and every section has a distinct icon.
         const groups = Logic.SECTIONS.map(s => s.group);

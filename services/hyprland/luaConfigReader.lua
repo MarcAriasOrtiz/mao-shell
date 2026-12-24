@@ -1,23 +1,27 @@
--- Reads the window rules of a Hyprland Lua configuration (P5-016, the
--- "Import" of Settings → Windows), without running anything of it for real.
+-- Reads a Hyprland Lua configuration without running anything of it for
+-- real: its window rules (P5-016, the "Import" of Settings → Windows) or its
+-- settings (P5-031, Settings → Import from Hyprland).
 --
---   lua windowRuleReader.lua <hyprland.lua>
+--   lua luaConfigReader.lua <hyprland.lua> [rules|settings]
 --
 -- The configuration runs in a sandbox: `hl` is a stand-in whose
--- `window_rule` records its argument and whose every other function does
--- nothing; `require("a.b")` loads <dir>/a/b.lua into the same sandbox (only
+-- `window_rule` (or, for the settings, the functions in SETTINGS) records its
+-- arguments and whose every other function does nothing; `require("a.b")` loads <dir>/a/b.lua into the same sandbox (only
 -- under the configuration's directory); `os.getenv` gives "" and `io.open`
 -- nil, so no file but the configuration's own Lua is read and no command
 -- runs. There is no `debug`, `load` with binary chunks, `package` or real
 -- `os`/`io`. A run that takes too many steps is stopped.
 --
 -- Prints one line per rule: a JSON object with the rule's table (strings,
--- numbers, booleans and nested tables), then "error <module>: <message>"
+-- numbers, booleans and nested tables); for the settings, one per call, in
+-- order: { call, args, files } with files true when the module had asked for
+-- a file by then (which it did not get, so what it takes from it is not
+-- real). Then "error <module>: <message>"
 -- lines for the modules that failed.
 
 local path = arg[1]
 if type(path) ~= "string" or path == "" then
-    io.stderr:write("usage: windowRuleReader.lua <hyprland.lua>\n")
+    io.stderr:write("usage: luaConfigReader.lua <hyprland.lua> [rules|settings]\n")
     os.exit(2)
 end
 local dir = path:match("^(.*)/[^/]*$") or "."
@@ -48,18 +52,26 @@ local function json(v)
     return "null"
 end
 
-local rules = {}
+local SETTINGS = { config = true, monitor = true, animation = true, curve = true, gesture = true, device = true }
+local wantSettings = arg[2] == "settings"
+local records = {}
 local errors = {}
+-- The module running now has asked for a file.
+local files = false
 
 -- Anything reached from `hl` (hl.dsp.window.move(...)) is a stand-in that
--- can be indexed and called and does nothing, but hl.window_rule.
+-- can be indexed and called and does nothing, but what is recorded.
 local stub
 stub = setmetatable({}, { __index = function() return stub end, __call = function() return stub end })
 local hl = setmetatable({}, {
     __index = function(self, key)
-        if key == "window_rule" then
+        if wantSettings and SETTINGS[key] then
+            return function(...)
+                records[#records + 1] = { call = key, args = { ... }, files = files }
+            end
+        elseif key == "window_rule" and not wantSettings then
             return function(rule)
-                if type(rule) == "table" then rules[#rules + 1] = rule end
+                if type(rule) == "table" then records[#records + 1] = rule end
             end
         end
         return stub
@@ -80,7 +92,10 @@ local function sandboxRequire(name)
         errors[#errors + 1] = name .. ": " .. tostring(err)
         return
     end
+    local outer = files
+    files = false
     local ok, runErr = pcall(chunk)
+    files = outer
     if not ok then errors[#errors + 1] = name .. ": " .. tostring(runErr) end
 end
 
@@ -88,7 +103,7 @@ env = {
     hl = hl,
     require = sandboxRequire,
     os = { getenv = function() return "" end, time = os.time, date = function() return "" end },
-    io = { open = function() return nil end },
+    io = { open = function() files = true return nil end },
     string = string, table = table, math = math, utf8 = utf8,
     pairs = pairs, ipairs = ipairs, next = next, select = select, type = type,
     tostring = tostring, tonumber = tonumber, pcall = pcall, error = error,
@@ -110,8 +125,8 @@ else
 end
 debug.sethook()
 
-for _, rule in ipairs(rules) do
-    print(json(rule))
+for _, record in ipairs(records) do
+    print(json(record))
 end
 for _, e in ipairs(errors) do
     print("error " .. e:gsub("\n", " "))

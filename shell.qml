@@ -101,6 +101,8 @@ ShellRoot {
     readonly property string layerBlurStatus: LayerBlurService.status
     // Applies the kept display settings at start (P5-031).
     readonly property string displaysStatus: MonitorService.status
+    // So `qs ipc call hyprlandImport` answers before Settings is open (P5-031).
+    readonly property string hyprlandImportStatus: HyprlandImportService.status
     // So `qs ipc call lock` answers even without the lock module (P5-017).
     readonly property bool lockAvailable: LockService.available
     // Registers the custom actions' shortcuts at start (P5-019).

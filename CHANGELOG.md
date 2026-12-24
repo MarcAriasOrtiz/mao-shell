@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Settings → Import from Hyprland: reads a Hyprland `.lua` file without changing it, shows its options, animations, curves and displays beside what Hyprland has now, and puts the chosen ones into mao-shell.
 - Dashboard: a click on the digital wellbeing tile opens its panel beside the dashboard, with the ring, its legend and a choice of this session, 7 days or 30 days; before, it opened Settings.
 - Animated wallpapers: the wallpaper selector has a new last filter with the wallpapers of your Wallpaper Engine library, shown animated by `linux-wallpaperengine` (optional) on every monitor and always without sound. The palette comes from the wallpaper itself; it comes back when mao-shell starts, pauses while a window is full screen or the screen is locked, and a normal image turns it off. Their particles (rain, snow, smoke, sparks) are drawn although the current `linux-wallpaperengine` cannot do it with Wallpaper Engine's December update: mao-shell gives it a corrected copy of the effects, without touching Steam's. Settings → Wallpapers has its frames per second, following the mouse, the depth effect and the library's folder.
 - Animated wallpapers: the Wallpaper Engine library is found by itself in your Steam, whatever disk it is on; Settings → Wallpapers can point to another folder. Those `linux-wallpaperengine` draws wrong are marked "Not supported" and left out of the random choice.

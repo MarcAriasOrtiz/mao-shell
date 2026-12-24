@@ -1194,7 +1194,7 @@ Design:
 - [ ] A display change that is not kept goes back by itself after 15 seconds, also if mao-shell stops meanwhile.
 - [ ] Decoration, animations and input are changed from Settings and applied at once; "Hyprland" puts its own value back.
 - [ ] Every other option Hyprland lists can be found and changed in the advanced list, or is shown as not editable with the reason.
-- [ ] Values are imported from a Lua file, which is only read.
+- [x] Values are imported from a Lua file, which is only read.
 - [ ] No file of the user's Hyprland configuration is written; refused values never reach Hyprland.
 
 **Validation:**
@@ -1211,6 +1211,7 @@ Design:
 - Step 4 (2026-12-23): Settings → Effects (opacity, blur, shadow, dimming, animations) and Settings → Mouse and keys (pointer, touchpad, key repeat): fields with `option`, read and changed through `HyprlandOptionService` (`watch`, `value`, `set`, `reset`; IPC `set|reset`), each with "Hyprland"; `modules/settings/AnimationEditor.qml` for the animations (duration, curve with its drawing, style). Texts in English and Spanish. Unit and integration tests extended. Nested captures of both sections and of an opened animation; an option set and another put back over IPC, read back with `getoption`. Not checked: clicking the controls with a real pointer. Curves are chosen, not edited. Pending: the user's check.
 - After step 4 (user, 2026-12-23): Hyprland's animations moved from Effects to Settings → Animations, block "Windows (Hyprland)". Also, outside this task (P5-011): the bottom bar's wave ran behind a panel open at the bottom of a side bar and broke its corner; it ends at the panel now (`waveLogic.sideSpan`, unit test; nested captures before and after with simulated sound). A bright line beside the wave while a panel moved (user, same day): the frame and the wave are two surfaces, shown a frame apart; they overlap while the regions move (`waveLogic.overlapped`, unit test). Nested bursts over a light background: the gap 27 times in 80 captures before, none in 160 after.
 - User check (2026-12-24): Hyprland's animations in Settings → Animations and the wave beside the panels, fine.
+- Step 5 (2026-12-24): Settings → Import from Hyprland (`modules/settings/HyprlandImport.qml`; `HyprlandImportService.qml`, `hyprlandImportLogic.js`): the options, animations, curves and monitors of a `.lua` file, each with the value Hyprland has now, chosen one by one or all; an animation brings its curve; gaps, border size and rounding go to Windows; a display goes on MonitorService's trial. Not importable, listed with the reason: border colours, keyboard layout, unsafe or unknown options, gestures, per-device settings, displays without a resolution. The sandbox reader (`luaConfigReader.lua`, before `windowRuleReader.lua`) and its file dialog (`LuaConfigReader.qml`) are shared with the window rules. Colours a file takes from another one are marked, as the sandbox opens no files, and "Choose all" leaves them out. Unit `tst_hyprlandImportLogic.qml`; integration `hyprland-import.sh`. Nested Hyprland with a sample file: the section seen, three settings imported and read back with `getoption`. Not checked: clicking the buttons with a real pointer. Pending: the user's check.
 
 ## P5-032 — Animated Wallpapers From Wallpaper Engine
 

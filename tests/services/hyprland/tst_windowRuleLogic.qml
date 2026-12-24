@@ -83,7 +83,7 @@ TestCase {
         verify(!Logic.isGeneral(rules[0]));
     }
 
-    // What windowRuleReader.lua prints for the user's configuration (2026-12-22).
+    // What luaConfigReader.lua prints for the user's configuration (2026-12-22).
     readonly property string userOutput: [
         '{"name":"general-opacity","opacity":0.9,"match":{"class":".+"}}',
         '{"name":"kitty-no-blur","no_blur":true,"match":{"class":"kitty"},"opacity":0.85}',

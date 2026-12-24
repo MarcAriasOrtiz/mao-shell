@@ -426,6 +426,19 @@ FocusScope {
             }
         }
 
+        // The import from a Hyprland .lua file (P5-031, HyprlandImportService).
+        Loader {
+            id: hyprlandImport
+
+            active: root.field?.kind === "hyprlandImport"
+            visible: hyprlandImport.active
+            width: parent.width
+
+            sourceComponent: HyprlandImport {
+                width: hyprlandImport.width
+            }
+        }
+
         // Hyprland's animations (P5-031): changed through HyprlandOptionService.
         Loader {
             id: animationEditor

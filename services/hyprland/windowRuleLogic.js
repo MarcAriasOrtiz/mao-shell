@@ -216,7 +216,7 @@ function evalWorked(stdout) {
     return Monitors.evalWorked(stdout);
 }
 
-// --- Import (step 2): the user's own rules, read by windowRuleReader.lua ------
+// --- Import (step 2): the user's own rules, read by luaConfigReader.lua ------
 
 // A rule name of `raw` that fits NAME ("kitty no blur" -> "kitty-no-blur").
 function cleanName(raw, index) {

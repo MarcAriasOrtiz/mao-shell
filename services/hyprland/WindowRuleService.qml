@@ -23,7 +23,7 @@ import "windowRuleLogic.js" as Logic
 //   rules: the valid rules; applied: how many are on in Hyprland;
 //   applyError: "" or what failed ("lua": not a Lua configuration).
 //
-// Import (step 2): readUserRules() runs windowRuleReader.lua on a Lua file
+// Import (step 2): readUserRules() runs LuaConfigReader on a Lua file
 // (importFile: the one chosen with chooseFile(), a zenity file dialog; at
 // first the user's $XDG_CONFIG_HOME/hypr/hyprland.lua, or
 // MAO_SHELL_HYPR_RULES_CONFIG) in a sandbox that only records the rules;
@@ -50,25 +50,17 @@ Singleton {
     readonly property var openEffects: d.openEffects
     readonly property var userRules: d.user.rules
     readonly property var userErrors: d.user.errors
-    readonly property string userStatus: d.userStatus
-    readonly property string userConfig: Quickshell.env("MAO_SHELL_HYPR_RULES_CONFIG")
-        || `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/hypr/hyprland.lua`
-    // The file read for the import: userConfig until one is chosen.
-    readonly property string importFile: d.importFile || root.userConfig
+    readonly property string userStatus: reader.status
+    // The file read for the import: the user's own until one is chosen.
+    readonly property string importFile: reader.file
     // "" or why the file dialog could not open ("missing": no zenity).
-    readonly property string chooserError: d.chooserError
+    readonly property string chooserError: reader.chooserError
     // MAO_SHELL_WINDOW_RULES_STATE replaces it in tests.
     readonly property string stateFile: Quickshell.env("MAO_SHELL_WINDOW_RULES_STATE") || `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/mao-shell/window-rules-${(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "none").replace(/[^A-Za-z0-9_]/g, "")}.json`
 
     // Reads the user's own rules again (read only).
     function readUserRules() {
-        if (reader.running)
-            return;
-        d.userStatus = "reading";
-        if (!reader.run()) {
-            d.userStatus = "unavailable";
-            console.warn(log, "could not run lua to read the user's window rules");
-        }
+        reader.read();
     }
 
     // Reads the opacity and blur of one window of each open application.
@@ -79,13 +71,7 @@ Singleton {
 
     // Opens a file dialog (zenity) for a Lua file; the chosen one is read.
     function chooseFile() {
-        if (chooser.running)
-            return;
-        d.chooserError = "";
-        chooser.command = ["zenity", "--file-selection", `--title=${TranslationService.tr("settings.windowRules.chooseTitle")}`,
-            "--file-filter=Lua | *.lua", `--filename=${root.importFile.replace(/[^/]*$/, "")}`];
-        if (!chooser.run())
-            d.chooserError = "missing";
+        reader.choose(TranslationService.tr("settings.windowRules.chooseTitle"));
     }
 
     // Adds the user's rules with these names (rule.name) to windowRules.rules.
@@ -136,9 +122,6 @@ Singleton {
         property var openEffects: []
         property var clientList: []
         property var user: ({ rules: [], errors: [] })
-        property string importFile: ""
-        property string chooserError: ""
-        property string userStatus: "idle"
 
         onCheckedChanged: {
             if (d.checked.dropped > 0)
@@ -220,44 +203,15 @@ Singleton {
     }
 
     // The user's rules, through the sandboxed reader.
-    CommandRunner {
+    LuaConfigReader {
         id: reader
 
-        label: "user window rules"
-        command: ["lua", Quickshell.shellPath("services/hyprland/windowRuleReader.lua"), root.importFile]
-        timeoutMs: 10000
-        maxOutputChars: 1048576
+        mode: "rules"
 
-        onFinished: result => {
-            if (result.outcome !== "ok") {
-                d.user = { rules: [], errors: [] };
-                d.userStatus = "unavailable";
-                return;
-            }
-            d.user = Logic.parseUserRules(result.stdout);
-            d.userStatus = "ready";
-            console.info(log, `${d.user.rules.length} rule(s) in the user's configuration, ${d.user.errors.length} module(s) not read`);
-        }
-    }
-
-    // The file dialog: no timeout to speak of, the user takes their time.
-    CommandRunner {
-        id: chooser
-
-        label: "window rules file dialog"
-        timeoutMs: 1800000
-
-        onFinished: result => {
-            const path = String(result.stdout ?? "").trim();
-            // Cancel: exit 1 and nothing printed.
-            if (result.outcome !== "ok" || path === "")
-                return;
-            if (!path.startsWith("/") || /[\u0000-\u001f]/.test(path)) {
-                console.warn(log, "the file dialog gave an unusable path");
-                return;
-            }
-            d.importFile = path;
-            root.readUserRules();
+        onFinished: text => {
+            d.user = Logic.parseUserRules(text);
+            if (reader.status === "ready")
+                console.info(log, `${d.user.rules.length} rule(s) in the user's configuration, ${d.user.errors.length} module(s) not read`);
         }
     }
 
