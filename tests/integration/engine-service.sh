@@ -72,7 +72,7 @@ mkdir -p "$(dirname "$cfg")"
 jq -n --arg d "$walls" '{ version: 1, wallpaper: { directory: $d } }' >"$cfg"
 
 begin() {
-    start_shell HOME="$home" PATH="$bin:$PATH" MAO_SHELL_ENGINE_SCREEN=T1 MAO_SHELL_WALLUST_DIR="$tmp/wallust" MAO_SHELL_PAM_DIR="$tmp/pam" MAO_SHELL_DEV_MODULE=tests/modules/LockProbe.qml
+    start_shell HOME="$home" MAO_SHELL_ENGINE_HOME="$home" PATH="$bin:$PATH" MAO_SHELL_ENGINE_SCREEN=T1 MAO_SHELL_WALLUST_DIR="$tmp/wallust" MAO_SHELL_PAM_DIR="$tmp/pam" MAO_SHELL_DEV_MODULE=tests/modules/LockProbe.qml
     wait_for "started" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status 2>/dev/null | jq -r '.status + (.items|tostring)') == ready4 ]]"
 }
 st() { ipc animated status | jq -r "$1"; }

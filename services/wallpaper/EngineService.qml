@@ -40,7 +40,8 @@ Singleton {
     id: root
 
     readonly property var settings: ConfigService.values.wallpaper?.engine ?? {}
-    readonly property string home: Quickshell.env("HOME") || ""
+    // Where Steam is looked for (tests give an empty folder, never the user's).
+    readonly property string home: Quickshell.env("MAO_SHELL_ENGINE_HOME") || Quickshell.env("HOME") || ""
     // The folder set by hand ("" to find Steam's), and the library in use.
     readonly property string chosen: Wallpapers.expandPath(root.settings.directory ?? "", root.home)
     readonly property string folder: d.folder
