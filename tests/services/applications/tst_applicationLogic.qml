@@ -83,6 +83,10 @@ TestCase {
         compare(Logic.terminalCandidates(5, ""), []);
         compare(Logic.terminalCandidates("auto", "foot")[0], "foot");
         compare(Logic.terminalCandidates("auto", "a b")[0], Logic.TERMINALS[0]);
+        // The reference terminal first, also where the session's PATH does not look.
+        compare(Logic.terminalCandidates("auto", "", "/home/x").slice(0, 3), ["mao-term", "/home/x/.local/bin/mao-term", "xdg-terminal-exec"]);
+        compare(Logic.terminalCandidates("auto", "").slice(0, 2), ["mao-term", "xdg-terminal-exec"]);
+        compare(Logic.terminalCommand("/home/x/.local/bin/mao-term", ["nvim"]), ["/home/x/.local/bin/mao-term", "-e", "nvim"]);
         compare(Logic.terminalCommand("kitty", ["nvim"]), ["kitty", "-e", "nvim"]);
         compare(Logic.terminalCommand("/usr/bin/foot", ["nvim"]), ["/usr/bin/foot", "nvim"]);
     }

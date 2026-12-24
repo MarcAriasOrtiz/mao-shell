@@ -146,7 +146,7 @@ Singleton {
         property bool lookupPending: true
 
         readonly property var candidates: ConfigService.status === "initializing" ? null
-            : Logic.terminalCandidates(ConfigService.values.applications?.terminal ?? "auto", Quickshell.env("TERMINAL") || "")
+            : Logic.terminalCandidates(ConfigService.values.applications?.terminal ?? "auto", Quickshell.env("TERMINAL") || "", Quickshell.env("HOME") || "")
 
         onCandidatesChanged: Qt.callLater(d.lookup)
 
@@ -154,7 +154,7 @@ Singleton {
             if (d.candidates === null)
                 return;
             // Constant script; the names are arguments. Prints the first found.
-            terminalRunner.command = ["sh", "-c", "for t in \"$@\"; do if command -v -- \"$t\" >/dev/null 2>&1; then printf %s \"$t\"; exit 0; fi; done", "sh"].concat(d.candidates);
+            terminalRunner.command = ["sh", "-c", Logic.LOOKUP_SCRIPT, "sh"].concat(d.candidates);
             d.lookupPending = true;
             terminalRunner.run();
         }

@@ -1701,5 +1701,18 @@
   "settings.hyprlandAdvanced.unsafe": "No se cambia desde aquí: puede dejar la sesión inutilizable",
   "settings.hyprlandAdvanced.unreadable": "No se puede cambiar: Hyprland no dice su valor, así que no se podría devolver",
   "settings.hyprlandAdvanced.refused": "Hyprland no acepta este valor",
-  "settings.hyprlandAdvanced.error.color": "No es un color válido (ejemplo: ff112233)"
+  "settings.hyprlandAdvanced.error.color": "No es un color válido (ejemplo: ff112233)",
+  "settings.section.terminal": "Terminal",
+  "settings.section.terminal.description": "El aspecto de Mao-Term, la terminal de mao-shell. Los cambios se ven al momento en las ventanas abiertas y su config.toml no se toca. Necesita una versión de Mao-Term posterior a la 1.4.1.",
+  "settings.block.terminal.look": "Aspecto",
+  "settings.block.terminal.text": "Texto",
+  "settings.block.terminal.window": "Ventana",
+  "settings.field.terminal.follow.label": "Aspecto de mao-shell",
+  "settings.field.terminal.follow.description": "Los colores del fondo de pantalla y lo elegido aquí debajo. Apagado, Mao-Term vuelve a su propio tema, fuente y opacidad.",
+  "settings.field.terminal.font.label": "Fuente",
+  "settings.field.terminal.font.description": "Mejor una monoespaciada. Por defecto, la elegida para los números en Apariencia; si no hay, la de Mao-Term.",
+  "settings.field.terminal.fontSize.label": "Tamaño de la letra",
+  "settings.field.terminal.fontSize.description": "En puntos. «Mao-Term» deja el suyo.",
+  "settings.field.terminal.opacity.label": "Opacidad",
+  "settings.field.terminal.opacity.description": "De la ventana. «Mao-Term» deja la suya."
 }

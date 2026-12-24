@@ -552,6 +552,15 @@ Provide:
 
 ---
 
+## 8.9 Reference Terminal (P5-035, user decision 2026-12-24)
+
+Mao-Term (a separate project of the same author) is mao-shell's terminal; it is optional and works without mao-shell.
+
+- When installed, terminal applications and updates open in it. A terminal named in `applications.terminal` or `$TERMINAL` wins; without Mao-Term, the others are used.
+- mao-shell gives it its colours, live with every palette change: the background, text, accent and the 16 terminal colours. Red, green and yellow stay recognisable, and all are readable on the background (more so with high contrast).
+- Settings → Terminal: mao-shell's look on or off, font, letter size and opacity. Font, size and opacity can stay Mao-Term's own. Off, Mao-Term has its own look back.
+- The user's Mao-Term configuration file is never changed.
+
 # 9. Perimeter Bar Widget Distribution
 
 ## 9.1 Top Bar
@@ -2048,7 +2057,7 @@ Implemented: PAM uses the system `login` service in `/etc/pam.d` (its includes, 
 
 ## 30.4 SDDM
 
-Keep the existing SDDM configuration initially.
+Keep the existing SDDM configuration initially. A theme in keeping with mao-shell, for SDDM and rEFInd, is in the backlog (ROADMAP §11).
 
 Visual refinements to match mao-shell may be considered later.
 
@@ -2443,7 +2452,6 @@ They should not block the initial architectural work. Decisions already taken ar
 - Cache lifetime and storage.
 
 ## Updates
-- Terminal selection.
 - Exact official repository and AUR check implementation.
 - Reliable metadata sources.
 

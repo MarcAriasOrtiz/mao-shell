@@ -71,8 +71,9 @@ FocusScope {
     readonly property bool ownKind: root.option !== "" || (root.kind === "number" && root.field?.own === true)
     readonly property bool ownActive: root.option !== "" ? !HyprlandOptionService.isSet(root.option) : root.ownKind && root.current === -1
     readonly property string ownValue: root.option !== "" ? String(HyprlandOptions.shownValue(root.field, HyprlandOptionService.ownValue(root.option)) ?? "") : root.ownKind ? (WindowLookService.own[root.path.split(".").pop()] ?? "") : ""
+    readonly property string ownText: root.field?.ownText ?? TranslationService.tr("settings.own")
     // The number minus and plus start from.
-    readonly property int base: root.ownActive ? (parseInt(root.ownValue, 10) || 0) : typeof root.current === "number" ? root.current : 0
+    readonly property int base: root.ownActive ? (parseInt(root.ownValue, 10) || (root.field?.ownBase ?? 0)) : typeof root.current === "number" ? root.current : 0
 
     // Short controls sit on the right of the name; the rest go below it.
     readonly property string kind: root.field?.kind ?? ""
@@ -147,7 +148,7 @@ FocusScope {
 
                     visible: false
                     font.bold: true
-                    text: TranslationService.tr("settings.own")
+                    text: root.ownText
                 }
 
                 // Back to Hyprland's own value; marked while it is in use.
@@ -157,8 +158,8 @@ FocusScope {
                     // As wide marked (bold) or not, so the rows line up.
                     width: ownBold.implicitWidth + 2 * ThemeService.spacingMd
                     emphasized: root.ownActive
-                    text: TranslationService.tr("settings.own")
-                    Accessible.description: root.ownActive ? TranslationService.tr("settings.ownActive")
+                    text: root.ownText
+                    Accessible.description: root.field?.ownText ? "" : root.ownActive ? TranslationService.tr("settings.ownActive")
                         : root.ownValue !== "" ? TranslationService.tr("settings.ownValue", { value: root.ownValue }) : ""
                     onClicked: if (!root.ownActive) root.applyOwn()
                 }
@@ -262,7 +263,7 @@ FocusScope {
                 icon: "minus"
                 iconSize: "normal"
                 label: TranslationService.tr("settings.decrease")
-                enabled: typeof root.current === "number" && root.base > Math.max(0, root.field?.min ?? 0)
+                enabled: typeof root.current === "number" && root.base > (root.field?.low ?? Math.max(0, root.field?.min ?? 0))
                 onClicked: root.apply(root.base - 1)
             }
 
@@ -536,7 +537,7 @@ FocusScope {
                 value: typeof root.current === "string" ? root.current : ""
                 // What "System default" stands for: headings follow the
                 // interface font.
-                fallback: root.path === "fonts.numbers" ? "monospace" : root.path === "fonts.headings" ? ThemeService.font : "sans-serif"
+                fallback: root.path === "fonts.numbers" ? "monospace" : root.path === "terminal.font" ? ThemeService.fontMono : root.path === "fonts.headings" ? ThemeService.font : "sans-serif"
                 label: TranslationService.tr(`settings.field.${root.path}.label`)
                 onRequested: family => root.apply(family)
             }

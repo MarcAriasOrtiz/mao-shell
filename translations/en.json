@@ -1701,5 +1701,18 @@
   "settings.hyprlandAdvanced.unsafe": "Not changed from here: it can leave the session unusable",
   "settings.hyprlandAdvanced.unreadable": "Cannot be changed: Hyprland does not tell its value, so it could not be put back",
   "settings.hyprlandAdvanced.refused": "Hyprland does not accept this value",
-  "settings.hyprlandAdvanced.error.color": "Not a valid colour (example: ff112233)"
+  "settings.hyprlandAdvanced.error.color": "Not a valid colour (example: ff112233)",
+  "settings.section.terminal": "Terminal",
+  "settings.section.terminal.description": "The look of Mao-Term, mao-shell's terminal. Changes show at once in the open windows, and its config.toml is not touched. Needs a Mao-Term newer than 1.4.1.",
+  "settings.block.terminal.look": "Look",
+  "settings.block.terminal.text": "Text",
+  "settings.block.terminal.window": "Window",
+  "settings.field.terminal.follow.label": "mao-shell's look",
+  "settings.field.terminal.follow.description": "The wallpaper's colours and what is chosen below. Off, Mao-Term has its own theme, font and opacity back.",
+  "settings.field.terminal.font.label": "Font",
+  "settings.field.terminal.font.description": "Better a monospaced one. By default, the one chosen for numbers in Appearance; without one, Mao-Term's.",
+  "settings.field.terminal.fontSize.label": "Letter size",
+  "settings.field.terminal.fontSize.description": "In points. “Mao-Term” keeps its own.",
+  "settings.field.terminal.opacity.label": "Opacity",
+  "settings.field.terminal.opacity.description": "Of the window. “Mao-Term” keeps its own."
 }

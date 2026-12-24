@@ -4,9 +4,9 @@ A desktop shell for **Hyprland** on **Arch Linux**, written in QML and JavaScrip
 
 mao-shell draws bars around the edges of each monitor, along with panels, a launcher and dashboards. Its colours come from your wallpaper through [Wallust](https://codeberg.org/explosion-mental/wallust). Hyprland still manages your windows. Wherever it can, mao-shell uses the services you already run (PipeWire, NetworkManager, BlueZ, UPower, MPRIS) instead of starting its own.
 
-![General Dashboard](docs/screenshots/2026-12-04/dashboard.png)
+![mao-shell on the desktop](docs/screenshots/2026-12-24/desktop.jpg)
 
-> **Status: in development.** The latest release is `v0.5.0` (phases 0–5: architecture, bars, system integrations, panels, and visual refinement with every setting). It can be installed for one user and updated with one command ([docs/INSTALL.md](docs/INSTALL.md)).
+> **Status: in development.** The latest release is `v0.5.1` (phases 0–5: architecture, bars, system integrations, panels, and visual refinement with every setting). It can be installed for one user and updated with one command ([docs/INSTALL.md](docs/INSTALL.md)).
 
 ## Features
 
@@ -32,7 +32,20 @@ Everything below is covered by tests.
 
 ## Progress
 
-Screenshots taken along the way, newest first. They come from the nested development session (`run-nested.sh` with every `--fake-*` option), so the devices, songs and networks are test data. The background is empty because the nested session has no wallpaper.
+Screenshots taken along the way, newest first. They come from the nested development session (`run-nested.sh` with every `--fake-*` option), so the devices, songs and networks are test data. The wallpaper of the newest ones is Hyprland's own; the colours of the whole shell come from it.
+
+### 2026-12-24 — v0.5.0: visual refinement
+
+| | |
+|---|---|
+| ![General Dashboard](docs/screenshots/2026-12-24/dashboard.jpg) | ![Control Center](docs/screenshots/2026-12-24/control.jpg) |
+| General Dashboard, growing out of the bar | Control Center: quick switches, sound, network, Bluetooth, screen and battery |
+| ![Launcher](docs/screenshots/2026-12-24/launcher.jpg) | ![Wallpaper selector](docs/screenshots/2026-12-24/wallpapers.jpg) |
+| Launcher: applications, windows, calculator, files, clipboard, commands and settings | Wallpaper selector, with a preview on the whole screen and its palette |
+| ![Media](docs/screenshots/2026-12-24/media.jpg) | ![Settings](docs/screenshots/2026-12-24/settings.jpg) |
+| Media panel of the bottom bar | Settings: appearance profiles, palettes, scales and fonts |
+| ![Power menu](docs/screenshots/2026-12-24/power.jpg) | |
+| Power menu | |
 
 ### 2026-12-04 — Phase 4: dashboards, launcher and settings
 
