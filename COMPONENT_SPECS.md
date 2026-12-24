@@ -2048,7 +2048,7 @@ Implemented: PAM uses the system `login` service in `/etc/pam.d` (its includes, 
 
 ## 30.4 SDDM
 
-Keep the existing SDDM configuration initially.
+Keep the existing SDDM configuration initially. A theme in keeping with mao-shell, for SDDM and rEFInd, is in the backlog (ROADMAP §11).
 
 Visual refinements to match mao-shell may be considered later.
 

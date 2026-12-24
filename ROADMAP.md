@@ -466,7 +466,7 @@ Features from `COMPONENT_SPECS.md` that are not yet assigned to a phase. Each it
 
 - Global shortcut manager: editing shortcuts (Phase 4 only lists them). User decision 2026-12-19: planned once mao-shell runs in the user's real session, as a file of mao-shell's own included by their Hyprland configuration only with authorization.
 - First-run setup assistant.
-- rEFInd and SDDM background editing from the settings (needs root; requested 2026-12-02).
+- rEFInd (boot menu) and SDDM (login screen) in keeping with mao-shell: a theme for each with its look (palette, typography, icons, composition), so that boot, login, lock screen and desktop belong together, and their background edited from the settings (background requested 2026-12-02, the whole look 2026-12-24). Both need root and a fault can leave the computer without a login or boot menu: designed and authorized separately, with a backup, a preview before applying and a way back.
 - Several bar panels open at once, for example audio and media pinned together (suggested by the user 2026-12-02, to decide after daily use; today only one panel is open at a time).
 
 ## 12. Guiding Principle
