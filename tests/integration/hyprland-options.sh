@@ -22,6 +22,7 @@ cat >"$tmp/bin/hyprctl" <<SH
 case "\$1 \$2 \$3" in
     "-j getoption decoration:blur:size") echo '{"option": "decoration:blur:size", "int": 8, "set": false }'; exit 0 ;;
     "-j getoption decoration:inactive_opacity") echo '{"option": "decoration:inactive_opacity", "float": 1.000000, "set": false }'; exit 0 ;;
+    "-j descriptions "*) echo '[{"name":"decoration:blur:size","description":"blur size","default":8,"min":0,"max":100}]'; exit 0 ;;
     "-j getoption "*) echo "no such option"; exit 0 ;;
     "-j animations "*) echo '[[{"name":"global","overridden":true,"bezier":"default","enabled":true,"speed":8,"style":""},{"name":"fade","overridden":false,"bezier":"","enabled":true,"speed":0,"style":""}],[]]'; exit 0 ;;
 esac
@@ -60,6 +61,10 @@ wait_for "applied" last_has "size = 5"
 check "gaps belong to Windows" bash -c "! grep -q gaps_in '$tmp/hyprctl.log'"
 check "debug never" bash -c "! grep -q disable_logs '$tmp/hyprctl.log'"
 check "taken out, back to its own" last_has "inactive_opacity = 1"
+
+section "the catalogue"
+expect "asked" "$(ipc hyprlandOptions readCatalog)" "ok"
+wait_for "found by its explanation" bash -c "[[ \$(qs ipc --pid $qs_pid call hyprlandOptions find 'size blur' | jq -c 'map([.name, .max])') == '[[\"decoration:blur:size\",100]]' ]]"
 
 section "one at a time"
 fresh

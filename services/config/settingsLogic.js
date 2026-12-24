@@ -42,6 +42,8 @@
 //                  only, never saved here;
 //   kind "hyprlandImport": the import from a Hyprland .lua file (P5-031,
 //                  HyprlandImportService); `path` is not a setting;
+//   kind "hyprlandAdvanced": every option of Hyprland (P5-031), changed
+//                  through HyprlandOptionService; `path` is not a setting;
 //   any kind with `option`: a Hyprland option (P5-031), read and changed
 //                  through HyprlandOptionService only (hyprlandOptionLogic
 //                  shownValue and storedValue: `int`, `factor`), as is
@@ -177,6 +179,10 @@ const SECTIONS = [
     // The monitors (P5-031, MonitorService).
     { id: "displays", icon: "monitor", group: "desktop", fields: [
         { path: "displays.monitors", kind: "displays" }
+    ] },
+    // Every other option of Hyprland (P5-031).
+    { id: "hyprlandAdvanced", icon: "settings", group: "desktop", fields: [
+        { path: "hyprlandAdvanced", kind: "hyprlandAdvanced" }
     ] },
     // Settings read from a Hyprland .lua file (P5-031, HyprlandImportService).
     { id: "hyprlandImport", icon: "file", group: "desktop", fields: [
@@ -435,7 +441,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays" || f.kind === "hyprlandImport")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays" || f.kind === "hyprlandImport" || f.kind === "hyprlandAdvanced")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);

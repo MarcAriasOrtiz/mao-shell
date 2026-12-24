@@ -6,6 +6,7 @@ import Quickshell.Io
 import QtQuick
 import qs.core
 import qs.services.config
+import "hyprlandCatalogLogic.js" as Catalog
 import "hyprlandOptionLogic.js" as Logic
 
 // qmllint disable import
@@ -32,8 +33,15 @@ import "hyprlandOptionLogic.js" as Logic
 // animations with animation(leaf), isAnimationSet, setAnimation(leaf, change)
 // and resetAnimation; curves: every curve that can be chosen.
 //
+// For the advanced list (step 6): readCatalog() asks Hyprland for every
+// option it has; catalog: hyprlandCatalogLogic's entries; catalogStatus:
+// "idle", "reading", "ready" or "unavailable"; kind(name): a watched option's
+// kind, "" while not read or when Hyprland cannot read it (wasRead tells
+// them apart).
+//
 // IPC: `qs ipc call hyprlandOptions status` (JSON), `refresh`,
-// `set <name> <json value>`, `reset <name>`.
+// `set <name> <json value>`, `reset <name>`, `readCatalog`, `find <words>`
+// (JSON).
 Singleton {
     id: root
 
@@ -57,6 +65,23 @@ Singleton {
 
     function ownValue(name: string): var {
         return (d.state.options[name] ?? d.seen.options[name])?.value;
+    }
+
+    readonly property var catalog: d.catalog
+    readonly property string catalogStatus: d.catalogStatus
+
+    function readCatalog() {
+        if (cataloguer.running || d.catalogStatus === "ready")
+            return;
+        d.catalogStatus = cataloguer.run() ? "reading" : "unavailable";
+    }
+
+    function kind(name: string): string {
+        return (d.state.options[name] ?? d.seen.options[name])?.kind ?? "";
+    }
+
+    function wasRead(name: string): bool {
+        return d.read.includes(name);
     }
 
     function isSet(name: string): bool {
@@ -116,6 +141,10 @@ Singleton {
         // Options Settings shows, and the own values read for them. Once
         // mao-shell sets one, `state` has its own value.
         property var watched: []
+        // The watched options Hyprland was asked for already.
+        property var read: []
+        property var catalog: []
+        property string catalogStatus: "idle"
         property var seen: ({ options: {}, animations: null, curves: [] })
         readonly property var ownCurves: d.state.animations !== null ? d.state.curves : d.seen.curves
 
@@ -259,10 +288,26 @@ Singleton {
 
         onFinished: result => {
             const read = result.outcome === "ok" ? Logic.parseRead(result.stdout) : null;
-            if (read !== null)
+            if (read !== null) {
                 d.seen = read;
+                d.read = looker.asked;
+            }
             if (looker.asked.length !== d.watched.length)
                 Qt.callLater(d.look);
+        }
+    }
+
+    CommandRunner {
+        id: cataloguer
+
+        label: "hyprland option catalogue"
+        command: ["hyprctl", "-j", "descriptions"]
+        timeoutMs: 5000
+
+        onFinished: result => {
+            const list = result.outcome === "ok" ? Catalog.parseCatalog(result.stdout) : null;
+            d.catalog = list ?? [];
+            d.catalogStatus = list === null ? "unavailable" : "ready";
         }
     }
 
@@ -293,6 +338,17 @@ Singleton {
         function status(): string {
             return JSON.stringify({ status: root.status, options: root.settings.options.length, animations: root.settings.animations.length,
                 own: root.own.options, refused: root.refused, applyError: root.applyError });
+        }
+
+        // Starts reading the catalogue.
+        function readCatalog(): string {
+            root.readCatalog();
+            return "ok";
+        }
+
+        // The options with these words, as Settings finds them (JSON).
+        function find(words: string): string {
+            return JSON.stringify(Catalog.find(root.catalog, "", words));
         }
 
         function refresh(): string {

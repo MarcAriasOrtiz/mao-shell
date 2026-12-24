@@ -504,6 +504,13 @@ mao-shell provides a UI for managing these rules (user decision 2026-12-22, repl
 
 The open applications are listed with their opacity and blur now, and a rule can be started from any of them with its Hyprland window class filled in; a class can also be typed.
 
+**Hyprland's settings (P5-031).** mao-shell shows and changes Hyprland's own settings from Settings, applied at once and never written to the user's files; "Hyprland" beside each one leaves the value of the user's configuration:
+
+- **Effects**, **Mouse and keys** and, in **Animations**, the block "Windows (Hyprland)": the settings touched most.
+- **Displays:** resolution, refresh rate, scale, position and rotation of each connected display. A change has to be kept within 15 seconds or it goes back by itself.
+- **Advanced Hyprland:** every other option Hyprland lists, by category, only those mao-shell changes, or found by words, with Hyprland's own explanation (in English). Those of another section lead to it; those that could leave the session unusable, or whose value Hyprland does not tell, are shown with the reason and cannot be changed.
+- **Import from Hyprland:** the options, animations, curves and displays of a `.lua` file, which is only read, beside what Hyprland has now; the chosen ones replace mao-shell's. What cannot be imported (gestures, per-device settings, border colours, keyboard layout) is listed with the reason.
+
 ## 8.6 Typography
 
 Use a clear typographic hierarchy.

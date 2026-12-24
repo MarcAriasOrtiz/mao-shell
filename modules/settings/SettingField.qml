@@ -439,6 +439,19 @@ FocusScope {
             }
         }
 
+        // Every option of Hyprland (P5-031): changed through HyprlandOptionService.
+        Loader {
+            id: hyprlandAdvanced
+
+            active: root.field?.kind === "hyprlandAdvanced"
+            visible: hyprlandAdvanced.active
+            width: parent.width
+
+            sourceComponent: HyprlandAdvanced {
+                width: hyprlandAdvanced.width
+            }
+        }
+
         // Hyprland's animations (P5-031): changed through HyprlandOptionService.
         Loader {
             id: animationEditor
