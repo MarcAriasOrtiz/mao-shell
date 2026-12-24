@@ -6,7 +6,7 @@ mao-shell draws bars around the edges of each monitor, along with panels, a laun
 
 ![mao-shell on the desktop](docs/screenshots/2026-12-24/desktop.jpg)
 
-> **Status: in development.** The latest release is `v0.5.0` (phases 0–5: architecture, bars, system integrations, panels, and visual refinement with every setting). It can be installed for one user and updated with one command ([docs/INSTALL.md](docs/INSTALL.md)).
+> **Status: in development.** The latest release is `v0.5.1` (phases 0–5: architecture, bars, system integrations, panels, and visual refinement with every setting). It can be installed for one user and updated with one command ([docs/INSTALL.md](docs/INSTALL.md)).
 
 ## Features
 

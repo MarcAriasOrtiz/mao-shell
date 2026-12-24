@@ -1313,7 +1313,7 @@ After Phase 5, for 0.5.1 (user request 2026-12-24): the user's own terminal, Mao
 - [x] Settings → Terminal: on or off, font, letter size and opacity; off gives Mao-Term its own look back, and its `config.toml` is never changed.
 - [x] Terminal applications and updates open in Mao-Term when it accepts `-e`; an older one is passed over.
 - [ ] The user has tried it in their real session.
-- [ ] Super+Q opens Mao-Term, with the user's authorization for the change in their Hyprland files.
+- [x] Super+Q opens Mao-Term, with the user's authorization for the change in their Hyprland files.
 
 **Evidence:** Mao-Term `92582b9` (local commit: `desktop.toml`, `follow_desktop`, `-e`, `--version`; its tests, clippy and fmt pass). `tst_terminalThemeLogic.qml`, `tests/integration/terminal-theme.sh`.
 

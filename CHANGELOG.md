@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+## 0.5.1 — 2026-12-24
+
 - Mao-Term is mao-shell's terminal when it is installed (a version newer than 1.4.1): it takes the colours of your wallpaper at once, with errors and warnings still recognisable, and updates and terminal applications open in it. Settings → Terminal has its font, letter size and opacity, and turns it off, which gives Mao-Term its own look back; its `config.toml` is never changed.
 
 ## 0.5.0 — 2026-12-24
