@@ -214,7 +214,7 @@ Completion criteria:
 
 ### Phase 5 — Visual Refinement and Customization
 
-**Status:** IN PROGRESS (planned 2026-12-06). Tasks in `TASKS.md` §12.
+**Status:** COMPLETED (2026-12-24). Released as `v0.5.0`. Evidence in `TASKS.md` P5-021.
 
 **Objective:** Develop the visual identity and customization capabilities of mao-shell.
 
@@ -313,6 +313,8 @@ Completion criteria:
 ### Phase 8 — Installation, Maintenance and Release
 
 **Objective:** Prepare mao-shell for safe installation, maintenance and distribution.
+
+Brought forward (user decision, 2026-12-24): user-local installation, update, rollback and uninstallation (`TASKS.md` P5-034), for daily use from `v0.5.0` on. The rest stays here.
 
 Scope:
 

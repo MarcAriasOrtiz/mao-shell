@@ -4,6 +4,11 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-24
+
+Phase 5: Visual Refinement and Customization.
+
+- Installation for daily use: `scripts/install.sh` installs a release apart from the project's folder, and the `mao-shell` command starts, stops, updates it and goes back to the version before. If mao-shell does not start, Waybar and Dunst come back by themselves (docs/INSTALL.md).
 - Fixed: the greeting and the date of the dashboard no longer leave its header, and the period choice of the digital wellbeing panel stays inside it with large scales.
 - Fixed: changing any setting sent every window rule and Hyprland setting to Hyprland again; only real changes are sent now.
 - Settings → Advanced Hyprland: every option Hyprland has, by category or with a search, changed at once and put back with "Hyprland".

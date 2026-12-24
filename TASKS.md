@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | IN PROGRESS | 88% (29 of 33 tasks) |
+| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks) |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -148,7 +148,7 @@ P0 Project Foundation, P1 Core Architecture, P2 Shell Foundation, P3 System Inte
 
 - Wallpaper selector (P4-018): some visual changes the user will describe ("algo más loco").
 
-**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → (P5-031 to P5-033) → P5-021.
+**Task order:** P5-001 → (P5-002 to P5-005) → (P5-006 to P5-011, P5-022) → P5-023 → P5-012 (with P5-024, P5-025, P5-026) → (P5-013 to P5-016, P5-027) → (P5-017 to P5-020, P5-030) → (P5-031 to P5-033) → P5-034 → P5-021.
 
 ## P5-001 — Motion Foundation
 
@@ -1273,11 +1273,35 @@ Requested by the user on 2026-12-24: digital wellbeing should have a subpanel in
 - 2026-12-24: nested session with sample data: the subpanel opened from the general dashboard with the session, 7 days and 30 days, each with its ring, legend and heading (138 h shown whole). With the statistics off it says so, and going back closes it. Opened by IPC; the click and Enter on the tile wait for the user's check.
 - User check (2026-12-24): fine.
 
+## P5-034 — Installed Release for Daily Use
+
+- **Status:** COMPLETED
+- **Priority:** HIGH
+- **Dependencies:** P5-033
+
+**Description:**
+
+The user wants to live in mao-shell while it is developed (2026-12-24): their desktop runs a release, easy to update, and the project's folder never changes it. A small part of Phase 8 brought forward.
+
+**Acceptance criteria:**
+
+- [x] A release is installed for the user from its tag, apart from the project's folder, without root.
+- [x] One command updates it, keeping the settings (with a copy), and one goes back; a release that does not start goes back by itself.
+- [x] It is started again if it ends by itself; if it cannot run, Waybar and Dunst come back.
+- [x] `test_shell.sh` and `close_test.sh` change between the installed one and the project's.
+- [x] No Hyprland file is changed by the scripts.
+
+**Evidence:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `mao-shell.sh`, `docs/INSTALL.md`; `tests/integration/release-install.sh` (isolated: its own git repository, `qs` and bars) covers install, update, a broken release, rollback, stop, the way back to the old bar and uninstall. Real Quickshell in a nested Hyprland: it starts, comes back after `kill -9`, restarts, stops, and ends with the session. Installed for the user from the tag `v0.5.0`.
+
+Out of scope: a notice of new versions inside the shell (§35.8, Phase 8), and the user's Hyprland files, changed only with their authorization.
+
+---
+
 ## P5-021 — Phase 5 Review and Completion
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** HIGH
-- **Dependencies:** P5-001 to P5-020, P5-022 to P5-033
+- **Dependencies:** P5-001 to P5-020, P5-022 to P5-034
 
 **Description:**
 
@@ -1285,15 +1309,27 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] All P5 tasks are completed with evidence.
-- [ ] ROADMAP Phase 5 completion criteria are verified one by one.
-- [ ] `check.sh --runtime` passes on a clean tree.
+- [x] All P5 tasks are completed with evidence.
+- [x] ROADMAP Phase 5 completion criteria are verified one by one.
+- [x] `check.sh --runtime` passes on a clean tree.
 
 **Validation:**
 
 - Clean validation run and review of all P5 evidence.
 
-**Evidence:** —
+**Evidence:** Phase 5 completion report (2026-12-24; Quickshell 0.3.2, Qt 6.12.1, Hyprland 0.57.2).
+
+- **Tasks:** the other 33 P5 tasks are `COMPLETED` with recorded evidence; it was reviewed, not executed again beyond the runs below. The user has used the shell in their real session for days ("yo llevo ya un par de dias testeando y bastante bien").
+- **Clean validation run:** the release's files, before their commit: `check.sh` in five parallel parts, 113 passed, 0 failed (qmllint, shell checks, shaders, unit and 46 integration tests); `run-nested.sh --check 8 --hotplug --temp-config` passed. Before it, `network-service` failed at times: the test took a message of `checkupdates` for an error of the shell; its filter was corrected.
+- **Completion criteria:**
+  - *Visual profiles are consistent:* no fixed colours or font sizes in `modules/` and `components/` (searched); they come from ThemeService, which applies the profile (P5-013).
+  - *Every section had its design pass, with the user's check:* P5-012.
+  - *Theme changes propagate:* the palette and profile integration tests, and the user's daily wallpaper changes.
+  - *Usable at every scale:* dashboard, wellbeing and Settings captured at 75, 100 (high contrast) and 140 %; two faults corrected.
+  - *Reduced motion and accessibility:* durations come from ThemeService, except the power menu's 300 ms fade while locking, whose movement does stop with reduced motion.
+  - *No unnecessary load:* about 1 % of a core at rest in the user's session with the animated wallpaper, 417 MB (Pss); opening the dashboard again and again does not add memory.
+  - *Architecture:* only `Lock.qml` runs commands from a module, for its own captures.
+- **Known and open:** the Kenshi menu and the one freeze of Manor Lords (below), and Hyprland's crash of 2026-12-24 09:01 (NVIDIA Xid 109, trigger unknown). None could be reproduced; they are watched in daily use.
 
 **Known before the review:**
 

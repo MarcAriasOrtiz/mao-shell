@@ -52,6 +52,10 @@ paused=()
 [ -f "$state/paused" ] && mapfile -t paused <"$state/paused"
 for name in "${paused[@]}"; do
     [ -n "$name" ] || continue
+    if [ "$name" = mao-shell ]; then
+        run "${XDG_DATA_HOME:-$HOME/.local/share}/mao-shell/current/scripts/mao-shell.sh" start
+        continue
+    fi
     if pgrep -x "$name" >/dev/null; then
         continue
     fi

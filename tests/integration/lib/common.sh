@@ -97,7 +97,8 @@ known_errors='quickshell\.service\.pipewire\.loop: Failed to connect pipewire co
 # finish: fails on errors in the Quickshell log or if the user's mao-shell
 # directories were created, prints the summary and exits.
 finish() {
-    if grep -E ' (ERROR|CRIT|FATAL)( |:)' "$log" | grep -vE "$known_errors" >&2; then fail "errors in quickshell log"; fi
+    # Only the line's own level: a tool's message may say ERROR too.
+    if grep -E '^ *([0-9-]+ [0-9:.]+ +)?(ERROR|CRIT|FATAL)( |:)' "$log" | grep -vE "$known_errors" >&2; then fail "errors in quickshell log"; fi
     local after=""
     for dir in "${user_dirs[@]}"; do [[ -e "$dir" ]] && after+="$dir "; done
     expect "user directories untouched" "$after" "$user_dirs_before"

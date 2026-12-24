@@ -54,4 +54,4 @@ layerrule("mao-shell-scrim", { blur = true, ignore_alpha = 0 }) -- launcher and 
 
 ## Not proposed yet
 
-Replacing Waybar (`configs/auto_start.lua`) and starting mao-shell with the session are part of the production switch. That switch is decided separately, when the user chooses.
+Replacing Waybar (`configs/auto_start.lua`) and starting mao-shell with the session: the lines are in [INSTALL.md](INSTALL.md). They are applied to the user's files only with their authorization.

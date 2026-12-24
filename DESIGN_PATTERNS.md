@@ -971,6 +971,7 @@ scripts/
 ├── install.sh
 ├── uninstall.sh
 ├── update.sh
+├── mao-shell.sh
 └── check.sh
 ```
 
@@ -1178,6 +1179,7 @@ mao-shell/
 │   ├── install.sh
 │   ├── uninstall.sh
 │   ├── update.sh
+│   ├── mao-shell.sh
 │   ├── check.sh
 │   └── run-nested.sh
 ├── tests/

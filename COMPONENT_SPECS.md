@@ -207,7 +207,7 @@ Any Hyprland configuration changes must be shown to the user and explicitly auth
 
 # 4. Project Structure
 
-During development mao-shell runs directly from the repository. The installed location, created later by `install.sh`, is `~/.config/quickshell/mao-shell/` (§41).
+During development mao-shell runs directly from the repository. The installed releases, made by `install.sh`, are in `~/.local/share/mao-shell/` (§41).
 
 The canonical repository structure is defined in `DESIGN_PATTERNS.md` §20. The product areas in this specification map to it as follows:
 
@@ -2770,7 +2770,7 @@ Advanced functionality should be added progressively without compromising the sh
 | Command mode | Only commands in an explicit allow-list may run (§19.5). |
 | Hyprland configuration | mao-shell may generate changes. Each change is shown for authorization and backed up before it is applied (§3.5, §9 of AGENTS.md). |
 | Development order | Core system integrations come before the Launcher, aligned with ROADMAP Phase 3 and Phase 4 (§2.1). |
-| Development path | Run from the repository during development. Installation to `~/.config/quickshell/mao-shell/` comes later (§4). |
+| Development path | Run from the repository during development. Releases are installed apart, in `~/.local/share/mao-shell/releases/X.Y.Z` with a `current` link, so that an update changes everything at once and can be undone (user decision, 2026-12-24; before, `~/.config/quickshell/mao-shell/` was planned) (§4). |
 | Evidence storage | Outside the repository in `~/.local/share/mao-shell/evidence/` (DESIGN_PATTERNS §20). |
 | Quickshell | 0.3.2 installed. APIs are verified against this version (AGENTS §6). |
 | Licence | MIT (`LICENSE`). |

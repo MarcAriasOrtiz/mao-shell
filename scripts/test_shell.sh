@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Try mao-shell in the running Hyprland session, without installing it.
 #
-# Pauses Waybar (and Dunst, unless --keep-notifications), binds keys to
+# Pauses the installed mao-shell, or Waybar (and Dunst, unless --keep-notifications), binds keys to
 # mao-shell (launcher, wallpapers, screenshot, dashboard, settings, power menu,
 # lock) live and starts mao-shell
 # from this project. Nothing is installed and no configuration file is
@@ -65,6 +65,14 @@ fi
 
 run mkdir -p "$state"
 paused=()
+
+# The installed mao-shell (scripts/install.sh): two at once would share the
+# settings file, the notifications and the keys.
+installed="${XDG_DATA_HOME:-$HOME/.local/share}/mao-shell/current/scripts/mao-shell.sh"
+if [ -x "$installed" ] && "$installed" status >/dev/null; then
+    paused+=(mao-shell)
+    run "$installed" stop --bare
+fi
 
 # Waybar: its place is mao-shell's bar.
 if pgrep -x waybar >/dev/null; then
