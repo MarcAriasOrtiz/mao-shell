@@ -46,7 +46,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.icon !== ""
             name: root.icon
-            size: root.look.u(18)
+            size: root.look.u(20)
             color: root.lit ? root.look.text : root.look.textMuted
         }
 
@@ -57,7 +57,7 @@ FocusScope {
             textFormat: Text.PlainText
             color: root.lit ? root.look.text : root.look.textMuted
             font.family: root.look.font
-            font.pixelSize: root.look.u(13)
+            font.pixelSize: root.look.u(14)
         }
     }
 

@@ -4,7 +4,8 @@ import QtQuick.Shapes
 import "greeterLogic.js" as Logic
 
 // The background, sharp in the hole of the frame and blurred and tinted under
-// the frame, as mao-shell's bars over the desktop.
+// the frame, as mao-shell's bars over the desktop. A shade at the left keeps
+// the login readable on a light or busy wallpaper.
 Item {
     id: root
 
@@ -12,6 +13,8 @@ Item {
     // The desktop area inside the frame.
     property rect hole
     property real radius: 0
+    // How much of the shade behind the login shows, 0 to 1.
+    property real shade: 0
 
     Rectangle {
         anchors.fill: parent
@@ -55,6 +58,28 @@ Item {
                 NumberAnimation {
                     duration: 600
                 }
+            }
+        }
+    }
+
+    Rectangle {
+        width: parent.width * 0.38
+        height: parent.height
+        opacity: root.shade
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+
+            GradientStop {
+                position: 0
+                color: Qt.alpha(root.look.surface, 0.9)
+            }
+            GradientStop {
+                position: 0.6
+                color: Qt.alpha(root.look.surface, 0.78)
+            }
+            GradientStop {
+                position: 1
+                color: Qt.alpha(root.look.surface, 0)
             }
         }
     }
@@ -106,7 +131,9 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: Qt.alpha(root.look.surface, root.look.opacity)
+            // A little lighter than the surface: a black wallpaper gives a black
+            // palette, and the frame would not be seen.
+            fillColor: Qt.alpha(Qt.tint(root.look.surface, Qt.alpha(root.look.text, 0.07)), root.look.opacity)
             strokeColor: "transparent"
             fillRule: ShapePath.OddEvenFill
 
@@ -114,5 +141,16 @@ Item {
                 path: Logic.framePath(root.width, root.height, root.hole, root.radius)
             }
         }
+    }
+
+    Rectangle {
+        x: root.hole.x
+        y: root.hole.y
+        width: root.hole.width
+        height: root.hole.height
+        radius: root.radius
+        color: "transparent"
+        border.width: Math.max(1, root.look.u(1.5))
+        border.color: Qt.alpha(root.look.text, 0.22)
     }
 }

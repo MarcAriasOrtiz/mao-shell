@@ -129,7 +129,6 @@ Item {
             compare(Logic.fileUrl("http://x/y.png"), "");
             compare(Logic.fileUrl("/a b/c#1.png"), "file:///a%20b/c%231.png");
             compare(Logic.language("", "fr_FR"), "en");
-            compare(Logic.greeting(3), "evening");
             compare(Object.keys(Logic.TEXTS.es), Object.keys(Logic.TEXTS.en));
         }
 

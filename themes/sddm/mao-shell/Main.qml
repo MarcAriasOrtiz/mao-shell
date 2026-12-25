@@ -5,8 +5,8 @@ import QtQuick
 import "greeterLogic.js" as Logic
 
 // mao-shell's login screen (COMPONENT_SPECS.md §30.4): the desktop's frame,
-// whose left bar is widened to hold the login, around the wallpaper (an image
-// or a video). It opens and leaves as the bars do. Every monitor has one; the
+// around the wallpaper (an image or a video), with the clock and the login over
+// it at the left and the session and power actions at the bottom right. It opens and leaves as the bars do. Every monitor has one; the
 // login is on the primary one.
 Item {
     id: root
@@ -89,19 +89,19 @@ Item {
 
     Backdrop {
         readonly property real rim: values.u(14) * root.shown
-        readonly property real side: (root.primary ? values.u(420) : values.u(14)) * root.shown
 
         anchors.fill: parent
         look: values
         radius: values.u(20) * root.shown
-        hole: Qt.rect(side, rim, root.width - side - rim, root.height - 2 * rim)
+        hole: Qt.rect(rim, rim, root.width - 2 * rim, root.height - 2 * rim)
+        shade: root.primary ? root.shown : 0
     }
 
     LoginPanel {
         id: panel
 
-        x: -(1 - root.shown) * width
-        width: values.u(420)
+        x: -(1 - root.shown) * values.u(60)
+        width: root.width
         height: root.height
         visible: root.primary
         focus: root.primary

@@ -3,8 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "greeterLogic.js" as Logic
 
-// The widened left bar: the greeting, the clock, the user, the password and,
-// at the bottom, the session, the keyboard layout and the power actions.
+// Over the wallpaper: the clock, the date, the user and the password at the
+// left; the session, the keyboard layout and the power actions at the bottom
+// right.
 FocusScope {
     id: root
 
@@ -48,20 +49,10 @@ FocusScope {
         id: middle
 
         anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.margins: root.look.u(36)
+        anchors.leftMargin: Math.min(root.look.u(110), root.width * 0.06)
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -root.look.u(30)
+        width: Math.min(root.look.u(480), root.width * 0.4)
         spacing: root.look.u(6)
-
-        Text {
-            width: parent.width
-            text: root.look.tr(Logic.greeting(root.now.getHours()))
-            color: root.look.primary
-            font.family: root.look.font
-            font.pixelSize: root.look.u(18)
-            font.weight: Font.DemiBold
-        }
 
         Text {
             width: parent.width
@@ -70,22 +61,22 @@ FocusScope {
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: root.look.u(40)
             font.family: root.look.fontMono
-            font.pixelSize: root.look.u(104)
+            font.pixelSize: root.look.u(150)
             font.weight: Font.DemiBold
         }
 
         Text {
             width: parent.width
             text: `${Logic.capitalized(root.now.toLocaleDateString(root.look.locale, "dddd"))}, ${root.now.toLocaleDateString(root.look.locale, root.look.tr("dateFormat"))}`
-            color: root.look.textMuted
+            color: root.look.text
             wrapMode: Text.Wrap
             font.family: root.look.font
-            font.pixelSize: root.look.u(18)
+            font.pixelSize: root.look.u(24)
         }
 
         Item {
             width: 1
-            height: root.look.u(34)
+            height: root.look.u(24)
         }
 
         GreeterButton {
@@ -103,7 +94,7 @@ FocusScope {
         PasswordField {
             id: password
 
-            width: parent.width
+            width: Math.min(parent.width, root.look.u(380))
             look: root.look
             focus: true
             busy: root.busy
@@ -128,14 +119,23 @@ FocusScope {
         }
     }
 
-    Column {
-        anchors.left: parent.left
+    // On their own surface, readable over any wallpaper.
+    Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: root.look.u(24)
-        spacing: root.look.u(6)
+        anchors.margins: root.look.u(36)
+        width: actions.implicitWidth + 2 * root.look.u(8)
+        height: actions.implicitHeight + 2 * root.look.u(6)
+        visible: actions.implicitWidth > 0
+        radius: root.look.u(16)
+        color: Qt.alpha(root.look.surface, Math.max(0.7, root.look.opacity))
+        border.width: Math.max(1, root.look.u(1))
+        border.color: root.look.border
 
         Row {
+            id: actions
+
+            anchors.centerIn: parent
             spacing: root.look.u(4)
 
             GreeterButton {
@@ -156,10 +156,6 @@ FocusScope {
                 label: `${root.look.tr("layout")}: ${root.layoutName}`
                 onClicked: root.nextLayout()
             }
-        }
-
-        Row {
-            spacing: root.look.u(4)
 
             Repeater {
                 model: [
@@ -176,8 +172,7 @@ FocusScope {
                     look: root.look
                     visible: powerButton.modelData.shown
                     icon: powerButton.modelData.icon
-                    label: root.look.tr(powerButton.modelData.action)
-                    text: powerButton.lit ? powerButton.label : ""
+                    text: root.look.tr(powerButton.modelData.action)
                     onClicked: root.power(powerButton.modelData.action)
                 }
             }

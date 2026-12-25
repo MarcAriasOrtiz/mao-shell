@@ -8,12 +8,12 @@ const TEXTS = {
     es: {
         password: "Contraseña", wrong: "Contraseña incorrecta", capsLock: "Bloq Mayús activado", checking: "Comprobando…",
         session: "Sesión", user: "Usuario", layout: "Teclado", suspend: "Suspender", reboot: "Reiniciar", powerOff: "Apagar",
-        login: "Entrar", morning: "Buenos días", afternoon: "Buenas tardes", evening: "Buenas noches", dateFormat: "d 'de' MMMM"
+        login: "Entrar", dateFormat: "d 'de' MMMM"
     },
     en: {
         password: "Password", wrong: "Wrong password", capsLock: "Caps Lock is on", checking: "Checking…",
         session: "Session", user: "User", layout: "Keyboard", suspend: "Suspend", reboot: "Restart", powerOff: "Shut down",
-        login: "Log in", morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", dateFormat: "MMMM d"
+        login: "Log in", dateFormat: "MMMM d"
     }
 };
 
@@ -40,10 +40,6 @@ function flag(value, fallback) {
 function fileUrl(value) {
     const path = String(value ?? "");
     return path.startsWith("/") && !path.includes("\n") ? `file://${path.split("/").map(encodeURIComponent).join("/")}` : "";
-}
-
-function greeting(hour) {
-    return hour >= 6 && hour < 13 ? "morning" : hour >= 13 && hour < 21 ? "afternoon" : "evening";
 }
 
 function capitalized(text) {
