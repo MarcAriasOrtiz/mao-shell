@@ -199,6 +199,10 @@ const SECTIONS = [
         { path: "wallpaper.engine.parallax", block: "engine", kind: "toggle" },
         { path: "wallpaper.engine.directory", block: "engine", kind: "text", max: 512, check: "path" }
     ] },
+    // The login screen (P5-036, LoginThemeService).
+    { id: "login", icon: "lock", group: "desktop", fields: [
+        { path: "login.video", kind: "toggle" }
+    ] },
     // Mao-Term's look (P5-035, TerminalThemeService): -1 is its own.
     { id: "terminal", icon: "terminal", group: "desktop", fields: [
         { path: "terminal.follow", block: "look", kind: "toggle" },

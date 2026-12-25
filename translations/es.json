@@ -1714,5 +1714,9 @@
   "settings.field.terminal.fontSize.label": "Tamaño de la letra",
   "settings.field.terminal.fontSize.description": "En puntos. «Mao-Term» deja el suyo.",
   "settings.field.terminal.opacity.label": "Opacidad",
-  "settings.field.terminal.opacity.description": "De la ventana. «Mao-Term» deja la suya."
+  "settings.field.terminal.opacity.description": "De la ventana. «Mao-Term» deja la suya.",
+  "settings.section.login": "Inicio de sesión",
+  "settings.section.login.description": "La pantalla de SDDM que sale al encender. Lleva el fondo y los colores del escritorio y se pone al día sola. Se instala una vez, con «mao-shell login-theme install», que pide tu contraseña.",
+  "settings.field.login.video.label": "Fondo en movimiento",
+  "settings.field.login.video.description": "Con un fondo animado de tipo vídeo se ve el vídeo, sin sonido. Apagado, o con los demás fondos animados, se ve su imagen fija."
 }

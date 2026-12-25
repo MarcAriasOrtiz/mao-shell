@@ -110,6 +110,8 @@ ShellRoot {
     // Follows the activity rules from the start (P5-018).
     readonly property string activityStatus: ActivityService.status
     readonly property string usageStatus: UsageService.status
+    // Keeps the login screen with the wallpaper and palette (P5-036).
+    readonly property string loginThemeStatus: LoginThemeService.status
     // Gives Mao-Term the palette from the start (P5-035).
     readonly property string terminalLookStatus: TerminalThemeService.status
     readonly property bool editMode: EditModeService.active
