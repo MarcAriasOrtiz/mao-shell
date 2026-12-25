@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 follows it, for 0.5.1 |
+| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1) and P5-036 (0.5.2) follow it |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -1316,6 +1316,26 @@ After Phase 5, for 0.5.1 (user request 2026-12-24): the user's own terminal, Mao
 - [x] Super+Q opens Mao-Term, with the user's authorization for the change in their Hyprland files.
 
 **Evidence:** Mao-Term `92582b9` (local commit: `desktop.toml`, `follow_desktop`, `-e`, `--version`; its tests, clippy and fmt pass). `tst_terminalThemeLogic.qml`, `tests/integration/terminal-theme.sh`.
+
+---
+
+## P5-036 — Login Screen for SDDM
+
+- **Status:** IN_PROGRESS
+- **Priority:** MEDIUM
+- **Dependencies:** P5-017, P5-032, P5-034
+
+**Description:**
+
+After Phase 5 (user request 2026-12-25; from the backlog of ROADMAP §11): SDDM's login screen in keeping with mao-shell, with the composition of the user's present theme (login at the left, the wallpaper in view) and the desktop's background, a video when possible (`COMPONENT_SPECS.md` §30.4). Written from scratch: the present theme derives from a GPL one.
+
+**Acceptance criteria:**
+
+- [x] The theme shows the wallpaper or video, the login, session, layout and power actions, and loads in the real greeter.
+- [x] Wallpaper, palette and video follow the desktop without root.
+- [x] Installing and going back are one command each, shown before running, without changing SDDM's own files.
+- [x] The user agrees with the look (third of three layouts, 2026-12-25; the power actions as large icons).
+- [ ] Installed with the user's authorization and tried at a real login.
 
 ---
 

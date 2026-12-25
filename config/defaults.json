@@ -314,6 +314,9 @@
   "applications": {
     "terminal": "auto"
   },
+  "login": {
+    "video": true
+  },
   "terminal": {
     "follow": true,
     "font": "",

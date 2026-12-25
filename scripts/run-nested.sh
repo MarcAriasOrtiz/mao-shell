@@ -522,7 +522,7 @@ chmod +x "$work_dir/fake-wallpaper-colors"
 # addition below prepends assignments after a bare "env".
 qs_unset=()
 # MAO_CONFIG_DIR: the user's Mao-Term never takes the test colours.
-qs_command=(env MAO_CONFIG_DIR="$work_dir/mao-term" XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
+qs_command=(env MAO_CONFIG_DIR="$work_dir/mao-term" MAO_SHELL_LOGIN_DIR="$work_dir/login" XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
     MAO_SHELL_SESSION_DRY_RUN=1 MAO_SHELL_HYPR_CONFIG="$hypr_config"
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"

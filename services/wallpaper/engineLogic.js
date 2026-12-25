@@ -101,7 +101,7 @@ function safeFile(name) {
 }
 
 // SCAN_SCRIPT's output: { folder, items }, the library found ("" for none) and
-// its backgrounds [{ engine: id, type, name, rel, dir, preview, supported }] by name. Those
+// its backgrounds [{ engine: id, type, name, rel, dir, file, preview, supported }] by name. Those
 // without a type or a file to show are left out.
 function parseScan(output) {
     const out = [];
@@ -127,7 +127,7 @@ function parseScan(output) {
         // eslint-disable-next-line no-control-regex
         const title = String(data.title ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200) || id;
         const preview = safeFile(data.preview);
-        out.push({ engine: id, type: type, name: title, rel: title, dir: `${dir}/${id}`,
+        out.push({ engine: id, type: type, name: title, rel: title, dir: `${dir}/${id}`, file: safeFile(data.file),
             preview: preview === "" ? "" : `${dir}/${id}/${preview}`, supported: SUPPORTED.includes(type) && !BROKEN.includes(id) });
     }
     out.sort((a, b) => Wallpapers.naturalCompare(a.name, b.name));

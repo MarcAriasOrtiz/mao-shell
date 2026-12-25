@@ -80,6 +80,10 @@ on_screen() { wait_for "$1 on screen" bash -c "[[ \$(qs ipc --pid $qs_pid call a
 last_pid() { tail -1 "$runs" | cut -d' ' -f1; }
 state() { awk '/^State/ {print $2}' "/proc/$1/status" 2>/dev/null || echo gone; }
 
+mkdir -p "$tmp/login"
+printf 'video' >"$lib/200/m.mp4"
+login_has() { grep -q -- "^$1=" "$tmp/login/theme.conf.user" 2>/dev/null; }
+
 section "library"
 begin
 expect "by name, the one without type left out" "$(ipc animated items '' | jq -c 'map([.name, .supported])')" '[["Bosque",true],["Mar",true],["Página",false],["Roto",true]]'
@@ -110,6 +114,16 @@ check "the first one stays meanwhile" test "$(state "$first")" != gone
 on_screen 200
 wait_for "then it ends" bash -c "! kill -0 $first"
 check "video without a sound server" bash -c "tail -1 '$runs' | grep -q 'pulse=/nonexistent.*--no-audio-processing'"
+
+section "the login screen's background (P5-036)"
+wait_for "the video, copied" cmp -s "$lib/200/m.mp4" "$tmp/login/video"
+wait_for "and its image" cmp -s "$stills/200.jpg" "$tmp/login/background"
+wait_for "both named" login_has video
+expect "readable by SDDM" "$(stat -c %a "$tmp/login/background" "$tmp/login/theme.conf.user" | tr '\n' ' ')" "644 644 "
+expect "still image only" "$(ipc config set login.video false)" "ok"
+wait_for "no video" bash -c "! [[ -e '$tmp/login/video' ]] && ! grep -q '^video=' '$tmp/login/theme.conf.user'"
+check "the image stays" login_has background
+expect "video again" "$(ipc config set login.video true)" "ok"
 
 section "effects changed by Steam"
 rm "$effects/other.frag"; printf 'new' >"$effects/other.frag"
@@ -161,6 +175,7 @@ wait_for "the background ends" bash -c "! kill -0 $pid"
 wait_for "no choice saved" bash -c "[[ \$(jq -r '.wallpaper.engine.current // \"\"' '$cfg') == '' ]]"
 expect "shown" "$(cat "$tmp/shown")" "$walls/normal.png"
 expect "status" "$(st '.current + .saved')" ""
+wait_for "the login screen follows" bash -c "cmp -s '$walls/normal.png' '$tmp/login/background' && ! [[ -e '$tmp/login/video' ]]"
 
 section "folder set by hand"
 items() { wait_for "$1" bash -c "[[ \$(qs ipc --pid $qs_pid call animated status | jq -r .items) == $2 ]]"; }

@@ -1714,5 +1714,9 @@
   "settings.field.terminal.fontSize.label": "Letter size",
   "settings.field.terminal.fontSize.description": "In points. “Mao-Term” keeps its own.",
   "settings.field.terminal.opacity.label": "Opacity",
-  "settings.field.terminal.opacity.description": "Of the window. “Mao-Term” keeps its own."
+  "settings.field.terminal.opacity.description": "Of the window. “Mao-Term” keeps its own.",
+  "settings.section.login": "Login screen",
+  "settings.section.login.description": "SDDM's screen, shown when the computer starts. It has the desktop's wallpaper and colours and keeps itself up to date. Installed once with “mao-shell login-theme install”, which asks for your password.",
+  "settings.field.login.video.label": "Moving background",
+  "settings.field.login.video.description": "With an animated wallpaper that is a video, the video is shown, without sound. Off, or with the other animated wallpapers, their still image is shown."
 }

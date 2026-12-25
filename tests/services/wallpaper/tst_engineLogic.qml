@@ -19,7 +19,7 @@ TestCase {
         const r = scan.items;
         compare(scan.folder, "/lib");
         compare(r.map(i => i.engine), ["10", "20", "30"]);
-        compare(r[1], { engine: "20", type: "video", name: "Lluvia 10", rel: "Lluvia 10", dir: "/lib/20", preview: "/lib/20/preview.gif", supported: true });
+        compare(r[1], { engine: "20", type: "video", name: "Lluvia 10", rel: "Lluvia 10", dir: "/lib/20", file: "a.mp4", preview: "/lib/20/preview.gif", supported: true });
         compare(r[0].preview, "");
         compare(r[2].name, "Web page");
         verify(!r[2].supported);
