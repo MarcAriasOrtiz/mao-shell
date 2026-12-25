@@ -2,6 +2,10 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
+## Unreleased
+
+- Fixed: the login screen takes your wallpaper and colours right after `mao-shell login-theme install`, without restarting mao-shell.
+
 ## 0.5.2 — 2026-12-25
 
 - Login screen: an optional SDDM theme with mao-shell's look, a thin frame around your wallpaper, a large clock and the password over it, and suspend, restart and shut down at the bottom. It takes the wallpaper (also a Wallpaper Engine video, moving and without sound) and the palette by itself. `mao-shell login-theme install` installs it and `uninstall` brings the one from before back; Settings → Login screen turns the moving background off.

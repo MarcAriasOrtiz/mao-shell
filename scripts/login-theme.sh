@@ -15,7 +15,8 @@
 
 set -euo pipefail
 
-source_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)/themes/sddm/mao-shell"
+app="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+source_dir="$app/themes/sddm/mao-shell"
 # Tests: another root, without sudo.
 root="${MAO_SHELL_LOGIN_ROOT:-}"
 theme="$root/usr/share/sddm/themes/mao-shell"
@@ -81,7 +82,14 @@ install)
     as_root mv "$theme.new" "$theme"
     if [[ -n "$root" ]]; then as_root install -d -m 755 "$data"; else as_root install -d -m 755 -o "$(id -un)" -g "$(id -gn)" "$data"; fi
     as_root install -m 644 "$staged/conf" "$conf"
-    [[ $dry_run -eq 1 ]] || say "installed; mao-shell gives it the wallpaper in a moment, and it shows at the next login"
+    if [[ $dry_run -eq 0 ]]; then
+        # The running mao-shell found no folder when it started.
+        if timeout 5 qs -p "$app/shell.qml" ipc call loginTheme refresh >/dev/null 2>&1; then
+            say "installed; it takes your wallpaper in a few seconds and shows at the next login"
+        else
+            say "installed; it takes your wallpaper when mao-shell starts"
+        fi
+    fi
     ;;
 uninstall)
     as_root rm -f "$conf"

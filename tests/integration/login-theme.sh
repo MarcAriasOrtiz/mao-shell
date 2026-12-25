@@ -41,6 +41,9 @@ login_is() { [[ "$(ipc loginTheme status)" == "$1" ]]; }
 start_shell MAO_SHELL_LOGIN_DIR="$tmp/none"
 wait_for "without the folder" login_is missing
 check "it is not made" test ! -e "$tmp/none"
+mkdir "$tmp/none"
+expect "told by the installer" "$(ipc loginTheme refresh)" "ok"
+wait_for "written once it is there" login_is applied
 stop_shell
 start_shell MAO_SHELL_LOGIN_DIR="$data"
 wait_for "written" login_is applied
