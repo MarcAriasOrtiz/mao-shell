@@ -48,6 +48,16 @@ If mao-shell ends by itself it is started again. If it ends three times in a row
 
 A bound shortcut does nothing while mao-shell is not running.
 
+## Login screen (optional)
+
+`mao-shell login-theme install` installs mao-shell's theme for SDDM (Qt 6). It shows each command that needs root and `sudo` asks for your password; `--dry-run` only shows them. It adds three things and changes no file of SDDM:
+
+- `/usr/share/sddm/themes/mao-shell`: the theme.
+- `/var/lib/mao-shell-login`: the background and colours, yours, which mao-shell keeps up to date.
+- `/etc/sddm.conf.d/zz-mao-shell.conf`: chooses the theme.
+
+`mao-shell login-theme uninstall` removes them, and the theme from before is back. If the login screen ever fails: Ctrl+Alt+F3, log in, and `sudo rm /etc/sddm.conf.d/zz-mao-shell.conf && sudo systemctl restart sddm`. After an update of mao-shell that changes the theme (its changelog says so), run `install` again.
+
 ## Trying the project's version
 
 `scripts/test_shell.sh` stops the installed mao-shell and starts the one in the project's folder; `scripts/close_test.sh` goes back. Both use the same settings.

@@ -2057,11 +2057,14 @@ Implemented: PAM uses the system `login` service in `/etc/pam.d` (its includes, 
 
 ## 30.4 SDDM
 
-Keep the existing SDDM configuration initially. A theme in keeping with mao-shell, for SDDM and rEFInd, is in the backlog (ROADMAP §11).
+SDDM remains the login manager. mao-shell has an optional theme for it (P5-036, user request 2026-12-25), installed on purpose with `mao-shell login-theme install`; nothing else of SDDM changes.
 
-Visual refinements to match mao-shell may be considered later.
-
-This is low priority.
+- The desktop's frame around the wallpaper, its left bar widened to hold the login: greeting, clock, date, user, password, messages, session, keyboard layout (with several) and suspend, restart and shut down. The other monitors show the frame and wallpaper.
+- The bars slide in at the start and leave after the right password. Reduced motion and blur off are respected.
+- The background is the desktop's: the wallpaper, or the video itself (without sound) with a Wallpaper Engine video. Its other kinds (scenes) show their still image.
+- The wallpaper, palette, fonts, scale and language follow the desktop without root. Settings → Login screen has the moving background on or off.
+- If the theme cannot be loaded, SDDM shows its own plain one. `mao-shell login-theme uninstall` brings the theme from before back.
+- rEFInd in the same look is still in the backlog (ROADMAP §11).
 
 ---
 

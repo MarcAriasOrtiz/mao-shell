@@ -4,6 +4,8 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Login screen: an optional SDDM theme with mao-shell's look, the desktop's frame around your wallpaper with the login in its left bar. It takes the wallpaper (also a Wallpaper Engine video, moving and without sound) and the palette by itself. `mao-shell login-theme install` installs it and `uninstall` brings the one from before back; Settings → Login screen turns the moving background off.
+
 ## 0.5.1 — 2026-12-24
 
 - Mao-Term is mao-shell's terminal when it is installed (a version newer than 1.4.1): it takes the colours of your wallpaper at once, with errors and warnings still recognisable, and updates and terminal applications open in it. Settings → Terminal has its font, letter size and opacity, and turns it off, which gives Mao-Term its own look back; its `config.toml` is never changed.
