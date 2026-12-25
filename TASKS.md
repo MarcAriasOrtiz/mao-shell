@@ -1334,7 +1334,7 @@ After Phase 5 (user request 2026-12-25; from the backlog of ROADMAP §11): SDDM'
 - [x] The theme shows the wallpaper or video, the login, session, layout and power actions, and loads in the real greeter.
 - [x] Wallpaper, palette and video follow the desktop without root.
 - [x] Installing and going back are one command each, shown before running, without changing SDDM's own files.
-- [x] The user agrees with the look (third of three layouts, 2026-12-25; the power actions with their names).
+- [x] The user agrees with the look (third of three layouts, 2026-12-25; the power actions as large icons).
 - [ ] Installed with the user's authorization and tried at a real login.
 
 ---

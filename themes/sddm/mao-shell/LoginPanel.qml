@@ -23,6 +23,8 @@ FocusScope {
     property bool canSuspend: false
     property bool canReboot: false
     property bool canPowerOff: false
+    // The power action under the pointer or with the focus.
+    property string named: ""
 
     signal login(string password)
     signal nextUser()
@@ -121,6 +123,8 @@ FocusScope {
 
     // On their own surface, readable over any wallpaper.
     Rectangle {
+        id: bar
+
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: root.look.u(36)
@@ -139,6 +143,7 @@ FocusScope {
             spacing: root.look.u(4)
 
             GreeterButton {
+                anchors.verticalCenter: parent.verticalCenter
                 look: root.look
                 visible: root.sessionName !== ""
                 enabled: root.sessionCount > 1
@@ -149,6 +154,7 @@ FocusScope {
             }
 
             GreeterButton {
+                anchors.verticalCenter: parent.verticalCenter
                 look: root.look
                 visible: root.layoutName !== ""
                 icon: "keyboard"
@@ -172,10 +178,33 @@ FocusScope {
                     look: root.look
                     visible: powerButton.modelData.shown
                     icon: powerButton.modelData.icon
-                    text: root.look.tr(powerButton.modelData.action)
+                    iconSize: root.look.u(36)
+                    label: root.look.tr(powerButton.modelData.action)
+                    onLitChanged: root.named = powerButton.lit ? powerButton.label : root.named === powerButton.label ? "" : root.named
                     onClicked: root.power(powerButton.modelData.action)
                 }
             }
+        }
+    }
+
+    Rectangle {
+        anchors.right: bar.right
+        anchors.bottom: bar.top
+        anchors.bottomMargin: root.look.u(8)
+        width: name.implicitWidth + 2 * root.look.u(12)
+        height: name.implicitHeight + 2 * root.look.u(6)
+        visible: root.named !== ""
+        radius: root.look.u(10)
+        color: bar.color
+
+        Text {
+            id: name
+
+            anchors.centerIn: parent
+            text: root.named
+            color: root.look.text
+            font.family: root.look.font
+            font.pixelSize: root.look.u(14)
         }
     }
 }

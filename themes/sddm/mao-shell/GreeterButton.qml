@@ -9,12 +9,13 @@ FocusScope {
     property string text: ""
     property string label: root.text
     property bool plain: true
+    property real iconSize: root.look.u(20)
     readonly property bool lit: mouse.containsMouse || root.activeFocus
 
     signal clicked()
 
     implicitWidth: content.implicitWidth + 2 * (root.text === "" ? root.look.u(10) : root.look.u(12))
-    implicitHeight: root.look.u(38)
+    implicitHeight: Math.max(root.look.u(38), root.iconSize + 2 * root.look.u(10))
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: root.label
@@ -46,7 +47,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.icon !== ""
             name: root.icon
-            size: root.look.u(20)
+            size: root.iconSize
             color: root.lit ? root.look.text : root.look.textMuted
         }
 

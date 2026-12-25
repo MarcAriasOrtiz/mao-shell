@@ -2059,7 +2059,7 @@ Implemented: PAM uses the system `login` service in `/etc/pam.d` (its includes, 
 
 SDDM remains the login manager. mao-shell has an optional theme for it (P5-036, user request 2026-12-25), installed on purpose with `mao-shell login-theme install`; nothing else of SDDM changes.
 
-- A thin frame around the wallpaper (chosen by the user among three, 2026-12-25). Over the wallpaper, at the left with a soft shade behind: a large clock, date, user, password and messages. At the bottom right, on their own surface: session, keyboard layout (with several) and suspend, restart and shut down, with their names. The other monitors show the frame and wallpaper.
+- A thin frame around the wallpaper (chosen by the user among three, 2026-12-25). Over the wallpaper, at the left with a soft shade behind: a large clock, date, user, password and messages. At the bottom right, on their own surface: session, keyboard layout (with several) and suspend, restart and shut down as large icons, named above while pointed at or focused. The other monitors show the frame and wallpaper.
 - The frame slides in at the start and leave after the right password. Reduced motion and blur off are respected.
 - The background is the desktop's: the wallpaper, or the video itself (without sound) with a Wallpaper Engine video. Its other kinds (scenes) show their still image.
 - The wallpaper, palette, fonts, scale and language follow the desktop without root. Settings → Login screen has the moving background on or off.
