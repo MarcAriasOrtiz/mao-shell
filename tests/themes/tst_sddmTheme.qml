@@ -112,8 +112,18 @@ Item {
         }
 
         function test_2_choices() {
-            mouseClick(button("Sesión: Hyprland"));
+            // Only an icon: its name shows above, and follows each click.
+            const session = root.find(theme, i => i.objectName === "session");
+            const panel = root.find(theme, i => i instanceof LoginPanel);
+            compare(session.text, "");
+            mouseMove(session, 5, 5);
+            tryCompare(panel, "named", "Sesión: Hyprland");
+            // Before any click: after one, QtTest no longer moves the hover.
+            mouseMove(theme, 300, 300);
+            tryCompare(panel, "named", "");
+            mouseClick(session);
             compare(theme.sessionIndex, 0);
+            compare(panel.named, "Sesión: Plasma");
             mouseClick(button("Usuario: Ana"));
             verify(button("Usuario: leo") !== null);
             mouseClick(button("Suspender"));
