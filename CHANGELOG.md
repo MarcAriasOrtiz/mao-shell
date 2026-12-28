@@ -6,6 +6,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 - Fixed: the login screen takes your wallpaper and colours right after `mao-shell login-theme install`, without restarting mao-shell.
 - Login screen: the session is a small icon that shows its name while pointed at or focused.
+- Boot menu: Settings → Boot menu shows a preview of rEFInd with your wallpaper and colours, and applies it in a terminal that asks for your password. "Back to the one before" undoes it. What starts each system is not touched. Needs ImageMagick; also `mao-shell boot-theme apply|revert|status`.
 
 ## 0.5.2 — 2026-12-25
 

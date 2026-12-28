@@ -440,6 +440,19 @@ FocusScope {
             }
         }
 
+        // The boot menu's look (P5-037, BootThemeService).
+        Loader {
+            id: bootTheme
+
+            active: root.field?.kind === "bootTheme"
+            visible: bootTheme.active
+            width: parent.width
+
+            sourceComponent: BootThemeEditor {
+                width: bootTheme.width
+            }
+        }
+
         // Every option of Hyprland (P5-031): changed through HyprlandOptionService.
         Loader {
             id: hyprlandAdvanced

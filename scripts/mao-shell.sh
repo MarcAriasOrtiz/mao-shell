@@ -10,6 +10,7 @@
 #   update     install the latest release and restart (update.sh; also --check)
 #   rollback   go back to the release before (update.sh --rollback)
 #   login-theme  install|uninstall|status: the login screen (login-theme.sh; asks for sudo)
+#   boot-theme   apply|revert|status: the look of rEFInd's menu (boot-theme.sh; asks for sudo)
 #
 # While it runs, it is started again if it ends by itself. When it ends three
 # times within a minute each, Waybar and Dunst are started instead.
@@ -152,8 +153,9 @@ status) status ;;
 supervise) supervise ;;
 log) cat "$log" ;;
 login-theme) exec "$(dirname "$self")/login-theme.sh" "$@" ;;
+boot-theme) exec "$(dirname "$self")/boot-theme.sh" "$@" ;;
 update) exec "$(dirname "$self")/update.sh" "$@" ;;
 rollback) exec "$(dirname "$self")/update.sh" --rollback "$@" ;;
--h | --help | help) sed -n '2,19p' "$self" | sed 's/^# \{0,1\}//' ;;
+-h | --help | help) sed -n '2,20p' "$self" | sed 's/^# \{0,1\}//' ;;
 *) say "unknown command $command (mao-shell help)" >&2; exit 2 ;;
 esac

@@ -99,7 +99,7 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1) and P5-036 (0.5.2) follow it |
+| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 follow it |
 | P6 | mao Assistant | NOT PLANNED | — |
 | P7 | Reliability and Optimization | NOT PLANNED | — |
 | P8 | Installation and Release | NOT PLANNED | — |
@@ -1321,7 +1321,7 @@ After Phase 5, for 0.5.1 (user request 2026-12-24): the user's own terminal, Mao
 
 ## P5-036 — Login Screen for SDDM
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-017, P5-032, P5-034
 
@@ -1335,7 +1335,29 @@ After Phase 5 (user request 2026-12-25; from the backlog of ROADMAP §11): SDDM'
 - [x] Wallpaper, palette and video follow the desktop without root.
 - [x] Installing and going back are one command each, shown before running, without changing SDDM's own files.
 - [x] The user agrees with the look (third of three layouts, 2026-12-25; the power actions as large icons).
-- [ ] Installed with the user's authorization and tried at a real login.
+- [x] Installed with the user's authorization and tried at a real login (installed by the user 2026-12-26, again 2026-12-27 with the session as a small icon; they answered that it is fine).
+
+---
+
+## P5-037 — Look of the Boot Menu (rEFInd)
+
+- **Status:** VALIDATION
+- **Priority:** MEDIUM
+- **Dependencies:** P5-036
+
+**Description:**
+
+After Phase 5 (user request 2026-12-24; from the backlog of ROADMAP §11): rEFInd's menu in keeping with the desktop and the login screen, applied with a button in Settings (`COMPONENT_SPECS.md` §30.5).
+
+**Acceptance criteria:**
+
+- [x] The user agrees with the look (first of two, 2026-12-28).
+- [x] Settings shows a preview and the state, applies and goes back through a terminal that asks for the password.
+- [x] Only the theme line and the entries' icons change in `refind.conf`, and going back gives the same file.
+- [x] Without rEFInd, ImageMagick or a valid image nothing changes (low free space is checked too, not tried).
+- [ ] Applied by the user and seen at a real start.
+
+**Evidence:** `tst_bootThemeLogic.qml`, `tests/integration/boot-theme.sh`; applied and reverted on a copy of the user's rEFInd folder, identical afterwards.
 
 ---
 

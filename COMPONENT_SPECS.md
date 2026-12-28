@@ -2064,7 +2064,16 @@ SDDM remains the login manager. mao-shell has an optional theme for it (P5-036, 
 - The background is the desktop's: the wallpaper, or the video itself (without sound) with a Wallpaper Engine video. Its other kinds (scenes) show their still image.
 - The wallpaper, palette, fonts, scale and language follow the desktop without root. Settings → Login screen has the moving background on or off.
 - If the theme cannot be loaded, SDDM shows its own plain one. `mao-shell login-theme uninstall` brings the theme from before back.
-- rEFInd in the same look is still in the backlog (ROADMAP §11).
+
+## 30.5 Boot Menu (rEFInd)
+
+rEFInd remains the boot manager. mao-shell can give its menu the desktop's look (P5-037, user request 2026-12-24), only on purpose: Settings → Boot menu, or `mao-shell boot-theme apply`.
+
+- Each system on its own dark plate, the chosen one with an outline in the palette's colour (chosen by the user between two, 2026-12-28), over a still image of the wallpaper in the login screen's thin frame. rEFInd shows no video and always centres the icons.
+- Settings shows a preview, whether it is applied and whether the desktop has changed since. "Apply" and "Back to the one before" open a terminal that shows each change and asks for the password.
+- It does not follow the desktop by itself, as writing beside rEFInd needs root.
+- What starts each system is never changed: only the theme line of `refind.conf` and the icons its entries take from a theme. The lines from before stay as comments, and going back restores them.
+- Without a readable rEFInd, or without ImageMagick, it says so and changes nothing.
 
 ---
 

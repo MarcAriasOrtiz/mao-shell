@@ -1718,5 +1718,19 @@
   "settings.section.login": "Inicio de sesión",
   "settings.section.login.description": "La pantalla de SDDM que sale al encender. Lleva el fondo y los colores del escritorio y se pone al día sola. Se instala una vez, con «mao-shell login-theme install», que pide tu contraseña.",
   "settings.field.login.video.label": "Fondo en movimiento",
-  "settings.field.login.video.description": "Con un fondo animado de tipo vídeo se ve el vídeo, sin sonido. Apagado, o con los demás fondos animados, se ve su imagen fija."
+  "settings.field.login.video.description": "Con un fondo animado de tipo vídeo se ve el vídeo, sin sonido. Apagado, o con los demás fondos animados, se ve su imagen fija.",
+  "settings.section.boot": "Arranque",
+  "settings.section.boot.description": "El menú de rEFInd, donde eliges el sistema al encender, con el fondo y los colores del escritorio.",
+  "settings.field.boot.theme.label": "Aspecto del menú",
+  "settings.field.boot.theme.description": "Se aplica con el botón, en una terminal que muestra cada cambio y pide tu contraseña. No sigue solo al escritorio: aplícalo otra vez al cambiar de fondo. Lo que arranca cada sistema no se toca.",
+  "settings.boot.preview": "Ejemplo con dos sistemas; saldrán los que rEFInd encuentre.",
+  "settings.boot.making": "Preparando la vista previa…",
+  "settings.boot.previewFailed": "No se ha podido hacer la vista previa. Necesita ImageMagick.",
+  "settings.boot.missing": "No se ha encontrado rEFInd, o su configuración no se puede leer.",
+  "settings.boot.off": "Ahora el menú tiene su aspecto de siempre.",
+  "settings.boot.applied": "Aplicado, igual que el escritorio.",
+  "settings.boot.outdated": "Aplicado, pero el fondo o los colores han cambiado desde entonces.",
+  "settings.boot.error": "No se ha podido comprobar cómo está el menú.",
+  "settings.boot.apply": "Aplicar al arranque",
+  "settings.boot.revert": "Volver al de antes"
 }
