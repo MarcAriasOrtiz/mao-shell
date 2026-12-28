@@ -2801,7 +2801,7 @@ Still pending: performance budgets, which are set by measurement in Phase 7 and 
 
 # 42. Disk Cleanup
 
-Requested by the user on 2026-12-02. Planned in detail with Phase 7.
+Requested by the user on 2026-12-02. Brought forward from Phase 7 (user decision 2026-12-28): `TASKS.md` P7-001.
 
 Find and free disk space, visually and safely:
 

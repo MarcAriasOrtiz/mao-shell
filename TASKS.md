@@ -101,7 +101,7 @@ The following table provides a high-level overview of project progression.
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 follow it |
 | P6 | mao Assistant | NOT PLANNED | — |
-| P7 | Reliability and Optimization | NOT PLANNED | — |
+| P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
 Progress percentages must reflect completed tasks in the relevant phase, not estimated effort or elapsed time.
@@ -1401,6 +1401,38 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - Manor Lords froze once (2026-12-24) with mao-shell running: its drawing thread was waiting for Steam's overlay process. Not reproduced: in three short tries afterwards (8 to 9 s each) it opened with the overlay off, with the overlay and no mao-shell, and with both. That one time a nested test window was open on the same workspace. Watch for it in daily use.
 - Found in the review (2026-12-24): the text of the dashboard's header left it at the top and bottom at every scale tested; the period choice of the wellbeing panel left its card at 140 %; Settings → Appearance asked for a text that does not exist once the palettes are ready; `check.sh --runtime` ran with the user's own configuration and failed with Arch's notice that Quickshell was built against an older Qt. Corrected; checked in a nested session at 75, 100 (high contrast) and 140 %. Full suite in five parts: 107 passed, 0 failed; `run-nested.sh --check 8 --hotplug --temp-config`: passed.
 - Memory in a nested session: 613 MB (Pss) after 4 dashboard openings and 606 MB after 18, so opening it does not add up. The user's session, after 38 minutes: 417 MB, and 1 % of a core over 20 s.
+
+---
+
+## P7-001 — Disk Cleanup
+
+- **Status:** IN_PROGRESS
+- **Priority:** MEDIUM
+- **Dependencies:** None
+
+**Description:**
+
+`COMPONENT_SPECS.md` §42, brought forward from Phase 7 (user decision 2026-12-28); the rest of that phase stays unplanned. In steps:
+
+1. What can be freed: `scripts/cleanup.sh` (also `mao-shell cleanup`) and `CleanupService`, for the levels safe and deep.
+2. The cleanup in the dashboard: the categories, their selection and the map of squares, with the user's agreement on the look.
+3. The dashboard tile and the bar widget, and the history.
+4. Large files, chosen by hand, to the trash.
+
+**Acceptance criteria:**
+
+- [x] Only listed places are measured and removed, never those of a running application, and links are not followed.
+- [x] Nothing is removed without a selection and a confirmation; the system's only in a terminal, which asks for the password.
+- [x] The freed space is measured, and each cleanup is recorded.
+- [ ] The content of each category can be seen before it is removed.
+- [ ] The map shows the disk, lights up what is pointed at and empties while cleaning; without animation with reduced motion.
+- [ ] Dashboard tile, bar widget and history.
+- [ ] Large files are listed, never preselected, and go to the trash.
+- [ ] The user has cleaned their own disk with it.
+
+**Validation:** `tst_cleanupLogic.qml`, `tests/integration/cleanup.sh`; nested session for the interface.
+
+**Notes:** Step 1 measured the user's disk in about 1 s (2026-12-28); nothing of theirs was removed. Not covered yet: temporary files, and caches of applications outside the list (deleting all of `~/.cache` could remove data that is not made again).
 
 ---
 

@@ -797,6 +797,10 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - `set(name, fraction)`: logind's `Session.SetBrightness` with `busctl --system`, as the user (no root, udev rule or extra tool). Requests made while one runs are merged; only the newest is sent. The lowest step a slider can ask for is 1, never 0. A failure sets `errorString` and the value is read again.
   - `MAO_SHELL_SYSFS_ROOT` (tests, `run-nested.sh --fake-power`) replaces `/sys` for reading only.
   - IPC `brightness`: `snapshot`, `set <device> <percent>`, `acquire <key>`, `release <key>`.
+- **Disk cleanup** (`scripts/cleanup.sh`, `services/system/CleanupService.qml`, logic in `cleanupLogic.js`, `COMPONENT_SPECS.md` §42, P7-001):
+  - The script measures and removes, from a fixed list of names (`describe`): level, owner, folders and the programs that must not be running. A new category goes there, in `cleanupLogic.IDS` and in the texts `cleanup.item.<id>`. It never takes a path. Folders are emptied with `find -xdev -delete`, which does not follow links.
+  - The service scans only when asked. The user's categories run after `PanelService.confirm`; those of the system open a terminal, where the script asks again and `sudo` takes the password. Freed bytes are the difference of two measurements, added to `$XDG_STATE_HOME/mao-shell/cleanups.tsv` (time, name, bytes) also from the terminal; the service watches that file.
+  - `MAO_SHELL_CLEANUP_ROOT` replaces the disk (`home/`, `var/`) without `sudo`; the nested session and the tests set it. IPC `cleanup scan|list|clean`.
 - **Power** (`services/system/PowerService.qml`, logic in `powerLogic.js`), through `Quickshell.Services.UPower`; event-driven, nothing is polled:
   - `battery`: null without a laptop battery, else `{ percent, state, charging, onBattery, timeToEmpty, timeToFull, count }`. With more than one battery it uses UPower's combined display device. Quickshell gives `percentage` as 0..1.
   - `runningOnBattery`: AC disconnected. (A property named `onBattery` would be read by QML as a signal handler.)

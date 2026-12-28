@@ -294,7 +294,7 @@ Scope:
 - Accessibility verification.
 - Compatibility testing against relevant Arch Linux environments.
 - System health and diagnostics (`COMPONENT_SPECS.md` §32).
-- Disk cleanup (`COMPONENT_SPECS.md` §42).
+- Disk cleanup (`COMPONENT_SPECS.md` §42), started before the phase (P7-001, user decision 2026-12-28).
 
 Expected outcome:
 
