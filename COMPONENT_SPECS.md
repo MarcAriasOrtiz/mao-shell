@@ -1776,7 +1776,7 @@ Build:
 - Expandable task interface.
 - Backend abstraction layer.
 
-Real agent integration is postponed.
+Decided by the user on 2026-12-30, in place of postponing the agent: it works from the start with DeepSeek's API (Flash model), and can be changed for a private model on the machine (Ollama, LM Studio).
 
 ## 27.3 Interface
 
@@ -1820,7 +1820,7 @@ Behaviour:
 
 Allow the user to stop or cancel capture.
 
-The transcription engine must be independent of the agent backend.
+The transcription engine must be independent of the agent backend. It is Whisper on the user's machine (user decision, 2026-12-30): the audio does not leave it. Text and voice can be chosen at any time.
 
 ## 27.6 Voice Output
 
@@ -1838,7 +1838,7 @@ Future integrations may support:
 - OpenCode.
 - Other compatible agents.
 
-Backend connection details, endpoints, authentication and transport protocols will be decided in a later development phase.
+One adapter for the chat completions format, with address, model and key (kept in the secret service). Details: `TASKS.md` §12.1.
 
 ## 27.8 Future Capabilities
 
@@ -1861,7 +1861,7 @@ The architecture should allow future agents to:
 - Authenticated connections.
 - Distinguish proposed, authorized and executed actions.
 
-These capabilities are not part of the initial frontend implementation.
+The assistant uses the shell through a fixed list of tools (user decision, 2026-12-30: almost everything the shell does). Running free commands is not in the first version.
 
 ---
 

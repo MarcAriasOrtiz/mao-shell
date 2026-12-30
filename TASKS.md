@@ -100,7 +100,7 @@ The following table provides a high-level overview of project progression.
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
-| P6 | mao Assistant | NOT PLANNED | — |
+| P6 | mao Assistant | PLANNED | 0% (0 of 7 tasks), §12.1 |
 | P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
@@ -1436,6 +1436,160 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 ---
 
+# 12.1 Next Phase — P6: mao Assistant
+
+**Objective:** an assistant one writes or talks to, that can use the shell (`ROADMAP.md` Phase 6, `COMPONENT_SPECS.md` §27).
+
+**Phase status:** planned 2026-12-30, not started.
+
+**Decisions (user, 2026-12-30):**
+
+- Backend: DeepSeek's API with its Flash model first; a private one on the user's machine (Ollama, LM Studio) must stay possible.
+- Text and voice, to choose from. Speech to text on the machine, with Whisper.
+- It should be able to use almost everything the shell does (open programs, calculator, wallpaper, music in Spotify) and more of the system later.
+
+**Planning inputs** (2026-12-30, read-only):
+
+- DeepSeek's documentation gives the model `deepseek-flash` and the address `https://api.deepseek.com`, with tools and streaming in the format of OpenAI's chat completions. Ollama has the same format at `http://localhost:11434/v1`. LM Studio's was not confirmed. One adapter with address, model and key should do for all; to be tested with each.
+- Installed: `curl`, `secret-tool` with KWallet's secret service, `pw-record`, `ffmpeg`. Not installed: Ollama, LM Studio, `whisper-cpp` (in Arch's `extra`, 1.9.5). Three microphones.
+- Graphics card with 8 GB, shared with games. The speed and memory of Whisper on it were not measured, nor whether Arch's package uses the card.
+- 52 files with IPC functions: the services the tools need mostly exist.
+- Spotify: MPRIS plays, pauses and opens an address, but does not search by name. Spotify's own search needs an application of the user's with a Premium account.
+
+**Principles for this phase:**
+
+- The tools are a fixed list that calls the services. The model never writes a command that is run as it comes.
+- What the model and the tools' results say is untrusted: arguments are checked, and a text read from a file or a window gives no permission.
+- The key goes to the secret service, never to the configuration, the logs or a command's arguments. Conversations are not logged.
+- What leaves the machine is shown: with a remote backend, the message and the results of the tools it uses. The clipboard, notifications and the content of files are never sent by themselves.
+
+**Task order:** P6-001 → P6-002 → P6-003 → P6-004 → P6-005 → P6-006 → P6-007.
+
+**Pending decisions (user):** which actions run without asking (P6-003), whether it also answers aloud (§27.6 says no), Spotify Premium (P6-004).
+
+## P6-001 — Connection With the Model
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** None
+
+**Description:**
+
+`AssistantService` and one adapter for the chat completions format: address, model, key in the secret service, answer as it is written, stop, and clear errors (no key, no network, no credit, model missing).
+
+**Acceptance criteria:**
+
+- [ ] DeepSeek answers, and so does a stand-in server with the same format; changing between them is a setting.
+- [ ] The key is never in the configuration, the logs or the arguments of a process.
+- [ ] Stop ends the request; without a backend the rest of the shell is unaffected.
+
+**Validation:** unit tests; integration with a stand-in server; one real run with the user's key.
+
+## P6-002 — Conversation Panel
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P6-001
+
+**Description:**
+
+Lateral panel (§27.3) with text input, Markdown and code, the conversations kept on the machine, bar widget and shortcut. Its look is agreed with the user first.
+
+**Acceptance criteria:**
+
+- [ ] Works with the keyboard alone and follows the theme.
+- [ ] Conversations are kept, can be deleted, and can be not kept at all.
+
+**Validation:** unit and integration tests; captures; the user's check.
+
+## P6-003 — Tools and Permissions
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P6-001
+
+**Description:**
+
+The list of tools, their arguments checked, three levels (reads, reversible, sensitive) and each action shown as proposed, authorized or executed. First tools: open a program, calculator, timer, volume, wallpaper.
+
+**Acceptance criteria:**
+
+- [ ] A sensitive action never runs without the user's yes to that exact action.
+- [ ] An unknown tool or a wrong argument is refused and told to the model.
+- [ ] A limit of steps for each message, and stop between them.
+
+**Validation:** unit tests with hostile answers; integration with the stand-in server.
+
+## P6-004 — More Tools: Shell, Music and Files
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P6-003
+
+**Description:**
+
+Palettes and profiles, windows, Do Not Disturb, network and Bluetooth, screenshots, settings, file search by name, and music. For Spotify, how to find a song by its name is decided with the user.
+
+**Acceptance criteria:**
+
+- [ ] Each tool uses the service that already exists.
+- [ ] Music asked for by name plays in Spotify, or it says why not.
+
+**Validation:** integration tests with stand-ins; the user's check with Spotify.
+
+## P6-005 — Voice
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P6-002
+
+**Description:**
+
+Record from the chosen microphone with a button or shortcut, transcribe with Whisper on the machine, and send. Installing `whisper-cpp` and downloading a model need the user's authorization. Measure the models in Spanish first: time, memory and errors, also with a game open.
+
+**Acceptance criteria:**
+
+- [ ] Nothing is recorded without a visible sign; it can be cancelled.
+- [ ] The audio does not leave the machine and is deleted after the transcription.
+- [ ] Without Whisper, text works as before.
+
+**Validation:** unit and integration tests with a recorded file; measurements; the user's check.
+
+## P6-006 — Private Model on the Machine
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P6-003
+
+**Description:**
+
+Ollama and LM Studio with the same adapter: found if they are running, their models listed. Which models use the tools well in 8 GB is measured.
+
+**Acceptance criteria:**
+
+- [ ] Choosing one means nothing is sent outside.
+- [ ] Says so when the model cannot use tools.
+
+**Validation:** stand-in server; a real run if the user installs one.
+
+## P6-007 — Phase 6 Review and Completion
+
+- **Status:** PENDING
+- **Priority:** HIGH
+- **Dependencies:** P6-001 to P6-006
+
+**Description:**
+
+The completion criteria of `ROADMAP.md` Phase 6, with a security review of the tools, the key and what is sent.
+
+**Acceptance criteria:**
+
+- [ ] The criteria are met with evidence.
+
+**Validation:** full suite, security review, the user's daily use.
+
+---
+
 # 13. Future Phase Planning
 
 Future phases are intentionally not broken down into implementation tasks.
@@ -1444,7 +1598,7 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P6 | mao Assistant | NOT PLANNED |
+| P6 | mao Assistant | PLANNED (§12.1) |
 | P7 | Reliability and Optimization | NOT PLANNED |
 | P8 | Installation and Release | NOT PLANNED |
 
