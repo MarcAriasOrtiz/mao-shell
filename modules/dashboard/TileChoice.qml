@@ -40,7 +40,7 @@ Grid {
             readonly property bool current: chip.modelData.value === root.selected
 
             width: Math.floor((root.width - (root.columns - 1) * root.spacing) / root.columns)
-            height: Math.max(ThemeService.textSize * 2, Math.floor((root.height - (root.rowCount - 1) * root.spacing) / root.rowCount))
+            height: Math.max(ThemeService.textSize * 1.6, Math.floor((root.height - (root.rowCount - 1) * root.spacing) / root.rowCount))
             activeFocusOnTab: true
 
             Accessible.role: Accessible.RadioButton

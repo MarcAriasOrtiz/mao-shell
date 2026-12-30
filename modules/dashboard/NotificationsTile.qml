@@ -35,21 +35,21 @@ DashboardBlock {
         : TranslationService.tr("notifications.title")
     onClicked: PanelService.openSubpanel("notifications")
 
-    // 1×1: the bell, the count and Do Not Disturb.
-    Column {
+    // 1×1: the count and Do Not Disturb, side by side: under it, it was cut.
+    Row {
         visible: root.narrow
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: ThemeService.spacingSm
 
         TextLabel {
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
             font.pixelSize: Math.round(ThemeService.textSizeXl * 1.6)
             mono: true
             text: `${NotificationService.unreadCount}`
         }
 
         IconButton {
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
             icon: "bell-off"
             iconSize: "md"
             selected: DoNotDisturbService.active
