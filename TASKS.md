@@ -100,7 +100,7 @@ The following table provides a high-level overview of project progression.
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
-| P6 | mao Assistant | IN PROGRESS | 0% (0 of 9 tasks), §12.1 |
+| P6 | mao Assistant | IN PROGRESS | 22% (2 of 9 tasks), §12.1 |
 | P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
@@ -1473,7 +1473,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 ## P6-001 — Connection With the Model
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** None
 
@@ -1483,17 +1483,17 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Acceptance criteria:**
 
-- [ ] DeepSeek answers, and so does a stand-in server with the same format; changing between them is a setting.
+- [x] DeepSeek answers, and so does a stand-in server with the same format; changing between them is a setting.
 - [x] The key is never in the configuration, the logs or the arguments of a process.
 - [x] Stop ends the request; without a backend the rest of the shell is unaffected.
 
 **Validation:** unit tests; integration with a stand-in server; one real run with the user's key.
 
-**Notes:** Written on 2026-12-30: `AssistantService`, `scripts/assistant.sh`, Settings → Assistant and IPC `assistant`; tested with stand-ins for the server and the keyring. Found on the way: Quickshell 0.3.2 gives an empty line of a command together with the next one, corrected in `CommandRunner`. The user's first try (same day) failed: no keyring runs in their session (KWallet was never set up), the key was not saved and Settings did not say it. Since then it goes to a private file, and a failure is shown. Left: a real run with the user's DeepSeek key.
+**Notes:** Written on 2026-12-30: `AssistantService`, `scripts/assistant.sh`, Settings → Assistant and IPC `assistant`; tested with stand-ins for the server and the keyring. Found on the way: Quickshell 0.3.2 gives an empty line of a command together with the next one, corrected in `CommandRunner`. The user's first try (same day) failed: no keyring runs in their session (KWallet was never set up), the key was not saved and Settings did not say it. Since then it goes to a private file, and a failure is shown. The user confirmed a real answer from DeepSeek with their key on 2026-12-30.
 
 ## P6-002 — Conversation Panel
 
-- **Status:** VALIDATION
+- **Status:** COMPLETED
 - **Priority:** HIGH
 - **Dependencies:** P6-001
 
@@ -1509,7 +1509,7 @@ Lateral panel (§27.3) with text input, Markdown and code, the conversations kep
 
 **Validation:** unit and integration tests; captures; the user's check.
 
-**Notes:** Written on 2026-12-30 after the user chose the look (oni, robot and droid without a hat; the whole panel is the screen; red). Unit and integration tests pass; captured offscreen and in a nested session, with stand-in answers. Left: the user's check, a real answer from DeepSeek, and the cost on the graphics card while it is open. The listening and music figures are drawn but wait for P6-005 and P6-008.
+**Notes:** Written on 2026-12-30 after the user chose the look (oni, robot and droid without a hat; the whole panel is the screen; red). Unit and integration tests pass; captured offscreen and in a nested session, with stand-in answers. The user tried it the same day, with real answers from DeepSeek, and likes it; they have ideas to retouch it later. Not measured: the cost on the graphics card while it is open. The listening and music figures are drawn but wait for P6-005 and P6-008.
 
 ## P6-003 — Tools and Permissions
 
