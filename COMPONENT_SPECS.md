@@ -1824,9 +1824,7 @@ The transcription engine must be independent of the agent backend. It is Whisper
 
 ## 27.6 Voice Output
 
-No text-to-speech response generation in the initial release.
-
-The assistant responds through text.
+The assistant answers in text and, when the user chooses it, aloud (user decision, 2026-12-30; before, text only). The speech engine is replaceable, so that a voice made by the user can be used.
 
 ## 27.7 Backend Architecture
 
@@ -2637,7 +2635,7 @@ The implementation is considered successful when the following requirements are 
 95. Transcriptions appear in conversation history.
 96. Capture can be stopped or cancelled.
 97. Backend architecture is replaceable.
-98. No text-to-speech is required initially.
+98. Answers can be read aloud, and this can be turned off.
 
 ## Profiles and automation
 99. Visual profiles can be saved.

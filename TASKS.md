@@ -100,7 +100,7 @@ The following table provides a high-level overview of project progression.
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
-| P6 | mao Assistant | PLANNED | 0% (0 of 7 tasks), §12.1 |
+| P6 | mao Assistant | PLANNED | 0% (0 of 8 tasks), §12.1 |
 | P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
@@ -1463,9 +1463,13 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - The key goes to the secret service, never to the configuration, the logs or a command's arguments. Conversations are not logged.
 - What leaves the machine is shown: with a remote backend, the message and the results of the tools it uses. The clipboard, notifications and the content of files are never sent by themselves.
 
-**Task order:** P6-001 → P6-002 → P6-003 → P6-004 → P6-005 → P6-006 → P6-007.
+**Task order:** P6-001 → P6-002 → P6-003 → P6-004 → P6-005 → P6-008 → P6-006 → P6-007.
 
-**Pending decisions (user):** which actions run without asking (P6-003), whether it also answers aloud (§27.6 says no), Spotify Premium (P6-004).
+**Decisions (user, 2026-12-30, later the same day):**
+
+- It also answers aloud. The user wants to make the voice as a small project of their own, so the speech engine must be replaceable.
+- Opening and closing programs runs without asking ("cierrame spotify y que lo haga"). Deleting is not among its tools.
+- The user has Spotify Premium.
 
 ## P6-001 — Connection With the Model
 
@@ -1510,10 +1514,11 @@ Lateral panel (§27.3) with text input, Markdown and code, the conversations kep
 
 **Description:**
 
-The list of tools, their arguments checked, three levels (reads, reversible, sensitive) and each action shown as proposed, authorized or executed. First tools: open a program, calculator, timer, volume, wallpaper.
+The list of tools, their arguments checked, three levels (reads, reversible, sensitive) and each action shown as proposed, authorized or executed. First tools: open and close a program (without asking; closing asks the window to close, it does not kill it, so that a program can ask to save), calculator, timer, volume, wallpaper.
 
 **Acceptance criteria:**
 
+- [ ] There is no tool that deletes.
 - [ ] A sensitive action never runs without the user's yes to that exact action.
 - [ ] An unknown tool or a wrong argument is refused and told to the model.
 - [ ] A limit of steps for each message, and stop between them.
@@ -1528,7 +1533,7 @@ The list of tools, their arguments checked, three levels (reads, reversible, sen
 
 **Description:**
 
-Palettes and profiles, windows, Do Not Disturb, network and Bluetooth, screenshots, settings, file search by name, and music. For Spotify, how to find a song by its name is decided with the user.
+Palettes and profiles, windows, Do Not Disturb, network and Bluetooth, screenshots, settings, file search by name, and music. For Spotify, a song is found by its name with the Web API and an application of the user's (they have Premium).
 
 **Acceptance criteria:**
 
@@ -1572,11 +1577,29 @@ Ollama and LM Studio with the same adapter: found if they are running, their mod
 
 **Validation:** stand-in server; a real run if the user installs one.
 
+## P6-008 — Spoken Answers
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P6-005
+
+**Description:**
+
+The assistant reads its answers aloud, when the user chooses it. The engine is a replaceable part (text in, audio out), so that the user's own voice project can be put in. The first engine is chosen when the task starts.
+
+**Acceptance criteria:**
+
+- [ ] Can be turned off, and stops at once with a key or when the user speaks.
+- [ ] Another engine can be put in without changing the assistant.
+- [ ] Code and addresses are not read letter by letter.
+
+**Validation:** unit tests; stand-in engine; the user's check.
+
 ## P6-007 — Phase 6 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P6-001 to P6-006
+- **Dependencies:** P6-001 to P6-006, P6-008
 
 **Description:**
 
