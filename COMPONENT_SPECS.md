@@ -1803,7 +1803,7 @@ Patterns set by the user (2026-12-30):
 - A dark screen where the figures form out of terminal characters, dissolve and become the next one, in the manner of Matrix and the net sequences of Cyberpunk 2077.
 - The character is an oni, a demon king (*maō*): only the face, without a body, with horns and fangs. It is drawn as a simple emblem: flat pieces separated by gaps, without shading or small details. The eyes are dark and light up when it speaks.
 - It wears a long, flat hat, clearly wider than the face, with some trinkets hanging from the brim.
-- The oni is final (2026-12-30): `assets/assistant/oni.svg`, and `oni-mask.svg` without the hat for small sizes. The user can choose among two or three characters in the same style; the oni is the default.
+- The oni is final (2026-12-30): `assets/assistant/oni.svg`, and `oni-mask.svg` without the hat for small sizes. The user can choose among several characters in the same style, and wear or remove the hat in each one; the oni with its hat is the default.
 - The drawing is the project's own. The pictures the user sends are references only and are not copied.
 
 ## 27.4 Conversation Features
