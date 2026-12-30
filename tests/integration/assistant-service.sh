@@ -94,6 +94,23 @@ expect "with what was said before" "$(sed -n 's/^body {/{/p' "$tmp/server.out" |
 ipc assistant models >/dev/null
 wait_for "the models" is '[.modelsState, .models]' '["ok",["another","fake-model"]]'
 
+section "the kept conversations"
+kept="$tmp/state/mao-shell/assistant/conversations.json"
+list() { ipc assistant conversations | jq -c "$1"; }
+listed() { [[ "$(list "$1")" == "$2" ]]; }
+wait_for "kept with its answers" bash -c "[[ \$(jq '.conversations[0].messages | length' '$kept') == 4 ]]"
+# shellcheck disable=SC2016
+expect "its title and only the user's directory" "$(list '.conversations | map([.title, .messages])'):$(stat -c %a "$(dirname "$kept")")" '[["hola ñ \"x\" $(id)",4]]:700'
+first="$(list .current | tr -d '"')"
+ipc assistant clear >/dev/null
+expect "a new one" "$(list .current):$(snap '.messages | length')" '"":0'
+ipc assistant ask second >/dev/null
+wait_for "two" listed '.conversations | map(.title | .[0:6])' '["second","hola ñ"]'
+wait_for "it ends" is .phase '""'
+expect "back to the first" "$(ipc assistant open "$first"):$(snap '.messages | length')" "ok:4"
+expect "one that does not exist" "$(ipc assistant open nothing)" "unknown"
+ipc assistant clear >/dev/null
+
 section "while it answers"
 fake server "mode slow"
 ipc assistant ask slowly >/dev/null
@@ -125,6 +142,17 @@ wait_for "interrupted" is '[.error, .messages[-1].text]' '["assistant.error.inte
 fake server "mode ok"
 ipc assistant ask x >/dev/null
 wait_for "works again" is '[.error, .messages[-1].text]' '["","You said: x"]'
+
+section "not kept"
+config "{\"backend\": \"deepseek\", \"url\": \"$base\", \"keep\": false}"
+before="$(list '.conversations | length')"
+sleep 0.5
+ipc assistant clear >/dev/null
+ipc assistant ask private >/dev/null
+wait_for "answered" is '.messages[-1].text' '"You said: private"'
+expect "but not kept" "$(list '.conversations | length'):$(grep -c private "$kept" || true)" "$before:0"
+expect "deleted, one and all" "$(ipc assistantProbe remove "$first"):$(list ".conversations | map(select(.id == \"$first\")) | length"):$(ipc assistantProbe removeAll):$(list '.conversations | length')" "ok:0:ok:0"
+wait_for "also from the file" bash -c "[[ \$(jq -c .conversations '$kept') == '[]' ]]"
 
 section "another backend"
 config "{\"backend\": \"ollama\", \"url\": \"http://localhost:$port/v1\"}"

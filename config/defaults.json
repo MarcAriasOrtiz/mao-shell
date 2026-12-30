@@ -90,7 +90,10 @@
     "backend": "deepseek",
     "url": "",
     "model": "",
-    "thinking": false
+    "thinking": false,
+    "keep": true,
+    "character": "oni",
+    "colors": "red"
   },
   "weather": {
     "enabled": true,

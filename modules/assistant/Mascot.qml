@@ -13,7 +13,7 @@ import qs.services.theme
 //
 // Properties: character ("none": only the falling code), figure ("calm",
 // "listening", "thinking", "speaking", "music", "asleep"), figureHeight (px from the top), look (-1 to
-// 1, where the pointer is), colours ({ back, main, light, accent }). It moves
+// 1, where the pointer is), radius of the corners, colours ({ back, main, light, accent }). It moves
 // only while visible, and is still without animations.
 Item {
     id: root
@@ -22,6 +22,7 @@ Item {
     property string figure: "calm"
     property real figureHeight: root.height
     property real look: 0
+    property real radius: 0
     required property var colours
     readonly property bool moving: root.visible && ThemeService.moving
 
@@ -185,7 +186,8 @@ Item {
     ShaderEffect {
         readonly property real time: root.time
         readonly property size grid: root.grid
-        readonly property real lines: root.height
+        readonly property size size: Qt.size(root.width, root.height)
+        readonly property real radius: root.radius
         readonly property vector4d back: root.vec(root.colours.back)
         readonly property vector4d main_: root.vec(root.colours.main)
         readonly property vector4d light: root.vec(root.colours.light)

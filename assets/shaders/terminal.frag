@@ -13,8 +13,9 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float time;
     vec2 grid;
-    // Item height in px, for the lines of the screen.
-    float lines;
+    // Item size and corner radius, in px.
+    vec2 size;
+    float radius;
     vec4 back;
     vec4 main_;
     vec4 light;
@@ -72,8 +73,10 @@ void main() {
     if (figure >= 0.03)
         o += 0.6 * colour * lit;
     o += (fine.g > 0.8 ? accent.rgb : main_.rgb) * glow * 0.2;
-    o *= 0.93 + 0.07 * sin(qt_TexCoord0.y * lines * 3.14159 * 0.66);
+    o *= 0.93 + 0.07 * sin(qt_TexCoord0.y * size.y * 3.14159 * 0.66);
     vec2 w = qt_TexCoord0 - 0.5;
     o *= 1.0 - dot(w, w) * 0.55;
-    fragColor = vec4(clamp(o, 0.0, 1.0), 1.0) * qt_Opacity;
+    vec2 q = abs(w) * size - size * 0.5 + radius;
+    float edge = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
+    fragColor = vec4(clamp(o, 0.0, 1.0), 1.0) * qt_Opacity * clamp(0.5 - edge, 0.0, 1.0);
 }

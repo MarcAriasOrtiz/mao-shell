@@ -12,6 +12,7 @@
 // configuration can disable names but never adds paths.
 
 const MODULES = [
+    { name: "assistant", path: "modules/assistant/Assistant.qml", kind: "global" },
     { name: "bar", path: "modules/bar/Bar.qml", kind: "screen" },
     { name: "dashboard", path: "modules/dashboard/Dashboard.qml", kind: "global" },
     { name: "dialogs", path: "modules/dialogs/Dialogs.qml", kind: "global" },

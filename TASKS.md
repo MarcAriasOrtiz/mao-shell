@@ -1493,7 +1493,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 ## P6-002 — Conversation Panel
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** P6-001
 
@@ -1503,11 +1503,13 @@ Lateral panel (§27.3) with text input, Markdown and code, the conversations kep
 
 **Acceptance criteria:**
 
-- [ ] Works with the keyboard alone and follows the theme.
-- [ ] The mascot can be changed or turned off, is still with reduced motion, and does not animate while the panel is closed.
-- [ ] Conversations are kept, can be deleted, and can be not kept at all.
+- [x] Works with the keyboard alone and follows the theme.
+- [x] The mascot can be changed or turned off, is still with reduced motion, and does not animate while the panel is closed.
+- [x] Conversations are kept, can be deleted, and can be not kept at all.
 
 **Validation:** unit and integration tests; captures; the user's check.
+
+**Notes:** Written on 2026-12-30 after the user chose the look (oni, robot and droid without a hat; the whole panel is the screen; red). Unit and integration tests pass; captured offscreen and in a nested session, with stand-in answers. Left: the user's check, a real answer from DeepSeek, and the cost on the graphics card while it is open. The listening and music figures are drawn but wait for P6-005 and P6-008.
 
 ## P6-003 — Tools and Permissions
 

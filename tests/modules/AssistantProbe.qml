@@ -9,6 +9,16 @@ Item {
     IpcHandler {
         target: "assistantProbe"
 
+        function remove(id: string): string {
+            AssistantService.removeConversation(id);
+            return "ok";
+        }
+
+        function removeAll(): string {
+            AssistantService.removeConversations();
+            return "ok";
+        }
+
         function setKey(text: string): string {
             return Quickshell.env("MAO_SHELL_SECRET_TOOL") ? AssistantService.setKey(text) || "ok" : "refused";
         }

@@ -218,7 +218,10 @@ const SECTIONS = [
         { path: "assistant.model", block: "model", kind: "text", max: 200 },
         { path: "assistant.thinking", block: "model", kind: "toggle" },
         { path: "assistant.url", block: "model", kind: "text", max: 300, check: "url" },
-        { path: "assistant.key", block: "key", kind: "assistantKey" }
+        { path: "assistant.key", block: "key", kind: "assistantKey" },
+        { path: "assistant.character", block: "look", kind: "choice", options: ["oni", "robot", "droide", "none"] },
+        { path: "assistant.colors", block: "look", kind: "choice", options: ["red", "pink", "green", "palette"] },
+        { path: "assistant.keep", block: "history", kind: "toggle" }
     ] },
     // Mao-Term's look (P5-035, TerminalThemeService): -1 is its own.
     { id: "terminal", icon: "terminal", group: "desktop", fields: [

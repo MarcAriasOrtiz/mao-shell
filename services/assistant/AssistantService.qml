@@ -7,6 +7,7 @@ import QtQuick
 import qs.core
 import qs.services.config
 import "assistantLogic.js" as Logic
+import "conversationLogic.js" as Conversations
 
 // The assistant's conversation with a model (COMPONENT_SPECS.md §27, P6-001),
 // through scripts/assistant.sh and the chat completions format: DeepSeek, or
@@ -21,7 +22,12 @@ import "assistantLogic.js" as Logic
 //     keyError: a translation key or "". setKey(text), clearKey(): the key goes
 //     straight to assistant.sh and is not kept here;
 //   - messages: [{ role ("user", "assistant"), text }]; ask(text)
-//     returns "" or a translation key; stop(); clear();
+//     returns "" or a translation key; stop(); clear() starts a new
+//     conversation;
+//   - conversations: [{ id, title, updated, messages }], the newest first, kept
+//     in $XDG_STATE_HOME/mao-shell/assistant/ (only the user can read it)
+//     while `assistant.keep` is on; current: the id of the one shown, or "";
+//     openConversation(id), removeConversation(id), removeConversations();
 //   - phase: "" (idle), "waiting", "thinking" or "writing"; answer: the text
 //     so far; error: a translation key or ""; errorDetail: the backend's words;
 //   - models: the backend's, after refreshModels(); modelsState: "", "asking",
@@ -29,7 +35,7 @@ import "assistantLogic.js" as Logic
 //
 // Conversations, keys and the backend's words are never logged.
 //
-// IPC: `qs ipc call assistant snapshot|ask <text>|stop|clear|refresh|models`.
+// IPC: `qs ipc call assistant snapshot|ask <text>|stop|clear|refresh|models|conversations|open <id>`.
 Singleton {
     id: root
 
@@ -49,6 +55,11 @@ Singleton {
     readonly property var models: d.models
     readonly property string modelsState: d.modelsState
 
+    readonly property bool keep: ConfigService.values.assistant?.keep ?? true
+    readonly property var conversations: d.conversations
+    readonly property string current: d.current
+    readonly property string directory: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/mao-shell/assistant`
+
     readonly property string script: Quickshell.shellPath("scripts/assistant.sh")
 
     function ask(text: string): string {
@@ -62,6 +73,7 @@ Singleton {
         if (root.status !== "ready")
             return `assistant.error.${root.status}`;
         d.messages = d.messages.concat([{ role: "user", text: question }]);
+        d.remember();
         d.answer = Logic.begin();
         d.error = "";
         d.errorDetail = "";
@@ -82,10 +94,34 @@ Singleton {
         // What is still being written is not wanted either.
         d.discard = root.busy;
         root.stop();
-        d.messages = [];
-        d.answer = Logic.begin();
-        d.error = "";
-        d.errorDetail = "";
+        d.show("", []);
+    }
+
+    function openConversation(id: string): bool {
+        const found = Conversations.find(d.conversations, id);
+        if (found === null)
+            return false;
+        if (id === d.current)
+            return true;
+        root.clear();
+        d.show(id, found.messages);
+        return true;
+    }
+
+    function removeConversation(id: string) {
+        if (id === d.current)
+            root.clear();
+        const next = Conversations.without(d.conversations, id);
+        if (next !== d.conversations) {
+            d.conversations = next;
+            d.save();
+        }
+    }
+
+    function removeConversations() {
+        root.clear();
+        d.conversations = [];
+        d.save();
     }
 
     // Reads whether there is a key.
@@ -127,6 +163,35 @@ Singleton {
         property string keyPlace: ""
         property string keyError: ""
         property var messages: []
+        property string current: ""
+        property var conversations: []
+        property bool read: false
+        // What there is to write once the directory exists, or null.
+        property var unsaved: null
+
+        function show(id: string, messages: var) {
+            d.current = id;
+            d.messages = messages;
+            d.answer = Logic.begin();
+            d.error = "";
+            d.errorDetail = "";
+        }
+
+        // Keeps the conversation shown, as it is now.
+        function remember() {
+            if (!root.keep || !d.read)
+                return;
+            if (d.current === "")
+                d.current = Conversations.newId(Date.now(), Math.random());
+            d.conversations = Conversations.put(d.conversations, d.current, d.messages, Date.now());
+            d.save();
+        }
+
+        function save() {
+            d.unsaved = Conversations.serialize(d.conversations);
+            if (!directoryMaker.running)
+                directoryMaker.run();
+        }
         property var answer: Logic.begin()
         property var asked: null
         // From run() until the runner starts (it looks the program up first).
@@ -186,8 +251,10 @@ Singleton {
             if (error === "key" && root.backend.url === d.asked.url)
                 root.refresh();
             // What was written stays, also when it was stopped.
-            if (d.answer.text.trim() !== "")
+            if (d.answer.text.trim() !== "") {
                 d.messages = d.messages.concat([{ role: "assistant", text: d.answer.text }]);
+                d.remember();
+            }
             d.answer = Logic.begin();
             console.info(log, `${d.asked.id}: ${error || result.outcome}`);
         }
@@ -240,6 +307,49 @@ Singleton {
         }
     }
 
+    // Conversations are private: the directory is the user's alone.
+    CommandRunner {
+        id: directoryMaker
+
+        label: "assistant directory"
+        command: ["install", "-d", "-m", "700", root.directory]
+        onFinished: result => {
+            if (result.outcome !== "ok") {
+                console.warn(log, "cannot keep the conversations: no directory");
+                return;
+            }
+            const text = d.unsaved;
+            d.unsaved = null;
+            if (text !== null)
+                file.setText(text);
+        }
+    }
+
+    FileView {
+        id: file
+
+        path: `${root.directory}/conversations.json`
+        atomicWrites: true
+        printErrors: false
+        onLoaded: {
+            if (d.read)
+                return;
+            const parsed = Conversations.parse(file.text());
+            if (!parsed.ok)
+                console.warn(log, "ignoring an invalid conversations file");
+            d.conversations = parsed.conversations;
+            d.read = true;
+        }
+        onLoadFailed: err => {
+            if (d.read)
+                return;
+            if (err !== FileViewError.FileNotFound)
+                console.warn(log, `cannot read the conversations: ${FileViewError.toString(err)}`);
+            d.read = true;
+        }
+        onSaveFailed: err => console.warn(log, `cannot keep the conversations: ${FileViewError.toString(err)}`)
+    }
+
     IpcHandler {
         target: "assistant"
 
@@ -261,6 +371,15 @@ Singleton {
         function clear(): string {
             root.clear();
             return "ok";
+        }
+
+        // Without what was said.
+        function conversations(): string {
+            return JSON.stringify({ current: root.current, conversations: root.conversations.map(c => ({ id: c.id, title: c.title, updated: c.updated, messages: c.messages.length })) });
+        }
+
+        function open(id: string): string {
+            return root.openConversation(id) ? "ok" : "unknown";
         }
 
         function refresh(): string {

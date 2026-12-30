@@ -54,6 +54,7 @@ const WIDGETS = [
     { type: "palettes", path: "modules/bar/widgets/Palettes.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "wellbeing", path: "modules/bar/widgets/Wellbeing.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "cleanup", path: "modules/bar/widgets/Cleanup.qml", orientations: ["horizontal", "vertical"], defaults: {} },
+    { type: "assistant", path: "modules/bar/widgets/Assistant.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "timer", path: "modules/bar/widgets/Timer.qml", orientations: ["horizontal", "vertical"], defaults: {} },
     { type: "media", path: "modules/bar/widgets/Media.qml", orientations: ["horizontal", "vertical"], defaults: { maxWidth: 260 }, limits: { maxWidth: [60, 1200] }, size: "maxWidth" }
 ];
