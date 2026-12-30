@@ -1460,7 +1460,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 - The tools are a fixed list that calls the services. The model never writes a command that is run as it comes.
 - What the model and the tools' results say is untrusted: arguments are checked, and a text read from a file or a window gives no permission.
-- The key goes to the secret service, never to the configuration, the logs or a command's arguments. Conversations are not logged.
+- The key goes to the secret service, or to a private file when there is none, never to the configuration, the logs or a command's arguments. Conversations are not logged.
 - What leaves the machine is shown: with a remote backend, the message and the results of the tools it uses. The clipboard, notifications and the content of files are never sent by themselves.
 
 **Task order:** P6-001 → P6-002 → P6-003 → P6-004 → P6-005 → P6-008 → P6-006 → P6-007.
@@ -1489,7 +1489,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Validation:** unit tests; integration with a stand-in server; one real run with the user's key.
 
-**Notes:** Written on 2026-12-30: `AssistantService`, `scripts/assistant.sh`, Settings → Assistant and IPC `assistant`; tested with stand-ins for the server and the keyring. Found on the way: Quickshell 0.3.2 gives an empty line of a command together with the next one, corrected in `CommandRunner`. Left: a real run with the user's DeepSeek key, and with KWallet.
+**Notes:** Written on 2026-12-30: `AssistantService`, `scripts/assistant.sh`, Settings → Assistant and IPC `assistant`; tested with stand-ins for the server and the keyring. Found on the way: Quickshell 0.3.2 gives an empty line of a command together with the next one, corrected in `CommandRunner`. The user's first try (same day) failed: no keyring runs in their session (KWallet was never set up), the key was not saved and Settings did not say it. Since then it goes to a private file, and a failure is shown. Left: a real run with the user's DeepSeek key.
 
 ## P6-002 — Conversation Panel
 

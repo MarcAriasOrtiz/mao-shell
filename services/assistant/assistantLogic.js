@@ -48,9 +48,8 @@ function backend(settings) {
         local: isLocalHost(host), thinking: settings?.thinking === true };
 }
 
-// Why a backend cannot be asked: "ready", "invalidUrl", "noModel", "noKey" or
-// "noStore" (needs a key and there is nowhere to keep it). An unread key is not
-// a reason.
+// Why a backend cannot be asked: "ready", "invalidUrl", "noModel" or
+// "noKey". An unread key is not a reason.
 function state(target, keyState) {
     if (target.url === "")
         return "invalidUrl";
@@ -58,8 +57,6 @@ function state(target, keyState) {
         return "noModel";
     if (target.needsKey && keyState === "missing")
         return "noKey";
-    if (target.needsKey && keyState === "unavailable")
-        return "noStore";
     return "ready";
 }
 
@@ -194,6 +191,13 @@ function detail(answer, error) {
     } catch (e) {
         return "";
     }
+}
+
+// The output of `key-state` -> { state: "set", "missing" or "unknown", place:
+// "keyring" or "file" }.
+function parseKeyState(output) {
+    const m = /^(set|missing) (keyring|file)$/.exec(String(output ?? "").trim());
+    return m === null ? { state: "unknown", place: "" } : { state: m[1], place: m[2] };
 }
 
 // The output of `models` -> { code, models: [id] }.

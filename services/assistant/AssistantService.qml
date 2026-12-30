@@ -15,11 +15,11 @@ import "assistantLogic.js" as Logic
 //
 //   - settings `assistant`: backend, url and model ("" for the backend's own),
 //     thinking (slower, DeepSeek only);
-//   - status: "ready", "noKey", "noStore" (no secret-tool), "noModel" or
-//     "invalidUrl"; local: nothing leaves the machine;
+//   - status: "ready", "noKey", "noModel" or "invalidUrl"; local: nothing leaves the machine;
 //   - keyState: "unknown" until refresh() or the first question, "set",
-//     "missing" or "unavailable"; setKey(text), clearKey(). The key goes
-//     straight to the secret service: it is not kept here;
+//     or "missing"; keyPlace: "keyring" or "file" (without a secret service);
+//     keyError: a translation key or "". setKey(text), clearKey(): the key goes
+//     straight to assistant.sh and is not kept here;
 //   - messages: [{ role ("user", "assistant"), text }]; ask(text)
 //     returns "" or a translation key; stop(); clear();
 //   - phase: "" (idle), "waiting", "thinking" or "writing"; answer: the text
@@ -37,6 +37,8 @@ Singleton {
     readonly property string status: Logic.state(root.backend, d.keyState)
     readonly property bool local: root.backend.local
     readonly property string keyState: d.keyState
+    readonly property string keyPlace: d.keyPlace
+    readonly property string keyError: d.keyError
     readonly property bool keyBusy: keyRunner.running
     readonly property var messages: d.messages
     readonly property bool busy: chat.running || d.sending
@@ -108,6 +110,10 @@ Singleton {
             d.modelsState = "assistant.error.invalidUrl";
             return;
         }
+        if (root.status === "noKey") {
+            d.modelsState = "assistant.error.noKey";
+            return;
+        }
         lister.asked = root.backend;
         lister.command = ["bash", root.script, "models", root.backend.url];
         if (lister.run())
@@ -118,6 +124,8 @@ Singleton {
         id: d
 
         property string keyState: "unknown"
+        property string keyPlace: ""
+        property string keyError: ""
         property var messages: []
         property var answer: Logic.begin()
         property var asked: null
@@ -147,6 +155,8 @@ Singleton {
     readonly property string url: root.backend.url
     onUrlChanged: {
         d.keyState = "unknown";
+        d.keyPlace = "";
+        d.keyError = "";
         d.models = [];
         d.modelsState = "";
     }
@@ -198,14 +208,18 @@ Singleton {
                 return;
             }
             const ok = result.outcome === "ok";
-            if (keyRunner.action === "key-state")
-                d.keyState = ok ? result.stdout.trim() : "unknown";
-            else if (ok)
-                d.keyState = keyRunner.action === "key-set" ? "set" : "missing";
-            else
-                d.error = "assistant.error.keyStore";
-            if (ok && keyRunner.action === "key-set" && d.error.startsWith("assistant.error.key"))
+            if (keyRunner.action === "key-state") {
+                const read = Logic.parseKeyState(ok ? result.stdout : "");
+                d.keyState = read.state;
+                d.keyPlace = read.place;
+                return;
+            }
+            d.keyError = ok ? "" : "assistant.error.keyStore";
+            // What was said of the key before is no longer true.
+            d.modelsState = "";
+            if (ok && ["assistant.error.key", "assistant.error.noKey"].includes(d.error))
                 d.error = "";
+            Qt.callLater(root.refresh);
         }
     }
 
@@ -231,7 +245,7 @@ Singleton {
 
         function snapshot(): string {
             return JSON.stringify({ status: root.status, backend: root.backend.id, url: root.backend.url, model: root.backend.model, local: root.local,
-                keyState: root.keyState, phase: root.phase, messages: root.messages, answer: root.answer, error: root.error, errorDetail: root.errorDetail,
+                keyState: root.keyState, keyPlace: root.keyPlace, keyError: root.keyError, phase: root.phase, messages: root.messages, answer: root.answer, error: root.error, errorDetail: root.errorDetail,
                 models: root.models, modelsState: root.modelsState });
         }
 

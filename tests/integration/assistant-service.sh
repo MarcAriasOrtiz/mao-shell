@@ -49,19 +49,32 @@ refused() { ! "$script" "$@" </dev/null >/dev/null 2>&1; }
 for url in "http://example.com" "file:///etc/passwd" "https://a@b" "-o/tmp/x" "http://localhost.example.com"; do
     check "refused: $url" refused models "$url"
 done
-expect "no key" "$("$script" key-state "$base")" "missing"
-expect "no store" "$(MAO_SHELL_SECRET_TOOL="$tmp/none" "$script" key-state "$base")" "unavailable"
+expect "no key" "$("$script" key-state "$base")" "missing keyring"
+# Without a secret service: a file of the user.
+keys="$tmp/other/mao-shell/assistant-keys"
+no_keyring() { env MAO_SHELL_SECRET_TOOL="$tmp/none" XDG_STATE_HOME="$tmp/other" "$script" "$@"; }
+expect "without a keyring: none yet" "$(no_keyring key-state "$base")" "missing file"
+check "kept" no_keyring key-set "$base" <<<"$secret"
+expect "in a file" "$(no_keyring key-state "$base")" "set file"
+expect "only the user's" "$(stat -c %a "$keys" "$keys"/* | paste -sd,)" "700,600"
+check "used" no_keyring models "$base"
+check "forgotten" no_keyring key-clear "$base"
+expect "nothing left" "$(no_keyring key-state "$base")$(ls -A "$keys")" "missing file"
+expect "sent from the file" "$(requests "GET /models key=Bearer $secret")" "1"
 check "not a key" bash -c "! printf 'two words here\n' | '$script' key-set '$base' 2>/dev/null"
 
 section "without a key"
 config "{\"backend\": \"deepseek\", \"url\": \"$base\"}"
 start_shell MAO_SHELL_SECRET_TOOL="$MAO_SHELL_SECRET_TOOL" MAO_SHELL_DEV_MODULE=tests/modules/AssistantProbe.qml MAO_SHELL_DEV_MODULE_KIND=global
 wait_for "started" is .backend '"deepseek"'
-expect "nothing is asked at start" "$(requests .):$(snap .keyState)" '0:"unknown"'
+before="$(requests .)"
+expect "nothing is asked at start" "$before:$(snap .keyState)" '1:"unknown"'
 ipc assistant refresh >/dev/null
 wait_for "key missing" is .status '"noKey"'
 expect "says so" "$(ipc assistant ask hello)" "assistant.error.noKey"
-expect "nothing sent" "$(requests .)" "0"
+ipc assistant models >/dev/null
+expect "nor to check the connection" "$(snap .modelsState)" '"assistant.error.noKey"'
+expect "nothing sent" "$(requests .)" "$before"
 
 section "with a key"
 expect "not a key" "$(ipc assistantProbe setKey "two words")" "assistant.error.keyFormat"

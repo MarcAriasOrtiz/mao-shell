@@ -32,7 +32,8 @@ TestCase {
         compare(Logic.backend({ backend: "ollama", url: "http://192.168.1.5:11434/v1" }).local, false);
         compare(Logic.state(def, "unknown"), "ready");
         compare(Logic.state(def, "missing"), "noKey");
-        compare(Logic.state(def, "unavailable"), "noStore");
+        compare(Logic.parseKeyState("set file\n"), { state: "set", place: "file" });
+        compare(Logic.parseKeyState("sk-123"), { state: "unknown", place: "" });
         compare(Logic.state(own, "missing"), "ready");
         compare(Logic.state(Logic.backend({ backend: "ollama" }), "missing"), "noModel");
         compare(Logic.state(Logic.backend({ backend: "custom" }), "missing"), "invalidUrl");

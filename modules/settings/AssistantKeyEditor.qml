@@ -10,7 +10,7 @@ import qs.services.theme
 
 // The key of the assistant's backend and the check of the connection (P6-001,
 // settings field kind "assistantKey"). The key goes from the field to the
-// secret service and the field is emptied: it is never shown nor saved in the
+// secret service (or its file) and the field is emptied: it is never shown nor saved in the
 // settings.
 Column {
     id: root
@@ -44,16 +44,19 @@ Column {
         text: root.keyState === "unknown" ? "" : TranslationService.tr(root.keyState === "missing" && !AssistantService.backend.needsKey ? "settings.assistant.key.notNeeded" : `settings.assistant.key.${root.keyState}`)
     }
 
+    Note {
+        text: AssistantService.keyPlace === "file" ? TranslationService.tr("settings.assistant.key.file") : ""
+    }
+
     TextField {
         id: field
 
-        visible: root.keyState !== "unavailable"
         width: parent.width
         secret: true
         maximumLength: 512
         icon: "lock"
         placeholder: TranslationService.tr("settings.assistant.key.placeholder")
-        error: root.error
+        error: root.error !== "" ? root.error : AssistantService.keyError !== "" ? TranslationService.tr(AssistantService.keyError) : ""
         onEdited: root.error = ""
         onAccepted: root.save()
     }
@@ -63,7 +66,6 @@ Column {
         spacing: ThemeService.spacingSm
 
         ActionButton {
-            visible: field.visible
             emphasized: enabled
             enabled: field.text !== ""
             busy: AssistantService.keyBusy
