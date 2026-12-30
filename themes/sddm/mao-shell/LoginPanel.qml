@@ -23,14 +23,22 @@ FocusScope {
     property bool canSuspend: false
     property bool canReboot: false
     property bool canPowerOff: false
-    // The power action under the pointer or with the focus.
-    property string named: ""
+    // The icon under the pointer or with the focus; its name shows above.
+    property GreeterButton pointed: null
+    readonly property string named: root.pointed?.label ?? ""
 
     signal login(string password)
     signal nextUser()
     signal nextSession()
     signal nextLayout()
     signal power(string action)
+
+    function point(button, lit) {
+        if (lit)
+            root.pointed = button;
+        else if (root.pointed === button)
+            root.pointed = null;
+    }
 
     function refuse() {
         password.refuse();
@@ -143,13 +151,16 @@ FocusScope {
             spacing: root.look.u(4)
 
             GreeterButton {
+                id: sessionButton
+
+                objectName: "session"
                 anchors.verticalCenter: parent.verticalCenter
                 look: root.look
                 visible: root.sessionName !== ""
                 enabled: root.sessionCount > 1
                 icon: "windows"
-                text: root.sessionName
                 label: `${root.look.tr("session")}: ${root.sessionName}`
+                onLitChanged: root.point(sessionButton, sessionButton.lit)
                 onClicked: root.nextSession()
             }
 
@@ -180,7 +191,7 @@ FocusScope {
                     icon: powerButton.modelData.icon
                     iconSize: root.look.u(36)
                     label: root.look.tr(powerButton.modelData.action)
-                    onLitChanged: root.named = powerButton.lit ? powerButton.label : root.named === powerButton.label ? "" : root.named
+                    onLitChanged: root.point(powerButton, powerButton.lit)
                     onClicked: root.power(powerButton.modelData.action)
                 }
             }

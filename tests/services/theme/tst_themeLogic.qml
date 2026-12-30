@@ -27,6 +27,18 @@ TestCase {
 
     // --- colour maths ----------------------------------------------------------
 
+    function test_categoryColours() {
+        const colours = Logic.categoryColours(Logic.FALLBACK_PALETTE, 14);
+        compare(colours.length, 14);
+        compare(new Set(colours).size, 14);
+        verify(colours.every(c => Logic.contrast(c, Logic.FALLBACK_PALETTE.background) >= 1.9), colours);
+        // A palette of greys still gives as many.
+        const grey = Object.assign({}, Logic.FALLBACK_PALETTE);
+        for (let i = 0; i < 16; i++)
+            grey[`color${i}`] = "#808080";
+        compare(Logic.categoryColours(grey, 14).length, 14);
+    }
+
     function test_parseAndFormatHex() {
         compare(Logic.parseHex("#FF8000"), { r: 255, g: 128, b: 0 });
         compare(Logic.parseHex("red"), null);

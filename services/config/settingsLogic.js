@@ -46,6 +46,8 @@
 //                  HyprlandImportService); `path` is not a setting;
 //   kind "hyprlandAdvanced": every option of Hyprland (P5-031), changed
 //                  through HyprlandOptionService; `path` is not a setting;
+//   kind "bootTheme": the boot menu's look (P5-037), applied through
+//                  BootThemeService only; `path` is not a setting;
 //   any kind with `option`: a Hyprland option (P5-031), read and changed
 //                  through HyprlandOptionService only (hyprlandOptionLogic
 //                  shownValue and storedValue: `int`, `factor`), as is
@@ -202,6 +204,10 @@ const SECTIONS = [
     // The login screen (P5-036, LoginThemeService).
     { id: "login", icon: "lock", group: "desktop", fields: [
         { path: "login.video", kind: "toggle" }
+    ] },
+    // The boot menu (P5-037, BootThemeService).
+    { id: "boot", icon: "reboot", group: "desktop", fields: [
+        { path: "boot.theme", kind: "bootTheme" }
     ] },
     // Mao-Term's look (P5-035, TerminalThemeService): -1 is its own.
     { id: "terminal", icon: "terminal", group: "desktop", fields: [
@@ -454,7 +460,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays" || f.kind === "hyprlandImport" || f.kind === "hyprlandAdvanced")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays" || f.kind === "hyprlandImport" || f.kind === "hyprlandAdvanced" || f.kind === "bootTheme")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);

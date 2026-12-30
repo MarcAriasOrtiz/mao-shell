@@ -99,9 +99,9 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1) and P5-036 (0.5.2) follow it |
+| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
 | P6 | mao Assistant | NOT PLANNED | — |
-| P7 | Reliability and Optimization | NOT PLANNED | — |
+| P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
 Progress percentages must reflect completed tasks in the relevant phase, not estimated effort or elapsed time.
@@ -1321,7 +1321,7 @@ After Phase 5, for 0.5.1 (user request 2026-12-24): the user's own terminal, Mao
 
 ## P5-036 — Login Screen for SDDM
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Priority:** MEDIUM
 - **Dependencies:** P5-017, P5-032, P5-034
 
@@ -1335,7 +1335,29 @@ After Phase 5 (user request 2026-12-25; from the backlog of ROADMAP §11): SDDM'
 - [x] Wallpaper, palette and video follow the desktop without root.
 - [x] Installing and going back are one command each, shown before running, without changing SDDM's own files.
 - [x] The user agrees with the look (third of three layouts, 2026-12-25; the power actions as large icons).
-- [ ] Installed with the user's authorization and tried at a real login.
+- [x] Installed with the user's authorization and tried at a real login (installed by the user 2026-12-26, again 2026-12-27 with the session as a small icon; they answered that it is fine).
+
+---
+
+## P5-037 — Look of the Boot Menu (rEFInd)
+
+- **Status:** VALIDATION
+- **Priority:** MEDIUM
+- **Dependencies:** P5-036
+
+**Description:**
+
+After Phase 5 (user request 2026-12-24; from the backlog of ROADMAP §11): rEFInd's menu in keeping with the desktop and the login screen, applied with a button in Settings (`COMPONENT_SPECS.md` §30.5).
+
+**Acceptance criteria:**
+
+- [x] The user agrees with the look (first of two, 2026-12-28).
+- [x] Settings shows a preview and the state, applies and goes back through a terminal that asks for the password.
+- [x] Only the theme line and the entries' icons change in `refind.conf`, and going back gives the same file.
+- [x] Without rEFInd, ImageMagick or a valid image nothing changes (low free space is checked too, not tried).
+- [ ] Applied by the user and seen at a real start.
+
+**Evidence:** `tst_bootThemeLogic.qml`, `tests/integration/boot-theme.sh`; applied and reverted on a copy of the user's rEFInd folder, identical afterwards.
 
 ---
 
@@ -1379,6 +1401,38 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - Manor Lords froze once (2026-12-24) with mao-shell running: its drawing thread was waiting for Steam's overlay process. Not reproduced: in three short tries afterwards (8 to 9 s each) it opened with the overlay off, with the overlay and no mao-shell, and with both. That one time a nested test window was open on the same workspace. Watch for it in daily use.
 - Found in the review (2026-12-24): the text of the dashboard's header left it at the top and bottom at every scale tested; the period choice of the wellbeing panel left its card at 140 %; Settings → Appearance asked for a text that does not exist once the palettes are ready; `check.sh --runtime` ran with the user's own configuration and failed with Arch's notice that Quickshell was built against an older Qt. Corrected; checked in a nested session at 75, 100 (high contrast) and 140 %. Full suite in five parts: 107 passed, 0 failed; `run-nested.sh --check 8 --hotplug --temp-config`: passed.
 - Memory in a nested session: 613 MB (Pss) after 4 dashboard openings and 606 MB after 18, so opening it does not add up. The user's session, after 38 minutes: 417 MB, and 1 % of a core over 20 s.
+
+---
+
+## P7-001 — Disk Cleanup
+
+- **Status:** IN_PROGRESS
+- **Priority:** MEDIUM
+- **Dependencies:** None
+
+**Description:**
+
+`COMPONENT_SPECS.md` §42, brought forward from Phase 7 (user decision 2026-12-28); the rest of that phase stays unplanned. In steps:
+
+1. What can be freed: `scripts/cleanup.sh` (also `mao-shell cleanup`) and `CleanupService`, for the levels safe and deep.
+2. The cleanup in the dashboard: the categories, their selection and the map of squares, with the user's agreement on the look.
+3. The dashboard tile and the bar widget, and the history.
+4. Large files, chosen by hand, to the trash.
+
+**Acceptance criteria:**
+
+- [x] Only listed places are measured and removed, never those of a running application, and links are not followed.
+- [x] Nothing is removed without a selection and a confirmation; the system's only in a terminal, which asks for the password.
+- [x] The freed space is measured, and each cleanup is recorded.
+- [x] The content of each category can be seen before it is removed.
+- [ ] The map shows the disk, lights up what is pointed at and empties while cleaning; without animation with reduced motion.
+- [ ] Dashboard tile, bar widget and history.
+- [ ] Large files are listed, never preselected, and go to the trash.
+- [ ] The user has cleaned their own disk with it.
+
+**Validation:** `tst_cleanupLogic.qml`, `tests/integration/cleanup.sh`; nested session for the interface.
+
+**Notes:** Step 2 (2026-12-30): the first of two looks (user decision 2026-12-28), with the palette's colours: subpanel `cleanup` with the map, the categories and what each contains, and its dashboard tile (part of step 3). Seen in captures without a window, on a made-up disk; the user liked it in their session the same day. Step 3 (2026-12-30): bar widget `cleanup`, whose panel is a module panel so that it keeps open under its confirmation; it opens by hovering and has a drive icon (user requests), and the user liked it in their session. The history is left. Fixed on the way: the map drew the new sizes with the old size of a square, millions of them. Step 1 measured the user's disk in about 1 s (2026-12-28); nothing of theirs was removed. Not covered yet: temporary files, and caches of applications outside the list (deleting all of `~/.cache` could remove data that is not made again).
 
 ---
 

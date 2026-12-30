@@ -39,11 +39,25 @@ Scope {
         media: { title: TranslationService.tr("dashboard.tile.media"), component: media },
         notifications: { title: TranslationService.tr("notifications.title"), component: notifications },
         updates: { title: TranslationService.tr("settings.widget.updates"), component: updates },
-        wellbeing: { title: TranslationService.tr("wellbeing.title"), component: wellbeing }
+        wellbeing: { title: TranslationService.tr("wellbeing.title"), component: wellbeing },
+        cleanup: { title: TranslationService.tr("cleanup.title"), component: cleanup }
     })
 
-    Component.onCompleted: PanelService.registerPanel("dashboard", panel, "right", "center")
-    Component.onDestruction: PanelService.unregisterPanel("dashboard")
+    Component.onCompleted: {
+        PanelService.registerPanel("dashboard", panel, "right", "center");
+        // Opened by its bar widget (P7-001).
+        PanelService.registerPanel("cleanup", cleanupPanel, "right", "center");
+    }
+    Component.onDestruction: {
+        PanelService.unregisterPanel("dashboard");
+        PanelService.unregisterPanel("cleanup");
+    }
+
+    Component {
+        id: cleanupPanel
+
+        CleanupPanel {}
+    }
 
     Component {
         id: panel
@@ -96,6 +110,12 @@ Scope {
         WellbeingCard {
             periods: true
         }
+    }
+
+    Component {
+        id: cleanup
+
+        CleanupView {}
     }
 
     Component {

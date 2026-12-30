@@ -93,6 +93,8 @@ const TILE_TYPES = {
     activity: [[2, 1], [4, 1], [2, 2]],
     // Digital wellbeing (P5-020).
     wellbeing: [[2, 1], [1, 1], [2, 2], [4, 1]],
+    // Disk cleanup (P7-001).
+    cleanup: [[2, 1], [1, 1], [2, 2]],
     // Control tiles (P5-026).
     toggles: [[4, 1], [2, 2], [2, 1]],
     wifi: [[1, 1], [2, 1]],

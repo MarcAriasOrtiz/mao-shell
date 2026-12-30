@@ -2059,12 +2059,21 @@ Implemented: PAM uses the system `login` service in `/etc/pam.d` (its includes, 
 
 SDDM remains the login manager. mao-shell has an optional theme for it (P5-036, user request 2026-12-25), installed on purpose with `mao-shell login-theme install`; nothing else of SDDM changes.
 
-- A thin frame around the wallpaper (chosen by the user among three, 2026-12-25). Over the wallpaper, at the left with a soft shade behind: a large clock, date, user, password and messages. At the bottom right, on their own surface: session, keyboard layout (with several) and suspend, restart and shut down as large icons, named above while pointed at or focused. The other monitors show the frame and wallpaper.
+- A thin frame around the wallpaper (chosen by the user among three, 2026-12-25). Over the wallpaper, at the left with a soft shade behind: a large clock, date, user, password and messages. At the bottom right, on their own surface: session as a small icon (user request 2026-12-27), keyboard layout (with several) and suspend, restart and shut down as large icons; the icons are named above while pointed at or focused. The other monitors show the frame and wallpaper.
 - The frame slides in at the start and leave after the right password. Reduced motion and blur off are respected.
 - The background is the desktop's: the wallpaper, or the video itself (without sound) with a Wallpaper Engine video. Its other kinds (scenes) show their still image.
 - The wallpaper, palette, fonts, scale and language follow the desktop without root. Settings → Login screen has the moving background on or off.
 - If the theme cannot be loaded, SDDM shows its own plain one. `mao-shell login-theme uninstall` brings the theme from before back.
-- rEFInd in the same look is still in the backlog (ROADMAP §11).
+
+## 30.5 Boot Menu (rEFInd)
+
+rEFInd remains the boot manager. mao-shell can give its menu the desktop's look (P5-037, user request 2026-12-24), only on purpose: Settings → Boot menu, or `mao-shell boot-theme apply`.
+
+- Each system on its own dark plate, the chosen one with an outline in the palette's colour (chosen by the user between two, 2026-12-28), over a still image of the wallpaper in the login screen's thin frame. rEFInd shows no video and always centres the icons.
+- Settings shows a preview, whether it is applied and whether the desktop has changed since. "Apply" and "Back to the one before" open a terminal that shows each change and asks for the password.
+- It does not follow the desktop by itself, as writing beside rEFInd needs root.
+- What starts each system is never changed: only the theme line of `refind.conf` and the icons its entries take from a theme. The lines from before stay as comments, and going back restores them.
+- Without a readable rEFInd, or without ImageMagick, it says so and changes nothing.
 
 ---
 
@@ -2792,7 +2801,9 @@ Still pending: performance budgets, which are set by measurement in Phase 7 and 
 
 # 42. Disk Cleanup
 
-Requested by the user on 2026-12-02. Planned in detail with Phase 7.
+Requested by the user on 2026-12-02. Brought forward from Phase 7 (user decision 2026-12-28): `TASKS.md` P7-001.
+
+The look (user decision, 2026-12-28, first of two): a dashboard subpanel with the space that can be freed as a number, the whole disk as a thin bar, the map with only what can be freed, and the categories by level under it. Nothing is chosen when it opens.
 
 Find and free disk space, visually and safely:
 

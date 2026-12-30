@@ -58,6 +58,16 @@ A bound shortcut does nothing while mao-shell is not running.
 
 `mao-shell login-theme uninstall` removes them, and the theme from before is back. If the login screen ever fails: Ctrl+Alt+F3, log in, and `sudo rm /etc/sddm.conf.d/zz-mao-shell.conf && sudo systemctl restart sddm`. After an update of mao-shell that changes the theme (its changelog says so), run `install` again.
 
+## Boot menu (optional)
+
+Settings → Boot menu, or `mao-shell boot-theme apply`, gives rEFInd's menu your wallpaper and colours. It needs ImageMagick and a `refind.conf` your user can read (`/boot/EFI/refind`, `/boot/efi/EFI/refind` or `/efi/EFI/refind`). It shows each command and `sudo` asks for your password; `--dry-run` only shows them. It changes, beside rEFInd:
+
+- `themes/mao-shell`: the theme, new.
+- `refind.conf`: the line that includes the theme, and the `icon` lines of entries whose icon mao-shell also has. The lines from before stay as comments.
+- `refind.conf.before-mao-shell`: the whole file as it was.
+
+`mao-shell boot-theme revert` undoes all three. Apply it again after changing the wallpaper. If the menu ever looks wrong, the systems still start as before; from any of them, copy `refind.conf.before-mao-shell` over `refind.conf`.
+
 ## Trying the project's version
 
 `scripts/test_shell.sh` stops the installed mao-shell and starts the one in the project's folder; `scripts/close_test.sh` goes back. Both use the same settings.

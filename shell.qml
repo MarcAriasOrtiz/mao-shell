@@ -112,6 +112,10 @@ ShellRoot {
     readonly property string usageStatus: UsageService.status
     // Keeps the login screen with the wallpaper and palette (P5-036).
     readonly property string loginThemeStatus: LoginThemeService.status
+    // So `qs ipc call bootTheme look` answers scripts/boot-theme.sh (P5-037).
+    readonly property string bootThemeStatus: BootThemeService.status
+    // Only answers IPC until something shows it (P7-001).
+    readonly property string cleanupStatus: CleanupService.status
     // Gives Mao-Term the palette from the start (P5-035).
     readonly property string terminalLookStatus: TerminalThemeService.status
     readonly property bool editMode: EditModeService.active

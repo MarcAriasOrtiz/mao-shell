@@ -238,6 +238,8 @@ Singleton {
     readonly property bool previewing: d.preview !== null
     // The raw palette applied (pinned or from the file), never a preview: for
     // what follows the palette outside the shell (Hyprland's borders, P5-030).
+    // Colours of the palette for the parts of a chart (themeLogic.categoryColours).
+    readonly property var categoryColors: Logic.categoryColours(root.appliedPalette, 14)
     readonly property var appliedPalette: d.pinned ?? d.rawPalette
 
     function previewPalette(raw: var): bool {

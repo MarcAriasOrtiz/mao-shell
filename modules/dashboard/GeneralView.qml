@@ -230,6 +230,7 @@ Flickable {
         accessibility: accessibilityTile,
         activity: activityTile,
         wellbeing: wellbeingTile,
+        cleanup: cleanupTile,
         toggles: togglesTile,
         wifi: wifiTile,
         bluetoothPower: bluetoothPowerTile,
@@ -895,6 +896,12 @@ Flickable {
         id: wellbeingTile
 
         WellbeingTile {}
+    }
+
+    Component {
+        id: cleanupTile
+
+        CleanupTile {}
     }
 
     Component {

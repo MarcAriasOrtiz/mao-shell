@@ -518,11 +518,21 @@ rm -rf "$wallust_dir/cache"
 exit \$status
 FAKE
 chmod +x "$work_dir/fake-wallpaper-colors"
+# A made-up disk for the cleanup (P7-001), of a few MB.
+sample_disk() { mkdir -p "$work_dir/cleanup/home/$1" && head -c "$2" /dev/zero >"$work_dir/cleanup/home/$1/sample"; }
+sample_disk .cache/spotify/Data/00 21000000
+sample_disk .cache/wallust/a 4400000
+sample_disk .cache/BraveSoftware/a 2300000
+sample_disk .cache/mozilla/a 360000
+sample_disk .cache/thumbnails/a 106000
+sample_disk .cache/go-build/a 350000
+sample_disk .cache/yay/some-git 5500000
+sample_disk .local/share/Trash/files/old 240000
 # Variables removed from the shell's environment. Kept apart, because every
 # addition below prepends assignments after a bare "env".
 qs_unset=()
 # MAO_CONFIG_DIR: the user's Mao-Term never takes the test colours.
-qs_command=(env MAO_CONFIG_DIR="$work_dir/mao-term" MAO_SHELL_LOGIN_DIR="$work_dir/login" XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
+qs_command=(env MAO_CONFIG_DIR="$work_dir/mao-term" MAO_SHELL_LOGIN_DIR="$work_dir/login" MAO_SHELL_REFIND_DIR="$work_dir/refind" MAO_SHELL_CLEANUP_ROOT="$work_dir/cleanup" XDG_CONFIG_HOME="$config_home" XDG_STATE_HOME="$state_home" WAYLAND_DISPLAY="$nested_socket" HYPRLAND_INSTANCE_SIGNATURE="$instance_sig"
     MAO_SHELL_DEV_MODULE="$dev_module" MAO_SHELL_DEV_MODULE_KIND="$dev_module_kind"
     MAO_SHELL_SESSION_DRY_RUN=1 MAO_SHELL_HYPR_CONFIG="$hypr_config"
     MAO_SHELL_CLIPHIST_DB="$work_dir/cliphist.db" MAO_SHELL_CLIPBOARD_PREVIEW_DIR="$work_dir/clipboard"
