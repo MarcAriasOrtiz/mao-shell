@@ -1755,6 +1755,7 @@
   "cleanup.item.packages": "Paquetes de versiones anteriores",
   "cleanup.item.orphans": "Paquetes que nada necesita",
   "cleanup.item.trash": "Papelera",
+  "settings.widget.cleanup": "Limpieza del disco",
   "cleanup.title": "Limpieza del disco",
   "cleanup.canFree": "se pueden liberar",
   "cleanup.freedNow": "liberados",

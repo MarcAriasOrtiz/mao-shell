@@ -43,8 +43,21 @@ Scope {
         cleanup: { title: TranslationService.tr("cleanup.title"), component: cleanup }
     })
 
-    Component.onCompleted: PanelService.registerPanel("dashboard", panel, "right", "center")
-    Component.onDestruction: PanelService.unregisterPanel("dashboard")
+    Component.onCompleted: {
+        PanelService.registerPanel("dashboard", panel, "right", "center");
+        // Opened by its bar widget (P7-001).
+        PanelService.registerPanel("cleanup", cleanupPanel, "right", "center");
+    }
+    Component.onDestruction: {
+        PanelService.unregisterPanel("dashboard");
+        PanelService.unregisterPanel("cleanup");
+    }
+
+    Component {
+        id: cleanupPanel
+
+        CleanupPanel {}
+    }
 
     Component {
         id: panel

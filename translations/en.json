@@ -1755,6 +1755,7 @@
   "cleanup.item.packages": "Packages of earlier versions",
   "cleanup.item.orphans": "Packages nothing needs",
   "cleanup.item.trash": "Trash",
+  "settings.widget.cleanup": "Disk cleanup",
   "cleanup.title": "Disk cleanup",
   "cleanup.canFree": "can be freed",
   "cleanup.freedNow": "freed",

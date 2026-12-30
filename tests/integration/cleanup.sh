@@ -129,6 +129,13 @@ ipc cleanupProbe answer true >/dev/null
 wait_for "removed and measured again" list_is '(.freed > 0) and (.cleaning | not) and ([.items[].id] | contains(["spotify"]) | not)' true
 expect "no error" "$(list .error)" ""
 wait_for "terminal found" bash -c "qs ipc --pid $qs_pid call applications status | grep -q myterm"
+populate
+ipc cleanup scan >/dev/null
+wait_for "measured once more" list_is '[.items[].id] | contains(["spotify"])' true
+ipc panels open cleanup TEST-1 >/dev/null
+ipc cleanup clean spotify >/dev/null
+expect "its own panel stays under the question" "$(ipc panels status | jq -c '[.name, .dialog > 0]')" '["cleanup",true]'
+ipc cleanupProbe answer false >/dev/null
 expect "the system's in a terminal" "$(ipc cleanup clean packages)" "asked"
 wait_for "removed there" grep -q "packages: freed" "$tmp/terminal.out"
 wait_for "and noticed" list_is '[.items[].id] | contains(["packages"]) | not' true
