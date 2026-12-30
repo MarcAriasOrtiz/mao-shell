@@ -1794,6 +1794,10 @@ The panel:
 - Can remain open while working.
 - Closes with Escape, outside click or close button.
 
+## 27.3.1 Mascot
+
+The assistant has an animated mascot that the user chooses (user request, 2026-12-30). It shows whether the assistant is calm, listening, thinking, speaking or asleep.
+
 ## 27.4 Conversation Features
 
 Support:

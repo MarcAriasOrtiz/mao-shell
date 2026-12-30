@@ -100,7 +100,7 @@ The following table provides a high-level overview of project progression.
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
-| P6 | mao Assistant | IN PROGRESS | 0% (0 of 8 tasks), §12.1 |
+| P6 | mao Assistant | IN PROGRESS | 0% (0 of 9 tasks), §12.1 |
 | P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
@@ -1463,7 +1463,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - The key goes to the secret service, or to a private file when there is none, never to the configuration, the logs or a command's arguments. Conversations are not logged.
 - What leaves the machine is shown: with a remote backend, the message and the results of the tools it uses. The clipboard, notifications and the content of files are never sent by themselves.
 
-**Task order:** P6-001 → P6-002 → P6-003 → P6-004 → P6-005 → P6-008 → P6-006 → P6-007.
+**Task order:** P6-001 → P6-002 → P6-003 → P6-004 → P6-005 → P6-008 → P6-006 → P6-007. P6-009 (passwords) comes after the chat panel (user decision, 2026-12-30); its exact place is agreed when P6-002 ends.
 
 **Decisions (user, 2026-12-30, later the same day):**
 
@@ -1499,11 +1499,12 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Description:**
 
-Lateral panel (§27.3) with text input, Markdown and code, the conversations kept on the machine, bar widget and shortcut. Its look is agreed with the user first.
+Lateral panel (§27.3) with text input, Markdown and code, the conversations kept on the machine, bar widget and shortcut. Its look is agreed with the user first. The assistant has an animated mascot (user request, 2026-12-30: ASCII or something more elaborate) that the user can choose, shows what it is doing (calm, listening, thinking, speaking, asleep) and follows the palette.
 
 **Acceptance criteria:**
 
 - [ ] Works with the keyboard alone and follows the theme.
+- [ ] The mascot can be changed or turned off, is still with reduced motion, and does not animate while the panel is closed.
 - [ ] Conversations are kept, can be deleted, and can be not kept at all.
 
 **Validation:** unit and integration tests; captures; the user's check.
@@ -1597,11 +1598,32 @@ The assistant reads its answers aloud, when the user chooses it. The engine is a
 
 **Validation:** unit tests; stand-in engine; the user's check.
 
+## P6-009 — Passwords in the Shell
+
+- **Status:** PENDING
+- **Priority:** MEDIUM
+- **Dependencies:** P6-002
+
+**Description:**
+
+User idea and decision (2026-12-30): a central, encrypted place for passwords, for the user and for the applications, with KeePassXC as the engine and mao-shell as its face; mao-shell does no encryption of its own. A widget and panel (search, copy, generate, lock), a launcher mode, and KeePassXC as the desktop's secret service, where the assistant's key moves. KWallet was considered: it keeps applications' secrets, but is poor as a password manager.
+
+First, with a made-up database: how much can be controlled without opening its window, and how it asks for permission. KeePassXC is not installed; installing it and changing the session's start need the user's authorization.
+
+**Acceptance criteria:**
+
+- [ ] A copied password leaves the clipboard after a few seconds and never enters the clipboard history.
+- [ ] The master password is not kept by mao-shell, and no password is logged or passed as an argument.
+- [ ] It locks with the screen.
+- [ ] The assistant has no tool that reads passwords.
+
+**Validation:** unit and integration tests with a made-up database; security review; the user's check.
+
 ## P6-007 — Phase 6 Review and Completion
 
 - **Status:** PENDING
 - **Priority:** HIGH
-- **Dependencies:** P6-001 to P6-006, P6-008
+- **Dependencies:** P6-001 to P6-006, P6-008, P6-009
 
 **Description:**
 

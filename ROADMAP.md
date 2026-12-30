@@ -264,6 +264,7 @@ Scope:
 - Backend connection, authentication and transport, decided when the phase is planned.
 - Voice input and output, as far as the chosen backend and transcription allow.
 - Distinction between proposed, authorized and executed actions (`AGENTS.md` §13).
+- Passwords in the shell, with KeePassXC as the engine (user decision, 2026-12-30; `TASKS.md` P6-009).
 
 Expected outcome:
 
