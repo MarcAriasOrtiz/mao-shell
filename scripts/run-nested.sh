@@ -518,6 +518,16 @@ rm -rf "$wallust_dir/cache"
 exit \$status
 FAKE
 chmod +x "$work_dir/fake-wallpaper-colors"
+# A made-up disk for the cleanup (P7-001), of a few MB.
+sample_disk() { mkdir -p "$work_dir/cleanup/home/$1" && head -c "$2" /dev/zero >"$work_dir/cleanup/home/$1/sample"; }
+sample_disk .cache/spotify/Data/00 21000000
+sample_disk .cache/wallust/a 4400000
+sample_disk .cache/BraveSoftware/a 2300000
+sample_disk .cache/mozilla/a 360000
+sample_disk .cache/thumbnails/a 106000
+sample_disk .cache/go-build/a 350000
+sample_disk .cache/yay/some-git 5500000
+sample_disk .local/share/Trash/files/old 240000
 # Variables removed from the shell's environment. Kept apart, because every
 # addition below prepends assignments after a bare "env".
 qs_unset=()

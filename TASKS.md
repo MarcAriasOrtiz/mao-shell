@@ -1424,7 +1424,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - [x] Only listed places are measured and removed, never those of a running application, and links are not followed.
 - [x] Nothing is removed without a selection and a confirmation; the system's only in a terminal, which asks for the password.
 - [x] The freed space is measured, and each cleanup is recorded.
-- [ ] The content of each category can be seen before it is removed.
+- [x] The content of each category can be seen before it is removed.
 - [ ] The map shows the disk, lights up what is pointed at and empties while cleaning; without animation with reduced motion.
 - [ ] Dashboard tile, bar widget and history.
 - [ ] Large files are listed, never preselected, and go to the trash.
@@ -1432,7 +1432,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Validation:** `tst_cleanupLogic.qml`, `tests/integration/cleanup.sh`; nested session for the interface.
 
-**Notes:** Step 1 measured the user's disk in about 1 s (2026-12-28); nothing of theirs was removed. Not covered yet: temporary files, and caches of applications outside the list (deleting all of `~/.cache` could remove data that is not made again).
+**Notes:** Step 2 (2026-12-30): the first of two looks (user decision 2026-12-28), with the palette's colours: subpanel `cleanup` with the map, the categories and what each contains, and its dashboard tile (part of step 3). Seen in captures without a window, on a made-up disk; not yet in the user's session. Fixed on the way: the map drew the new sizes with the old size of a square, millions of them. Step 1 measured the user's disk in about 1 s (2026-12-28); nothing of theirs was removed. Not covered yet: temporary files, and caches of applications outside the list (deleting all of `~/.cache` could remove data that is not made again).
 
 ---
 

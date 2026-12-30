@@ -5,6 +5,9 @@
 
 const IDS = ["spotify", "brave", "firefox", "chrome", "chromium", "thumbnails", "wallust", "devtools", "logs", "crashes", "builds", "packages", "orphans", "trash"];
 const HISTORY_MAX = 200;
+// The largest ones usually take the vivid colours; the second is often almost white
+// (themeLogic.categoryColours).
+const COLOUR_ORDER = ["spotify", "chromium", "wallust", "packages", "brave", "builds", "firefox", "crashes", "devtools", "orphans", "trash", "thumbnails", "logs", "chrome"];
 
 function bytes(text) {
     return /^\d{1,15}$/.test(text ?? "") ? Number(text) : -1;
@@ -21,12 +24,67 @@ function parseScan(output) {
     return out.sort((a, b) => b.bytes - a.bytes);
 }
 
+// Its "disk" line -> { used, size }, or null.
+function parseDisk(output) {
+    const found = /^disk\t(\d{1,15})\t(\d{1,15})$/m.exec(String(output ?? ""));
+    return found && Number(found[2]) > 0 ? { used: Number(found[1]), size: Number(found[2]) } : null;
+}
+
+// `show --plain` -> [{ name, bytes }].
+function parseContents(output) {
+    return String(output ?? "").split("\n").map(l => /^(\d{1,15})\t(.+)$/.exec(l)).filter(m => m !== null)
+        .map(m => ({ name: m[2], bytes: Number(m[1]) }));
+}
+
+// A "progress" line of `clean --plain` -> { id, bytes }, or null.
+function parseProgress(line) {
+    const [word, id, size] = String(line ?? "").split("\t");
+    return word === "progress" && IDS.includes(id) && bytes(size) > 0 ? { id: id, bytes: bytes(size) } : null;
+}
+
+// Safe ones first, then deep, each the largest first (as they come).
+function ordered(items) {
+    return (items ?? []).filter(i => i.level === "safe").concat((items ?? []).filter(i => i.level === "deep"));
+}
+
+// How much a square stands for, so that at most `max` are drawn: 1, 2 or 5
+// times a power of ten of KB, MB or GB.
+function squareSize(items, max) {
+    for (const unit of [1024, 1048576, 1073741824]) {
+        for (const n of [1, 2, 5, 10, 20, 50, 100, 200, 500]) {
+            if ((items ?? []).reduce((all, i) => all + Math.max(1, Math.round(i.bytes / (unit * n))), 0) <= max)
+                return unit * n;
+        }
+    }
+    return 1099511627776;
+}
+
+// The squares of the map: [{ id, keep }], in the items' order. A square goes
+// away once the share of its item that is left is not above `keep`; they are
+// spread, so that an item thins out all over instead of from one end.
+function squares(items, unit) {
+    const out = [];
+    for (const item of items ?? []) {
+        const n = Math.max(1, Math.round(item.bytes / unit));
+        for (let i = 0; i < n; i++)
+            out.push({ id: item.id, keep: (i * 0.6180339887) % 1 });
+    }
+    return out;
+}
+
+// The map's squares and their size, always together: new items with the size of
+// the old ones could be millions of squares.
+function map(items, max) {
+    const unit = squareSize(items, max);
+    return { unit: unit, squares: squares(items, unit) };
+}
+
 // `clean --plain` -> { freed, busy: [ids], failed: [ids] }.
 function parseClean(output) {
     const out = { freed: 0, busy: [], failed: [] };
     for (const line of String(output ?? "").split("\n")) {
         const [result, id, size] = line.split("\t");
-        if (!IDS.includes(id) || bytes(size) < 0)
+        if (!["freed", "busy", "failed"].includes(result) || !IDS.includes(id) || bytes(size) < 0)
             continue;
         out.freed += bytes(size);
         if (result === "busy" || result === "failed")

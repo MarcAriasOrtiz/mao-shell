@@ -16,20 +16,28 @@ import "cleanupLogic.js" as Logic
 //     items: [{ id, level ("safe", "deep"), owner ("user", "root"),
 //     state ("ready", "busy": its application is running), bytes }], largest
 //     first; total: their sum; status: "idle", "loading", "ready" or "error";
+//     disk: { used, size } in bytes, or null; refresh(): scan() unless it was
+//     done in the last minutes;
+//   - showContents(id): contents[id] = [{ name, bytes }], up to 200;
 //   - requestClean(ids): the user's ones after a confirmation
 //     (PanelService.confirm), the system's in a terminal, which asks and takes
 //     the password. Returns "" or a translation key;
-//   - cleaning; freed: measured bytes of the last cleanup made here; error: a
+//   - cleaning; left: { id: 0..1 } while it cleans, what is left of each;
+//     freed: bytes of the last cleanup made here, measured once it ends; error: a
 //     key, or "";
 //   - history: [{ time (ms), freed, ids }], newest first.
 //
-// IPC: `qs ipc call cleanup scan`, `list`, `clean "<id> <id>"` (asks).
+// IPC: `qs ipc call cleanup scan`, `list`, `contents <id>`, `clean "<id> <id>"` (asks).
 Singleton {
     id: root
 
     readonly property var items: d.items
     readonly property real total: Logic.sum(d.items)
     readonly property string status: d.status
+    readonly property bool scanning: scanner.running
+    readonly property var disk: d.disk
+    readonly property var left: d.left
+    readonly property var contents: d.contents
     readonly property bool cleaning: cleaner.running
     readonly property real freed: d.freed
     readonly property string error: d.error
@@ -50,6 +58,19 @@ Singleton {
         scanner.command = ["bash", root.script, "scan", "--plain"];
         if (!scanner.run())
             d.status = "error";
+    }
+
+    function refresh() {
+        if (d.status === "idle" || d.status === "error" || Date.now() - d.scanned > 600000)
+            root.scan();
+    }
+
+    function showContents(id: string) {
+        if (lister.running || !Logic.IDS.includes(id))
+            return;
+        lister.shown = id;
+        lister.command = ["bash", root.script, "show", id, "--plain"];
+        lister.run();
     }
 
     function requestClean(ids: var): string {
@@ -89,6 +110,10 @@ Singleton {
         property string error: ""
         property real freed: 0
         property var history: []
+        property var disk: null
+        property var left: ({})
+        property var contents: ({})
+        property real scanned: 0
         property bool again: false
         // The confirmation asked for: { id, chosen }.
         property var pending: null
@@ -110,6 +135,7 @@ Singleton {
                 return;
             cleaner.command = ["bash", root.script, "clean", "--plain", "--yes"].concat(chosen.user.map(i => i.id));
             d.freed = 0;
+            d.left = {};
             d.error = cleaner.run() ? "" : "cleanup.error.failed";
             if (chosen.root.length > 0) {
                 const failed = d.openTerminal(chosen.root);
@@ -126,8 +152,14 @@ Singleton {
         timeoutMs: 120000
         onFinished: result => {
             d.status = result.outcome === "ok" ? "ready" : "error";
-            if (result.outcome === "ok")
+            if (result.outcome === "ok") {
                 d.items = Logic.parseScan(result.stdout);
+                d.disk = Logic.parseDisk(result.stdout);
+                d.scanned = Date.now();
+                // What was read before may not be there any more.
+                d.contents = {};
+                d.left = {};
+            }
             if (d.again) {
                 d.again = false;
                 root.scan();
@@ -136,10 +168,32 @@ Singleton {
     }
 
     CommandRunner {
+        id: lister
+
+        property string shown: ""
+
+        label: "cleanup contents"
+        timeoutMs: 60000
+        onFinished: result => {
+            if (result.outcome === "ok")
+                d.contents = Object.assign({}, d.contents, { [lister.shown]: Logic.parseContents(result.stdout) });
+        }
+    }
+
+    CommandRunner {
         id: cleaner
 
         label: "cleanup"
         timeoutMs: 1800000
+        lines: true
+        onLine: text => {
+            const part = Logic.parseProgress(text);
+            const item = part === null ? undefined : d.items.find(i => i.id === part.id);
+            if (item === undefined)
+                return;
+            d.freed += part.bytes;
+            d.left = Object.assign({}, d.left, { [part.id]: Math.max(0, (d.left[part.id] ?? 1) - part.bytes / item.bytes) });
+        }
         onFinished: result => {
             const done = Logic.parseClean(result.stdout);
             d.freed = done.freed;
@@ -183,8 +237,13 @@ Singleton {
         }
 
         function list(): string {
-            return JSON.stringify({ status: root.status, cleaning: root.cleaning, total: root.total, freed: root.freed, error: root.error,
+            return JSON.stringify({ status: root.status, cleaning: root.cleaning, total: root.total, freed: root.freed, error: root.error, disk: root.disk, contents: root.contents,
                 items: root.items, history: root.history });
+        }
+
+        function contents(id: string): string {
+            root.showContents(id);
+            return "ok";
         }
 
         function clean(ids: string): string {

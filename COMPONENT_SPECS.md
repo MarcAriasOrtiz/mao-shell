@@ -2803,6 +2803,8 @@ Still pending: performance budgets, which are set by measurement in Phase 7 and 
 
 Requested by the user on 2026-12-02. Brought forward from Phase 7 (user decision 2026-12-28): `TASKS.md` P7-001.
 
+The look (user decision, 2026-12-28, first of two): a dashboard subpanel with the space that can be freed as a number, the whole disk as a thin bar, the map with only what can be freed, and the categories by level under it. Nothing is chosen when it opens.
+
 Find and free disk space, visually and safely:
 
 - Application caches, logs, temporary files, trash and thumbnails.

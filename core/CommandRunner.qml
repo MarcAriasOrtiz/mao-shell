@@ -22,6 +22,8 @@ import "commandLogic.js" as Logic
 // - The program is looked up once with an argument-safe `command -v`. When it
 //   is missing, status becomes "unavailable" and run() returns false without
 //   retrying until recheck() is called or the program changes.
+// - With `lines`, each line of stdout is also given at once (line signal), for a
+//   long command that tells how it goes.
 // - Output is kept up to maxOutputChars per stream; only a bounded stderr
 //   excerpt is logged, once per change of outcome.
 Scope {
@@ -41,6 +43,9 @@ Scope {
     readonly property bool running: d.status === "running"
     // Outcome of the last finished run: "", "ok", "failed", "timeout" or "cancelled".
     readonly property string lastOutcome: d.lastOutcome
+
+    property bool lines: false
+    signal line(string text)
 
     // result: { outcome, exitCode, stdout, stderr, truncated }.
     signal finished(var result)
@@ -106,6 +111,8 @@ Scope {
         property var pending: []
         property bool timedOut: false
         property bool cancelled: false
+        // With `lines`: what was given so far.
+        property string read: ""
 
         function setError(message: string) {
             if (d.errorString !== message)
@@ -117,6 +124,7 @@ Scope {
         function start() {
             d.timedOut = false;
             d.cancelled = false;
+            d.read = "";
             d.status = "running";
             proc.command = d.pending;
             proc.running = true;
@@ -145,16 +153,29 @@ Scope {
         }
     }
 
+    StdioCollector { id: out }
+
+    SplitParser {
+        id: splitter
+
+        onRead: data => {
+            // One more than kept, so that it shows as cut.
+            if (d.read.length <= root.maxOutputChars)
+                d.read += `${data}\n`;
+            root.line(data);
+        }
+    }
+
     Process {
         id: proc
 
-        stdout: StdioCollector { id: out }
+        stdout: root.lines ? splitter : out
         stderr: StdioCollector { id: err }
 
         onExited: (exitCode, exitStatus) => {
             timeout.stop();
             kill.stop();
-            const stdout = Logic.bounded(out.text, root.maxOutputChars);
+            const stdout = Logic.bounded(root.lines ? d.read : out.text, root.maxOutputChars);
             const stderr = Logic.bounded(err.text, root.maxOutputChars);
             const result = {
                 outcome: Logic.outcome({ exitCode, exitStatus, timedOut: d.timedOut, cancelled: d.cancelled }),

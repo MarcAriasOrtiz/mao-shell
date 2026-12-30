@@ -12,7 +12,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 # Go's folder is read-only on purpose.
 trap 'stop_shell; chmod -R u+w "$tmp"; cleanup' EXIT
 
-export MAO_SHELL_CLEANUP_ROOT="$tmp/cleanup" XDG_STATE_HOME="$tmp/state"
+export MAO_SHELL_CLEANUP_STUBS=1 MAO_SHELL_CLEANUP_ROOT="$tmp/cleanup" XDG_STATE_HOME="$tmp/state"
 script="$repo_root/scripts/cleanup.sh"
 home="$tmp/cleanup/home" var="$tmp/cleanup/var"
 records="$tmp/state/mao-shell/cleanups.tsv"
@@ -61,12 +61,20 @@ ln -s "$home/Documents" "$home/.cache/mozilla"
 size_of() { "$script" --plain | awk -F'\t' -v id="$1" '$1 == id { print $5 }'; }
 
 section "scan"
-expect "what there is" "$("$script" --plain | cut -f1 | xargs)" "spotify brave thumbnails devtools crashes packages orphans trash"
+expect "what there is" "$("$script" --plain | cut -f1 | xargs)" "disk spotify brave thumbnails devtools crashes packages orphans trash"
 expect "packages counted once" "$(size_of packages)" "1500"
 expect "installed size" "$(size_of orphans)" "1572864"
 check "nothing removed" test -e "$home/.cache/spotify/Data/00/song"
+# As the user reads it.
+# shellcheck disable=SC2088
+expect "what a cache is" "$("$script" show spotify --plain | cut -f2)" "~/.cache/spotify/Data"
+expect "what the trash has" "$("$script" show trash --plain | cut -f2)" "old"
+expect "old packages, once" "$("$script" show packages --plain | xargs)" "1000 a-1.pkg.tar.zst 500 b-1.pkg.tar.zst"
+expect "orphans with their size" "$("$script" show orphans --plain | xargs)" "1572864 x"
+check "not another place" bash -c "! '$script' show /etc 2>/dev/null"
 
 section "clean"
+check "the real tools are never used on another tree" bash -c "! MAO_SHELL_CLEANUP_STUBS=0 '$script' clean --yes packages logs >/dev/null 2>&1 && [[ ! -e '$tmp/journal' && -e '$var/pkg/a-1.pkg.tar.zst' ]]"
 check "an unknown name" bash -c "! '$script' clean --yes trash /etc 2>/dev/null"
 check "no names" bash -c "! '$script' clean --yes 2>/dev/null"
 check "without an answer" bash -c "! '$script' clean trash </dev/null 2>/dev/null"
@@ -78,7 +86,9 @@ expect "in use" "$("$script" clean --plain --yes spotify)" "$(printf 'busy\tspot
 check "left alone" test -e "$home/.cache/spotify/Data/00/song"
 rm "$tmp/running/spotify"
 before="$(size_of spotify)"
-expect "measured" "$("$script" clean --plain --yes spotify)" "$(printf 'freed\tspotify\t%s' "$before")"
+cleaned="$("$script" clean --plain --yes spotify)"
+expect "measured" "$(tail -1 <<<"$cleaned")" "$(printf 'freed\tspotify\t%s' "$before")"
+expect "told while it goes" "$(awk '$1 == "progress" { s += $3 } END { print s }' <<<"$cleaned")" "$before"
 check "only its songs" bash -c "[[ -d '$home/.cache/spotify/Data' && ! -e '$home/.cache/spotify/Data/00' && -e '$home/.cache/spotify/Users/keep' ]]"
 "$script" clean --yes thumbnails devtools firefox trash >/dev/null
 check "read-only folders too" bash -c "[[ -z \"\$(ls -A '$home/.cache/go-build')\" ]]"
@@ -103,6 +113,9 @@ wait_for "history read" list_is '.history | length' 1
 expect "scan" "$(ipc cleanup scan)" "ok"
 wait_for "measured" list_is .status ready
 expect "largest first" "$(list '[.items[].bytes] | . == (sort | reverse)')" "true"
+check "the disk" bash -c "qs ipc --pid $qs_pid call cleanup list | jq -e '.disk.size > .disk.used'"
+ipc cleanup contents trash >/dev/null
+wait_for "what it contains" list_is '.contents.trash[0].name' old
 expect "nothing chosen" "$(ipc cleanup clean "documents")" "cleanup.error.nothing"
 # Headless there is no focused monitor: a panel gives the dialog its monitor.
 ipc panels open dashboard TEST-1 >/dev/null

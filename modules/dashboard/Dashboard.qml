@@ -39,7 +39,8 @@ Scope {
         media: { title: TranslationService.tr("dashboard.tile.media"), component: media },
         notifications: { title: TranslationService.tr("notifications.title"), component: notifications },
         updates: { title: TranslationService.tr("settings.widget.updates"), component: updates },
-        wellbeing: { title: TranslationService.tr("wellbeing.title"), component: wellbeing }
+        wellbeing: { title: TranslationService.tr("wellbeing.title"), component: wellbeing },
+        cleanup: { title: TranslationService.tr("cleanup.title"), component: cleanup }
     })
 
     Component.onCompleted: PanelService.registerPanel("dashboard", panel, "right", "center")
@@ -96,6 +97,12 @@ Scope {
         WellbeingCard {
             periods: true
         }
+    }
+
+    Component {
+        id: cleanup
+
+        CleanupView {}
     }
 
     Component {

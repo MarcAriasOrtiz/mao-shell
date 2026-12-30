@@ -225,6 +225,25 @@ function mapPalette(p, options) {
     };
 }
 
+function rgbDistance(a, b) {
+    const x = parseHex(a), y = parseHex(b);
+    return Math.hypot(x.r - y.r, x.g - y.g, x.b - y.b);
+}
+
+// `count` colours of the palette to tell things apart in a chart, from the
+// accent on: each the furthest from those before, vivid ones preferred. A palette with few hues adds
+// lighter and darker ones of them; all stand out from the surface.
+function categoryColours(p, count) {
+    const own = hueColours(p).map(c => ensureContrast(c, p.background, p.foreground, MIN_INDICATOR_CONTRAST));
+    const left = own.concat(own.map(c => mix(c, p.foreground, 0.5)), own.map(c => ensureContrast(mix(c, p.background, 0.4), p.background, p.foreground, 2)));
+    const out = [mostSaturated(own)];
+    while (out.length < count) {
+        const near = c => (0.08 + hueSat(c).sat) * Math.min(...out.map(o => rgbDistance(o, c)));
+        out.push(left.reduce((a, b) => near(b) > near(a) ? b : a));
+    }
+    return out;
+}
+
 // --- Non-colour tokens -----------------------------------------------------------
 //
 // Initial values; refined during visual design (ROADMAP Phase 5).

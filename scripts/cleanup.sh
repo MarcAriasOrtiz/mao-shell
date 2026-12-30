@@ -10,9 +10,12 @@
 # is shown as a command, and sudo asks for the password.
 #
 # Usage: mao-shell cleanup [scan]          what there is
+#        mao-shell cleanup show ID         what one of them is made of
 #        mao-shell cleanup clean ID...     frees those, after asking
-#   --plain     scan: "id level owner state bytes" with tabs
-#               clean: "freed|busy|failed id bytes" with tabs
+#   --plain     scan: "id level owner state bytes" with tabs, and "disk used size"
+#               show: "bytes name", largest first
+#               clean: "freed|busy|failed id bytes", and before it "progress id
+#               bytes" for each part
 #   --yes       does not ask (mao-shell already did)
 #   --dry-run   shows what it would do
 
@@ -25,6 +28,10 @@ if [[ -n "$root" ]]; then
 else
     home="${HOME:-}" cache="${XDG_CACHE_HOME:-${HOME:-}/.cache}" data="${XDG_DATA_HOME:-${HOME:-}/.local/share}"
 fi
+# pacman, paccache and journalctl know nothing of another tree: there they are
+# only used when the test has put stand-ins in their place.
+own_tools=1
+[[ -z "$root" || "${MAO_SHELL_CLEANUP_STUBS:-}" == 1 ]] || own_tools=0
 history_file="${XDG_STATE_HOME:-${HOME:-}/.local/state}/mao-shell/cleanups.tsv"
 journal="$root/var/log/journal" dumps="$root/var/lib/systemd/coredump"
 ids=(spotify brave firefox chrome chromium thumbnails wallust devtools logs crashes builds packages orphans trash)
@@ -38,8 +45,8 @@ while [[ $# -gt 0 ]]; do
     --plain) plain=1 ;;
     --yes) yes=1 ;;
     --dry-run) dry_run=1 ;;
-    -h | --help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    scan | clean) action="$1" ;;
+    -h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    scan | show | clean) action="$1" ;;
     -*) die "unknown option $1" ;;
     *) chosen+=("$1") ;;
     esac
@@ -74,10 +81,10 @@ total() { awk '{ s += $1 } END { printf "%.0f\n", s }'; }
 
 old_dumps() { find "$dumps" -xdev -maxdepth 1 -type f -name 'core.*' -mtime +7 "$@" 2>/dev/null || true; }
 old_packages() {
-    command -v paccache >/dev/null || return 0
+    [[ $own_tools -eq 1 ]] && command -v paccache >/dev/null || return 0
     { paccache -dvvzk2 || true; paccache -dvvzuk0 || true; } 2>/dev/null | { grep -z '^/.*\.pkg\.tar' || true; } | sort -zu
 }
-orphans() { pacman -Qdtq 2>/dev/null || true; }
+orphans() { [[ $own_tools -eq 0 ]] || pacman -Qdtq 2>/dev/null || true; }
 
 # Bytes on the disk of what cleaning $1 would remove.
 measure() {
@@ -116,11 +123,51 @@ human() { numfmt --to=iec --suffix=B -- "$1"; }
 
 as_root() {
     local -a command=("$@")
+    [[ $own_tools -eq 1 || "$1" == find ]] || return 1
     [[ -n "$root" ]] || command=(sudo "$@")
     echo "+ ${command[*]}" >&2
     [[ $dry_run -eq 1 ]] || "${command[@]}" >&2
 }
 
+# Reads the KiB of each thing removed and tells about every hundredth of $2.
+progress() {
+    if [[ $plain -eq 0 ]]; then cat >/dev/null; return; fi
+    awk -v id="$1" -v step="$(($2 / 100 + 1))" '
+        function tell() { if (sum > 0) { printf "progress\t%s\t%.0f\n", id, sum; fflush() } sum = 0 }
+        { sum += $1 * 1024; if (sum >= step) tell() }
+        END { tell() }'
+}
+
+# One line per thing: bytes and name.
+contents() {
+    describe "$1"
+    local -a found=()
+    local dir
+    case "$1" in
+    logs) find "$journal" -xdev -type f -name '*@*.journal*' -mtime +14 -printf '%k\t%f\n' 2>/dev/null | awk -F'\t' -v OFS='\t' '{ $1 *= 1024 } 1' ;;
+    crashes) old_dumps -printf '%k\t%f\n' | awk -F'\t' -v OFS='\t' '{ $1 *= 1024 } 1' ;;
+    packages) old_packages | xargs -0r stat --printf '%s\t%n\n' -- 2>/dev/null | sed 's|\t.*/|\t|' ;;
+    orphans)
+        mapfile -t found < <(orphans)
+        [[ ${#found[@]} -gt 0 ]] || return 0
+        LC_ALL=C pacman -Qi -- "${found[@]}" 2>/dev/null | awk -F' *: *' '
+            /^Name/ { name = $2 }
+            /^Installed Size/ {
+                split($2, v, " "); m = 1
+                if (v[2] == "KiB") m = 1024; if (v[2] == "MiB") m = 1048576; if (v[2] == "GiB") m = 1073741824
+                printf "%.0f\t%s\n", v[1] * m, name }'
+        ;;
+    trash) [[ ! -d "$data/Trash/files" || -L "$data/Trash/files" ]] || find "$data/Trash/files" -xdev -mindepth 1 -maxdepth 1 -print0 | du -sx --block-size=1 --files0-from=- | sed 's|\t.*/|\t|' ;;
+    builds) [[ ! -d "$cache/yay" || -L "$cache/yay" ]] || find "$cache/yay" -xdev -mindepth 1 -maxdepth 1 -print0 | du -sx --block-size=1 --files0-from=- | sed 's|\t.*/|\t|' ;;
+    *)
+        for dir in "${folders[@]}"; do
+            [[ ! -d "$dir" || -L "$dir" ]] || du -sx --block-size=1 -- "$dir" 2>/dev/null | sed "s|\t$home/|\t~/|"
+        done
+        ;;
+    esac
+}
+
+# Removes $1, of $2 bytes.
 remove() {
     describe "$1"
     local -a found=()
@@ -141,15 +188,26 @@ remove() {
             if [[ $dry_run -eq 1 ]]; then echo "+ empty $dir" >&2; continue; fi
             # Go keeps its files read-only.
             find "$dir" -xdev -mindepth 1 -type d ! -perm -u+w -exec chmod u+w -- {} + 2>/dev/null || true
-            find "$dir" -xdev -mindepth 1 -delete || return 1
+            find "$dir" -xdev -mindepth 1 -printf '%k\n' -delete | progress "$1" "$2" || return 1
         done
         [[ "$1" != trash || $dry_run -eq 1 ]] || rm -f -- "$data/Trash/directorysizes"
         ;;
     esac
 }
 
+if [[ $action == show ]]; then
+    [[ ${#chosen[@]} -eq 1 ]] || die "show one of them"
+    describe "${chosen[0]}" || die "show which one? (mao-shell cleanup shows the names)"
+    # No pipe into head: sort would be cut off and count as a failure.
+    { contents "${chosen[0]}" || true; } | sort -rn | awk -F'\t' 'NR <= 200' | while IFS=$'\t' read -r bytes name; do
+        if [[ $plain -eq 1 ]]; then printf '%s\t%s\n' "$bytes" "$name"; else printf '%8s  %s\n' "$(human "$bytes")" "$name"; fi
+    done
+    exit 0
+fi
+
 if [[ $action == scan ]]; then
     [[ ${#chosen[@]} -eq 0 ]] || die "scan takes no names"
+    [[ $plain -eq 0 ]] || df --block-size=1 --output=used,size -- "$home" 2>/dev/null | awk 'NR == 2 { printf "disk\t%s\t%s\n", $1, $2 }' || true
     for id in "${ids[@]}"; do
         bytes="$(measure "$id")"
         [[ "$bytes" =~ ^[0-9]+$ && "$bytes" -gt 0 ]] || continue
@@ -184,7 +242,7 @@ for id in "${chosen[@]}"; do
         result=busy
     else
         before="$(measure "$id")"
-        remove "$id" || { result=failed; failed=1; }
+        remove "$id" "$before" || { result=failed; failed=1; }
         [[ $dry_run -eq 1 ]] || freed=$((before - $(measure "$id")))
         ((freed >= 0)) || freed=0
     fi
