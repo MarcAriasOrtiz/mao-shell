@@ -11,7 +11,8 @@ import qs.services.theme
 // The cleanup as a panel of its own (P7-001), opened by the bar widget: the
 // same view as the dashboard's subpanel, as tall as the monitor allows and
 // scrolled past that. It shows its confirmation itself and stays open, so the
-// map can be seen while it cleans.
+// map can be seen while it cleans. Opened by hovering, the first press inside
+// keeps it open.
 FocusScope {
     id: root
 
@@ -21,6 +22,19 @@ FocusScope {
 
     implicitWidth: Math.round(ThemeService.textSize * 27)
     implicitHeight: Math.min(root.room, view.y + view.implicitHeight)
+
+    // Above the content, so it sees every press; it never takes one.
+    Item {
+        anchors.fill: parent
+        z: 1
+
+        PointHandler {
+            onActiveChanged: {
+                if (active && PanelService.activeName === "cleanup" && PanelService.mode === "hover")
+                    PanelService.open("cleanup", PanelService.activeScreen, "pinned");
+            }
+        }
+    }
 
     TextLabel {
         id: title

@@ -27,7 +27,8 @@ import qs.services.theme
 // `panelOnClick: false` and opens the panel itself; it may declare
 // `property string widgetId` to receive the id its panel is named after.
 // A widget that opens a module's panel (PanelService.registerPanel) declares
-// `readonly property string panelName` so that panel grows out of it.
+// `readonly property string panelName` so that panel grows out of it, and
+// `readonly property bool panelOnHover: true` when hovering opens it too.
 //
 // Hover and press feedback (P5-003): a clickable widget (one with a panel, or
 // one that declares `readonly property bool clickable: true`) gets a soft
@@ -156,8 +157,9 @@ Item {
 
         enabled: root.clickable && !root.editing
         onHoveredChanged: {
-            if (hover.hovered && root.panelComponent !== null && root.panelOnHover)
-                PanelService.open(root.widget.id, root.screenScope?.name ?? "", "hover");
+            // A module's panel only when the widget says so.
+            if (hover.hovered && (root.panelComponent !== null ? root.panelOnHover : d.instance?.panelOnHover === true))
+                PanelService.open(root.panelComponent !== null ? root.widget.id : root.panelName, root.screenScope?.name ?? "", "hover");
         }
     }
 

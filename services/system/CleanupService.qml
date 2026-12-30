@@ -16,8 +16,8 @@ import "cleanupLogic.js" as Logic
 //     items: [{ id, level ("safe", "deep"), owner ("user", "root"),
 //     state ("ready", "busy": its application is running), bytes }], largest
 //     first; total: their sum; status: "idle", "loading", "ready" or "error";
-//     disk: { used, size } in bytes, or null; refresh(): scan() unless it was
-//     done in the last minutes;
+//     disk: { used, size } in bytes, or null; refresh(age): scan() unless
+//     it was done less than `age` ms ago;
 //   - showContents(id): contents[id] = [{ name, bytes }], up to 200;
 //   - requestClean(ids): the user's ones after a confirmation
 //     (PanelService.confirm), the system's in a terminal, which asks and takes
@@ -60,8 +60,8 @@ Singleton {
             d.status = "error";
     }
 
-    function refresh() {
-        if (d.status === "idle" || d.status === "error" || Date.now() - d.scanned > 600000)
+    function refresh(age: real) {
+        if (d.status === "idle" || d.status === "error" || Date.now() - d.scanned > age)
             root.scan();
     }
 

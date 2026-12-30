@@ -16,11 +16,11 @@ DashboardBlock {
 
     readonly property real rowHeight: Math.round(ThemeService.textSize * 1.5)
 
-    icon: "trash"
+    icon: "drive"
     title: TranslationService.tr("dashboard.tile.cleanup")
     centerContent: true
     onClicked: PanelService.openSubpanel("cleanup")
-    Component.onCompleted: CleanupService.refresh()
+    Component.onCompleted: CleanupService.refresh(600000)
 
     Column {
         id: list

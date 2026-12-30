@@ -49,7 +49,8 @@ Flickable {
             PanelService.close("");
     }
 
-    Component.onCompleted: CleanupService.scan()
+    // Not again each time the pointer passes over the widget.
+    Component.onCompleted: CleanupService.refresh(30000)
 
     Connections {
         target: CleanupService
