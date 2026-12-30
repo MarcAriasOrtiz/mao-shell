@@ -1406,7 +1406,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 ## P7-001 — Disk Cleanup
 
-- **Status:** IN_PROGRESS
+- **Status:** VALIDATION
 - **Priority:** MEDIUM
 - **Dependencies:** None
 
@@ -1428,11 +1428,11 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 - [ ] The map shows the disk, lights up what is pointed at and empties while cleaning; without animation with reduced motion.
 - [x] Dashboard tile, bar widget and history.
 - [x] Large files are listed, never preselected, and go to the trash.
-- [ ] The user has cleaned their own disk with it.
+- [x] The user has cleaned their own disk with it (2026-12-30: old and orphaned packages, 20.8 GB by the history).
 
 **Validation:** `tst_cleanupLogic.qml`, `tests/integration/cleanup.sh`; nested session for the interface.
 
-**Notes:** Step 2 (2026-12-30): the first of two looks (user decision 2026-12-28), with the palette's colours: subpanel `cleanup` with the map, the categories and what each contains, and its dashboard tile (part of step 3). Seen in captures without a window, on a made-up disk; the user liked it in their session the same day. Step 3 (2026-12-30): bar widget `cleanup`, whose panel is a module panel so that it keeps open under its confirmation; it opens by hovering and has a drive icon (user requests), and the user liked it in their session. Step 4 (2026-12-30): the large files and the history, at the end of the panel; seen in captures without a window, not yet in the user's session. Fixed on the way: the map drew the new sizes with the old size of a square, millions of them. Step 1 measured the user's disk in about 1 s (2026-12-28); nothing of theirs was removed. Not covered yet: temporary files, and caches of applications outside the list (deleting all of `~/.cache` could remove data that is not made again).
+**Notes:** Step 2 (2026-12-30): the first of two looks (user decision 2026-12-28), with the palette's colours: subpanel `cleanup` with the map, the categories and what each contains, and its dashboard tile (part of step 3). Seen in captures without a window, on a made-up disk; the user liked it in their session the same day. Step 3 (2026-12-30): bar widget `cleanup`, whose panel is a module panel so that it keeps open under its confirmation; it opens by hovering and has a drive icon (user requests), and the user liked it in their session. Step 4 (2026-12-30): the large files and the history, at the end of the panel; tried by the user the same day ("ha funcionado y se ve bastante bien todo"). Left: seeing the map empty, which needs a category without a password. Fixed on the way: the map drew the new sizes with the old size of a square, millions of them. Step 1 measured the user's disk in about 1 s (2026-12-28); nothing of theirs was removed. Not covered yet: temporary files, and caches of applications outside the list (deleting all of `~/.cache` could remove data that is not made again).
 
 ---
 
