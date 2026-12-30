@@ -35,6 +35,7 @@ import qs.services.tray
 import qs.services.updates
 import qs.services.usage
 import qs.services.wallpaper
+import qs.services.assistant
 import qs.services.weather
 import "core/moduleRegistry.js" as Registry
 
@@ -81,6 +82,7 @@ ShellRoot {
     readonly property string updatesStatus: UpdateService.status
     readonly property string trayStatus: TrayService.status
     readonly property string weatherStatus: WeatherService.status
+    readonly property string assistantStatus: AssistantService.status
     readonly property string bindsStatus: BindService.status
     readonly property string filesStatus: FileService.status
     readonly property string trashStatus: TrashService.status

@@ -4,6 +4,7 @@ Only implemented, meaningful changes are recorded here, newest first.
 
 ## Unreleased
 
+- Assistant, first step: the connection with DeepSeek, Ollama, LM Studio or another compatible service, in Settings → Assistant, with the key in the system's keyring. It has no panel yet.
 - Disk cleanup: the files of more than 100 MB in your home folder, to choose one by one and move to the trash, and a history of what was cleaned. Also `mao-shell cleanup large` and `cleanup discard FILE...`.
 
 ## 0.5.4 — 2026-12-30

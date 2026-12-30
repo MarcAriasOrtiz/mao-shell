@@ -7,7 +7,8 @@ import qs.core
 // tests/integration/command-runner.sh through IPC:
 //   qs ipc call commandprobe run <case>     -> "started" or "rejected"
 //   qs ipc call commandprobe result <case>  -> JSON { status, outcome, exitCode, stdout, stderr, runs }
-// Cases: ok, fail, slow (times out), stubborn (ignores SIGTERM), missing, invalid.
+// Cases: ok, fail, slow (times out), stubborn (ignores SIGTERM), missing, invalid,
+// input (stdin and lines: stdout is each line in brackets).
 Scope {
     id: root
 
@@ -19,7 +20,8 @@ Scope {
         slow: slow,
         stubborn: stubborn,
         missing: missing,
-        invalid: invalid
+        invalid: invalid,
+        input: input
     })
 
     component ProbeRunner: CommandRunner {
@@ -37,6 +39,18 @@ Scope {
     ProbeRunner { id: stubborn; command: ["sh", "-c", "trap '' TERM; sleep 30"]; timeoutMs: 300; killGraceMs: 300 }
     ProbeRunner { id: missing; command: ["mao-shell-no-such-binary", "--version"] }
     ProbeRunner { id: invalid; command: ["../relative", "x"] }
+
+    ProbeRunner {
+        id: input
+
+        property string seen: ""
+
+        command: ["cat"]
+        input: "one\n\ntwo ñ $(id)\n"
+        lines: true
+        onLine: text => seen += `[${text}]`
+        onFinished: result => last = Object.assign({}, result, { stdout: seen })
+    }
 
     IpcHandler {
         target: "commandprobe"

@@ -9,7 +9,7 @@ const NAMES = [
     "app", "apps", "back", "battery", "battery-charging", "bell", "bell-off", "bell-unread", "bluetooth",
     "bluetooth-connected", "bluetooth-off", "brightness", "calculator", "calendar", "camera", "chart", "check",
     "chevron-down", "chevron-left", "chevron-right", "chevron-up", "clipboard", "close", "coffee",
-    "coffee-off", "command", "cpu", "dashboard", "device", "drive", "edit", "error", "ethernet", "fan", "file",
+    "assistant", "coffee-off", "command", "cpu", "dashboard", "device", "drive", "edit", "error", "ethernet", "fan", "file",
     "folder", "gamepad", "gauge", "gpu", "headphones", "humidity", "image", "info", "keyboard",
     "language", "layers", "layout", "lock", "logout", "memory", "mic", "mic-muted", "minus", "monitor", "mouse", "music",
     "network-off", "next", "palette", "pause", "phone", "play", "plus", "power", "previous", "reboot", "refresh",

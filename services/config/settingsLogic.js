@@ -1,5 +1,6 @@
 .pragma library
 .import "../weather/weatherLogic.js" as Weather
+.import "../assistant/assistantLogic.js" as Assistant
 .import "../notifications/dndLogic.js" as Dnd
 .import "../notifications/notificationLogic.js" as Notifications
 .import "barSettingsLogic.js" as BarSettings
@@ -48,6 +49,8 @@
 //                  through HyprlandOptionService; `path` is not a setting;
 //   kind "bootTheme": the boot menu's look (P5-037), applied through
 //                  BootThemeService only; `path` is not a setting;
+//   kind "assistantKey": the key of the assistant (P6-001), kept by the secret
+//                  service through AssistantService; `path` is not a setting;
 //   any kind with `option`: a Hyprland option (P5-031), read and changed
 //                  through HyprlandOptionService only (hyprlandOptionLogic
 //                  shownValue and storedValue: `int`, `factor`), as is
@@ -208,6 +211,14 @@ const SECTIONS = [
     // The boot menu (P5-037, BootThemeService).
     { id: "boot", icon: "reboot", group: "desktop", fields: [
         { path: "boot.theme", kind: "bootTheme" }
+    ] },
+    // The assistant (P6-001, AssistantService).
+    { id: "assistant", icon: "assistant", group: "desktop", fields: [
+        { path: "assistant.backend", block: "model", kind: "choice", options: ["deepseek", "ollama", "lmstudio", "custom"] },
+        { path: "assistant.model", block: "model", kind: "text", max: 200 },
+        { path: "assistant.thinking", block: "model", kind: "toggle" },
+        { path: "assistant.url", block: "model", kind: "text", max: 300, check: "url" },
+        { path: "assistant.key", block: "key", kind: "assistantKey" }
     ] },
     // Mao-Term's look (P5-035, TerminalThemeService): -1 is its own.
     { id: "terminal", icon: "terminal", group: "desktop", fields: [
@@ -416,6 +427,8 @@ function validate(path, value, values) {
             return { value: value, error: "settings.error.path" };
         if (f.check === "coordinates" && text !== "" && Weather.parseCoordinates(text) === null)
             return { value: value, error: "settings.error.coordinates" };
+        if (f.check === "url" && text !== "" && Assistant.cleanUrl(text) === "")
+            return { value: value, error: "settings.error.url" };
         return { value: text, error: "" };
     }
     // A font family name; whether it is installed is the picker's concern
@@ -460,7 +473,7 @@ function validate(path, value, values) {
         return { value: Array.from(new Set(items)), error: "" };
     }
     // Layout profiles change through LayoutService only (P4-021).
-    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays" || f.kind === "hyprlandImport" || f.kind === "hyprlandAdvanced" || f.kind === "bootTheme")
+    if (f.kind === "shortcuts" || f.kind === "layouts" || f.kind === "palettes" || f.kind === "statistics" || f.kind === "displays" || f.kind === "hyprlandImport" || f.kind === "hyprlandAdvanced" || f.kind === "bootTheme" || f.kind === "assistantKey")
         return { value: value, error: "settings.error.readOnly" };
     if (f.kind === "keyboards")
         return Keyboard.checkLayouts(value);

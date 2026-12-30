@@ -86,6 +86,12 @@
     "recording": true,
     "maxItems": 750
   },
+  "assistant": {
+    "backend": "deepseek",
+    "url": "",
+    "model": "",
+    "thinking": false
+  },
   "weather": {
     "enabled": true,
     "provider": "open-meteo",

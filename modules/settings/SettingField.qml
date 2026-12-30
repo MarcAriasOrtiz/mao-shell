@@ -453,6 +453,19 @@ FocusScope {
             }
         }
 
+        // The assistant's key (P6-001): kept through AssistantService.
+        Loader {
+            id: assistantKey
+
+            active: root.field?.kind === "assistantKey"
+            visible: assistantKey.active
+            width: parent.width
+
+            sourceComponent: AssistantKeyEditor {
+                width: assistantKey.width
+            }
+        }
+
         // Every option of Hyprland (P5-031): changed through HyprlandOptionService.
         Loader {
             id: hyprlandAdvanced

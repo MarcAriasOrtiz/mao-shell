@@ -372,6 +372,7 @@ services/
 ├── notifications/
 ├── media/
 ├── clipboard/
+├── assistant/
 ├── weather/
 ├── updates/
 ├── tray/
@@ -504,6 +505,8 @@ Services run external commands only through `CommandRunner` (`import qs.core`), 
 - **Logging** (`mao.core.command`): a failure or timeout is a warning with a one-line stderr excerpt of at most 300 characters. It is logged only when the outcome changes, so a command that keeps failing does not flood the log. Full output is never logged.
 
 ### Command stream (`core/CommandStream.qml`)
+
+With `lines`, each line of stdout is given at once. `input` is written to stdin, which is then closed: for private or long texts, which must not be arguments.
 
 Long-running commands that report events line by line, such as `ip monitor`, go through `CommandStream` (`import qs.core`). The same rules apply as for `CommandRunner`: the command is validated by `validateCommand`, and the program is looked up once and becomes `unavailable` without retries until `recheck()`. It is tested in `tests/integration/command-stream.sh`.
 
@@ -881,6 +884,12 @@ Compositor-specific functionality must not be spread throughout unrelated UI com
   - **Requests:** `activate`, `secondaryActivate`, `scroll(key, delta, horizontal)` and `menu(key)` (a handle for `QsMenuOpener`). `entries(opener)` gives plain entry summaries (`text` without access-key underscores, `icon`, `enabled`, `separator`, `button`, `checked`, `hasChildren`).
   - Titles and tooltips are never logged.
   - IPC `tray`: `snapshot`, `activate`, `secondaryActivate`, `scroll`, `setHidden`, `menu <key>`, `submenu <index>`, `trigger <index>`, `triggerSubmenu <index>`.
+- **Assistant** (`services/assistant/AssistantService.qml`, logic in `assistantLogic.js`, P6-001), through `scripts/assistant.sh` and `curl`:
+  - One adapter for the chat completions format with streaming. `BACKENDS` holds DeepSeek, Ollama, LM Studio and a custom address; settings `assistant.backend`, `url`, `model` ("" for the backend's own) and `thinking`. DeepSeek thinks unless it is told not to, so `thinking` is always sent to it, and only to it.
+  - **Key:** in the secret service through `secret-tool`, one for each host, so that it never reaches another address. It goes in and out through stdin and a file descriptor, never as an argument; it is not sent over http except to this machine. `AssistantKeyEditor.qml` (field kind `assistantKey`) is its only input. IPC cannot set it.
+  - **Request:** the body goes through stdin (`CommandRunner.input`), so that a conversation is not in the list of processes. Addresses are `https`, or `http` on this machine and the home network; the logic and the script both check it. Redirections and the user's `.curlrc` are not followed.
+  - Conversations, keys and the backend's words are never logged. The conversation is in memory only (kept on disk in P6-002). A wrong key's message is not shown, as it may repeat part of it.
+  - `MAO_SHELL_SECRET_TOOL` replaces `secret-tool`; the tests always set it, so that they never read the user's keyring.
 - **Weather** (`services/weather/WeatherService.qml`, logic in `weatherLogic.js`), through `curl` (argument array, HTTPS only, 15 s, 1 MB at most):
   - **Details:** humidity, wind (speed, direction as a compass point, gusts; mph with Fahrenheit), pressure, cloud cover, UV index with the WHO level, visibility, today's precipitation sum, sunrise and sunset, from the same request. Each is bounded and null when missing; the card shows only the present ones, three per row.
   - **Providers:** Open-Meteo for the forecast (`weather.provider`; a new provider is an entry of `PROVIDERS` with `url()` and `parse()`), ipwho.is for IP geolocation and Open-Meteo's geocoding for a city. No API keys.
@@ -1163,6 +1172,7 @@ mao-shell/
 │   ├── notifications/
 │   ├── media/
 │   ├── clipboard/
+│   ├── assistant/
 │   ├── weather/
 │   ├── files/
 │   ├── layout/

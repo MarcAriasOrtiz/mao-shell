@@ -24,6 +24,9 @@ import "commandLogic.js" as Logic
 //   retrying until recheck() is called or the program changes.
 // - With `lines`, each line of stdout is also given at once (line signal), for a
 //   long command that tells how it goes.
+// - `input` is written to the program's stdin, which is then closed: for what must
+//   not be an argument (arguments can be read by every program of the user) or is
+//   too long for one. It is taken when run() is called.
 // - Output is kept up to maxOutputChars per stream; only a bounded stderr
 //   excerpt is logged, once per change of outcome.
 Scope {
@@ -45,6 +48,8 @@ Scope {
     readonly property string lastOutcome: d.lastOutcome
 
     property bool lines: false
+    // Text, or null for none.
+    property var input: null
     signal line(string text)
 
     // result: { outcome, exitCode, stdout, stderr, truncated }.
@@ -71,6 +76,7 @@ Scope {
             return false;
         d.errorString = "";
         d.pending = root.command.slice();
+        d.pendingInput = typeof root.input === "string" ? root.input : null;
         if (d.available === null) {
             d.probing = true;
             probe.command = ["sh", "-c", "command -v -- \"$1\" >/dev/null 2>&1", "sh", program];
@@ -109,6 +115,7 @@ Scope {
         property string checkedProgram: ""
         property bool probing: false
         property var pending: []
+        property var pendingInput: null
         property bool timedOut: false
         property bool cancelled: false
         // With `lines`: what was given so far.
@@ -127,6 +134,7 @@ Scope {
             d.read = "";
             d.status = "running";
             proc.command = d.pending;
+            proc.stdinEnabled = d.pendingInput !== null;
             proc.running = true;
             timeout.restart();
         }
@@ -146,6 +154,7 @@ Scope {
             if (d.available) {
                 d.start();
             } else {
+                d.pendingInput = null;
                 d.status = "unavailable";
                 d.errorString = `"${d.checkedProgram}" is not installed or not executable`;
                 console.info(log, `${root.label}: ${d.errorString}`);
@@ -162,7 +171,9 @@ Scope {
             // One more than kept, so that it shows as cut.
             if (d.read.length <= root.maxOutputChars)
                 d.read += `${data}\n`;
-            root.line(data);
+            // Quickshell 0.3.2 gives an empty line together with the next one.
+            for (const text of data.split("\n"))
+                root.line(text);
         }
     }
 
@@ -171,6 +182,15 @@ Scope {
 
         stdout: root.lines ? splitter : out
         stderr: StdioCollector { id: err }
+
+        onStarted: {
+            if (d.pendingInput === null)
+                return;
+            proc.write(d.pendingInput);
+            d.pendingInput = null;
+            // Closes it.
+            proc.stdinEnabled = false;
+        }
 
         onExited: (exitCode, exitStatus) => {
             timeout.stop();

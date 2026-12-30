@@ -47,7 +47,7 @@ start_shell() {
         PIPEWIRE_RUNTIME_DIR="$tmp/no-pipewire" \
         DBUS_SYSTEM_BUS_ADDRESS="${test_system_bus:-unix:path=$tmp/no-system-bus}" \
         MAO_SHELL_ENGINE_HOME="$tmp/no-steam" MAO_CONFIG_DIR="$tmp/mao-term" MAO_SHELL_LOGIN_DIR="$tmp/login" MAO_SHELL_REFIND_DIR="$tmp/refind" MAO_SHELL_CLEANUP_ROOT="$tmp/cleanup" \
-        MAO_SHELL_TEST_WEATHER_URL="http://127.0.0.1:1" "$@" \
+        MAO_SHELL_SECRET_TOOL="$tmp/no-secret-tool" MAO_SHELL_TEST_WEATHER_URL="http://127.0.0.1:1" "$@" \
         qs --no-color --log-rules "mao.*.debug=true" -p "$repo_root" >"$log" 2>&1 &
     qs_pid=$!
 }

@@ -26,6 +26,14 @@ wait_for "ok finishes with outcome ok" outcome_is ok ok
 expect "stdout captured" "$(field ok stdout)" "hello"
 expect "exit code 0" "$(field ok exitCode)" "0"
 
+section "input and lines"
+expect "starts" "$(run_case input)" "started"
+wait_for "finishes: stdin was closed" outcome_is input ok
+# shellcheck disable=SC2016
+expect "each line, the empty one too" "$(field input stdout)" '[one][][two ñ $(id)]'
+expect "runs again with its input" "$(run_case input)" "started"
+wait_for "finished again" runs_are input 2
+
 section "non-zero exit"
 expect "fail starts" "$(run_case fail)" "started"
 wait_for "fail finishes with outcome failed" outcome_is fail failed

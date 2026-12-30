@@ -100,7 +100,7 @@ The following table provides a high-level overview of project progression.
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
 | P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
-| P6 | mao Assistant | PLANNED | 0% (0 of 8 tasks), §12.1 |
+| P6 | mao Assistant | IN PROGRESS | 0% (0 of 8 tasks), §12.1 |
 | P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
@@ -1440,7 +1440,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 **Objective:** an assistant one writes or talks to, that can use the shell (`ROADMAP.md` Phase 6, `COMPONENT_SPECS.md` §27).
 
-**Phase status:** planned 2026-12-30, not started.
+**Phase status:** IN PROGRESS (planned and started 2026-12-30).
 
 **Decisions (user, 2026-12-30):**
 
@@ -1473,7 +1473,7 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 
 ## P6-001 — Connection With the Model
 
-- **Status:** PENDING
+- **Status:** VALIDATION
 - **Priority:** HIGH
 - **Dependencies:** None
 
@@ -1484,10 +1484,12 @@ Verify the ROADMAP Phase 5 completion criteria and record the phase as complete.
 **Acceptance criteria:**
 
 - [ ] DeepSeek answers, and so does a stand-in server with the same format; changing between them is a setting.
-- [ ] The key is never in the configuration, the logs or the arguments of a process.
-- [ ] Stop ends the request; without a backend the rest of the shell is unaffected.
+- [x] The key is never in the configuration, the logs or the arguments of a process.
+- [x] Stop ends the request; without a backend the rest of the shell is unaffected.
 
 **Validation:** unit tests; integration with a stand-in server; one real run with the user's key.
+
+**Notes:** Written on 2026-12-30: `AssistantService`, `scripts/assistant.sh`, Settings → Assistant and IPC `assistant`; tested with stand-ins for the server and the keyring. Found on the way: Quickshell 0.3.2 gives an empty line of a command together with the next one, corrected in `CommandRunner`. Left: a real run with the user's DeepSeek key, and with KWallet.
 
 ## P6-002 — Conversation Panel
 
@@ -1621,7 +1623,7 @@ Their planning status will be updated when the project is ready to begin them.
 
 | Phase | Name | Planning status |
 |---|---|---|
-| P6 | mao Assistant | PLANNED (§12.1) |
+| P6 | mao Assistant | IN PROGRESS (§12.1) |
 | P7 | Reliability and Optimization | NOT PLANNED |
 | P8 | Installation and Release | NOT PLANNED |
 
