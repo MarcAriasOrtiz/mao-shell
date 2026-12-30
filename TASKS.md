@@ -99,9 +99,9 @@ The following table provides a high-level overview of project progression.
 | P2 | Shell Foundation | COMPLETED | 100% (9 of 9 tasks) |
 | P3 | System Integrations | COMPLETED | 100% (12 of 12 tasks) |
 | P4 | Core User Experience | COMPLETED | 100% (29 of 29 tasks) |
-| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 follow it |
+| P5 | Visual Refinement | COMPLETED | 100% (34 of 34 tasks); P5-035 (0.5.1), P5-036 (0.5.2) and P5-037 (0.5.3) follow it |
 | P6 | mao Assistant | NOT PLANNED | — |
-| P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28) |
+| P7 | Reliability and Optimization | NOT PLANNED | P7-001 brought forward (user decision 2026-12-28; steps 1 to 3 in 0.5.3, without the history) |
 | P8 | Installation and Release | NOT PLANNED | — |
 
 Progress percentages must reflect completed tasks in the relevant phase, not estimated effort or elapsed time.

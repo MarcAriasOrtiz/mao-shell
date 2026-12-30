@@ -2,7 +2,7 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
-## Unreleased
+## 0.5.3 — 2026-12-30
 
 - Fixed: the login screen takes your wallpaper and colours right after `mao-shell login-theme install`, without restarting mao-shell.
 - Login screen: the session is a small icon that shows its name while pointed at or focused.
