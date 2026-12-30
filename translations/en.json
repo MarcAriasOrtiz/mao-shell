@@ -1776,5 +1776,21 @@
   "cleanup.password": "asks for your password",
   "cleanup.contents": "See what it contains",
   "cleanup.map": "Map of what can be freed",
-  "dashboard.tile.cleanup": "Cleanup"
+  "dashboard.tile.cleanup": "Cleanup",
+  "cleanup.large.title": "Large files",
+  "cleanup.large.finding": "Searching…",
+  "cleanup.large.none": "There are no files of more than 100 MB in your home folder.",
+  "cleanup.large.about": "Those of more than 100 MB in your home folder, without the hidden folders.",
+  "cleanup.large.choose": "Choose which files to remove",
+  "cleanup.large.free": "Move to the trash ({size})",
+  "cleanup.large.one": "1 file is in the trash ({size}). The space is freed when you empty it.",
+  "cleanup.large.done": "{n} files are in the trash ({size}). The space is freed when you empty it.",
+  "cleanup.discard.one": "Move 1 file to the trash?",
+  "cleanup.discard.title": "Move {n} files to the trash?",
+  "cleanup.discard.message": "{names} ({size}). You can restore them until you empty the trash.",
+  "cleanup.discard.accept": "Move",
+  "cleanup.error.discard": "Not every file could be moved",
+  "cleanup.history.title": "History",
+  "cleanup.history.none": "You have not cleaned anything yet.",
+  "cleanup.history.total": "{size} freed in total"
 }

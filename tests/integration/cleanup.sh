@@ -102,6 +102,28 @@ expect "logs of two weeks stay" "$(cat "$tmp/journal")" "--rotate --vacuum-time=
 expect "history" "$(cut -f2 "$records" | xargs)" "spotify thumbnails devtools trash packages crashes orphans"
 check "never sudo here" test ! -e "$tmp/sudo"
 
+section "large files"
+# Empty inside: they take no space.
+big() { mkdir -p "$(dirname "$1")"; truncate -s "$2" "$1"; }
+big "$home/Videos/two words.mkv" 300M
+big "$home/Videos/large" 200M
+big "$home/.hidden/data.bin" 500M
+big "$home/Videos/.git/pack" 500M
+ln -s "$home/.hidden" "$home/way"
+ln -s "$home/Videos/large" "$home/link"
+expect "only files one can see, largest first" "$("$script" large --plain | tr '\0' '\n' | cut -f3 | sed "s|$home/||" | paste -sd,)" "Videos/two words.mkv,Videos/large"
+refused() { ! "$script" discard --yes "$@" >/dev/null 2>&1; }
+for path in "$home/Documents/mine" "$home/.hidden/data.bin" "$home/way/data.bin" "$home/link" "$home/Videos/../.hidden/data.bin" "$home/Videos" "/etc/passwd" "$home/none"; do
+    check "refused: ${path#"$home"/}" refused "$home/Videos/large" "$path"
+done
+check "without an answer" bash -c "! '$script' discard '$home/Videos/large' </dev/null 2>/dev/null"
+check "nothing moved until then" test -e "$home/Videos/large"
+exec 7<"$home/Videos/large"
+expect "in use" "$("$script" discard --plain --yes "$home/Videos/large" 2>/dev/null)" "$(printf 'busy\t209715200')"
+exec 7<&-
+expect "to the trash" "$("$script" discard --plain --yes -- "$home/Videos/large")" "$(printf 'moved\t209715200')"
+check "there, to be restored" bash -c "[[ ! -e '$home/Videos/large' && -e '$home/.local/share/Trash/files/large' ]] && grep -q 'Videos/large' '$home/.local/share/Trash/info/large.trashinfo'"
+
 section "the service"
 populate
 stub myterm "shift; \"\$@\" <<<y >'$tmp/terminal.out' 2>&1; echo done >>'$tmp/terminal.out'"
@@ -139,5 +161,16 @@ ipc cleanupProbe answer false >/dev/null
 expect "the system's in a terminal" "$(ipc cleanup clean packages)" "asked"
 wait_for "removed there" grep -q "packages: freed" "$tmp/terminal.out"
 wait_for "and noticed" list_is '[.items[].id] | contains(["packages"]) | not' true
+
+expect "large files" "$(ipc cleanup large)" "ok"
+wait_for "found" list_is '.large | map(.name) | join(",")' "two words.mkv"
+expect "one that is not there" "$(ipc cleanup discard "$home/Documents/mine")" "cleanup.error.nothing"
+ipc panels open cleanup TEST-1 >/dev/null
+expect "asks" "$(ipc cleanup discard "$home/Videos/two words.mkv")" "asked"
+check "still there" test -e "$home/Videos/two words.mkv"
+ipc cleanupProbe answer true >/dev/null
+wait_for "moved" list_is '[.discarded.moved, (.large | length), .error] | join(",")' "1,0,"
+check "in the trash" test -e "$home/.local/share/Trash/files/two words.mkv"
+check "names are not logged" bash -c "! grep -q 'two words' '$log'"
 
 finish

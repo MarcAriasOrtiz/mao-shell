@@ -1776,5 +1776,21 @@
   "cleanup.password": "pide tu contraseña",
   "cleanup.contents": "Ver qué contiene",
   "cleanup.map": "Mapa de lo que se puede liberar",
-  "dashboard.tile.cleanup": "Limpieza"
+  "dashboard.tile.cleanup": "Limpieza",
+  "cleanup.large.title": "Archivos grandes",
+  "cleanup.large.finding": "Buscando…",
+  "cleanup.large.none": "No hay archivos de más de 100 MB en tu carpeta personal.",
+  "cleanup.large.about": "Los de más de 100 MB de tu carpeta personal, sin las carpetas ocultas.",
+  "cleanup.large.choose": "Elige qué archivos quitar",
+  "cleanup.large.free": "Mover a la papelera ({size})",
+  "cleanup.large.one": "1 archivo está en la papelera ({size}). El espacio se libera al vaciarla.",
+  "cleanup.large.done": "{n} archivos están en la papelera ({size}). El espacio se libera al vaciarla.",
+  "cleanup.discard.one": "¿Mover 1 archivo a la papelera?",
+  "cleanup.discard.title": "¿Mover {n} archivos a la papelera?",
+  "cleanup.discard.message": "{names} ({size}). Podrás recuperarlos hasta que vacíes la papelera.",
+  "cleanup.discard.accept": "Mover",
+  "cleanup.error.discard": "No se han podido mover todos los archivos",
+  "cleanup.history.title": "Historial",
+  "cleanup.history.none": "Todavía no has hecho ninguna limpieza.",
+  "cleanup.history.total": "{size} liberados en total"
 }

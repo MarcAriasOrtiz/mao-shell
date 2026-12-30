@@ -79,6 +79,37 @@ function map(items, max) {
     return { unit: unit, squares: squares(items, unit) };
 }
 
+// `large --plain` -> [{ path, name, folder, bytes, modified (ms) }], as they
+// come (largest first). `folder` is shown: relative to the home.
+function parseLarge(output, home) {
+    const out = [];
+    for (const entry of String(output ?? "").split("\u0000")) {
+        const m = /^(\d{1,15})\t(\d+)[\d.]*\t(\/[^]+)$/.exec(entry);
+        if (m === null)
+            continue;
+        const cut = m[3].lastIndexOf("/");
+        const folder = m[3].slice(0, cut);
+        const base = String(home ?? "").replace(/\/+$/, "");
+        out.push({ path: m[3], name: m[3].slice(cut + 1), bytes: Number(m[1]), modified: Number(m[2]) * 1000,
+            folder: base !== "" && (folder === base || folder.startsWith(`${base}/`)) ? `~${folder.slice(base.length)}` : folder });
+    }
+    return out;
+}
+
+// `discard --plain` -> { moved, bytes, busy, failed } (counts).
+function parseDiscard(output) {
+    const out = { moved: 0, bytes: 0, busy: 0, failed: 0 };
+    for (const line of String(output ?? "").split("\n")) {
+        const [result, size] = line.split("\t");
+        if (!["moved", "busy", "failed"].includes(result) || bytes(size) < 0)
+            continue;
+        out[result]++;
+        if (result === "moved")
+            out.bytes += bytes(size);
+    }
+    return out;
+}
+
 // `clean --plain` -> { freed, busy: [ids], failed: [ids] }.
 function parseClean(output) {
     const out = { freed: 0, busy: [], failed: [] };

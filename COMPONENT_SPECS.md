@@ -2824,7 +2824,7 @@ Levels (user decision, 2026-12-23), each including its own selection and confirm
 
 - Safe: what is made again by itself (caches, thumbnails, old logs, temporary files).
 - Deep: package caches, orphaned packages and the trash.
-- Large files: a list to choose from by hand, never preselected.
+- Large files: a list to choose from by hand, never preselected. Those of more than 100 MB in the home, without hidden folders (they hold the data of applications) and without links; one that is open is left alone. The panel says that the space is freed when the trash is emptied.
 
 Safety:
 

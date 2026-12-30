@@ -25,9 +25,15 @@ import "cleanupLogic.js" as Logic
 //   - cleaning; left: { id: 0..1 } while it cleans, what is left of each;
 //     freed: bytes of the last cleanup made here, measured once it ends; error: a
 //     key, or "";
+//   - findLarge(): large = [{ path, name, folder, bytes, modified }], files of
+//     more than 100 MB in the home, largest first, null until it is asked;
+//     requestDiscard(paths): to the trash after a confirmation; discarded:
+//     { moved, bytes } of the last time, or null. The space is freed when the
+//     trash is emptied. File names are never logged;
 //   - history: [{ time (ms), freed, ids }], newest first.
 //
-// IPC: `qs ipc call cleanup scan`, `list`, `contents <id>`, `clean "<id> <id>"` (asks).
+// IPC: `qs ipc call cleanup scan`, `list`, `contents <id>`, `large`,
+// `discard <path>` (asks), `clean "<id> <id>"` (asks).
 Singleton {
     id: root
 
@@ -42,6 +48,10 @@ Singleton {
     readonly property real freed: d.freed
     readonly property string error: d.error
     readonly property var history: d.history
+    readonly property var large: d.large
+    readonly property bool finding: finder.running
+    readonly property bool discarding: discarder.running
+    readonly property var discarded: d.discarded
     readonly property string script: Quickshell.shellPath("scripts/cleanup.sh")
     readonly property string historyPath: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mao-shell/cleanups.tsv`
 
@@ -71,6 +81,32 @@ Singleton {
         lister.shown = id;
         lister.command = ["bash", root.script, "show", id, "--plain"];
         lister.run();
+    }
+
+    function findLarge() {
+        if (discarder.running)
+            return;
+        finder.command = ["bash", root.script, "large", "--plain"];
+        finder.run();
+    }
+
+    function requestDiscard(paths: var): string {
+        if (discarder.running || d.pending !== null)
+            return "cleanup.error.busy";
+        const chosen = (d.large ?? []).filter(f => paths.includes(f.path));
+        if (chosen.length === 0)
+            return "cleanup.error.nothing";
+        const id = PanelService.confirm({
+            title: TranslationService.tr(chosen.length === 1 ? "cleanup.discard.one" : "cleanup.discard.title", { n: chosen.length }),
+            message: TranslationService.tr("cleanup.discard.message", { names: chosen.slice(0, 5).map(f => f.name).join(", ") + (chosen.length > 5 ? "…" : ""), size: root.formatSize(Logic.sum(chosen)) }),
+            confirmText: TranslationService.tr("cleanup.discard.accept"),
+            icon: "trash",
+            destructive: true
+        });
+        if (id === 0)
+            return "cleanup.error.confirm";
+        d.pending = { id: id, files: chosen.map(f => f.path) };
+        return "";
     }
 
     function requestClean(ids: var): string {
@@ -111,11 +147,13 @@ Singleton {
         property real freed: 0
         property var history: []
         property var disk: null
+        property var large: null
+        property var discarded: null
         property var left: ({})
         property var contents: ({})
         property real scanned: 0
         property bool again: false
-        // The confirmation asked for: { id, chosen }.
+        // The confirmation asked for: { id, chosen } or { id, files }.
         property var pending: null
 
         function openTerminal(items: var): string {
@@ -129,10 +167,16 @@ Singleton {
         function onAnswered(id: int, accepted: bool) {
             if (d.pending === null || d.pending.id !== id)
                 return;
-            const chosen = d.pending.chosen;
+            const { chosen, files } = d.pending;
             d.pending = null;
             if (!accepted)
                 return;
+            if (files !== undefined) {
+                d.discarded = null;
+                discarder.command = ["bash", root.script, "discard", "--plain", "--yes", "--"].concat(files);
+                d.error = discarder.run() ? "" : "cleanup.error.failed";
+                return;
+            }
             cleaner.command = ["bash", root.script, "clean", "--plain", "--yes"].concat(chosen.user.map(i => i.id));
             d.freed = 0;
             d.left = {};
@@ -164,6 +208,35 @@ Singleton {
                 d.again = false;
                 root.scan();
             }
+        }
+    }
+
+    CommandRunner {
+        id: finder
+
+        label: "cleanup large files"
+        timeoutMs: 60000
+        maxOutputChars: 4194304
+        onFinished: result => {
+            if (result.outcome === "ok")
+                d.large = Logic.parseLarge(result.stdout, Quickshell.env("MAO_SHELL_CLEANUP_ROOT") ? `${Quickshell.env("MAO_SHELL_CLEANUP_ROOT")}/home` : Quickshell.env("HOME"));
+            else
+                d.error = "cleanup.failed";
+        }
+    }
+
+    CommandRunner {
+        id: discarder
+
+        label: "cleanup discard"
+        timeoutMs: 600000
+        onFinished: result => {
+            const done = Logic.parseDiscard(result.stdout);
+            d.discarded = { moved: done.moved, bytes: done.bytes };
+            d.error = result.outcome !== "ok" || done.failed > 0 ? "cleanup.error.discard" : done.busy > 0 ? "cleanup.error.inUse" : "";
+            root.findLarge();
+            // The trash holds them now.
+            root.scan();
         }
     }
 
@@ -237,13 +310,23 @@ Singleton {
         }
 
         function list(): string {
-            return JSON.stringify({ status: root.status, cleaning: root.cleaning, total: root.total, freed: root.freed, error: root.error, disk: root.disk, contents: root.contents,
+            return JSON.stringify({ status: root.status, cleaning: root.cleaning, total: root.total, freed: root.freed, error: root.error, disk: root.disk, contents: root.contents, large: root.large, discarded: root.discarded,
                 items: root.items, history: root.history });
         }
 
         function contents(id: string): string {
             root.showContents(id);
             return "ok";
+        }
+
+        function large(): string {
+            root.findLarge();
+            return "ok";
+        }
+
+        function discard(path: string): string {
+            const e = root.requestDiscard([path]);
+            return e === "" ? "asked" : e;
         }
 
         function clean(ids: string): string {

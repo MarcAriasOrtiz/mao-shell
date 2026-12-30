@@ -46,6 +46,14 @@ TestCase {
         compare(Logic.COLOUR_ORDER.slice().sort(), Logic.IDS.slice().sort());
     }
 
+    function test_large() {
+        const files = Logic.parseLarge("300\t1700000000.5\t/home/u/Videos/a b.mkv\u0000200\t1600000000\t/home/user2/c\u0000x\t1\t/d\u0000", "/home/u/");
+        compare(files, [{ path: "/home/u/Videos/a b.mkv", name: "a b.mkv", bytes: 300, modified: 1700000000000, folder: "~/Videos" },
+            { path: "/home/user2/c", name: "c", bytes: 200, modified: 1600000000000, folder: "/home/user2" }]);
+        compare(Logic.parseLarge("", "/home/u"), []);
+        compare(Logic.parseDiscard("moved\t10\nmoved\t5\nbusy\t7\nfailed\t0\nother\t9\n"), { moved: 2, bytes: 15, busy: 1, failed: 1 });
+    }
+
     function test_history() {
         const history = Logic.parseHistory("1000\ttrash\t10\n1030\tspotify\t20\n1080\ttrash\t1\nx\ttrash\t5\n5000\tlogs\t7\n");
         compare(history, [{ time: 5000000, freed: 7, ids: ["logs"] }, { time: 1000000, freed: 31, ids: ["trash", "spotify"] }]);

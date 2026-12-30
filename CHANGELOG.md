@@ -2,6 +2,10 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
+## Unreleased
+
+- Disk cleanup: the files of more than 100 MB in your home folder, to choose one by one and move to the trash, and a history of what was cleaned. Also `mao-shell cleanup large` and `cleanup discard FILE...`.
+
 ## 0.5.4 — 2026-12-30
 
 - Fixed: the dashboard tiles Size (4×1) and Notifications (1×1) were cut.

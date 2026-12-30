@@ -226,6 +226,29 @@ Flickable {
                 : TranslationService.tr("cleanup.free", { size: CleanupService.formatSize(Logic.sum(root.selection)) })
             onClicked: root.clean()
         }
+
+        CleanupSection {
+            width: parent.width
+            title: TranslationService.tr("cleanup.large.title")
+            note: CleanupService.large !== null && CleanupService.large.length > 0 ? CleanupService.formatSize(Logic.sum(CleanupService.large)) : ""
+            onExpandedChanged: {
+                if (expanded)
+                    CleanupService.findLarge();
+            }
+
+            CleanupLargeFiles {
+                width: parent.width
+            }
+        }
+
+        CleanupSection {
+            width: parent.width
+            title: TranslationService.tr("cleanup.history.title")
+
+            CleanupHistory {
+                width: parent.width
+            }
+        }
     }
 
     component Note: TextLabel {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Measures what can be freed on the disk, and frees what is chosen. Only the
-# places listed below are ever touched, never a folder given by hand.
+# places listed below are ever emptied, never a folder given by hand.
 #
 #   safe   made again by itself: caches of applications, thumbnails, logs of
 #          more than two weeks, crash dumps of more than one week
@@ -12,10 +12,14 @@
 # Usage: mao-shell cleanup [scan]          what there is
 #        mao-shell cleanup show ID         what one of them is made of
 #        mao-shell cleanup clean ID...     frees those, after asking
+#        mao-shell cleanup large           files of more than 100 MB in the home
+#        mao-shell cleanup discard FILE... moves some of those to the trash
 #   --plain     scan: "id level owner state bytes" with tabs, and "disk used size"
 #               show: "bytes name", largest first
 #               clean: "freed|busy|failed id bytes", and before it "progress id
 #               bytes" for each part
+#               large: "bytes time path", each ended by a null; discard:
+#               "moved|busy|failed bytes" for each
 #   --yes       does not ask (mao-shell already did)
 #   --dry-run   shows what it would do
 
@@ -35,7 +39,8 @@ own_tools=1
 history_file="${XDG_STATE_HOME:-${HOME:-}/.local/state}/mao-shell/cleanups.tsv"
 journal="$root/var/log/journal" dumps="$root/var/lib/systemd/coredump"
 ids=(spotify brave firefox chrome chromium thumbnails wallust devtools logs crashes builds packages orphans trash)
-action=scan plain=0 yes=0 dry_run=0 chosen=()
+large_from=100M large_bytes=104857600
+action=scan named=0 plain=0 yes=0 dry_run=0 chosen=()
 
 say() { echo "cleanup: $*" >&2; }
 die() { say "$*"; exit 1; }
@@ -45,8 +50,12 @@ while [[ $# -gt 0 ]]; do
     --plain) plain=1 ;;
     --yes) yes=1 ;;
     --dry-run) dry_run=1 ;;
-    -h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    scan | show | clean) action="$1" ;;
+    -h | --help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; chosen+=("$@"); break ;;
+    scan | show | clean | large | discard)
+        # A file may have one of these names.
+        if [[ ${#chosen[@]} -eq 0 && $named -eq 0 ]]; then action="$1" named=1; else chosen+=("$1"); fi
+        ;;
     -*) die "unknown option $1" ;;
     *) chosen+=("$1") ;;
     esac
@@ -194,6 +203,54 @@ remove() {
         ;;
     esac
 }
+
+# Hidden folders hold the settings and data of applications: neither listed nor
+# taken. Links are not followed.
+large_files() { find "$home" -xdev -mindepth 1 -name '.*' -prune -o -type f -size "+$large_from" -printf '%s\t%T@\t%p\0' 2>/dev/null || true; }
+
+if [[ $action == large ]]; then
+    [[ ${#chosen[@]} -eq 0 ]] || die "large takes no names"
+    if [[ $plain -eq 1 ]]; then
+        large_files | sort -zrn
+    else
+        large_files | sort -zrn | while IFS=$'\t' read -r -d '' bytes _ path; do printf '%8s  %q\n' "$(human "$bytes")" "$path"; done
+    fi
+    exit 0
+fi
+
+# Whether $1 is one of large_files, still.
+is_large() {
+    local inside="${1#"$home"/}"
+    [[ "$1" == "$home"/* && "/$inside" != */.* && -f "$1" && ! -L "$1" ]] || return 1
+    # No folder on the way is a link to another place.
+    [[ "$(realpath -e -- "$1")" == "$(realpath -e -- "$home")/$inside" ]] || return 1
+    [[ "$(stat -c '%s' -- "$1")" -gt $large_bytes ]]
+}
+
+if [[ $action == discard ]]; then
+    command -v gio >/dev/null || die "gio is needed to use the trash; nothing was moved"
+    [[ ${#chosen[@]} -gt 0 ]] || die "discard which files? (mao-shell cleanup large shows them)"
+    for path in "${chosen[@]}"; do is_large "$path" || die "not a large file of the home folder: $path; nothing was moved"; done
+    if [[ $yes -eq 0 && $dry_run -eq 0 ]]; then
+        printf '%q\n' "${chosen[@]}" >&2
+        read -r -p "Move these to the trash? [y/N] " answer || answer=""
+        [[ "$answer" =~ ^[yYsS]$ ]] || die "nothing was moved"
+    fi
+    failed=0
+    for path in "${chosen[@]}"; do
+        bytes="$(stat -c '%s' -- "$path" 2>/dev/null || echo 0)" result=moved
+        if [[ $dry_run -eq 1 ]]; then
+            echo "+ gio trash $path" >&2
+            continue
+        elif command -v fuser >/dev/null && fuser -s "$path" 2>/dev/null; then
+            result=busy
+        elif ! is_large "$path" || ! HOME="$home" XDG_DATA_HOME="$data" gio trash -- "$path" >&2; then
+            result=failed failed=1
+        fi
+        if [[ $plain -eq 1 ]]; then printf '%s\t%s\n' "$result" "$bytes"; else echo "$result: $path"; fi
+    done
+    exit "$failed"
+fi
 
 if [[ $action == show ]]; then
     [[ ${#chosen[@]} -eq 1 ]] || die "show one of them"
