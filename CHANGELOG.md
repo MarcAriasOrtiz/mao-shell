@@ -2,7 +2,7 @@
 
 Only implemented, meaningful changes are recorded here, newest first.
 
-## Unreleased
+## 0.5.4 — 2026-12-30
 
 - Fixed: the dashboard tiles Size (4×1) and Notifications (1×1) were cut.
 
